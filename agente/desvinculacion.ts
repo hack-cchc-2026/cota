@@ -14,6 +14,7 @@ import {
   type RevisionDeDesvinculacion,
 } from '../lib/reglas'
 import { Evidencia, FichaTrabajador, type AccionPropuesta, type Evento, type ResultadoDeEvento } from '../lib/tipos'
+import { ausenciasParaElTermino } from './ausencias'
 import { anotar, correrBucle } from './bucle'
 import { abrirContexto, buscarAsignacion } from './contexto'
 import { correccionesDeLaObra } from './herramientas/consultar'
@@ -88,6 +89,7 @@ export async function revisarPedidoDeDesvinculacion(evento: Pedido): Promise<Sal
         : deCotizacion.map((h) => ({ periodo: h.cierreMes?.periodo ?? 'sin mes', descripcion: h.descripcion })),
     licenciaMedica: null,
     fuero: null,
+    ...(await ausenciasParaElTermino(asignacion.id, hoy, evento.fechaTermino)),
   })
   await anotar(contexto, 'revisar_desvinculacion', { asignacionId: asignacion.id, causal: evento.causal }, revision)
 

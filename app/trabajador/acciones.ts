@@ -5,12 +5,13 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { abrir, borrar, guardar } from "@/lib/almacen";
+import { justificadas } from "@/lib/ausencias";
 import { AFP, RechazoDeLaCarpeta, SALUD, TIPOS_DE_CONSENTIMIENTO, TIPOS_DE_CUENTA, VERSION_DE_TEXTOS } from "@/lib/carpeta";
 import { db } from "@/lib/db";
 import { encolar } from "@/lib/eventos";
 import { alcance } from "@/lib/permisos";
 import { comoDia, enPlazoDelMarco, esDiaUsable } from "@/lib/dia";
-import { AusenciaGuardada, avisarAcuerdo, fechaEnChile, fechaLarga, formatearRut, PAPEL_DE_AUSENCIA } from "@/lib/reglas";
+import { AusenciaGuardada, avisarAcuerdo, cubre, fechaEnChile, fechaLarga, formatearRut, PAPEL_DE_AUSENCIA } from "@/lib/reglas";
 import { exigirTrabajador } from "@/lib/sesion";
 import type { Prisma } from "@/prisma/generated/client";
 import type { TipoConsentimiento } from "@/prisma/generated/enums";
@@ -485,13 +486,14 @@ export async function reclamarDiaFaltante(datos: FormData) {
     const referencia = { obraId: obra.id, contratoMarcoId: asignacion.contratoMarcoId, asignacionId: asignacion.id };
     const clave = `dia-faltante:${asignacion.id}:${fecha}`;
     const elDia = fechaLarga(fecha);
+    const ausente = (await justificadas({ asignacionId: asignacion.id })).some((a) => cubre(a, fecha));
     await db.$transaction(async (tx) => {
       const paraLaConstructora = {
         ...referencia,
         tipo: "escalamiento" as const,
         paraEmpresaId: obra.mandanteId,
         asunto: `${nombre} dice que trabajó el ${elDia} y no aparece`,
-        texto: `${nombre} dice que trabajó el ${elDia} en ${obra.nombre}. Ese día no está en la ficha de su empleador ni en la asistencia.\n\nSu versión: «${comentario}»`,
+        texto: `${nombre} dice que trabajó el ${elDia} en ${obra.nombre}. Ese día no está en la ficha de su empleador ni en la asistencia${ausente ? ", y su empleador lo tiene como ausencia justificada: las dos versiones no calzan" : ""}.\n\nSu versión: «${comentario}»`,
       };
       await tx.aviso.upsert({
         where: { clave },

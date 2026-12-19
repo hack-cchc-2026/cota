@@ -5,6 +5,7 @@ import {
   cubre,
   fechaEnChile,
   fechaLarga,
+  hastaCuandoFalta,
   horaEnChile,
   limiteDelMes,
   mesAnterior,
@@ -15,7 +16,7 @@ import {
   type Novedad,
 } from '../lib/reglas'
 import { enviar, type PlazoVencido } from './avisos'
-import { calendarioDe, hayAsistencia, hayFicha, marcosQueTrabajan, obrasConGente } from './calendario'
+import { calendarioDe, calendarioOSupuesto, hayAsistencia, hayFicha, marcosQueTrabajan, obrasConGente } from './calendario'
 import { alcanceDe, type Contexto } from './contexto'
 import { comoFecha } from './dia'
 
@@ -154,10 +155,13 @@ async function quienesEntraron(marco: { id: string; contratista: { razonSocial: 
   })
   const faltaron = habilitados.filter((a) => !marcaron.has(a.id))
   // De estas se dice que no venían y hasta cuándo, nunca por qué.
-  const avisadas = (await justificadas({ asignacion: { contratoMarcoId: marco.id } })).filter((a) => cubre(a, fecha))
+  const todas = await justificadas({ asignacion: { contratoMarcoId: marco.id } })
+  const avisadas = todas.filter((a) => cubre(a, fecha))
+  const calendario = await calendarioOSupuesto(marco.id)
   const conAviso = faltaron.flatMap((f) => {
     const suya = avisadas.find((a) => a.asignacionId === f.id)
-    return suya ? [`${f.trabajador.nombre} (hasta el ${fechaLarga(suya.hasta)})`] : []
+    const suyas = todas.filter((a) => a.asignacionId === f.id)
+    return suya ? [`${f.trabajador.nombre} (hasta el ${fechaLarga(hastaCuandoFalta(suya, suyas, calendario))})`] : []
   })
   const ausentes = faltaron.filter((f) => !avisadas.some((a) => a.asignacionId === f.id)).map((a) => a.trabajador.nombre)
   const presentes = habilitados.length - faltaron.length

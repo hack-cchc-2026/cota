@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { db } from '../lib/db'
-import { CambioDeDia, leerHorario, reunirMarco, seTrabaja, type Calendario } from '../lib/reglas'
+import { CambioDeDia, contratoVigente, leerHorario, reunirMarco, seTrabaja, type Calendario } from '../lib/reglas'
+import { FichaTrabajador } from '../lib/tipos'
 import { marcoLeido } from './lecturas'
 
 // Qué días abre la obra para cada contrato marco, y qué llegó de cada día. Lo consultan todas las
@@ -53,6 +54,22 @@ export async function calendarioDe(contratoMarcoId: string): Promise<Calendario 
 /** El calendario, o la semana corriente si todavía no se ha leído el contrato. */
 export const calendarioOSupuesto = async (contratoMarcoId: string): Promise<Calendario> =>
   (await calendarioDe(contratoMarcoId)) ?? { horario: SUPUESTO }
+
+/** Cuándo termina el contrato de trabajo de una persona, con sus anexos. null si no tiene fecha o no se ha leído. */
+export async function terminoDelContrato(asignacionId: string): Promise<string | null> {
+  const documentos = await db.documento.findMany({
+    where: { asignacionId, origen: 'subido', leidoEn: { not: null } },
+    orderBy: { creadoEn: 'desc' },
+    select: { id: true, lectura: true },
+  })
+  const { dato } = contratoVigente(
+    documentos.flatMap(({ id, lectura }) => {
+      const ficha = FichaTrabajador.safeParse(lectura).data
+      return ficha ? [{ documentoId: id, ficha }] : []
+    }),
+  )
+  return dato('fecha_termino')?.valor ?? null
+}
 
 export const obrasConGente = (obraId?: string) =>
   db.obra.findMany({

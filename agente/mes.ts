@@ -123,9 +123,11 @@ async function ausentesTodoElMes(contratoMarcoId: string, periodo: string) {
 
 /**
  * Una licencia puede llegar cuando el mes ya se cruzó. Si ahora la persona tiene todo el mes
- * justificado, la pregunta de por qué estaba cotizada sin marcar queda aclarada.
+ * justificado, la pregunta de por qué estaba cotizada sin marcar queda aclarada. Devuelve los meses en que
+ * se aclaró algo.
  */
-export async function aclararCotizado(ausencia: { asignacionId: string; contratoMarcoId: string }) {
+export async function aclararCotizado(ausencia: { asignacionId: string; contratoMarcoId: string }): Promise<string[]> {
+  const aclarados = new Set<string>()
   const { asignacionId, contratoMarcoId } = ausencia
   const abiertos = await db.hallazgo.findMany({
     where: { contratoMarcoId, cruce: 'practica_pago', regla: 'cotizado_sin_asistencia', estado: 'abierto' },
@@ -137,7 +139,9 @@ export async function aclararCotizado(ausencia: { asignacionId: string; contrato
     const persona = (await ausentesTodoElMes(contratoMarcoId, periodo)).find((p) => p.asignacionId === asignacionId)
     if (!persona || !mismoNombre(persona.nombre, descripcion.split(' aparece en la planilla')[0]!)) continue
     await db.hallazgo.update({ where: { id }, data: { estado: 'resuelto', resueltoEn: new Date() } })
+    aclarados.add(periodo)
   }
+  return [...aclarados]
 }
 
 async function evaluarMes(contexto: Contexto, periodo: string) {
