@@ -140,7 +140,10 @@ export async function ParteDeLaManana({ quien, className }: { quien: Quien; clas
               <span aria-hidden className="mt-[0.5em] size-2 shrink-0 self-start rounded-full bg-bien" />
               <div className="min-w-0 flex-1 basis-64">
                 <p className="text-texto-suave text-pretty">{caso.titulo}</p>
-                <p className="text-13 text-texto-suave">Resuelto hoy. {caso.cierre}</p>
+                <p className="text-13 text-texto-suave">
+                  {/* El cierre puede ser una frase o una clave interna («meta», «se_resolvio»): la clave no se muestra. */}
+                  Resuelto hoy. {caso.cierre?.includes(" ") ? caso.cierre : (caso.pasos.at(-1)?.texto ?? "")}
+                </p>
               </div>
             </li>
           ))}

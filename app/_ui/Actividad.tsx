@@ -234,6 +234,10 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
       return `Corrigió de quién es un archivo de una carpeta${de}.`;
     case "aceptar_trabajador_nuevo":
       return `Aceptó crear a un trabajador que el agente encontró en una carpeta${de}.`;
+    case "aprobar_liberacion":
+      return `Aprobó liberar una retención del estado de pago${de}.`;
+    case "rechazar_liberacion":
+      return `Rechazó liberar una retención del estado de pago${de}.`;
     case "observar_caso":
       return `Dejó una observación para el contratista en un caso${de}.`;
     case "pedir_desvinculacion":

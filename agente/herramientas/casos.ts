@@ -73,7 +73,9 @@ export const abrirCaso = definir({
     siNadieResponde: z
       .object({
         fechaLimite: z.iso.date(),
-        siguientePaso: z.string().describe('En primera persona: «Le recuerdo a Pinturas Soto»'),
+        siguientePaso: z
+          .string()
+          .describe('Qué pasa ese día, sin hablarle a nadie: lo leen la constructora y el contratista. «Recordatorio a Pinturas Soto», «Aviso al administrador de obra»'),
       })
       .nullable(),
     textos: z.object({
@@ -95,7 +97,7 @@ export const abrirCaso = definir({
       .describe('El criterio de la obra que cambió lo que habrías hecho, o null'),
     loQueHice: z
       .array(z.string())
-      .describe('Lo que hiciste en este caso, en primera persona y en pasado: «Redacté el anexo»'),
+      .describe('Lo que hiciste en este caso, en primera persona y en pasado: «Redacté el anexo». No cuentes a quién avisaste: eso lo agrega el sistema'),
   }),
   async ejecutar(entrada, contexto) {
     const s = situacion(contexto, entrada.clave)
@@ -144,7 +146,8 @@ export const abrirCaso = definir({
     }
     const avisados = await avisarDelCaso(contexto, caso, entrada.textos, para)
     await anotarPasos(contexto, caso.id, [
-      ...entrada.loQueHice,
+      // A quién se avisó lo escribe el código: si el modelo también lo cuenta, el paso sale repetido.
+      ...entrada.loQueHice.filter((paso) => avisados.length === 0 || !/\bavis[eé]\b/i.test(paso)),
       ...(avisados.length > 0 ? [`Le avisé a ${avisados.join(' y a ')}.`] : []),
     ])
     estado.abiertos.add(entrada.clave)
@@ -198,7 +201,7 @@ export const darSeguimiento = definir({
       where: { id: casoId },
       data:
         paso === 'recordar'
-          ? { plazo: new Date(`${nuevaFechaLimite}T00:00:00Z`), siguientePaso: 'Le aviso al administrador de obra' }
+          ? { plazo: new Date(`${nuevaFechaLimite}T00:00:00Z`), siguientePaso: 'Aviso al administrador de obra' }
           : { estado: 'escalado', plazo: null, siguientePaso: null },
     })
     // Un paso por clase: así se sabe si ya se recordó, y un reintento no lo repite.

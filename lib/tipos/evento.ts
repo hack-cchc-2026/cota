@@ -61,6 +61,18 @@ export const Evento = z.discriminatedUnion('tipo', [
   }),
   z.object({
     ...comun,
+    /**
+     * El contratista regularizó un mes por el que hay plata retenida: ya no queda nada
+     * pendiente de ese cierre. El agente propone liberar la retención; la decide una persona.
+     */
+    tipo: z.literal('retencion_regularizada'),
+    contratoMarcoId: z.string(),
+    periodo: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+    /** La retención aprobada que sigue retenida. */
+    propuestaId: z.string(),
+  }),
+  z.object({
+    ...comun,
     tipo: z.literal('plazo_vencido'),
     plazo: z.enum([
       'sin_asistencia',

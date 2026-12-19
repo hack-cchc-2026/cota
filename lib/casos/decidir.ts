@@ -1,4 +1,5 @@
 import { avisarAcuerdoConfirmado } from "@/agente/acuerdos";
+import { trasAceptarContrapropuesta } from "@/agente/mediar";
 import { enviarBorradorAFirma, tieneEspacios } from "@/lib/borradores";
 import { db } from "@/lib/db";
 import { encolar } from "@/lib/eventos";
@@ -100,6 +101,9 @@ export async function aprobarPropuesta(quien: Usuario, nombre: string, casoId: s
     // Un acuerdo confirmado se le cuenta de inmediato a la gente del contratista. Es solo
     // código, sin modelo, y el parte de la mañana lo repite si aquí no alcanzó a salir.
     if (caso.tipo === "acuerdo") await avisarAcuerdoConfirmado(caso.id);
+    // La constructora aceptó lo que propuso el contratista: si hay documento, el caso vuelve al
+    // contratista para enviarlo a firma. También es solo código.
+    if (propuesta.accion === "aceptar_contrapropuesta") await trasAceptarContrapropuesta(caso.id);
   }
 }
 
