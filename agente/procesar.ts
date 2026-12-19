@@ -3,7 +3,7 @@ import { fechaEnChile, fechaLarga } from '../lib/reglas'
 import { Evento, type ProcesarEvento, type ResultadoDeEvento } from '../lib/tipos'
 import type { Evento as FilaDeEvento } from '../prisma/generated/client'
 import { anotar, correrBucle } from './bucle'
-import { abrirContexto } from './contexto'
+import { abrirContexto, alcanceDe } from './contexto'
 import { comoFecha, cruzarYGuardar, registrarMarcas, repartoDelDia } from './dia'
 import { HERRAMIENTAS, HERRAMIENTAS_DEL_DIA } from './herramientas'
 import { fichaDeAsistencia, reglasDelMarco } from './lecturas'
@@ -99,11 +99,7 @@ async function revisarDocumentos(evento: EventoDe<'documentos_recibidos'>): Prom
 async function revisarAsistencia(evento: EventoDe<'asistencia_recibida'>): Promise<Salida> {
   const { obraId, fecha, porCuentaDe } = evento
   const documento = await db.documento.findFirst({
-    where: {
-      id: evento.documentoId,
-      tipo: 'asistencia',
-      obra: { id: obraId, mandanteId: porCuentaDe.empresaId },
-    },
+    where: { AND: [{ id: evento.documentoId, tipo: 'asistencia', obraId }, alcanceDe(evento).documentos] },
     include: { obra: true },
   })
   if (!documento || porCuentaDe.rol !== 'mandante') {
@@ -146,10 +142,15 @@ async function revisarAsistencia(evento: EventoDe<'asistencia_recibida'>): Promi
 async function revisarFicha(evento: EventoDe<'ficha_diaria_recibida'>): Promise<Salida> {
   const ficha = await db.fichaDiaria.findFirst({
     where: {
-      id: evento.fichaDiariaId,
-      contratoMarcoId: evento.contratoMarcoId,
-      fecha: comoFecha(evento.fecha),
-      cerradaEn: { not: null },
+      AND: [
+        {
+          id: evento.fichaDiariaId,
+          contratoMarcoId: evento.contratoMarcoId,
+          fecha: comoFecha(evento.fecha),
+          cerradaEn: { not: null },
+        },
+        alcanceDe(evento).fichasDiarias,
+      ],
     },
   })
   if (!ficha) throw new Error('La ficha del día no existe o todavía no está cerrada.')

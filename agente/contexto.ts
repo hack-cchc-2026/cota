@@ -1,16 +1,14 @@
 import { db } from '../lib/db'
+import { alcance } from '../lib/permisos'
 import type { PendienteDelDia } from '../lib/reglas'
-import type { Evento, Parte } from '../lib/tipos'
-import type { Prisma } from '../prisma/generated/client'
+import type { Evento } from '../lib/tipos'
 
 /** Un error que el modelo puede corregir: se le devuelve como resultado de la herramienta. */
 export class ErrorDeHerramienta extends Error {}
 
-// Provisorio: cuando exista lib/permisos/, este filtro se reemplaza por el de ahí.
-function alcance(parte: Parte): Prisma.ContratoMarcoWhereInput {
-  return parte.rol === 'mandante'
-    ? { obra: { mandanteId: parte.empresaId } }
-    : { contratistaId: parte.empresaId }
+/** Lo que puede ver el agente: solo lo de la parte por la que actúa, en la obra del evento. */
+export function alcanceDe({ porCuentaDe, obraId }: Evento) {
+  return alcance({ tipo: 'parte', ...porCuentaDe, obraId })
 }
 
 /**
@@ -19,7 +17,7 @@ function alcance(parte: Parte): Prisma.ContratoMarcoWhereInput {
  */
 export async function abrirContexto(evento: Evento, contratoMarcoId: string) {
   const marco = await db.contratoMarco.findFirst({
-    where: { AND: [{ id: contratoMarcoId, obraId: evento.obraId }, alcance(evento.porCuentaDe)] },
+    where: { AND: [{ id: contratoMarcoId }, alcanceDe(evento).contratosMarco] },
     include: { obra: true, contratista: true },
   })
   if (!marco) throw new Error('El contrato marco no existe o está fuera del alcance de la parte.')
