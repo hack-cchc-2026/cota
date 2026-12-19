@@ -76,7 +76,7 @@ export async function puestaEnMarcha(ver: Alcance) {
       {
         nombre: "Una fuente de asistencia",
         hecho: obra.asistenciaConectadaEn != null || obra.registrosDia.length > 0,
-        detalle: "Conecta el sistema de asistencia de la obra o sube la primera hoja del libro.",
+        detalle: "El administrativo de obra conecta el sistema de asistencia o sube la primera hoja del libro, desde Asistencia.",
         href: `/asistencia?obra=${obra.id}`,
       },
     ];
