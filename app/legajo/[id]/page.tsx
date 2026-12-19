@@ -1,5 +1,7 @@
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CONSECUENCIA, consecuenciaDe } from "@/app/_ui/consecuencia";
 import { Dialogo } from "@/app/_ui/Dialogo";
 import { areaDeTexto, boton, campo, cx, enlace, rotulo } from "@/app/_ui/estilos";
 import {
@@ -25,15 +27,10 @@ import { FALLAS, type Falla } from "./fallas";
 import { Visor } from "./Visor";
 import { estaEnRevision } from "@/lib/revision";
 
-const ARREGLO = {
-  anexo: "un anexo",
-  contrato_corregido: "el contrato corregido",
-  carta: "una carta",
-  pedir_documento: "pedir el documento que falta",
-  pedir_firma: "pedir la firma que falta",
-} as Record<string, string>;
+// Una ausencia que la descripción del hallazgo ya nombra no se repite debajo.
+const yaDicho = (descripcion: string, falta: string) => descripcion.toLowerCase().includes(falta.toLowerCase());
 
-const INICIO = { administrador_obra: "Obras", administrativo_obra: "Ingresos", contratista: "Mi gente" } as const;
+const INICIO = { administrador_obra: "Trabajadores", administrativo_obra: "Trabajadores", contratista: "Mi gente" } as const;
 
 // Las pestañas del visor: primero lo del trabajador, al final el contrato marco con que se cruza.
 const ORDEN_DE_PESTANA: Record<string, number> = { contrato_trabajo: 0, anexo: 1, papel_legajo: 2, contrato_marco: 5 };
@@ -80,6 +77,10 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
   const verCita = (clave: string) => `/legajo/${asignacion.id}?cita=${encodeURIComponent(clave)}`;
   // Cuando una acción resulta, el legajo cambia y sus diálogos vuelven cerrados.
   const version = `${asignacion.veredicto}-${asignacion.ingreso}-${asignacion.correcciones.length}`;
+  // Arriba va lo que su estado significa para entrar a la obra; el veredicto es la razón.
+  const consecuencia = CONSECUENCIA[consecuenciaDe({ ...asignacion, enRevision, documentos: asignacion.documentos.filter(({ origen }) => origen === "subido") })];
+  const bloqueado = asignacion.veredicto === "no_apto" || asignacion.veredicto === "observado";
+  const leyendoDato = cita?.clave.startsWith("d.") ?? false;
 
   return (
     <Marco sesion={sesion}>
@@ -160,17 +161,22 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
 
         <div className="min-w-0 space-y-7">
           <section>
-            <h2 className="text-13 text-texto-suave">
-              {corregidoPor ? `Veredicto corregido por ${corregidoPor}` : "Veredicto del agente"}
+            <h2 className="text-22 font-medium">
+              <Punto punto={consecuencia.punto} className="gap-2.5 whitespace-normal">
+                {consecuencia.nombre}
+              </Punto>
             </h2>
-            <Veredicto estado={asignacion.veredicto} enRevision={enRevision} className="mt-1 text-22 font-medium" />
-            <p className="mt-2">
-              {enRevision
-                ? "Hay documentos nuevos que el agente todavía no revisa. El veredicto aparece aquí cuando termine."
-                : asignacion.veredicto
-                  ? asignacion.veredictoRazon
-                  : "Todavía no hay documentos que revisar."}
-            </p>
+            <p className="mt-1 text-texto-suave">{consecuencia.sigue(quien.rol, false)}</p>
+
+            {asignacion.veredicto && !enRevision && (
+              <div className="mt-4 border-t border-borde pt-4">
+                <p className="flex flex-wrap items-baseline gap-x-2 text-13 text-texto-suave">
+                  {corregidoPor ? `Veredicto corregido por ${corregidoPor}:` : "Veredicto del agente:"}
+                  <Veredicto estado={asignacion.veredicto} className="text-15" />
+                </p>
+                <p className="mt-1.5">{asignacion.veredictoRazon}</p>
+              </div>
+            )}
 
             {porDecidir && propuesta?.estado === "pendiente" && (
               <Aviso className="mt-4">
@@ -227,20 +233,20 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
 
           {!enRevision && hallazgos.length > 0 && (
             <section>
-              <h2 className={titulo}>Lo que encontró</h2>
-              <ul className="mt-3 space-y-6">
+              <h2 className={titulo}>{bloqueado ? "Qué falta" : "Lo que encontró el agente"}</h2>
+              <ul className="mt-3 space-y-5">
                 {hallazgos.map((hallazgo) => (
                   <li key={hallazgo.id}>
                     <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                       <p className="font-medium">{nombreDeRegla(hallazgo.regla)}</p>
-                      <Veredicto estado={hallazgo.gravedad} className="text-13" />
+                      <p className="text-13 text-texto-tenue">
+                        {hallazgo.origen === "codigo" ? "Regla fija" : "Juicio del agente"}
+                        {hallazgo.gravedad !== asignacion.veredicto && `, ${NOMBRE_DE_VEREDICTO[hallazgo.gravedad].toLowerCase()}`}
+                      </p>
                     </div>
-                    <p className="mt-1">{hallazgo.descripcion}</p>
-                    <p className="mt-1 text-13 text-texto-tenue">
-                      {hallazgo.origen === "codigo" ? "Lo comprobó una regla fija." : "Es un juicio del modelo."}
-                    </p>
-                    {hallazgo.evidencias.length > 0 && (
-                      <ul className="mt-2 space-y-1">
+                    <p className="mt-0.5">{hallazgo.descripcion}</p>
+                    {hallazgo.evidencias.some((evidencia) => evidencia.clase === "cita" || !yaDicho(hallazgo.descripcion, evidencia.falta)) && (
+                      <ul className="mt-1.5 space-y-1">
                         {hallazgo.evidencias.map((evidencia, indice) =>
                           evidencia.clase === "cita" ? (
                             <li key={indice}>
@@ -257,30 +263,24 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
                               </Link>
                             </li>
                           ) : (
-                            <li key={indice} className="text-texto-suave">
-                              Falta: {evidencia.falta}
-                            </li>
+                            !yaDicho(hallazgo.descripcion, evidencia.falta) && (
+                              <li key={indice} className="text-texto-suave">
+                                Falta: {evidencia.falta}
+                              </li>
+                            )
                           ),
                         )}
                       </ul>
                     )}
                     {hallazgo.arregloResumen && (
-                      <div className="mt-3 border-l-2 border-borde-fuerte pl-3">
-                        <p className="font-medium">
-                          El arreglo ya viene hecho
-                          {hallazgo.arregloTipo && ARREGLO[hallazgo.arregloTipo] ? `: ${ARREGLO[hallazgo.arregloTipo]}` : ""}
-                        </p>
-                        <p className="mt-0.5 text-texto-suave">{hallazgo.arregloResumen}</p>
+                      <p className="mt-1.5 text-texto-suave">
+                        <span className="font-medium text-texto">El arreglo:</span> {hallazgo.arregloResumen}{" "}
                         {documentos.some((documento) => documento.id === hallazgo.arregloDocumentoId) && (
-                          <Link
-                            href={`/legajo/${asignacion.id}?doc=${hallazgo.arregloDocumentoId}`}
-                            scroll={false}
-                            className={cx(enlace, "mt-1 inline-block")}
-                          >
+                          <Link href={`/legajo/${asignacion.id}?doc=${hallazgo.arregloDocumentoId}`} scroll={false} className={enlace}>
                             Ver el borrador
                           </Link>
                         )}
-                      </div>
+                      </p>
                     )}
                   </li>
                 ))}
@@ -289,8 +289,16 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
           )}
 
           {elegido && (
-            <section>
-              <h2 className={titulo}>Lo que leyó en este documento</h2>
+            <details open={leyendoDato} className="group border-t border-borde pt-4">
+              <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+                <h2 className={titulo}>Lo que leyó el agente en este documento</h2>
+                <ChevronDown
+                  size={18}
+                  strokeWidth={1.75}
+                  aria-hidden
+                  className="shrink-0 text-texto-tenue transition-transform duration-150 group-open:rotate-180"
+                />
+              </summary>
               {ficha ? (
                 <>
                   <div className="mt-2">
@@ -336,7 +344,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
                     : "El agente todavía no lo ha leído."}
                 </p>
               )}
-            </section>
+            </details>
           )}
 
           {asignacion.correcciones.length > 0 && (

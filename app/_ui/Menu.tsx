@@ -2,14 +2,14 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import { Tooltip } from "@base-ui/react/tooltip";
-import { Building2, Files, Inbox, LogOut, Menu as IconoMenu, PanelLeftClose, PanelLeftOpen, UserPlus, Users, X } from "lucide-react";
+import { LogOut, Menu as IconoMenu, PanelLeftClose, PanelLeftOpen, ScanSearch, UserPlus, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { cx } from "./estilos";
 import { Marca } from "./Marca";
 
-const ICONOS = { obras: Building2, expediente: Files, ingresos: Inbox, gente: Users, cargar: UserPlus } as const;
+const ICONOS = { gente: Users, agente: ScanSearch, cargar: UserPlus } as const;
 
 export type Destino = { href: string; nombre: string; icono: keyof typeof ICONOS };
 
@@ -24,7 +24,7 @@ type Props = {
 
 const TRAZO = 1.75;
 
-/** El destino activo es el más específico que calza con la dirección; en un legajo, el inicio. */
+/** El destino activo es el más específico que calza con la dirección; en un legajo o en el expediente, el inicio. */
 function activoEn(destinos: Destino[], ruta: string) {
   const calzan = destinos.filter(({ href }) => ruta === href || ruta.startsWith(`${href}/`));
   return (calzan.sort((a, b) => b.href.length - a.href.length)[0] ?? destinos[0])?.href;
