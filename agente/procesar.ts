@@ -26,6 +26,7 @@ import {
 import { fichaDeAsistencia } from './lecturas'
 import { afectados, recibirMarco } from './marco'
 import { cerrarMes, explicarCalculo, pedidosAnteriores, recibirPapeles } from './mes'
+import { responderConsulta } from './consulta'
 import { revisarPedidoDeDesvinculacion } from './desvinculacion'
 import { parteDeLaManana } from './parte'
 import { reunirPedido } from './plazos'
@@ -99,7 +100,7 @@ async function atender(evento: Evento): Promise<Salida> {
     case 'revision_de_desvinculacion':
       return revisarPedidoDeDesvinculacion(evento)
     case 'consulta':
-      throw new Error(`El agente todavía no atiende ${evento.tipo}.`)
+      return responderConsulta(evento)
   }
 }
 

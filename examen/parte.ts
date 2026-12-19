@@ -10,9 +10,9 @@ import { borrarObra, montarObra, procesar, subirContratoMarco, type Obra } from 
 
 type Nota = (linea: string, bien?: boolean) => void
 
-const HOY = '2026-12-19'
+export const HOY = '2026-12-19'
 
-const PINTORES = [
+export const PINTORES = [
   { nombre: 'Rosa Elena Muñoz Tapia', rut: '15.234.567-4', inicio: '2026-11-02' },
   { nombre: 'Jorge Andrés Fuentes Vera', rut: '16.345.678-2', inicio: '2026-11-02' },
   { nombre: 'Carlos Ignacio Pérez Lagos', rut: '17.456.789-0', inicio: '2026-11-09' },
@@ -51,7 +51,7 @@ export function contratoLeido(nombre: string, rut: string, inicio: string, termi
   }
 }
 
-async function cargarPintores(obra: Obra, termino: string, cuantos = PINTORES.length) {
+export async function cargarPintores(obra: Obra, termino: string, cuantos = PINTORES.length) {
   const ids: string[] = []
   for (const p of PINTORES.slice(0, cuantos)) {
     const { id } = await asignar(obra.marcoId, obra.contratista.id, { nombre: p.nombre, rut: p.rut }, true)
