@@ -3,6 +3,8 @@ import { partir } from "@/app/_ui/citas";
 import { cx } from "@/app/_ui/estilos";
 import { Marcado, type Tono } from "@/app/_ui/Marcado";
 import { Pildoras, type Pildora } from "@/app/_ui/Pildoras";
+import { porQueNoSeAbre } from "@/lib/permisos/archivos";
+import { sesionActual } from "@/lib/sesion";
 import type { Documento } from "@/prisma/generated/client";
 import { textoDe, type Cita } from "./datos";
 
@@ -34,7 +36,10 @@ export async function Visor({
   observadas?: Observada[];
   titulo?: string;
 }) {
-  const texto = await textoDe(documento);
+  // Algunos papeles traen datos que quien mira no necesita: ve la conclusión, no el archivo.
+  const sesion = await sesionActual();
+  const cerrado = sesion ? porQueNoSeAbre(sesion.quien, documento) : null;
+  const texto = cerrado ? null : await textoDe(documento);
   // Si lo elegido cae dentro de algo observado, se destaca esa marca en vez de poner otra encima.
   const sobre = cita ? observadas.find((observada) => observada.clave === cita.clave || seCruzan(observada.texto, cita.texto)) : null;
   const marcas: { clave: string; texto: string; tono: Tono; regla?: string }[] = [
@@ -56,14 +61,16 @@ export async function Visor({
         <h2 className="text-16 font-medium">
           {titulo} {pestanas.length > 1 && <span className="text-13 font-normal text-texto-tenue tabular-nums">{pestanas.length}</span>}
         </h2>
-        <a
-          href={direccion}
-          target="_blank"
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2 text-13 text-texto-suave hover:text-texto"
-        >
-          <ExternalLink size={16} strokeWidth={1.75} aria-hidden />
-          Abrir aparte
-        </a>
+        {!cerrado && (
+          <a
+            href={direccion}
+            target="_blank"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2 text-13 text-texto-suave hover:text-texto"
+          >
+            <ExternalLink size={16} strokeWidth={1.75} aria-hidden />
+            Abrir aparte
+          </a>
+        )}
       </div>
       <div className="mt-1">
         <Pildoras rotulo={titulo} forma="archivo" activa={documento.id} opciones={pestanas} />
@@ -125,6 +132,8 @@ export async function Visor({
               ),
             )}
           </div>
+        ) : cerrado ? (
+          <p className="px-6 py-7 text-15 text-texto-suave">{cerrado}</p>
         ) : documento.mime?.startsWith("image/") ? (
           <img src={direccion} alt={documento.nombre} className="w-full object-contain" />
         ) : documento.mime === "application/pdf" ? (

@@ -1,6 +1,7 @@
 import { abrir } from "@/lib/almacen";
 import { db } from "@/lib/db";
 import { alcance } from "@/lib/permisos";
+import { porQueNoSeAbre } from "@/lib/permisos/archivos";
 import { sesionActual } from "@/lib/sesion";
 
 const noExiste = () => new Response("Este documento no existe o no lo puedes ver.", { status: 404 });
@@ -12,6 +13,8 @@ export async function GET(_pedido: Request, { params }: RouteContext<"/documento
   const { id } = await params;
   const documento = await db.documento.findFirst({ where: { AND: [{ id }, alcance(sesion.quien).documentos] } });
   if (!documento) return noExiste();
+  const motivo = porQueNoSeAbre(sesion.quien, documento);
+  if (motivo) return new Response(motivo, { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } });
 
   const cabeceras = {
     "cache-control": "private, no-store",
