@@ -88,7 +88,9 @@ export function lineaHonesta({ enOtrasManos, sinRespuesta }: NumerosDeLaSemana):
 /** El texto que escribe el código cuando no hay modelo, o cuando lo del modelo no pasa el resguardo. */
 export function textoDelCodigo(obra: string, n: NumerosDeLaSemana, cambio: Comparacion): { destacado: string; texto: string } {
   const frases = [
-    `Esta semana en ${obra} revisé ${plural(n.documentosRevisados, "documento", "documentos")}`,
+    n.documentosRevisados === 0
+      ? `Esta semana en ${obra} no llegaron documentos que revisar`
+      : `Esta semana en ${obra} revisé ${plural(n.documentosRevisados, "documento", "documentos")}`,
     veredictosDe(n) > 0 &&
       `dejé ${plural(veredictosDe(n), "veredicto", "veredictos")}: ${n.veredictos.apto} apto, ${n.veredictos.observado} observado y ${n.veredictos.no_apto} no apto`,
     `abrí ${plural(n.casosAbiertos, "caso", "casos")} y cerré ${n.casosCerrados}`,

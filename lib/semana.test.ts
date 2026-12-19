@@ -162,3 +162,8 @@ test("lo que espera respuesta desde hoy no dice «0 días»", () => {
   assert.match(lineaHonesta(n), /está pegado desde hoy porque usted no ha respondido/);
   assert.equal(textoDelCodigo("Edificio Torre B", n, null).destacado, "Falta el anexo: espera respuesta.");
 });
+
+test("sin documentos, el texto del código no dice «revisé 0 documentos»", () => {
+  const { texto } = textoDelCodigo("Edificio Torre B", { ...vacia, casosAbiertos: 2 }, null);
+  assert.match(texto, /^Esta semana en Edificio Torre B no llegaron documentos que revisar, abrí 2 casos y cerré 0\./);
+});
