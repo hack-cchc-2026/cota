@@ -57,11 +57,13 @@ model Usuario {
   // su alcance sale de los contratos marco de su empresa.
   obras Obra[]
 
-  documentosSubidos   Documento[]
-  fichasCerradas      FichaDiaria[]
-  correcciones        Correccion[]
-  propuestasDecididas Propuesta[]
-  bitacora            Bitacora[]
+  documentosSubidos    Documento[]
+  fichasCerradas       FichaDiaria[]
+  correcciones         Correccion[]
+  propuestasDecididas  Propuesta[]
+  solicitudesDecididas Solicitud[]
+  firmas               FirmaElectronica[]
+  bitacora             Bitacora[]
 }
 
 model Obra {
@@ -90,22 +92,23 @@ model Trabajador {
   id            String  @id @default(cuid())
   contratistaId String
   contratista   Empresa @relation(fields: [contratistaId], references: [id])
-  rut           String
-  nombres       String
-  apellidos     String
-  email         String?
+  nombre        String
+  // Vacío mientras no se conoce: lo completa el trabajador en su solicitud o sale del contrato leído.
+  rut           String?
+  // Teléfono al que se manda el enlace y correo personal donde recibe copia de lo que firma.
   telefono      String?
+  email         String?
 
   // El trabajador no tiene cuenta: entra con este código en su enlace personal.
-  enlace String @unique
+  enlace   String   @unique
+  creadoEn DateTime @default(now())
 
-  // Las dos aceptaciones de la bienvenida se registran por separado.
-  aceptoFirmaDigitalEn DateTime?
-  aceptoPrivacidadEn   DateTime?
-  creadoEn             DateTime  @default(now())
-
-  asignaciones Asignacion[]
-  avisos       Aviso[]
+  asignaciones      Asignacion[]
+  datosContratacion DatosContratacion?
+  consentimientos   Consentimiento[]
+  firmas            FirmaElectronica[]
+  avisos            Aviso[]
+  bitacora          Bitacora[]
 
   @@unique([contratistaId, rut])
 }
@@ -163,6 +166,11 @@ model Asignacion {
   contratoMarco   ContratoMarco @relation(fields: [contratoMarcoId], references: [id])
   funcion         String?
 
+  // Condiciones del contrato de trabajo. Las pone el contratista; el agente no las fija.
+  // El sueldo es mensual, en pesos.
+  sueldo  Int?
+  jornada String?
+
   // Vacío mientras el agente no ha dictaminado.
   veredicto      EstadoVeredicto?
   veredictoRazon String?
@@ -173,6 +181,7 @@ model Asignacion {
   ingresoDecididoEn DateTime?
   creadaEn          DateTime      @default(now())
 
+  solicitud    Solicitud?
   documentos   Documento[]
   hallazgos    Hallazgo[]
   correcciones Correccion[]
@@ -235,10 +244,12 @@ model Documento {
   subidoPorId String?
   subidoPor   Usuario? @relation(fields: [subidoPorId], references: [id])
 
-  // En la demo la firma del trabajador es simulada.
-  firmadoPorTrabajadorEn DateTime?
-  creadoEn               DateTime  @default(now())
+  // Cuándo una persona aprobó enviarlo a firma. Con firmas, el documento ya no se cambia:
+  // si hay un error, se hace un anexo.
+  enviadoAFirmaEn DateTime?
+  creadoEn        DateTime  @default(now())
 
+  firmas           FirmaElectronica[]
   arreglaHallazgos Hallazgo[]
   registrosDia     RegistroDia[]
   propuestas       Propuesta[]
@@ -327,6 +338,112 @@ model Correccion {
 
   @@index([obraId])
   @@index([asignacionId])
+}
+
+// ───────── Etapa 4: solicitud, consentimiento y firma del trabajador ─────────
+
+enum EstadoSolicitud {
+  invitada
+  enviada
+  aceptada
+  rechazada
+}
+
+enum ModalidadFirma {
+  electronica
+  papel
+}
+
+// El ingreso de un trabajador nuevo: el contratista lo invita por enlace y él manda lo mínimo.
+// Sus datos van en Trabajador, la función en Asignacion y la cédula en Documento.
+// Previsión, salud y banco no son de la solicitud: se piden recién al contratar.
+model Solicitud {
+  id           String          @id @default(cuid())
+  asignacionId String          @unique
+  asignacion   Asignacion      @relation(fields: [asignacionId], references: [id])
+  estado       EstadoSolicitud @default(invitada)
+  enviadaEn    DateTime?
+
+  // Lo elige el trabajador. Firmar en papel es igual de válido.
+  modalidadFirma         ModalidadFirma?
+  // El contratista abrió el enlace con el trabajador presente, porque no tiene teléfono.
+  asistidaPorContratista Boolean         @default(false)
+
+  decididaPorId String?
+  decididaPor   Usuario?  @relation(fields: [decididaPorId], references: [id])
+  decididaEn    DateTime?
+  motivoRechazo String?
+  creadaEn      DateTime  @default(now())
+
+  consentimientos Consentimiento[]
+}
+
+enum TipoConsentimiento {
+  firma_electronica
+  privacidad
+}
+
+// Cada aceptación del trabajador, una fila: la firma electrónica y la privacidad se aceptan
+// por separado, y antes de firmar cualquier documento.
+model Consentimiento {
+  id           String             @id @default(cuid())
+  trabajadorId String
+  trabajador   Trabajador         @relation(fields: [trabajadorId], references: [id])
+  solicitudId  String?
+  solicitud    Solicitud?         @relation(fields: [solicitudId], references: [id])
+  tipo         TipoConsentimiento
+  // Qué texto aceptó: el archivo de contenido/legal/ y su versión.
+  versionTexto String
+  aceptadoEn   DateTime           @default(now())
+  // Desde dónde aceptó (dirección y navegador).
+  evidencia    Json?
+
+  @@index([trabajadorId, tipo])
+}
+
+// Lo que se pide recién al contratar, nunca en la solicitud. Son datos del trabajador
+// para su empleador: el mandante no los ve.
+model DatosContratacion {
+  id            String     @id @default(cuid())
+  trabajadorId  String     @unique
+  trabajador    Trabajador @relation(fields: [trabajadorId], references: [id])
+  // Previsión: la AFP. Salud: Fonasa o el nombre de la isapre.
+  afp           String?
+  salud         String?
+  banco         String?
+  tipoCuenta    String?
+  numeroCuenta  String?
+  creadoEn      DateTime   @default(now())
+  actualizadoEn DateTime   @updatedAt
+}
+
+enum Firmante {
+  trabajador
+  empleador
+}
+
+// Una firma hecha en la plataforma. En la demo es simulada, y así se dice en pantalla.
+model FirmaElectronica {
+  id           String      @id @default(cuid())
+  documentoId  String
+  documento    Documento   @relation(fields: [documentoId], references: [id])
+  firmante     Firmante
+  trabajadorId String?
+  trabajador   Trabajador? @relation(fields: [trabajadorId], references: [id])
+  usuarioId    String?
+  usuario      Usuario?    @relation(fields: [usuarioId], references: [id])
+  firmadaEn    DateTime    @default(now())
+
+  // SHA-256 del contenido firmado: permite comprobar que el documento no cambió después.
+  huella    String
+  simulada  Boolean @default(true)
+  evidencia Json?
+
+  // La copia que se manda al correo personal del trabajador.
+  copiaEnviadaA  String?
+  copiaEnviadaEn DateTime?
+
+  @@unique([documentoId, firmante])
 }
 
 // ───────── Etapas 3 y 4: papel contra práctica ─────────
@@ -556,9 +673,10 @@ model Aviso {
 enum ActorBitacora {
   agente
   persona
+  trabajador
 }
 
-// Qué hizo el agente y qué decidió cada persona. Las filas del agente las escribe
+// Qué hizo el agente, qué decidió cada persona y qué aceptó o firmó cada trabajador. Las filas del agente las escribe
 // el bucle por cada herramienta usada, no el modelo.
 model Bitacora {
   id     String        @id @default(cuid())
@@ -566,10 +684,12 @@ model Bitacora {
   obra   Obra          @relation(fields: [obraId], references: [id])
   actor  ActorBitacora
 
-  usuarioId String?
-  usuario   Usuario? @relation(fields: [usuarioId], references: [id])
-  eventoId  String?
-  evento    Evento?  @relation(fields: [eventoId], references: [id])
+  usuarioId    String?
+  usuario      Usuario?    @relation(fields: [usuarioId], references: [id])
+  trabajadorId String?
+  trabajador   Trabajador? @relation(fields: [trabajadorId], references: [id])
+  eventoId     String?
+  evento       Evento?     @relation(fields: [eventoId], references: [id])
 
   // Nombre de la herramienta o de la acción de la persona.
   accion  String
