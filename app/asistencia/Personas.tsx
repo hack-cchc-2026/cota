@@ -38,7 +38,7 @@ export function Personas({ personas }: { personas: PersonaDelDia[] }) {
     <div role="table" className="@container">
       <div role="row" className={cx(REJILLA, "hidden border-b border-borde pb-2 text-13 text-texto-suave @3xl:grid")}>
         <span role="columnheader">Trabajador</span>
-        <span role="columnheader">Lo que declaró el contratista</span>
+        <span role="columnheader">Ficha del contratista</span>
         <span role="columnheader">Asistencia</span>
         <span role="columnheader">Cruce</span>
       </div>
@@ -69,8 +69,8 @@ export function Personas({ personas }: { personas: PersonaDelDia[] }) {
               </p>
             </div>
             <p role="cell" className="text-texto-suave">
-              <Nombre>Declaró:</Nombre>
-              {persona.enFicha ? (persona.faena ?? "Vino, sin faena declarada") : "No lo declaró"}
+              <Nombre>Ficha:</Nombre>
+              {persona.enFicha ? `Vino${persona.faena ? `, ${persona.faena}` : ""}` : "No lo declaró"}
             </p>
             <p role="cell" className="text-texto-suave tabular-nums">
               <Nombre>Asistencia:</Nombre>

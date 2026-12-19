@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { ElegirDia } from "@/app/asistencia/Dia";
 import { cruceEnFrase, Personas } from "@/app/asistencia/Personas";
-import { boton, campo, campoEnLinea, cx } from "@/app/_ui/estilos";
+import { boton, campoEnLinea, cx } from "@/app/_ui/estilos";
 import { conMayuscula, cuantos, momentoCorto, rutConPuntos } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado, Vacio } from "@/app/_ui/Pagina";
@@ -10,41 +10,17 @@ import { alcance } from "@/lib/permisos";
 import { fechaEnChile, fechaLarga } from "@/lib/reglas";
 import { exigirUsuario } from "@/lib/sesion";
 import { cerrarFicha } from "./acciones";
+import { Marcar, type ParaMarcar } from "./Marcar";
 
-const sinMargen = campo.replace("mt-1.5 ", "");
-
-/** Una persona de la ficha abierta: la casilla de «vino» y en qué trabajó. */
-function Fila({ persona, faena }: { persona: PersonaDelDia; faena: string }) {
-  return (
-    <li className="grid items-center gap-x-6 gap-y-2 border-b border-borde py-2.5 last:border-b-0 @xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <label className={cx("flex min-h-10 min-w-0 items-center gap-3", persona.rut ? "cursor-pointer" : "text-texto-suave")}>
-        <input
-          type="checkbox"
-          name={`vino-${persona.asignacionId}`}
-          value="si"
-          disabled={!persona.rut}
-          className="size-5 shrink-0 accent-primario"
-        />
-        <span className="min-w-0">
-          <span className="block font-medium">{persona.nombre}</span>
-          <span className="block text-13 text-texto-suave">
-            {persona.rut ? rutConPuntos(persona.rut) : "Sin RUT: carga su contrato para poder declararlo"}
-            {persona.enAsistencia ? `. Marcó entrada ${persona.entrada ?? "sin hora"}` : ""}
-          </span>
-        </span>
-      </label>
-      <input
-        name={`faena-${persona.asignacionId}`}
-        aria-label={`En qué trabajó ${persona.nombre}`}
-        defaultValue={faena}
-        placeholder="En qué trabajó"
-        maxLength={120}
-        disabled={!persona.rut}
-        className={sinMargen}
-      />
-    </li>
-  );
-}
+const paraMarcar = (personas: PersonaDelDia[]): ParaMarcar[] =>
+  personas.map((persona) => ({
+    id: persona.asignacionId ?? "",
+    nombre: persona.nombre,
+    detalle: persona.rut
+      ? `${rutConPuntos(persona.rut)}${persona.enAsistencia ? `. Marcó entrada ${persona.entrada ?? "sin hora"}` : ""}`
+      : "Falta cargar su contrato para poder declararlo",
+    bloqueado: !persona.rut,
+  }));
 
 export default async function FichaDelDia({ searchParams }: PageProps<"/contratista/ficha">) {
   const sesion = await exigirUsuario("contratista");
@@ -67,7 +43,6 @@ export default async function FichaDelDia({ searchParams }: PageProps<"/contrati
 
   const { marco, personas, sinCargar, resumen } = ficha;
   const mensaje = mensajeDeFalla(falla);
-  const faena = marco.faena ? conMayuscula(marco.faena) : "";
   const declarados = personas.filter((p) => p.enFicha).length;
   const conAsistencia = [...personas, ...sinCargar].some((p) => p.enAsistencia);
   const habilitados = personas.filter((p) => p.ingreso === "aprobado");
@@ -89,7 +64,7 @@ export default async function FichaDelDia({ searchParams }: PageProps<"/contrati
         estado={`${conMayuscula(fechaLarga(fecha))} en ${marco.obra.nombre}. ${
           ficha.cerrada
             ? `Declaraste a ${cuantos(declarados, "persona", "personas")}.`
-            : "Marca quién vino y en qué trabajó, y cierra la ficha antes de las 10:00."
+            : "Toca a quienes vinieron hoy y cierra la ficha antes de las 10:00."
         }`}
       >
         <ElegirDia fecha={fecha} hoy={fechaEnChile()}>
@@ -143,17 +118,15 @@ export default async function FichaDelDia({ searchParams }: PageProps<"/contrati
           <input type="hidden" name="fecha" value={fecha} />
 
           <h2 className="flex items-baseline gap-2.5 text-19 font-medium">
-            Con ingreso aprobado
+            Pueden entrar hoy
             <span className="text-15 font-normal text-texto-tenue tabular-nums">{habilitados.length}</span>
           </h2>
           {habilitados.length === 0 ? (
             <p className="mt-1 text-texto-suave">Todavía nadie de tu gente tiene el ingreso aprobado en esta obra.</p>
           ) : (
-            <ul className="mt-2 border-y border-borde">
-              {habilitados.map((persona) => (
-                <Fila key={persona.asignacionId} persona={persona} faena={faena} />
-              ))}
-            </ul>
+            <div className="mt-3">
+              <Marcar personas={paraMarcar(habilitados)} />
+            </div>
           )}
 
           {sinIngreso.length > 0 && (
@@ -168,11 +141,9 @@ export default async function FichaDelDia({ searchParams }: PageProps<"/contrati
                 Todavía no pueden entrar a la obra. Si alguno vino igual, decláralo: la ficha dice lo que pasó y el
                 agente lo va a observar.
               </p>
-              <ul className="mt-2 border-y border-borde">
-                {sinIngreso.map((persona) => (
-                  <Fila key={persona.asignacionId} persona={persona} faena={faena} />
-                ))}
-              </ul>
+              <div className="mt-3">
+                <Marcar personas={paraMarcar(sinIngreso)} />
+              </div>
             </details>
           )}
 

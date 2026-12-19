@@ -1,3 +1,4 @@
+import { Cable, Camera, FileUp } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Dialogo } from "@/app/_ui/Dialogo";
@@ -67,38 +68,6 @@ export default async function AsistenciaDelDia({ searchParams }: PageProps<"/asi
             </select>
           )}
         </ElegirDia>
-        {puedeSubir && (
-          // La `key` cambia cuando entra una hoja nueva: así el diálogo vuelve cerrado. Si la subida
-          // falla, la acción recarga la página y el error se lee arriba.
-          <Dialogo
-            key={hojas.length}
-            abrir="Subir asistencia"
-            variante="principal"
-            titulo="Subir la asistencia del día"
-            descripcion={`${conMayuscula(fechaLarga(fecha))}. El agente lee la hoja y la cruza con las fichas de los contratistas.`}
-          >
-            <form action={subirAsistencia} className="space-y-5">
-              <input type="hidden" name="obraId" value={obra.id} />
-              <input type="hidden" name="fecha" value={fecha} />
-              <label className={rotulo}>
-                De quién es la hoja
-                <select name="contratoMarcoId" defaultValue="" className={campo}>
-                  <option value="">Toda la obra (archivo del control de acceso)</option>
-                  {contratistas.map((c) => (
-                    <option key={c.contratoMarcoId} value={c.contratoMarcoId}>
-                      Libro de {c.contratista}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className={rotulo}>
-                Foto del libro o archivo
-                <input type="file" name="archivo" accept={FORMATOS_ACEPTADOS} required className={archivo} />
-              </label>
-              <button className={boton("principal")}>Subir la asistencia</button>
-            </form>
-          </Dialogo>
-        )}
       </Encabezado>
 
       {mensaje && (
@@ -107,7 +76,94 @@ export default async function AsistenciaDelDia({ searchParams }: PageProps<"/asi
         </Aviso>
       )}
 
-      <div className="mt-8 grid gap-x-12 gap-y-8 @3xl:grid-cols-2">
+      {puedeSubir && (
+        <section className="mt-8">
+          <h2 className="text-19 font-medium">Traer la asistencia de este día</h2>
+          <ul className="mt-3 grid gap-3 @3xl:grid-cols-3">
+            <li className="flex flex-col items-start gap-3 rounded-bloque border border-borde-fuerte p-4">
+              <Camera size={22} strokeWidth={1.75} aria-hidden className="text-primario" />
+              <div className="flex-1">
+                <h3 className="font-medium">Foto del libro de asistencia</h3>
+                <p className="mt-0.5 text-15 text-texto-suave">
+                  Una foto o un escaneo del libro de un contratista. El agente lee los nombres y las horas.
+                </p>
+              </div>
+              {/* La `key` cambia cuando entra una hoja nueva: así el diálogo vuelve cerrado. */}
+              <Dialogo
+                key={`libro-${hojas.length}`}
+                abrir="Subir la foto"
+                variante={hojas.length === 0 ? "principal" : "secundario"}
+                titulo="Subir la foto del libro"
+                descripcion={`${conMayuscula(fechaLarga(fecha))}. El agente la lee y la cruza con la ficha del contratista.`}
+              >
+                <form action={subirAsistencia} className="space-y-5">
+                  <input type="hidden" name="obraId" value={obra.id} />
+                  <input type="hidden" name="fecha" value={fecha} />
+                  <label className={rotulo}>
+                    De qué contratista es el libro
+                    <select name="contratoMarcoId" required defaultValue={contratistas.length === 1 ? contratistas[0]!.contratoMarcoId : ""} className={campo}>
+                      <option value="" disabled>
+                        Elige un contratista
+                      </option>
+                      {contratistas.map((c) => (
+                        <option key={c.contratoMarcoId} value={c.contratoMarcoId}>
+                          {c.contratista}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className={rotulo}>
+                    Foto o escaneo
+                    <input type="file" name="archivo" accept={FORMATOS_ACEPTADOS} required className={archivo} />
+                  </label>
+                  <button className={boton("principal")}>Subir la foto</button>
+                </form>
+              </Dialogo>
+            </li>
+
+            <li className="flex flex-col items-start gap-3 rounded-bloque border border-borde-fuerte p-4">
+              <FileUp size={22} strokeWidth={1.75} aria-hidden className="text-primario" />
+              <div className="flex-1">
+                <h3 className="font-medium">Archivo del control de acceso</h3>
+                <p className="mt-0.5 text-15 text-texto-suave">
+                  El archivo del día que entrega el torniquete o el reloj de la obra, con todos los contratistas.
+                </p>
+              </div>
+              <Dialogo
+                key={`archivo-${hojas.length}`}
+                abrir="Subir el archivo"
+                titulo="Subir el archivo del control de acceso"
+                descripcion={`${conMayuscula(fechaLarga(fecha))}. Vale para toda la obra: el agente reparte las marcas por contratista.`}
+              >
+                <form action={subirAsistencia} className="space-y-5">
+                  <input type="hidden" name="obraId" value={obra.id} />
+                  <input type="hidden" name="fecha" value={fecha} />
+                  <input type="hidden" name="contratoMarcoId" value="" />
+                  <label className={rotulo}>
+                    Archivo del día
+                    <input type="file" name="archivo" accept={FORMATOS_ACEPTADOS} required className={archivo} />
+                  </label>
+                  <button className={boton("principal")}>Subir el archivo</button>
+                </form>
+              </Dialogo>
+            </li>
+
+            <li className="flex flex-col items-start gap-3 rounded-bloque border border-dashed border-borde-fuerte p-4">
+              <Cable size={22} strokeWidth={1.75} aria-hidden className="text-texto-suave" />
+              <div className="flex-1">
+                <h3 className="font-medium">Conectar el sistema de asistencia de la obra</h3>
+                <p className="mt-0.5 text-15 text-texto-suave">
+                  Las marcas llegan solas cada día, sin subir nada. En esta demostración la conexión no está activa:
+                  mientras tanto se usa el archivo que exporta el sistema.
+                </p>
+              </div>
+              <Estado punto="border-[1.5px] border-texto-tenue">Sin conectar</Estado>
+            </li>
+          </ul>
+        </section>
+      )}
+
+      <div className="mt-10 grid gap-x-12 gap-y-8 @3xl:grid-cols-2">
         <section>
           <h2 className="text-19 font-medium">La asistencia</h2>
           {hojas.length === 0 ? (
