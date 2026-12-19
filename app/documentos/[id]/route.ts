@@ -16,7 +16,7 @@ export async function GET(_pedido: Request, { params }: RouteContext<"/documento
   const cabeceras = {
     "cache-control": "private, no-store",
     "x-content-type-options": "nosniff",
-    "content-security-policy": "sandbox",
+    "content-disposition": "inline",
   };
   if (documento.ruta && documento.mime) {
     const contenido = await abrir(documento.ruta);
