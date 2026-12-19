@@ -92,7 +92,7 @@ export function Radio({
       setRegistro(nuevoRegistro);
       if (!r) {
         setEstado("listo");
-        setAviso("No se pudo consultar. Intente de nuevo.");
+        setAviso("No se pudo consultar. Inténtalo de nuevo.");
         return;
       }
       setRespuesta(r);
@@ -110,7 +110,7 @@ export function Radio({
           await recibir(r, nuevo);
         } catch {
           setEstado("listo");
-          setAviso("No hay conexión con control. Intente de nuevo.");
+          setAviso("No hay conexión con control. Inténtalo de nuevo.");
         }
       });
     },
@@ -127,7 +127,7 @@ export function Radio({
         const pedido = await fetch("/porteria/escuchar", { method: "POST", body: datos });
         if (!pedido.ok) {
           setEstado("listo");
-          setAviso("No se escuchó bien. Escriba el nombre o el RUT abajo.");
+          setAviso("No se escuchó bien. Escribe el nombre o el RUT abajo.");
           return;
         }
         const { texto, respuesta: r, registro: nuevo } = (await pedido.json()) as {
@@ -138,13 +138,13 @@ export function Radio({
         setOido(texto || null);
         if (!texto) {
           setEstado("listo");
-          setAviso("No se escuchó nada. Mantenga apretado mientras habla.");
+          setAviso("No se escuchó nada. Mantén apretado mientras hablas.");
           return;
         }
         await recibir(r, nuevo);
       } catch {
         setEstado("listo");
-        setAviso("No hay conexión con control. Escriba el nombre o el RUT abajo.");
+        setAviso("No hay conexión con control. Escribe el nombre o el RUT abajo.");
       }
     },
     [obraId, recibir],
@@ -162,7 +162,7 @@ export function Radio({
     const usarServidor = vozDelServidor && !!formatoDeGrabacion() && !!navigator.mediaDevices?.getUserMedia;
     if (!usarServidor) {
       if (!Reconocer) {
-        setAviso("Este teléfono no puede escuchar. Escriba el nombre o el RUT abajo.");
+        setAviso("Este teléfono no puede escuchar. Escribe el nombre o el RUT abajo.");
         return;
       }
       dichoDelNavegador.current = "";
@@ -184,7 +184,7 @@ export function Radio({
     try {
       flujo.current ??= await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     } catch {
-      setAviso("Sin permiso para el micrófono. Escriba el nombre o el RUT abajo.");
+      setAviso("Sin permiso para el micrófono. Escribe el nombre o el RUT abajo.");
       return;
     }
     const formato = formatoDeGrabacion();
@@ -212,7 +212,7 @@ export function Radio({
       const dicho = dichoDelNavegador.current.trim();
       if (!dicho) {
         setEstado("listo");
-        setAviso("No se escuchó nada. Mantenga apretado mientras habla.");
+        setAviso("No se escuchó nada. Mantén apretado mientras hablas.");
         return;
       }
       preguntarTexto(dicho, "voz");
@@ -227,7 +227,7 @@ export function Radio({
     await listo;
     if (corto) {
       setEstado("listo");
-      setAviso("Mantenga apretado el botón mientras habla, y suelte al terminar.");
+      setAviso("Mantén apretado el botón mientras hablas, y suelta al terminar.");
       return;
     }
     await enviarAudio(new Blob(trozos.current, { type: g.mimeType || "audio/webm" }));
@@ -260,7 +260,7 @@ export function Radio({
         ) : (
           <div className="rounded-3xl border border-white/15 px-5 py-5 text-white/70">
             <p className="text-[18px] leading-snug">
-              Mantenga apretado el botón y pregunte: «Portería a control, ¿puede entrar Hernán Poblete, de Pinturas Soto?»
+              Mantén apretado el botón y pregunta: «Portería a control, ¿puede entrar Hernán Poblete, de Pinturas Soto?»
             </p>
           </div>
         )}

@@ -60,7 +60,7 @@ export default async function Porteria({ searchParams }: PageProps<"/porteria">)
           registroInicial={await registroDeHoy(sesion.quien, obra.id)}
         />
       ) : (
-        <p className="mx-auto max-w-md px-5 text-[17px] text-white/70">No está puesto en ninguna obra. Pídale a la constructora que lo agregue.</p>
+        <p className="mx-auto max-w-md px-5 text-[17px] text-white/70">No estás puesto en ninguna obra. Pídele a la constructora que te agregue.</p>
       )}
     </main>
   );

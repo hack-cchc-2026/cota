@@ -110,7 +110,8 @@ test("la respuesta siempre trae una salida y no repite datos personales", () => 
   assert.match(no, /^Portería, aquí control\./);
   assert.match(no, /le falta un papel firmado/);
   assert.match(no, /Ya le avisé a Pinturas Soto\. Que espere en portería\./);
-  assert.match(responder.autorizado("Hernán Poblete Garrido", "Pinturas Soto", "9:02"), /Registré su ingreso a las 9:02/);
+  assert.match(responder.autorizado("Hernán Poblete Garrido", "Pinturas Soto", "9:02"), /^Portería, aquí control\. Autorizado\. .*Registré su ingreso a las 9:02/);
+  assert.match(responder.noAutorizado("Diego Contreras", "Pinturas Soto", "falta_aprobar_ingreso"), /Ya le avisé a la constructora\./);
   assert.match(responder.noEncontrado(), /Pídale el RUT/);
   assert.match(responder.varias(2, ["Pinturas Soto", "Enfierraduras Maipo"]), /de Pinturas Soto y Enfierraduras Maipo/);
 });

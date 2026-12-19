@@ -9,10 +9,13 @@ const frase = (...partes: string[]) => [ABRE, ...partes, CIERRA].join(" ");
 
 export const responder = {
   autorizado: (nombre: string, contratista: string, hora: string) =>
-    frase(`${nombre}, de ${contratista}, autorizado. Puede entrar. Registré su ingreso a las ${hora}.`),
+    frase(`Autorizado. ${nombre}, de ${contratista}, puede entrar. Registré su ingreso a las ${hora}.`),
 
   noAutorizado: (nombre: string, contratista: string, motivo: Motivo) =>
-    frase(`${nombre} no está autorizado: ${MOTIVO[motivo]}. Ya le avisé a ${contratista}. Que espere en portería.`),
+    // Si lo que falta es la aprobación de la constructora, el que tiene que moverse es ella.
+    frase(
+      `${nombre} no puede entrar: ${MOTIVO[motivo]}. Ya le avisé a ${motivo === "falta_aprobar_ingreso" ? "la constructora" : contratista}. Que espere en portería.`,
+    ),
 
   noRegistrado: () =>
     frase("Ese RUT no está registrado en esta obra. No puede entrar. Ya le avisé al administrador de la obra. Que espere en portería."),

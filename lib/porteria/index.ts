@@ -199,16 +199,16 @@ function sinPersona(reconocido: Exclude<ReturnType<typeof reconocer>, { tipo: "u
         resultado: "ambiguo" as const,
         respuesta: responder.varias(reconocido.personas.length, reconocido.personas.map((p) => nombreCorto(p.contratista))),
         titulo: "Hay más de una persona con ese nombre",
-        motivo: "Pídale el RUT.",
+        motivo: "Pídele el RUT.",
       };
     case "ninguna":
       return reconocido.rut
         ? { resultado: "no_encontrado" as const, respuesta: responder.noRegistrado(), titulo: "No está registrado en esta obra", motivo: "No entra. Se avisó al administrador." }
-        : { resultado: "no_encontrado" as const, respuesta: responder.noEncontrado(), titulo: "No lo encuentro por el nombre", motivo: "Pídale el RUT." };
+        : { resultado: "no_encontrado" as const, respuesta: responder.noEncontrado(), titulo: "No lo encuentro por el nombre", motivo: "Pídele el RUT." };
     case "rut_no_valido":
-      return { resultado: "no_encontrado" as const, respuesta: responder.rutNoValido(), titulo: "Ese RUT no es válido", motivo: "Revise el dígito verificador." };
+      return { resultado: "no_encontrado" as const, respuesta: responder.rutNoValido(), titulo: "Ese RUT no es válido", motivo: "Revisa el dígito verificador." };
     case "sin_datos":
-      return { resultado: "no_encontrado" as const, respuesta: responder.sinDatos(), titulo: "No se entendió el nombre", motivo: "Repita nombre y apellido, o el RUT." };
+      return { resultado: "no_encontrado" as const, respuesta: responder.sinDatos(), titulo: "No se entendió el nombre", motivo: "Repite nombre y apellido, o el RUT." };
   }
 }
 
