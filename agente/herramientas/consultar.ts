@@ -1,0 +1,101 @@
+import Anthropic from '@anthropic-ai/sdk'
+import { z } from 'zod'
+import { db } from '../../lib/db'
+import { buscarAsignacion, ErrorDeHerramienta } from '../contexto'
+import { evaluar } from '../evaluar'
+import { fichaDeTrabajador, reglasDelMarco } from '../lecturas'
+import { definir } from './definir'
+
+export const leerDocumentos = definir({
+  nombre: 'leer_documentos',
+  descripcion:
+    'Lee documentos de los trabajadores y devuelve la ficha de cada uno, con la página y el texto de donde salió cada dato. Pide todos los que necesites en una sola llamada: se leen en paralelo.',
+  entrada: z.object({ documentoIds: z.array(z.string()) }),
+  async ejecutar({ documentoIds }, contexto) {
+    const documentos = await db.documento.findMany({
+      where: {
+        id: { in: documentoIds },
+        origen: 'subido',
+        asignacion: { contratoMarcoId: contexto.marco.id },
+      },
+    })
+    return Promise.all(
+      documentoIds.map(async (documentoId) => {
+        const documento = documentos.find((d) => d.id === documentoId)
+        if (!documento) return { documentoId, error: 'No existe ese documento.' }
+        try {
+          return { documentoId, ficha: await fichaDeTrabajador(documento) }
+        } catch (error) {
+          // Si falla la API, falla el evento y se reintenta. Un archivo malo solo afecta al suyo.
+          const esDelArchivo =
+            !(error instanceof Anthropic.APIError) || error instanceof Anthropic.BadRequestError
+          if (!esDelArchivo) throw error
+          console.error(`No se pudo leer el documento ${documentoId}:`, error)
+          return { documentoId, error: 'No se pudo leer el archivo. Hay que pedirlo de nuevo.' }
+        }
+      }),
+    )
+  },
+})
+
+export const reglasDelContratoMarco = definir({
+  nombre: 'reglas_del_contrato_marco',
+  descripcion:
+    'Devuelve lo que fija el contrato entre la constructora y el contratista: obra, faena, plazo y condiciones, con sus citas.',
+  entrada: z.object({}),
+  ejecutar: (_, contexto) => reglasDelMarco(contexto),
+})
+
+export const legajoDelTrabajador = definir({
+  nombre: 'legajo_del_trabajador',
+  descripcion:
+    'Devuelve los documentos que ya tiene un trabajador y su veredicto anterior, si existe.',
+  entrada: z.object({ asignacionId: z.string() }),
+  async ejecutar({ asignacionId }, contexto) {
+    const asignacion = await buscarAsignacion(contexto, asignacionId)
+    return {
+      trabajador: `${asignacion.trabajador.nombres} ${asignacion.trabajador.apellidos}`,
+      veredictoAnterior: asignacion.veredicto,
+      razonAnterior: asignacion.veredictoRazon,
+      documentos: asignacion.documentos.map(({ id, nombre, tipo, papel, lectura }) => ({
+        documentoId: id,
+        nombre,
+        tipo,
+        papel,
+        leido: lectura !== null,
+      })),
+    }
+  },
+})
+
+export const correccionesDeLaObra = definir({
+  nombre: 'correcciones_de_la_obra',
+  descripcion:
+    'Devuelve los veredictos que una persona cambió antes en esta obra y por qué. Es el criterio de la obra: tenlo en cuenta en tus juicios.',
+  entrada: z.object({}),
+  async ejecutar(_, { marco }) {
+    // Solo las de este contratista: un motivo puede nombrar a trabajadores de otro.
+    const correcciones = await db.correccion.findMany({
+      where: {
+        obraId: marco.obraId,
+        asignacion: { contratoMarco: { contratistaId: marco.contratistaId } },
+      },
+      orderBy: { creadaEn: 'desc' },
+      take: 30,
+    })
+    return correcciones.map(({ estadoAnterior, estadoNuevo, motivo }) => ({
+      estadoAnterior,
+      estadoNuevo,
+      motivo,
+    }))
+  },
+})
+
+export const aplicarReglas = definir({
+  nombre: 'aplicar_reglas_fijas',
+  descripcion:
+    'Compara con código los documentos ya leídos de un trabajador contra el contrato marco. Devuelve los hallazgos, que son definitivos, y los pendientes: lo que el código no puede resolver y tienes que juzgar tú.',
+  entrada: z.object({ asignacionId: z.string() }),
+  ejecutar: async ({ asignacionId }, contexto) =>
+    (await evaluar(contexto, asignacionId)).resultado,
+})
