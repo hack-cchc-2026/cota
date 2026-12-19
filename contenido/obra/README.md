@@ -19,6 +19,8 @@ Todos los datos son inventados.
 | `faenas.md` | Oficios que cubren cada faena, con sus variantes |
 | `asistencia-ejemplo.md` | Una hoja del libro de asistencia |
 | `ficha-diaria-ejemplo.md` | La ficha del mismo día, declarada por el contratista |
+| `chat-ejemplo.md` | Una conversación del chat técnico de la obra |
+| `calendario-ejemplo.md` | Calendario con feriados y el cambio del 31 de diciembre |
 | `situaciones/` | Seis situaciones de obra con la respuesta esperada del agente |
 
 Los contratos de los trabajadores están en `examen/casos/` y el comportamiento del agente
@@ -32,6 +34,45 @@ caso (las líneas `esperado:`, `Trabajador:`, la lista de papeles, «La jornada 
 «sueldo base mensual de…»), hay que avisar a plataforma.
 
 ## Pendiente de otras áreas
+
+### Chat técnico, calendario e iniciativas (instrucciones 12, 13 y 14)
+
+Ojo: el CLAUDE.md (sección 14) dice que el chat es lo primero que se sacrifica si falta
+tiempo, y que las etapas 1, 2 y 3 no se tocan. Esto se construye solo si no las pone en
+riesgo. Si no alcanza, los avisos se muestran en las pantallas que ya existen.
+
+> Plataforma: obra escribió cómo se comporta el agente en un chat técnico de la obra
+> (`agente/instrucciones/12`, `13` y `14`; ejemplos en `contenido/obra/chat-ejemplo.md` y
+> `calendario-ejemplo.md`). Para que funcione haría falta:
+> 1. Una pantalla de chat por contratista y obra, con contratista, administrativo,
+>    administrador y el agente. Un contratista nunca ve el chat de otro.
+> 2. Mensajes con destino (una persona, un rol o todos), tipo (informativo, acción
+>    requerida, urgente) y un link a lo que hay que revisar.
+> 3. Mensajes directos al administrativo para lo reservado: en el grupal nunca van
+>    sueldos, licencias, datos personales ni situación migratoria. Esto tiene que pasar
+>    por `lib/permisos/`.
+> 4. Una tabla de acuerdos: qué, responsable, fecha y estado.
+> 5. Un calendario de la obra: feriados legales cargados solos, días sin trabajo y días
+>    recuperados con su horario. El reloj del proceso de fondo tiene que consultarlo para
+>    no crear eventos de «sin asistencia» ni de «ausencia de dos días» en esos días.
+> 6. Eventos de plazo nuevos: día 5 y día 10 del mes, vencimiento de examen de altura o
+>    permiso de trabajo (30 y 7 días antes), cierre del día y resumen semanal.
+> Sé que el CLAUDE.md pone el chat como lo primero que se sacrifica. Lo mínimo para la
+> demo son 4 mensajes (están en `docs/guion-demo.md`); si no hay pantalla de chat, se
+> pueden mostrar como avisos en la bandeja y en las alertas.
+
+> Agente: instrucciones nuevas 12 (chat), 13 (calendario) y 14 (iniciativas), y la 07
+> ahora consulta el calendario antes de esperar asistencia. Para que funcione haría falta:
+> 1. `enviar_aviso` con destino (persona, rol o todos) y tipo (informativo, acción
+>    requerida, urgente), y un candado en código: un aviso a todos no puede llevar
+>    sueldos, licencias, datos personales ni situación migratoria.
+> 2. Una herramienta para consultar el calendario de la obra y otra para registrar un
+>    cambio de día acordado por el administrador (como propuesta, no solo).
+> 3. Una herramienta para registrar un acuerdo con responsable y fecha, y su seguimiento.
+> 4. Una consulta de «pendientes por trabajador» para responder «¿qué me falta?».
+> 5. Tipos de evento nuevos en `lib/tipos/evento.ts` para los disparadores de la 14.
+> 6. La regla de jornada tendría que sumar las horas de la semana con el día recuperado.
+> Nada de esto es para el Control 2. Corran `pnpm examen` de todos modos: cambió la 07.
 
 Cosas que obra necesita y que no puede hacer sola. Cada una trae el texto para avisar.
 
