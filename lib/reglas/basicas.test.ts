@@ -10,6 +10,7 @@ import {
   fechaLarga,
   formatearRut,
   normalizar,
+  pareceAntecedentes,
 } from './index'
 
 test('normalizar ignora tildes, mayúsculas y espacios de más', () => {
@@ -61,4 +62,20 @@ test('estadoSegun toma el hallazgo más grave', () => {
 
 test('la fecha larga no cambia de día por la zona horaria', () => {
   assert.equal(fechaLarga('2026-12-15'), 'martes 15 de diciembre')
+})
+
+test('un certificado de antecedentes se reconoce por el nombre del archivo, escrito como sea', () => {
+  for (const nombre of [
+    'Certificado de antecedentes.pdf',
+    'CertificadoAntecedentes.pdf',
+    'certificado_antecedente.jpg',
+    'ANTECEDENTES-PENALES.PNG',
+    'Certificado de Antecedéntes 2026.webp',
+    'certificado.de.antecedentes.pdf',
+  ]) {
+    assert.ok(pareceAntecedentes(nombre), nombre)
+  }
+  for (const nombre of ['Contrato de trabajo.pdf', 'IMG_001.jpg', 'Reglamento interno.pdf', '']) {
+    assert.ok(!pareceAntecedentes(nombre), nombre)
+  }
 })

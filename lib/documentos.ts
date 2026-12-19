@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { borrar, guardar, reconocer } from "@/lib/almacen";
 import { pareceExcel, textoDeExcel } from "@/lib/excel";
-import { contieneFrase, normalizar, PAPELES_EXIGIDOS } from "@/lib/reglas";
+import { contieneFrase, normalizar, PAPELES_EXIGIDOS, pareceAntecedentes } from "@/lib/reglas";
 import type { TipoDocumento } from "@/prisma/generated/enums";
 
 export const MAXIMO_POR_ARCHIVO = 10 * 1024 * 1024;
@@ -23,6 +23,8 @@ export const FALLAS = {
   no_existe: "Eso no existe o no lo puedes ver.",
   falta_motivo: "Escribe por qué no sigue, con al menos una frase. El trabajador lo va a leer.",
   ya_respondida: "Esa solicitud ya se respondió o todavía no llega.",
+  antecedentes:
+    "Uno de los archivos parece un certificado de antecedentes. No es un documento de ingreso y no se recibe. Quítelo del envío y suba el resto.",
   ya_invitado: "Ya tienes a alguien con ese nombre esperando su enlace. Revisa la lista.",
 } as const;
 export type Falla = keyof typeof FALLAS;
@@ -32,6 +34,11 @@ export class Rechazo extends Error {
   constructor(public falla: Falla) {
     super(FALLAS[falla]);
   }
+}
+
+/** El certificado de antecedentes no se pide ni se guarda: se rechaza antes de abrir el archivo. */
+export function rechazarAntecedentes(archivos: File[]) {
+  if (archivos.some((archivo) => pareceAntecedentes(archivo.name))) throw new Rechazo("antecedentes");
 }
 
 /** Los archivos que de verdad vienen en un campo: un campo vacío llega como un archivo sin nombre. */
