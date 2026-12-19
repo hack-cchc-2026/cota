@@ -262,7 +262,7 @@ export function Radio({
         ) : (
           <div className="rounded-3xl border border-white/15 px-5 py-5 text-white/70">
             <p className="text-[18px] leading-snug">
-              Mantén apretado el botón y pregunta: «Portería a control, ¿puede entrar Hernán Poblete, de Pinturas Soto?»
+              Mantén apretado el botón y pregunta: «Portería a control, ¿puede entrar Sergio Valdés, de Pinturas Soto?»
             </p>
           </div>
         )}
