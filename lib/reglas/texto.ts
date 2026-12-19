@@ -17,7 +17,9 @@ export function contieneFrase(texto: string, frase: string): boolean {
   return buscada.trim() !== '' && enPalabras(texto).includes(buscada)
 }
 
+/** No mira los espacios: un PDF puede cortar la línea en medio de un RUT, después del guion. */
 export function citaExiste(textoLeido: string, cita: string): boolean {
-  const buscada = normalizar(cita)
-  return buscada !== '' && normalizar(textoLeido).includes(buscada)
+  const sinEspacios = (texto: string) => normalizar(texto).replaceAll(' ', '')
+  const buscada = sinEspacios(cita)
+  return buscada !== '' && sinEspacios(textoLeido).includes(buscada)
 }

@@ -23,6 +23,7 @@ test('contieneFrase compara palabras completas', () => {
 
 test('citaExiste acepta saltos de línea distintos y rechaza lo inventado', () => {
   assert.ok(citaExiste('se obliga a ejecutar\nla función de Pintor', 'ejecutar la función de pintor'))
+  assert.ok(citaExiste('RUT 12.345.678-\n5, domiciliado', 'RUT 12.345.678-5'))
   assert.ok(!citaExiste('función de Pintor', 'función de Electricista'))
   assert.ok(!citaExiste('función de Pintor', '  '))
 })
