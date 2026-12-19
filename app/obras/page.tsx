@@ -31,7 +31,7 @@ function respaldo({ medidas }: ObraConSemaforo["contratistas"][number]): string 
 
 function Luz({ color }: { color: Color }) {
   return (
-    <span className={cx("inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-13 font-medium", COLOR[color].suave)}>
+    <span className={cx("inline-flex h-6 shrink-0 items-center gap-1.5 justify-self-start rounded-full px-2.5 text-13 font-medium", COLOR[color].suave)}>
       <span aria-hidden className={cx("size-2 rounded-full", COLOR[color].punto)} />
       {COLOR[color].nombre}
     </span>
