@@ -236,6 +236,11 @@ function leerMarco(texto: string): FichaContratoMarco {
       ),
       dato("fecha_inicio", "2026-11-02", plazo),
       dato("fecha_termino", "2027-04-30", plazo),
+      dato(
+        "horario_obra",
+        "lunes a jueves de 8:00 a 17:30 y viernes de 8:00 a 16:00",
+        "lunes a jueves de 8:00 a 17:30 horas y los viernes de 8:00 a 16:00 horas",
+      ),
       dato("condiciones_pago", "estados de pago mensuales", "El precio se paga por estados de pago mensuales"),
     ],
     condiciones: [

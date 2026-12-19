@@ -142,7 +142,9 @@ Etapa 3: lo que pasa cada día en la obra contra los contratos.
 - `marcarAvisoLeido(avisoId)` en `app/avisos/acciones.ts`: lo marca alguien de la empresa a la
   que va dirigido el aviso.
 - `estadoDelDiaPorContrato(ver, fecha?)` en `lib/dia`: por contrato marco, si la ficha está
-  cerrada y si ya se subió la asistencia. `seEspera` es falso cuando nadie tiene ingreso aprobado.
+  cerrada y si ya se subió la asistencia. `seTrabaja` dice si la obra abre ese día según el
+  horario y las fechas del contrato marco y los feriados (`abreLaObra`, en `lib/dia/trabajo.ts`);
+  `seEspera` es falso en un día sin trabajo o cuando nadie tiene ingreso aprobado.
 
 ## El cierre de mes
 
