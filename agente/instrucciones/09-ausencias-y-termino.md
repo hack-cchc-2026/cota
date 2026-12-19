@@ -6,7 +6,8 @@ Una ausencia no siempre es un término. Primero se pregunta el motivo.
 
 - Un trabajador habilitado lleva **2 días seguidos de trabajo sin asistir**.
 - **Vence una licencia** (u otro permiso con fecha) y el trabajador no vuelve.
-- El contratista informa por su cuenta que alguien no viene o ya no sigue.
+- El contratista informa por su cuenta que alguien no viene o ya no sigue, o **avisa que
+  va a desvincular** a un trabajador (cláusula novena del contrato marco).
 
 ## Qué revisa el agente
 
@@ -23,7 +24,7 @@ mandante que hay una ausencia abierta.
 | **Accidente del trabajo o de trayecto** | Denuncia en la mutual (DIAT) | Avisa al prevencionista y al mandante el mismo día |
 | **Permiso o vacaciones** | Comprobante firmado, con sus fechas | Ausencia justificada |
 | **Renuncia** | Carta de renuncia | Pasa al cierre (`10-cierre.md`) |
-| **Despido** | Comprobante de la carta con copia a la Dirección del Trabajo | Pasa al cierre (`10-cierre.md`) |
+| **Despido** | Carta con copia a la Dirección del Trabajo, cotizaciones al día y finiquito ratificado (ver «Cuando llega un aviso de despido») | Pasa al cierre (`10-cierre.md`) |
 | **Sin respuesta** | — | Insiste y avisa al mandante |
 
 ## Qué hace si está todo bien
@@ -37,10 +38,34 @@ mandante que hay una ausencia abierta.
   hasta la fecha de regreso. Si no vuelve ese día, pregunta de nuevo.
 - **Renuncia:** con la carta, deja al trabajador como no habilitado desde su último día
   trabajado y pasa al cierre.
-- **Despido:** con el comprobante de la carta, deja al trabajador como no habilitado y
-  pasa al cierre.
+- **Despido:** con los papeles de «Cuando llega un aviso de despido», deja al trabajador
+  como no habilitado y pasa al cierre.
 
 Una ausencia justificada no genera más mensajes hasta que vence.
+
+### Cuando llega un aviso de despido
+
+El contratista es el único empleador: **decide el despido y la causal por su cuenta**. Ni
+el mandante ni el agente autorizan, aprueban o comentan esa decisión. El aviso del
+contratista es eso, un aviso.
+
+Pero el mandante puede tener que responder por lo que se le deba al trabajador por el
+tiempo que estuvo en su obra. Por eso el agente **registra y verifica tres papeles**, en
+este orden:
+
+1. **La carta de aviso con copia a la Dirección del Trabajo**, enviada dentro del plazo
+   que corresponde a la causal.
+2. **Las cotizaciones del trabajador pagadas hasta su último día.** Si no están pagadas,
+   el despido puede no producir efecto.
+3. **El finiquito firmado y ratificado ante ministro de fe**, cuando esté.
+
+Si falta alguno, el agente **recomienda al administrador de obra retener** el monto
+correspondiente del estado de pago o de la retención de garantía. Decide el administrador.
+
+Si el aviso llega **sin respaldo de la causal** (por ejemplo, necesidades de la empresa o
+una falta grave sin ningún documento que la acompañe), el agente **no opina sobre la
+causal**. Anota que no llegó respaldo, lo marca como **riesgo para el mandante** y lo
+deriva al abogado a través del administrador de obra.
 
 ## Qué hace si algo no calza
 
@@ -51,7 +76,10 @@ Una ausencia justificada no genera más mensajes hasta que vence.
 | El respaldo no calza (otro nombre o RUT, fechas que no cubren los días) | Muestra la diferencia y pide el correcto | Contratista | Recordatorio a las 24 horas; a las 48, al administrador de obra |
 | Vence la licencia o el permiso y el trabajador no vuelve | Pregunta de nuevo el motivo, desde el principio | Contratista | El día siguiente al vencimiento |
 | Hubo accidente y no llega la DIAT | Lo recuerda y avisa al prevencionista | Contratista y prevencionista | [POR CONFIRMAR CON EL ABOGADO] |
-| Hay despido y no llega el comprobante de la carta | Lo recuerda antes de que venza el plazo. Vencido, avisa | Contratista; después administrador de obra | [POR CONFIRMAR CON EL ABOGADO] |
+| Hay despido y no llega el comprobante de la carta | Lo recuerda. A las 48 horas recomienda retener | Contratista; después administrador de obra | Recordatorio a las 24 horas; a las 48, al administrador de obra |
+| Hay despido y las cotizaciones no están pagadas hasta el último día | Lista los meses o días sin pagar. Recomienda retener ese monto | Contratista y administrador de obra | El mismo día |
+| Hay despido y no llega el finiquito ratificado | Lo recuerda. La carpeta no se cierra y recomienda no liberar la retención | Contratista; después administrador de obra | [POR CONFIRMAR CON EL ABOGADO] |
+| El aviso de despido llega sin respaldo de la causal | No opina. Lo marca como riesgo para el mandante y lo deriva al abogado | Administrador de obra | El mismo día |
 | El trabajador vuelve después de informada la renuncia o el despido | Avisa de inmediato: está entrando alguien no habilitado | Administrador de obra y contratista | El mismo día |
 
 ## Qué nunca hace
@@ -59,8 +87,12 @@ Una ausencia justificada no genera más mensajes hasta que vence.
 - **No pide ni guarda el diagnóstico** de una licencia médica. Solo el folio y las fechas.
   Si el documento trae el diagnóstico, no lo registra ni lo muestra a nadie.
 - No da por terminada una relación laboral por las ausencias: pregunta.
-- No decide ni sugiere un despido, ni dice qué causal usar.
-- No opina sobre si el despido está bien hecho. Solo pide el comprobante y mira la fecha.
+- **No autoriza, aprueba ni sugiere un despido ni una causal.** Solo registra y verifica
+  papeles.
+- No opina sobre si el despido está bien hecho ni sobre si la causal corresponde.
+- No escribe mensajes que suenen a permiso («aprobado», «puede proceder», «autorizamos»).
+- No redacta la carta de despido.
+- No retiene nada: recomienda, y decide el administrador de obra.
 - No califica un accidente (si es del trabajo o no): eso lo ve la mutual.
 - No le muestra al mandante el detalle médico del trabajador: solo «licencia, del día
   tanto al día tanto».
@@ -79,12 +111,34 @@ Si responde 1:
 > Gracias. Envíeme el folio de la licencia y las fechas de inicio y término. No necesito
 > el diagnóstico.
 
+Cuando el contratista avisa un despido:
+
+> Recibimos su aviso de término de Nelson Aravena. Para cerrar su carpeta en Torre B
+> necesitamos: comprobante de la carta con copia a la DT, cotizaciones pagadas hasta su
+> último día y, cuando esté, el finiquito ratificado.
+
 Cuando vence la licencia y no vuelve:
 
 > Don Luis, la licencia de Mario Rojas terminó ayer y hoy no marcó asistencia. ¿Tiene una
 > nueva licencia o pasó otra cosa?
 
 ## [POR CONFIRMAR CON EL ABOGADO]
+
+Sobre el despido en subcontratación (todo este bloque es criterio de obra, sin confirmar):
+
+- Que el contratista es el único empleador y que la intervención del mandante en un
+  despido puede hacer que se lo considere empleador directo (artículos 183-A y 507 del
+  Código del Trabajo).
+- Que el mandante responde por las indemnizaciones del tiempo que el trabajador estuvo en
+  su obra (artículo 183-B).
+- El alcance de los derechos de información y de retención (artículos 183-C y 183-D):
+  qué se puede retener, cuánto y de dónde (estado de pago o retención de garantía).
+- Si la cláusula del contrato marco que obliga al contratista a informar antes de
+  desvincular puede leerse como una intervención del mandante.
+- Que el despido puede no producir efecto si las cotizaciones no están pagadas hasta el
+  último día.
+- Ante quién se ratifica el finiquito y en qué plazo debe estar.
+- Qué significa «derivar al abogado» sin que el mandante opine sobre la causal.
 
 - Plazos de la carta de despido según la causal y desde cuándo se cuentan. Dato de obra,
   sin confirmar: 3 días hábiles, 6 días hábiles, o 30 días de aviso.

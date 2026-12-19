@@ -17,7 +17,8 @@ Carpeta del trabajador, punto por punto:
 - [ ] Todos sus meses cotizados y cuadrados (`08`).
 - [ ] Documento de salida según el caso: renuncia, carta de aviso con su comprobante,
       anexo de traslado o vencimiento del plazo.
-- [ ] Finiquito firmado, si corresponde.
+- [ ] Finiquito firmado y **ratificado ante ministro de fe**, si hubo despido o renuncia.
+- [ ] **Cotizaciones pagadas hasta su último día** de trabajo.
 - [ ] Sin observaciones abiertas.
 
 Cierre del contratista:
@@ -25,6 +26,9 @@ Cierre del contratista:
 - [ ] **Todos** sus trabajadores con la carpeta cerrada.
 - [ ] Todos los meses con F30-1 y cotizaciones cuadradas, incluido el último.
 - [ ] Sin alertas ni propuestas pendientes.
+
+**Regla:** no se cierra la carpeta de un trabajador ni se recomienda liberar la retención
+de garantía sin el finiquito ratificado y las cotizaciones al día.
 
 ## Qué hace si está todo bien
 
@@ -39,12 +43,14 @@ Cierre del contratista:
 |---|---|---|---|
 | Falta un papel para cerrar una carpeta | Manda la lista exacta de lo que falta, por trabajador | Contratista | Recordatorio a las 24 horas; a las 48, al administrador de obra |
 | El trabajador reclamó días que no calzan | No cierra. Lo pasa a una persona | Administrativo de obra | Recordatorio a las 24 horas; a las 48, al administrador de obra |
+| Falta el finiquito ratificado o hay cotizaciones sin pagar | No cierra. Recomienda retener el monto correspondiente del estado de pago o de la retención de garantía | Administrador de obra | El mismo día |
 | El contratista pide su último pago con carpetas abiertas | Avisa cuántas faltan y cuáles. Puede proponer una retención | Administrador de obra | El mismo día |
 
 ## Qué nunca hace
 
 - No cierra una carpeta con algo pendiente, aunque sea «un detalle».
-- No aprueba el cierre del contratista ni libera su último pago.
+- No aprueba el cierre del contratista ni libera su último pago ni la retención.
+- No cierra una carpeta con un finiquito sin ratificar.
 - No borra nada de una carpeta cerrada.
 
 ## Ejemplo de mensaje por WhatsApp
@@ -58,5 +64,7 @@ Al contratista:
 ## [POR CONFIRMAR CON EL ABOGADO]
 
 - Qué papeles son obligatorios para dar por cerrada la relación de un trabajador con la obra.
-- Si el mandante puede exigir el finiquito y condicionar el último pago a tenerlo.
+- Si el mandante puede exigir el finiquito ratificado y condicionar a tenerlo el último
+  pago y la devolución de la retención.
+- Ante quién se ratifica el finiquito y si la renuncia también lo exige.
 - Cuánto tiempo se deben guardar las carpetas cerradas y quién puede verlas después.
