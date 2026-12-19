@@ -654,6 +654,9 @@ enum TipoPropuesta {
   retencion
   // Devolver lo retenido cuando el contratista regularizó. La decide el administrador de obra.
   liberacion
+  // Que un trabajador no entre más a la obra. Rige aprobada y sin levantar (liberadaEn vacío);
+  // la portería la obedece.
+  suspension
 }
 
 enum EstadoPropuesta {
