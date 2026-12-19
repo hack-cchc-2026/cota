@@ -1,5 +1,11 @@
 // Modelo de datos de la plataforma. Lo edita solo el área plataforma.
 // Se aplica con `pnpm db:push`; durante el evento no hay carpeta de migraciones.
+//
+// Los valores de los enum van en minúscula porque son los mismos textos que usan
+// los tipos de lib/tipos/ (por ejemplo `apto`, `observado`, `no_apto`).
+// Los campos Json guardan estructuras cuyo formato define lib/tipos/ y se validan con Zod al leer.
+// Los RUT se guardan como los deja `formatearRut` de lib/reglas/: «12345678-5».
+// Los montos son pesos chilenos enteros.
 
 generator client {
   provider = "prisma-client"
@@ -8,4 +14,574 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// ───────── Quién es quién ─────────
+
+enum TipoEmpresa {
+  mandante
+  contratista
+}
+
+model Empresa {
+  id          String      @id @default(cuid())
+  tipo        TipoEmpresa
+  rut         String      @unique
+  razonSocial String
+  creadaEn    DateTime    @default(now())
+
+  usuarios        Usuario[]
+  obras           Obra[]
+  contratosMarco  ContratoMarco[]
+  trabajadores    Trabajador[]
+  eventos         Evento[]
+  avisosRecibidos Aviso[]
+}
+
+enum Rol {
+  administrador_obra
+  administrativo_obra
+  contratista
+}
+
+model Usuario {
+  id        String   @id @default(cuid())
+  empresaId String
+  empresa   Empresa  @relation(fields: [empresaId], references: [id])
+  rol       Rol
+  nombre    String
+  email     String   @unique
+  creadoEn  DateTime @default(now())
+
+  // Obras de la constructora en las que trabaja. El contratista no las usa:
+  // su alcance sale de los contratos marco de su empresa.
+  obras Obra[]
+
+  documentosSubidos   Documento[]
+  fichasCerradas      FichaDiaria[]
+  correcciones        Correccion[]
+  propuestasDecididas Propuesta[]
+  bitacora            Bitacora[]
+}
+
+model Obra {
+  id         String   @id @default(cuid())
+  mandanteId String
+  mandante   Empresa  @relation(fields: [mandanteId], references: [id])
+  nombre     String
+  direccion  String?
+  creadaEn   DateTime @default(now())
+
+  usuarios       Usuario[]
+  contratosMarco ContratoMarco[]
+  documentos     Documento[]
+  hallazgos      Hallazgo[]
+  correcciones   Correccion[]
+  registrosDia   RegistroDia[]
+  propuestas     Propuesta[]
+  avisos         Aviso[]
+  eventos        Evento[]
+  bitacora       Bitacora[]
+
+  @@index([mandanteId])
+}
+
+model Trabajador {
+  id            String  @id @default(cuid())
+  contratistaId String
+  contratista   Empresa @relation(fields: [contratistaId], references: [id])
+  rut           String
+  nombres       String
+  apellidos     String
+  email         String?
+  telefono      String?
+
+  // El trabajador no tiene cuenta: entra con este código en su enlace personal.
+  enlace String @unique
+
+  // Las dos aceptaciones de la bienvenida se registran por separado.
+  aceptoFirmaDigitalEn DateTime?
+  aceptoPrivacidadEn   DateTime?
+  creadoEn             DateTime  @default(now())
+
+  asignaciones Asignacion[]
+  avisos       Aviso[]
+
+  @@unique([contratistaId, rut])
+}
+
+// ───────── Etapas 1 y 2: papel contra papel ─────────
+
+model ContratoMarco {
+  id            String  @id @default(cuid())
+  obraId        String
+  obra          Obra    @relation(fields: [obraId], references: [id])
+  contratistaId String
+  contratista   Empresa @relation(fields: [contratistaId], references: [id])
+
+  // Quedan vacíos hasta que el agente lee el contrato y las partes confirman.
+  faena        String?
+  fechaInicio  DateTime? @db.Date
+  fechaTermino DateTime? @db.Date
+  // Lo que extrajo el lector: FichaContratoMarco de lib/tipos/.
+  reglas       Json?
+
+  reglasConfirmadasPorMandanteEn    DateTime?
+  reglasConfirmadasPorContratistaEn DateTime?
+  creadoEn                          DateTime  @default(now())
+
+  asignaciones Asignacion[]
+  documentos   Documento[]
+  fichas       FichaDiaria[]
+  hallazgos    Hallazgo[]
+  propuestas   Propuesta[]
+  avisos       Aviso[]
+  bitacora     Bitacora[]
+
+  @@index([obraId])
+  @@index([contratistaId])
+}
+
+enum EstadoVeredicto {
+  apto
+  observado
+  no_apto
+}
+
+enum EstadoIngreso {
+  pendiente
+  aprobado
+  rechazado
+}
+
+// Un trabajador puesto en un contrato marco. De aquí cuelgan el legajo, el veredicto y los días.
+model Asignacion {
+  id              String        @id @default(cuid())
+  trabajadorId    String
+  trabajador      Trabajador    @relation(fields: [trabajadorId], references: [id])
+  contratoMarcoId String
+  contratoMarco   ContratoMarco @relation(fields: [contratoMarcoId], references: [id])
+  funcion         String?
+
+  // Vacío mientras el agente no ha dictaminado.
+  veredicto      EstadoVeredicto?
+  veredictoRazon String?
+  veredictoEn    DateTime?
+
+  // Lo decide una persona al aprobar o rechazar la propuesta de ingreso; nunca el agente.
+  ingreso           EstadoIngreso @default(pendiente)
+  ingresoDecididoEn DateTime?
+  creadaEn          DateTime      @default(now())
+
+  documentos   Documento[]
+  hallazgos    Hallazgo[]
+  correcciones Correccion[]
+  registrosDia RegistroDia[]
+  cierresMes   CierreMes[]
+  propuestas   Propuesta[]
+  avisos       Aviso[]
+  bitacora     Bitacora[]
+
+  @@unique([trabajadorId, contratoMarcoId])
+  @@index([contratoMarcoId])
+}
+
+enum TipoDocumento {
+  contrato_marco
+  contrato_trabajo
+  anexo
+  papel_legajo
+  asistencia
+  planilla_pago
+  planilla_cotizaciones
+  otro
+}
+
+enum OrigenDocumento {
+  subido
+  redactado
+}
+
+model Documento {
+  id     String @id @default(cuid())
+  obraId String
+  obra   Obra   @relation(fields: [obraId], references: [id])
+
+  // Con asignación, es un papel del trabajador. Solo con contrato marco, es el contrato
+  // marco mismo o una planilla del contratista. Sin ninguno, es de la obra (la asistencia).
+  contratoMarcoId String?
+  contratoMarco   ContratoMarco? @relation(fields: [contratoMarcoId], references: [id])
+  asignacionId    String?
+  asignacion      Asignacion?    @relation(fields: [asignacionId], references: [id])
+
+  tipo   TipoDocumento
+  // Qué papel del legajo es, según la lista de contenido/legal/legajo.md.
+  papel  String?
+  nombre String
+  origen OrigenDocumento @default(subido)
+
+  // Un archivo subido tiene ruta (relativa a ALMACEN_DIR); un borrador del agente tiene texto.
+  ruta  String?
+  mime  String?
+  texto String?
+
+  // Día del libro de asistencia, o primer día del mes de una planilla.
+  fecha DateTime? @db.Date
+
+  // La ficha que devolvió el lector: FichaTrabajador o FichaContratoMarco de lib/tipos/.
+  lectura Json?
+  leidoEn DateTime?
+
+  subidoPorId String?
+  subidoPor   Usuario? @relation(fields: [subidoPorId], references: [id])
+
+  // En la demo la firma del trabajador es simulada.
+  firmadoPorTrabajadorEn DateTime?
+  creadoEn               DateTime  @default(now())
+
+  arreglaHallazgos Hallazgo[]
+  registrosDia     RegistroDia[]
+  propuestas       Propuesta[]
+
+  @@index([obraId])
+  @@index([contratoMarcoId])
+  @@index([asignacionId])
+}
+
+enum Cruce {
+  papel_papel
+  papel_practica
+  practica_pago
+}
+
+enum Gravedad {
+  observado
+  no_apto
+}
+
+enum OrigenHallazgo {
+  codigo
+  modelo
+}
+
+enum EstadoHallazgo {
+  abierto
+  resuelto
+  descartado
+}
+
+model Hallazgo {
+  id     String @id @default(cuid())
+  obraId String
+  obra   Obra   @relation(fields: [obraId], references: [id])
+
+  // A qué se refiere. Un hallazgo del día sobre alguien sin contrato solo tiene obra y registro.
+  contratoMarcoId String?
+  contratoMarco   ContratoMarco? @relation(fields: [contratoMarcoId], references: [id])
+  asignacionId    String?
+  asignacion      Asignacion?    @relation(fields: [asignacionId], references: [id])
+  registroDiaId   String?
+  registroDia     RegistroDia?   @relation(fields: [registroDiaId], references: [id])
+  cierreMesId     String?
+  cierreMes       CierreMes?     @relation(fields: [cierreMesId], references: [id])
+
+  cruce       Cruce
+  regla       String
+  gravedad    Gravedad
+  descripcion String
+  origen      OrigenHallazgo
+  // Lista de Evidencia de lib/tipos/: citas con documento, página y texto, o ausencias.
+  evidencias  Json
+
+  // El arreglo que el agente deja hecho. El tipo es uno de los de Arreglo en lib/tipos/.
+  arregloTipo        String?
+  arregloResumen     String?
+  arregloDocumentoId String?
+  arregloDocumento   Documento? @relation(fields: [arregloDocumentoId], references: [id])
+
+  estado     EstadoHallazgo @default(abierto)
+  eventoId   String?
+  evento     Evento?        @relation(fields: [eventoId], references: [id])
+  creadoEn   DateTime       @default(now())
+  resueltoEn DateTime?
+
+  @@index([obraId])
+  @@index([asignacionId])
+  @@index([contratoMarcoId])
+}
+
+// Una persona cambia un veredicto y escribe por qué. Queda ligada a la obra y el agente
+// la recibe como contexto en sus siguientes ejecuciones de esa obra.
+model Correccion {
+  id             String           @id @default(cuid())
+  obraId         String
+  obra           Obra             @relation(fields: [obraId], references: [id])
+  asignacionId   String
+  asignacion     Asignacion       @relation(fields: [asignacionId], references: [id])
+  usuarioId      String
+  usuario        Usuario          @relation(fields: [usuarioId], references: [id])
+  estadoAnterior EstadoVeredicto?
+  estadoNuevo    EstadoVeredicto
+  motivo         String
+  creadaEn       DateTime         @default(now())
+
+  @@index([obraId])
+  @@index([asignacionId])
+}
+
+// ───────── Etapas 3 y 4: papel contra práctica ─────────
+
+// Lo que el contratista declara de un día en un contrato marco, hasta que la cierra.
+model FichaDiaria {
+  id              String        @id @default(cuid())
+  contratoMarcoId String
+  contratoMarco   ContratoMarco @relation(fields: [contratoMarcoId], references: [id])
+  fecha           DateTime      @db.Date
+  cerradaEn       DateTime?
+  cerradaPorId    String?
+  cerradaPor      Usuario?      @relation(fields: [cerradaPorId], references: [id])
+  creadaEn        DateTime      @default(now())
+
+  registros RegistroDia[]
+
+  @@unique([contratoMarcoId, fecha])
+}
+
+enum ConfirmacionDia {
+  pendiente
+  confirmado
+  no_calza
+}
+
+// Una persona en una obra en un día. Junta lo que declaró el contratista en la ficha,
+// lo que dice la asistencia y lo que responde el trabajador.
+model RegistroDia {
+  id     String   @id @default(cuid())
+  obraId String
+  obra   Obra     @relation(fields: [obraId], references: [id])
+  fecha  DateTime @db.Date
+  rut    String
+  nombre String
+
+  // Vacía cuando la persona aparece en la obra y nadie la tiene asignada a un contrato marco.
+  asignacionId String?
+  asignacion   Asignacion? @relation(fields: [asignacionId], references: [id])
+
+  enFicha        Boolean      @default(false)
+  fichaDiariaId  String?
+  fichaDiaria    FichaDiaria? @relation(fields: [fichaDiariaId], references: [id])
+  faenaDeclarada String?
+
+  enAsistencia          Boolean    @default(false)
+  asistenciaDocumentoId String?
+  asistenciaDocumento   Documento? @relation(fields: [asistenciaDocumentoId], references: [id])
+  // Horas tal como están en el libro o el archivo, por ejemplo «07:58».
+  horaEntrada           String?
+  horaSalida            String?
+
+  confirmacion         ConfirmacionDia @default(pendiente)
+  comentarioTrabajador String?
+  respondidoEn         DateTime?
+  creadoEn             DateTime        @default(now())
+
+  hallazgos Hallazgo[]
+
+  @@unique([obraId, fecha, rut])
+  @@index([asignacionId])
+  @@index([fichaDiariaId])
+}
+
+// ───────── Etapa 5: práctica contra pago ─────────
+
+// Una asignación en un mes: los días trabajados según los registros del día,
+// contra lo que dicen las planillas de pago y de cotizaciones.
+model CierreMes {
+  id             String     @id @default(cuid())
+  asignacionId   String
+  asignacion     Asignacion @relation(fields: [asignacionId], references: [id])
+  // Mes como AAAA-MM.
+  periodo        String
+  diasTrabajados Int
+  diasPagados    Int?
+  diasCotizados  Int?
+  montoPagado    Int?
+  creadoEn       DateTime   @default(now())
+
+  hallazgos  Hallazgo[]
+  propuestas Propuesta[]
+
+  @@unique([asignacionId, periodo])
+}
+
+// ───────── El agente: cola, propuestas, avisos y bitácora ─────────
+
+enum RolParte {
+  mandante
+  contratista
+}
+
+enum EstadoEvento {
+  pendiente
+  en_proceso
+  terminado
+  tope_de_vueltas
+  fallido
+}
+
+// La cola que despierta al agente. La web y el reloj solo insertan filas;
+// el proceso de fondo las toma y llama al agente.
+model Evento {
+  id     String @id @default(cuid())
+  // Uno de los tipos de Evento en lib/tipos/. Se guarda como texto para que
+  // un tipo nuevo no obligue a cambiar el modelo.
+  tipo   String
+  obraId String
+  obra   Obra   @relation(fields: [obraId], references: [id])
+
+  // La parte por cuya cuenta corre el agente; sus herramientas filtran por ella.
+  porCuentaDeRol       RolParte
+  porCuentaDeEmpresaId String
+  porCuentaDeEmpresa   Empresa  @relation(fields: [porCuentaDeEmpresaId], references: [id])
+
+  // Los campos propios de cada tipo de evento (contratoMarcoId, documentoId, fecha, plazo…).
+  datos Json
+
+  // El reloj revisa los plazos cada minuto: la clave impide crear dos veces el mismo evento.
+  clave String? @unique
+
+  estado       EstadoEvento @default(pendiente)
+  intentos     Int          @default(0)
+  vueltas      Int?
+  error        String?
+  disponibleEn DateTime     @default(now())
+  tomadoEn     DateTime?
+  terminadoEn  DateTime?
+  creadoEn     DateTime     @default(now())
+
+  hallazgos  Hallazgo[]
+  propuestas Propuesta[]
+  avisos     Aviso[]
+  bitacora   Bitacora[]
+
+  @@index([estado, disponibleEn])
+  @@index([obraId])
+}
+
+enum TipoPropuesta {
+  ingreso
+  envio_a_firma
+  amonestacion
+  multa
+  retencion
+}
+
+enum EstadoPropuesta {
+  pendiente
+  aprobada
+  rechazada
+}
+
+// Lo que el agente sugiere y una persona decide. El agente solo puede crear la fila.
+model Propuesta {
+  id     String          @id @default(cuid())
+  tipo   TipoPropuesta
+  estado EstadoPropuesta @default(pendiente)
+  obraId String
+  obra   Obra            @relation(fields: [obraId], references: [id])
+
+  contratoMarcoId String?
+  contratoMarco   ContratoMarco? @relation(fields: [contratoMarcoId], references: [id])
+  asignacionId    String?
+  asignacion      Asignacion?    @relation(fields: [asignacionId], references: [id])
+  cierreMesId     String?
+  cierreMes       CierreMes?     @relation(fields: [cierreMesId], references: [id])
+
+  monto       Int?
+  fundamento  String
+  // El borrador que acompaña la propuesta: carta, anexo o documento a firmar.
+  documentoId String?
+  documento   Documento? @relation(fields: [documentoId], references: [id])
+
+  eventoId       String?
+  evento         Evento?   @relation(fields: [eventoId], references: [id])
+  decididaPorId  String?
+  decididaPor    Usuario?  @relation(fields: [decididaPorId], references: [id])
+  decididaEn     DateTime?
+  motivoDecision String?
+  creadaEn       DateTime  @default(now())
+
+  @@index([obraId, estado])
+  @@index([asignacionId])
+}
+
+enum TipoAviso {
+  aviso
+  recordatorio
+  escalamiento
+}
+
+// Lo que el agente le dice a una parte. En la demo el envío es simulado: queda en la plataforma.
+model Aviso {
+  id     String    @id @default(cuid())
+  tipo   TipoAviso
+  obraId String
+  obra   Obra      @relation(fields: [obraId], references: [id])
+
+  contratoMarcoId String?
+  contratoMarco   ContratoMarco? @relation(fields: [contratoMarcoId], references: [id])
+  asignacionId    String?
+  asignacion      Asignacion?    @relation(fields: [asignacionId], references: [id])
+
+  // Destinatario: una empresa (la constructora o un contratista) o un trabajador.
+  paraEmpresaId    String?
+  paraEmpresa      Empresa?    @relation(fields: [paraEmpresaId], references: [id])
+  paraTrabajadorId String?
+  paraTrabajador   Trabajador? @relation(fields: [paraTrabajadorId], references: [id])
+
+  asunto String
+  texto  String
+
+  // Un evento reintentado no manda dos veces el mismo aviso: la clave lo impide.
+  clave    String?   @unique
+  eventoId String?
+  evento   Evento?   @relation(fields: [eventoId], references: [id])
+  leidoEn  DateTime?
+  creadoEn DateTime  @default(now())
+
+  @@index([obraId])
+  @@index([paraEmpresaId])
+  @@index([paraTrabajadorId])
+}
+
+enum ActorBitacora {
+  agente
+  persona
+}
+
+// Qué hizo el agente y qué decidió cada persona. Las filas del agente las escribe
+// el bucle por cada herramienta usada, no el modelo.
+model Bitacora {
+  id     String        @id @default(cuid())
+  obraId String
+  obra   Obra          @relation(fields: [obraId], references: [id])
+  actor  ActorBitacora
+
+  usuarioId String?
+  usuario   Usuario? @relation(fields: [usuarioId], references: [id])
+  eventoId  String?
+  evento    Evento?  @relation(fields: [eventoId], references: [id])
+
+  // Nombre de la herramienta o de la acción de la persona.
+  accion  String
+  entrada Json?
+  salida  Json?
+
+  contratoMarcoId String?
+  contratoMarco   ContratoMarco? @relation(fields: [contratoMarcoId], references: [id])
+  asignacionId    String?
+  asignacion      Asignacion?    @relation(fields: [asignacionId], references: [id])
+  creadaEn        DateTime       @default(now())
+
+  @@index([obraId, creadaEn])
+  @@index([eventoId])
 }
