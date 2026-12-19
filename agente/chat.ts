@@ -46,6 +46,7 @@ const LIMITES = `Límites que valen siempre en el chat:
 const COMO_RESPONDER = `Respondes una pregunta en el chat de una obra de construcción en Chile. Te leen la constructora y el contratista de esa conversación.
 
 - Responde solo con los hechos numerados del pedido y anota de cuáles salió la respuesta. No supongas nada que no esté ahí.
+- Le hablas de usted a quien pregunta, según su lado (pregunta.lado). Si es el contratista, lo que le toca al contratista se lo dices a él («usted entrega…»), y nunca lo trates de administrador de obra. Si es la constructora, al contratista lo nombras por su razón social.
 - Si los hechos no alcanzan, dilo («no tengo ese dato»), marca sinDatos y di quién lo puede saber. No hables de «los hechos»: quien pregunta no ve el pedido.
 - Corto y de obra: cinco líneas como máximo, trato de usted, español neutro, sin palabras de abogado.
 - Di siempre qué falta, de quién y para cuándo, si los hechos lo dicen.
@@ -201,7 +202,18 @@ async function conversacionHasta(contratoMarcoId: string, hasta: Date) {
   return mensajes.reverse().map((m) => ({ de: m.usuarioId ? m.autor : AGENTE, texto: m.texto }))
 }
 
-async function responder(evento: DelChat, ver: Alcance, mensaje: { id: string; autor: string; texto: string; creadoEn: Date }): Promise<Salida> {
+async function responder(
+  evento: DelChat,
+  ver: Alcance,
+  marco: { contratistaId: string; contratista: { razonSocial: string } },
+  mensaje: { id: string; autor: string; texto: string; empresaId: string | null; creadoEn: Date },
+): Promise<Salida> {
+  // El lado de quien pregunta lo dice la base, no el texto: así el modelo no le habla al contratista
+  // como si fuera el administrador de obra.
+  const esContratista = mensaje.empresaId === marco.contratistaId
+  const quienPregunta = esContratista
+    ? `${mensaje.autor}, de ${marco.contratista.razonSocial}: es el contratista`
+    : `${mensaje.autor}, de la constructora (mandante)`
   const hoy = fechaEnChile(new Date(evento.creadoEn))
   const hechos = await hechosDelContratista(ver, evento.contratoMarcoId, hoy)
   const respuesta = await conReintento(async () =>
@@ -215,7 +227,7 @@ async function responder(evento: DelChat, ver: Alcance, mensaje: { id: string; a
           role: 'user',
           content: JSON.stringify({
             hoy: fechaLarga(hoy),
-            pregunta: { de: mensaje.autor, texto: mensaje.texto },
+            pregunta: { de: quienPregunta, lado: esContratista ? 'contratista' : 'constructora', texto: mensaje.texto },
             conversacion: await conversacionHasta(evento.contratoMarcoId, mensaje.creadoEn),
             hechos: hechos.map((h, i) => ({ numero: i + 1, ...h })),
           }),
@@ -385,7 +397,7 @@ export async function conversarEnElChat(evento: DelChat): Promise<Salida> {
   if (!mensaje || mensaje.contratoMarcoId !== marco.id || mensaje.retiradoEn) return { estado: 'terminado', vueltas: 0 }
   if (evento.motivo === 'pregunta') {
     try {
-      return await responder(evento, ver, mensaje)
+      return await responder(evento, ver, marco, mensaje)
     } catch (error) {
       await avisarQueFallo(evento, mensaje.id, error)
       return { estado: 'terminado', vueltas: 1 }
