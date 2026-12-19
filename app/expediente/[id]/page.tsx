@@ -150,7 +150,7 @@ export default async function ExpedienteDeObra({ params, searchParams }: PagePro
                             <Link href={`/legajo/${fila.asignacionId}`} className="font-medium hover:underline hover:underline-offset-3">
                               {fila.trabajador.nombre}
                             </Link>
-                            <p className="text-13 text-texto-tenue tabular-nums">
+                            <p className="line-clamp-2 text-13 text-texto-tenue tabular-nums" title={fila.funcion ?? undefined}>
                               {rutConPuntos(fila.trabajador.rut)}
                               {fila.funcion && `, ${fila.funcion}`}
                             </p>

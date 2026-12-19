@@ -144,7 +144,7 @@ export function ContratosYGente({ contratos, rol }: { contratos: ContratosConGen
                         </Link>
                         <p className="text-13 text-texto-tenue tabular-nums">{rutConPuntos(trabajador.rut)}</p>
                       </div>
-                      <p role="cell" className="text-texto-suave">
+                      <p role="cell" className="line-clamp-2 text-texto-suave" title={funcion ?? undefined}>
                         {funcion ? conMayuscula(funcion) : documentos.length > 0 ? "Sin leer todavía" : "Sin contrato cargado"}
                       </p>
                       <div role="cell">
