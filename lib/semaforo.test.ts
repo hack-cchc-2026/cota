@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { luzDe, peorColor } from "./semaforo/calculo";
+import { cuentaDelSemaforo, luzDe, peorColor } from "./semaforo/calculo";
 import { REGLAS, type Medidas } from "./semaforo/reglas";
 
 const enOrden: Medidas = {
@@ -84,4 +84,12 @@ test("el color de la obra es el peor de sus contratistas", () => {
   assert.equal(peorColor([]), "verde");
   assert.equal(peorColor(["verde", "amarillo"]), "amarillo");
   assert.equal(peorColor(["amarillo", "rojo", "verde"]), "rojo");
+});
+
+test("la cuenta para la entrada dice cuántos hay de cada color", () => {
+  const obra = (...colores: ("verde" | "amarillo" | "rojo")[]) => ({ contratistas: colores.map((color) => ({ color })) });
+  assert.equal(cuentaDelSemaforo([obra("rojo", "amarillo"), obra("amarillo", "verde")]).frase, "1 en rojo y 2 en amarillo; 1 en verde.");
+  assert.equal(cuentaDelSemaforo([obra("verde")]).frase, "Todos en verde.");
+  assert.equal(cuentaDelSemaforo([]).frase, "Todavía no hay contratistas.");
+  assert.equal(cuentaDelSemaforo([obra("rojo")]).rojo, 1);
 });

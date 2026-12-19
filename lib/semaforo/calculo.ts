@@ -40,3 +40,19 @@ function fraseVerde({ trabajadores, enRegla }: Medidas): string {
 export function peorColor(colores: Color[]): Color {
   return colores.reduce<Color>((peor, color) => (ORDEN[color] > ORDEN[peor] ? color : peor), "verde");
 }
+
+/** Cuántos contratistas hay de cada color, y la frase para la entrada: «1 contratista en rojo y 2 en amarillo». */
+export function cuentaDelSemaforo(obras: { contratistas: { color: Color }[] }[]) {
+  const colores = obras.flatMap((o) => o.contratistas.map((c) => c.color));
+  const rojo = colores.filter((c) => c === "rojo").length;
+  const amarillo = colores.filter((c) => c === "amarillo").length;
+  const verde = colores.length - rojo - amarillo;
+  const partes = [rojo && `${rojo} en rojo`, amarillo && `${amarillo} en amarillo`].filter(Boolean) as string[];
+  const frase =
+    colores.length === 0
+      ? "Todavía no hay contratistas."
+      : partes.length === 0
+        ? "Todos en verde."
+        : `${partes.join(" y ")}${verde ? `; ${verde} en verde` : ""}.`;
+  return { rojo, amarillo, verde, frase: frase.charAt(0).toUpperCase() + frase.slice(1) };
+}
