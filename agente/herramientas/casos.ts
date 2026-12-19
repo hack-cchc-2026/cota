@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { db } from '../../lib/db'
 import { copiaUnTrozo } from '../../lib/reglas'
-import { AccionPropuesta } from '../../lib/tipos'
+import { AccionPropuesta, PropuestaDelCaso } from '../../lib/tipos'
 import { actuarPorPermiso } from '../autonomia'
 import { anotarPasos, avisarDelCaso, casoCerrado, guardarCaso, proponerDelCaso } from '../casos'
 import { ErrorDeHerramienta, type Contexto } from '../contexto'
@@ -191,9 +191,13 @@ export const darSeguimiento = definir({
     if (paso === 'recordar' && (!nuevaFechaLimite || nuevaFechaLimite <= estado.hoy)) {
       throw new ErrorDeHerramienta('Al recordar, la nueva fecha límite tiene que ser posterior a hoy.')
     }
-    await sinMotivosAjenos(contexto, [{ lee: paso === 'recordar' ? 'contratista' : 'mandante', texto }])
     const { evento, marco } = contexto
     const caso = await db.caso.findUniqueOrThrow({ where: { id: casoId } })
+    // Se le recuerda a quien tiene que responder: si la constructora es la que decide, a ella.
+    const decideLaConstructora =
+      caso.estado === 'esperando_aprobacion' && PropuestaDelCaso.safeParse(caso.propuesta).data?.decide === 'mandante'
+    const recordarA = decideLaConstructora ? 'mandante' : 'contratista'
+    await sinMotivosAjenos(contexto, [{ lee: paso === 'recordar' ? recordarA : 'mandante', texto }])
     const avisoClave = `caso:${casoId}:${evento.id}:${paso}`
     await db.aviso.upsert({
       where: { clave: avisoClave },
@@ -205,7 +209,7 @@ export const darSeguimiento = definir({
         contratoMarcoId: marco.id,
         asignacionId: caso.asignacionId,
         eventoId: evento.id,
-        paraEmpresaId: paso === 'recordar' ? marco.contratistaId : marco.obra.mandanteId,
+        paraEmpresaId: paso === 'recordar' && recordarA === 'contratista' ? marco.contratistaId : marco.obra.mandanteId,
         asunto,
         texto,
       },

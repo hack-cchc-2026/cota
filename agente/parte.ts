@@ -44,7 +44,7 @@ export async function parteDeLaManana(evento: Parte): Promise<Salida> {
     obra.contratosMarco.map(({ id }) => revisarMarco(evento, id)),
   )
   await seguirAcuerdos(evento)
-  await entregarParte(evento, obra)
+  if (!evento.soloSeguimiento) await entregarParte(evento, obra)
   return {
     estado: salidas.some((s) => s.estado !== 'terminado') ? 'tope_de_vueltas' : 'terminado',
     vueltas: salidas.reduce((total, s) => total + s.vueltas, 0),
@@ -111,12 +111,14 @@ async function revisarMarco(evento: Parte, contratoMarcoId: string): Promise<Sal
   })
   const porClave = new Map(casos.map((c) => [c.clave, c]))
   // Un documento que salió a firma y no se firma se sigue igual que cualquier plazo, aunque el
-  // caso no sea de los que abre el parte (un anexo pedido al revisar el legajo, por ejemplo).
+  // caso no sea de los que abre el parte (un anexo pedido al revisar el legajo, por ejemplo). Los
+  // demás casos los siguen sus propios relojes, salvo cuando la demo adelanta un día.
   const enPlan = new Set([...plan.seguir.map((s) => s.clave), ...plan.cerrar.map((c) => c.clave)])
   for (const c of casos) {
     const plazo = c.plazo?.toISOString().slice(0, 10)
-    if (enPlan.has(c.clave) || c.estado !== 'esperando_respuesta' || !plazo || plazo > evento.fecha) continue
-    if (!c.decision?.documento?.enviadoAFirmaEn) continue
+    if (enPlan.has(c.clave) || !plazo || plazo > evento.fecha) continue
+    // «Adelantar un día» sigue cualquier caso que espera algo; el parte normal, solo las firmas.
+    if (evento.soloSeguimiento ? !['esperando_respuesta', 'esperando_aprobacion'].includes(c.estado) : c.estado !== 'esperando_respuesta' || !c.decision?.documento?.enviadoAFirmaEn) continue
     const recordado = c.pasos.some((p) => p.clave === `recordar:${c.id}`)
     plan.seguir.push({ clave: c.clave, paso: recordado ? 'escalar' : 'recordar', motivo: 'sin_respuesta' })
   }
@@ -126,6 +128,10 @@ async function revisarMarco(evento: Parte, contratoMarcoId: string): Promise<Sal
   for (const { clave, motivo } of plan.cerrar) await cerrarResuelto(contexto, porClave.get(clave)!, motivo)
   await anotar(contexto, 'revisar_proximos_dias', { fecha: evento.fecha }, plan)
 
+  if (evento.soloSeguimiento) {
+    await seguirSinModelo(contexto, porClave)
+    return { estado: 'terminado', vueltas: 0 }
+  }
   const porAbrir = plan.abrir.map((clave) => situaciones.get(clave)!)
   if (porAbrir.length === 0 && plan.seguir.length === 0) return { estado: 'terminado', vueltas: 0 }
 

@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import { adelantarUnDia } from '../agente/adelantar'
+import { eventoDesdeFila, procesarEvento } from '../agente/procesar'
 import { aprobarPropuesta } from '../lib/casos/decidir'
+import { fechaEnChile, sumarDias } from '../lib/reglas'
 import { db } from '../lib/db'
 import { borrarObra, montarObra, procesar, type Obra } from './obra'
 import { cargarPintores, PINTORES } from './parte'
@@ -96,6 +99,44 @@ async function correr(obra: Obra, nota: Nota, contratistaId: string) {
   await db.firmaElectronica.deleteMany({ where: { documentoId: anexo.id } })
 }
 
+/** «Adelantar un día» en la demo: dos clics bastan para ver el recordatorio y el escalamiento. */
+async function adelantar(obra: Obra, nota: Nota, administradorId: string) {
+  const hoy = fechaEnChile(new Date())
+  const caso = await db.caso.create({
+    data: {
+      clave: `examen-adelantar:${obra.id}`,
+      tipo: 'ingreso_impedido',
+      estado: 'esperando_respuesta',
+      obraId: obra.id,
+      contratoMarcoId: obra.marcoId,
+      titulo: 'Falta el contrato de un pintor',
+      quePasa: 'Se le pidió el contrato al contratista.',
+      consecuencia: 'Sin contrato no puede entrar.',
+      plazo: new Date(`${sumarDias(hoy, 1)}T00:00:00Z`),
+      textoAdministrativo: 'Pedí el contrato.',
+      textoContratista: 'Le pedí el contrato.',
+      evidencias: [],
+    },
+  })
+  const quien = { tipo: 'usuario' as const, usuarioId: administradorId, rol: 'administrador_obra' as const, empresaId: obra.mandante.id }
+  const clic = async () => {
+    await adelantarUnDia(quien, obra.id)
+    const fila = await db.evento.findFirstOrThrow({ where: { obraId: obra.id, estado: 'pendiente', clave: { startsWith: 'adelantar:' } } })
+    await db.evento.update({ where: { id: fila.id }, data: { estado: 'en_proceso' } })
+    const resultado = await procesarEvento(eventoDesdeFila(fila))
+    return db.caso.findUniqueOrThrow({ where: { id: caso.id }, include: { pasos: { orderBy: { creadoEn: 'asc' } } } })
+      .then((c) => ({ ...c, resultado: resultado.estado }))
+  }
+  let ahora = await clic()
+  nota(`primer clic: le recuerda al contratista, sin el modelo (${ahora.resultado})`, ahora.pasos.at(-1)?.clave === `recordar:${caso.id}` && ahora.estado === 'esperando_respuesta')
+  ahora = await clic()
+  nota(`segundo clic: lo escala a la constructora (${ahora.estado})`, ahora.estado === 'escalado' && ahora.pasos.at(-1)?.clave === `escalar:${caso.id}`)
+  nota(`  «${ahora.pasos.at(-1)?.texto}»`)
+  let rechazado = false
+  await adelantarUnDia({ ...quien, rol: 'administrativo_obra' }, obra.id).catch(() => (rechazado = true))
+  nota('el administrativo no puede adelantar el día', rechazado)
+}
+
 export async function correrCiclo(almacen: string): Promise<boolean> {
   const obra = await montarObra(almacen)
   const lineas: string[] = []
@@ -106,10 +147,11 @@ export async function correrCiclo(almacen: string): Promise<boolean> {
   }
   const usuarios = await Promise.all([
     db.usuario.create({ data: { nombre: 'Luis Soto', email: `examen-ciclo-${obra.id}@ejemplo.cl`, rol: 'contratista', empresaId: obra.contratista.id } }),
-    db.usuario.create({ data: { nombre: 'Rodrigo Valdés', email: `examen-ciclo-adm-${obra.id}@ejemplo.cl`, rol: 'administrador_obra', empresaId: obra.mandante.id } }),
+    db.usuario.create({ data: { nombre: 'Rodrigo Valdés', email: `examen-ciclo-adm-${obra.id}@ejemplo.cl`, rol: 'administrador_obra', empresaId: obra.mandante.id, obras: { connect: { id: obra.id } } } }),
   ])
   try {
     await correr(obra, nota, usuarios[0].id)
+    await adelantar(obra, nota, usuarios[1].id)
   } catch (error) {
     todo = false
     nota(`falló: ${(error as Error).message}`, false)
