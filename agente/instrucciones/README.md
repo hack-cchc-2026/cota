@@ -22,6 +22,9 @@ Se escribe con el criterio de alguien que ha administrado obras. Un archivo por 
 | `09-ausencias-y-termino.md` | Dos días sin asistir y término de contrato |
 | `10-cierre.md` | Cierre de la carpeta del trabajador y del contratista |
 | `11-contratista-no-responde.md` | Recordatorios y escalamiento |
+| `12-chat-tecnico.md` | El chat de la obra: a quién le habla, tipos de mensaje, privacidad y acuerdos |
+| `13-calendario-de-obra.md` | Feriados y cambios de día acordados |
+| `14-iniciativas.md` | Qué hace escribir al agente, qué hace y a quién |
 
 ## Formato de cada archivo
 
