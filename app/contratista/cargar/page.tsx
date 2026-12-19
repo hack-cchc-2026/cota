@@ -1,17 +1,24 @@
+import { CalendarRange, MapPin, PaintRoller, PenLine } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { archivo, boton, campo, rotulo } from "@/app/_ui/estilos";
-import { conMayuscula } from "@/app/_ui/formato";
+import { boton, campo, rotulo } from "@/app/_ui/estilos";
+import { conMayuscula, fechaCorta } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado, Vacio } from "@/app/_ui/Pagina";
+import { Tarjeta } from "@/app/_ui/Tarjeta";
+import { documentosPedidos, FilasDeDocumentos, FORMATOS } from "@/app/legajo/[id]/Subir";
 import { db } from "@/lib/db";
-import { FALLAS, FORMATOS_ACEPTADOS, type Falla } from "@/lib/documentos";
+import { FALLAS, type Falla } from "@/lib/documentos";
 import { alcance } from "@/lib/permisos";
-import { PAPELES_EXIGIDOS } from "@/lib/reglas";
 import { exigirUsuario } from "@/lib/sesion";
 import { enviarDocumentos } from "./acciones";
 
-const opcional = <span className="font-normal text-texto-tenue"> (si tiene)</span>;
+// Lo que pasa con un trabajador desde que se cargan sus documentos hasta que entra a la obra.
+const PASOS = [
+  ["Subes su contrato y sus papeles", "Escaneados o en foto. Puedes agregar lo que falte después."],
+  ["El agente los revisa", "Los compara con el contrato marco y te dice qué corregir, con la cita del documento."],
+  ["La constructora aprueba el ingreso", "Lo decide una persona, no el agente. Recién ahí puede entrar a la obra."],
+] as const;
 
 export default async function CargarTrabajador({ searchParams }: PageProps<"/contratista/cargar">) {
   const sesion = await exigirUsuario("contratista");
@@ -22,7 +29,11 @@ export default async function CargarTrabajador({ searchParams }: PageProps<"/con
     typeof asignacionId === "string"
       ? await db.asignacion.findFirst({
           where: { AND: [{ id: asignacionId }, ver.asignaciones] },
-          include: { trabajador: true, contratoMarco: { include: { obra: true } } },
+          include: {
+            trabajador: true,
+            contratoMarco: { include: { obra: true } },
+            documentos: { where: ver.documentos },
+          },
         })
       : null;
   if (asignacionId && !asignacion) notFound();
@@ -33,50 +44,49 @@ export default async function CargarTrabajador({ searchParams }: PageProps<"/con
   });
   const mensaje = typeof falla === "string" && falla in FALLAS ? FALLAS[falla as Falla] : null;
   const faena = (contrato: { faena: string | null }) => (contrato.faena ? conMayuscula(contrato.faena) : "Faena sin leer todavía");
+  const pedidos = documentosPedidos(asignacion?.documentos ?? [], asignacion?.id ?? null);
+  // Lo que el agente compara: con un trabajador elegido, su contrato marco; si no, todos los del contratista.
+  const marcos = asignacion ? [asignacion.contratoMarco] : contratos;
+
+  if (!asignacion && contratos.length === 0) {
+    return (
+      <Marco sesion={sesion}>
+        <Encabezado volver={{ href: "/trabajadores", nombre: "Mi gente" }} titulo="Cargar trabajador" />
+        <div className="mt-7">
+          <Vacio>Para cargar un trabajador necesitas un contrato marco con una constructora. Todavía no tienes ninguno.</Vacio>
+        </div>
+      </Marco>
+    );
+  }
 
   return (
-    <Marco sesion={sesion}>
+    <Marco sesion={sesion} lienzo>
       <Encabezado
         volver={
           asignacion
             ? { href: `/legajo/${asignacion.id}`, nombre: asignacion.trabajador.nombre }
-            : { href: "/contratista", nombre: "Mi gente" }
+            : { href: "/trabajadores", nombre: "Mi gente" }
         }
-        titulo={asignacion ? `Agregar documentos de ${asignacion.trabajador.nombre}` : "Cargar trabajador"}
+        titulo={asignacion ? `Documentos de ${asignacion.trabajador.nombre}` : "Cargar trabajador"}
         estado={
           asignacion
-            ? `${faena(asignacion.contratoMarco)} en ${asignacion.contratoMarco.obra.nombre}. El agente vuelve a revisar el legajo completo con lo que subas.`
-            : "Sube su contrato y sus papeles, escaneados o en foto. El agente los revisa contra el contrato marco y deja su veredicto."
+            ? `${faena(asignacion.contratoMarco)} en ${asignacion.contratoMarco.obra.nombre}.`
+            : "Sube su contrato y sus papeles. El agente los revisa y te dice si puede entrar o qué falta."
         }
       />
       {mensaje && (
-        <Aviso tono="mal" className="mt-7">
+        <Aviso tono="mal" className="mt-6">
           {mensaje}
         </Aviso>
       )}
 
-      {!asignacion && contratos.length === 0 ? (
-        <div className="mt-7">
-          <Vacio>Para cargar un trabajador necesitas un contrato marco con una constructora. Todavía no tienes ninguno.</Vacio>
-        </div>
-      ) : (
-        <form action={enviarDocumentos} className="mt-7 max-w-xl space-y-7">
+      <div className="mt-6 grid items-start gap-4 @5xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+        <form action={enviarDocumentos} className="grid min-w-0 gap-4">
           {asignacion ? (
             <input type="hidden" name="asignacionId" value={asignacion.id} />
           ) : (
-            <fieldset className="space-y-5">
-              <legend className="text-16 font-medium">El trabajador</legend>
-              <label className={rotulo}>
-                Contrato marco
-                <select name="contratoMarcoId" className={campo} required>
-                  {contratos.map((contrato) => (
-                    <option key={contrato.id} value={contrato.id}>
-                      {contrato.obra.nombre}, {faena(contrato).toLowerCase()}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="grid gap-5 @lg:grid-cols-2">
+            <Tarjeta id="trabajador" titulo="El trabajador">
+              <div className="grid gap-5 pb-3 @2xl:grid-cols-2">
                 <label className={rotulo}>
                   Nombre completo
                   <input name="nombre" className={campo} required autoComplete="off" />
@@ -85,40 +95,101 @@ export default async function CargarTrabajador({ searchParams }: PageProps<"/con
                   RUT
                   <input name="rut" className={campo} required placeholder="12.345.678-5" autoComplete="off" />
                 </label>
+                {contratos.length > 1 ? (
+                  <label className={`${rotulo} @2xl:col-span-2`}>
+                    Obra y faena
+                    <select name="contratoMarcoId" className={campo} required>
+                      {contratos.map((contrato) => (
+                        <option key={contrato.id} value={contrato.id}>
+                          {contrato.obra.nombre}, {faena(contrato).toLowerCase()}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <input type="hidden" name="contratoMarcoId" value={contratos[0]!.id} />
+                )}
               </div>
-            </fieldset>
+            </Tarjeta>
           )}
 
-          <fieldset className="space-y-5">
-            <legend className="text-16 font-medium">{asignacion ? "Documentos nuevos" : "Sus documentos"}</legend>
-            <p className="-mt-3 text-texto-suave">PDF o foto JPG, PNG o WebP. Hasta 10 MB por archivo.</p>
-            <label className={rotulo}>
-              Contrato de trabajo
-              <input type="file" name="contrato" accept={FORMATOS_ACEPTADOS} required={!asignacion} className={archivo} />
-            </label>
-            <label className={rotulo}>
-              Anexos{opcional}
-              <input type="file" name="anexo" accept={FORMATOS_ACEPTADOS} multiple className={archivo} />
-            </label>
-            {PAPELES_EXIGIDOS.map((papel, indice) => (
-              <label key={papel.nombre} className={rotulo}>
-                {papel.nombre}
-                <input type="file" name={`papel-${indice}`} accept={FORMATOS_ACEPTADOS} className={archivo} />
-              </label>
-            ))}
-          </fieldset>
+          <Tarjeta
+            id="documentos"
+            titulo="Sus documentos"
+            detalle={
+              asignacion
+                ? pedidos.faltan === 0
+                  ? "No falta ninguno. Sube uno solo si cambió."
+                  : `${pedidos.faltan === 1 ? "Falta 1 documento" : `Faltan ${pedidos.faltan} documentos`}. Lo que ya está cargado aparece en verde.`
+                : "El contrato de trabajo es obligatorio. Los papeles de ingreso los puedes subir ahora o después."
+            }
+          >
+            <div className="space-y-5 pt-1 pb-3">
+              <FilasDeDocumentos pedidos={pedidos} />
+              <p className="text-13 text-texto-suave">{FORMATOS}</p>
+            </div>
+          </Tarjeta>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-            <button className={boton("principal")}>Enviar a revisión</button>
-            <Link href={asignacion ? `/legajo/${asignacion.id}` : "/contratista"} className={boton("fantasma")}>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
+            <button className={boton("principal", "grande")}>Enviar a revisión</button>
+            <Link href={asignacion ? `/legajo/${asignacion.id}` : "/trabajadores"} className={boton("fantasma", "grande")}>
               Cancelar
             </Link>
           </div>
-          <p className="max-w-[72ch] text-13 text-texto-suave">
-            El ingreso a la obra lo aprueba una persona de la constructora, no el agente.
-          </p>
         </form>
-      )}
+
+        <div className="grid min-w-0 gap-4">
+          {marcos.map((contrato) => (
+            <Tarjeta
+              key={contrato.id}
+              id={`revisa-${contrato.id}`}
+              titulo="Lo que el agente va a revisar"
+              detalle="Si el contrato de trabajo no calza con esto, el trabajador queda sin poder entrar."
+            >
+              <ul className="pb-2">
+                {(
+                  [
+                    [MapPin, "Lugar de trabajo", contrato.obra.direccion ? `${contrato.obra.nombre}, ${contrato.obra.direccion}` : contrato.obra.nombre],
+                    [PaintRoller, "Faena", faena(contrato)],
+                    [
+                      CalendarRange,
+                      "Fechas",
+                      contrato.fechaInicio && contrato.fechaTermino
+                        ? `Dentro del plazo del contrato marco: del ${fechaCorta(contrato.fechaInicio)} al ${fechaCorta(contrato.fechaTermino)}`
+                        : "Dentro del plazo del contrato marco",
+                    ],
+                    [PenLine, "Firmas", "La del trabajador y la de tu empresa"],
+                  ] as const
+                ).map(([Icono, nombre, valor]) => (
+                  <li key={nombre} className="flex gap-3 border-b border-borde py-3 last:border-b-0">
+                    <Icono aria-hidden size={18} strokeWidth={1.75} className="mt-0.5 shrink-0 text-texto-tenue" />
+                    <span className="min-w-0">
+                      <span className="block text-13 text-texto-suave">{nombre}</span>
+                      <span className="block font-medium">{valor}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Tarjeta>
+          ))}
+
+          <Tarjeta id="despues" titulo="Qué pasa después">
+            <ol className="pb-2">
+              {PASOS.map(([paso, detalle], indice) => (
+                <li key={paso} className="flex gap-3 border-b border-borde py-3 last:border-b-0">
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-hundido text-13 font-medium tabular-nums">
+                    {indice + 1}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-medium">{paso}</span>
+                    <span className="block text-15 text-texto-suave">{detalle}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </Tarjeta>
+        </div>
+      </div>
     </Marco>
   );
 }

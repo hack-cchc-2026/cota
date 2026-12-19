@@ -36,7 +36,7 @@ export function Archivo({
   return (
     <label
       className={cx(
-        "flex cursor-pointer items-center gap-3 rounded-fila border px-3.5 py-3 transition-colors duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primario",
+        "flex min-w-0 cursor-pointer items-center gap-3 rounded-fila border px-3.5 py-3 transition-colors duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primario",
         listo ? "border-primario bg-primario-suave" : CAJA[estado],
       )}
     >
