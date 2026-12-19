@@ -457,6 +457,9 @@ model FichaDiaria {
   cerradaEn       DateTime?
   cerradaPorId    String?
   cerradaPor      Usuario?      @relation(fields: [cerradaPorId], references: [id])
+  // Una ficha cerrada no se reabre: se corrige con un motivo, y queda la última corrección.
+  corregidaEn      DateTime?
+  motivoCorreccion String?
   creadaEn        DateTime      @default(now())
 
   registros RegistroDia[]

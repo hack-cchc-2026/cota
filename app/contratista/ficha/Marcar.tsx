@@ -10,8 +10,8 @@ export type ParaMarcar = { id: string; nombre: string; detalle: string; bloquead
  * Las personas de la ficha, para marcar con un toque quién vino. Cada tarjeta es una casilla
  * de verdad (`vino-<id>`), así que el formulario se envía igual que siempre.
  */
-export function Marcar({ personas }: { personas: ParaMarcar[] }) {
-  const [vinieron, setVinieron] = useState<ReadonlySet<string>>(new Set());
+export function Marcar({ personas, yaMarcados = [] }: { personas: ParaMarcar[]; yaMarcados?: string[] }) {
+  const [vinieron, setVinieron] = useState<ReadonlySet<string>>(new Set(yaMarcados));
   const marcables = personas.filter(({ bloqueado }) => !bloqueado).map(({ id }) => id);
   const todos = marcables.length > 0 && marcables.every((id) => vinieron.has(id));
 

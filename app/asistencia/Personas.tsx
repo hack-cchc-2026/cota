@@ -5,6 +5,7 @@ import { Estado } from "@/app/_ui/Veredicto";
 import { NOMBRE_DE_ESTADO_DEL_DIA, type EstadoDelDia, type PersonaDelDia, type ResumenDelDia } from "@/lib/dia";
 
 const PUNTO: Record<EstadoDelDia, string> = {
+  sin_ingreso: "bg-mal",
   calza: "bg-bien",
   solo_en_ficha: "bg-ojo",
   solo_en_asistencia: "bg-ojo",
@@ -14,7 +15,7 @@ const PUNTO: Record<EstadoDelDia, string> = {
 };
 
 // Primero lo que no calza, después lo que espera al otro lado, al final lo que está bien.
-const ORDEN: EstadoDelDia[] = ["solo_en_asistencia", "solo_en_ficha", "esperando_ficha", "esperando_asistencia", "calza", "no_vino"];
+const ORDEN: EstadoDelDia[] = ["sin_ingreso", "solo_en_asistencia", "solo_en_ficha", "esperando_ficha", "esperando_asistencia", "calza", "no_vino"];
 
 const REJILLA = "grid gap-x-6 @3xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.2fr)]";
 

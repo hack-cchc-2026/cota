@@ -121,6 +121,12 @@ Etapa 3: lo que pasa cada día en la obra contra los contratos.
 - Las dos páginas aceptan `?fecha=AAAA-MM-DD` (hoy en Chile si falta o es un día futuro) y
   `?falla=` con un código de `lib/dia/fallas.ts`.
 - Un contratista ve solo su gente y su propio libro. La hoja de toda la obra no la puede abrir.
+- Reglas de `cerrarFicha`: no acepta un día fuera del plazo del contrato marco
+  (`fuera_de_plazo`); cerrar sin nadie marcado pide confirmarlo con el campo `sinNadie=si`
+  (`sin_nadie`); de dos envíos a la vez solo uno cierra y deja evento (`ya_cerrada`).
+- Mientras la ficha está abierta, `fichaDelDia` no entrega la asistencia ni las observaciones
+  de ese día: el contratista declara sin ver lo que marcó el control de acceso. También dice
+  `esHoy`, `seTrabaja` (si la obra abre ese día) y `enPlazo`.
 - En pantalla: la ficha abierta muestra primero a quienes tienen el ingreso aprobado y pliega al
   resto. Se marca con un toque por persona (`Marcar.tsx`) y por ahora no pide la faena: la
   acción la guarda vacía. La asistencia ofrece a la vista sus tres orígenes: foto del libro,
@@ -142,7 +148,9 @@ Etapa 3: lo que pasa cada día en la obra contra los contratos.
 - `marcarAvisoLeido(avisoId)` en `app/avisos/acciones.ts`: lo marca alguien de la empresa a la
   que va dirigido el aviso.
 - `estadoDelDiaPorContrato(ver, fecha?)` en `lib/dia`: por contrato marco, si la ficha está
-  cerrada y si ya se subió la asistencia. `seEspera` es falso cuando nadie tiene ingreso aprobado.
+  cerrada y si ya se subió la asistencia. `seTrabaja` dice si la obra abre ese día según el
+  horario y las fechas del contrato marco y los feriados (`abreLaObra`, en `lib/dia/trabajo.ts`);
+  `seEspera` es falso en un día sin trabajo o cuando nadie tiene ingreso aprobado.
 
 ## El cierre de mes
 

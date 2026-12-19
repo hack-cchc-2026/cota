@@ -1,11 +1,14 @@
 import { db } from "@/lib/db";
 import type { Alcance } from "@/lib/permisos";
-import { esFecha, fechaEnChile, formatearRut } from "@/lib/reglas";
+import { esFecha, fechaEnChile, formatearRut, reunirMarco } from "@/lib/reglas";
+import { FichaAsistencia, FichaContratoMarco } from "@/lib/tipos";
 import type { EstadoIngreso, EstadoVeredicto, Gravedad } from "@/prisma/generated/enums";
 import { estadoDelDia, resumirDia, type EstadoDelDia } from "./cruce";
+import { abreLaObra } from "./trabajo";
 
 export * from "./cruce";
 export * from "./fallas";
+export * from "./trabajo";
 
 export const comoDia = (fecha: string) => new Date(`${fecha}T00:00:00Z`);
 
@@ -15,6 +18,41 @@ export const esDiaUsable = (fecha: string) => esFecha(fecha) && fecha <= fechaEn
 /** El día que pide la dirección, o hoy en Chile si no pide uno que sirva. */
 export const diaPedido = (texto: unknown): string =>
   typeof texto === "string" && esDiaUsable(texto) ? texto : fechaEnChile();
+
+const comoIso = (fecha: Date | null) => fecha?.toISOString().slice(0, 10) ?? null;
+
+/** Si un día cae dentro del plazo de la faena. Un contrato marco sin fechas todavía no limita. */
+export function enPlazoDelMarco(marco: { fechaInicio: Date | null; fechaTermino: Date | null }, fecha: string) {
+  const [inicio, termino] = [comoIso(marco.fechaInicio), comoIso(marco.fechaTermino)];
+  return (!inicio || fecha >= inicio) && (!termino || fecha <= termino);
+}
+
+/** Las reglas vigentes de cada contrato marco que se puede ver: el contrato y sus anexos ya leídos. */
+async function reglasPorMarco(ver: Alcance) {
+  const contratos = await db.documento.findMany({
+    where: { AND: [{ tipo: "contrato_marco", asignacionId: null, leidoEn: { not: null } }, ver.documentos] },
+    orderBy: { creadoEn: "asc" },
+    select: { id: true, contratoMarcoId: true, lectura: true },
+  });
+  return (contratoMarcoId: string) =>
+    reunirMarco(
+      contratos.flatMap((d) => {
+        const ficha = d.contratoMarcoId === contratoMarcoId ? FichaContratoMarco.safeParse(d.lectura) : null;
+        return ficha?.success ? [{ documentoId: d.id, ficha: ficha.data }] : [];
+      }),
+    )?.ficha ?? null;
+}
+
+/**
+ * Una hoja ya leída que no sirve para ese día: trae otra fecha o no trae a nadie. Sigue a la
+ * vista, como hoja que no se pudo leer, pero no cuenta como asistencia del día.
+ */
+export function hojaDescartada(lectura: unknown, fecha: string): boolean {
+  const leida = FichaAsistencia.safeParse(lectura);
+  if (!leida.success) return false;
+  return leida.data.filas.length === 0 || (leida.data.fecha !== "" && leida.data.fecha !== fecha);
+}
+const hojaLeida = (hoja: { lectura: unknown }, fecha: string) => hoja.lectura != null && !hojaDescartada(hoja.lectura, fecha);
 
 export type Observacion = { id: string; regla: string; descripcion: string; gravedad: Gravedad };
 
@@ -79,7 +117,7 @@ function persona(
     enAsistencia: registro?.enAsistencia ?? false,
     entrada: registro?.horaEntrada ?? null,
     salida: registro?.horaSalida ?? null,
-    estado: estadoDelDia(registro, hay),
+    estado: estadoDelDia(registro && { ...registro, habilitado: asignacion?.ingreso === "aprobado" }, hay),
     observaciones: registro
       ? hallazgos
           .filter((h) => h.registroDiaId === registro.id)
@@ -126,7 +164,7 @@ export async function fichaDelDia(ver: Alcance, fecha: string, contratoMarcoId?:
   if (!marco) return null;
 
   const dia = comoDia(fecha);
-  const [asignaciones, ficha, registros, hallazgos, hojas, eventos] = await Promise.all([
+  const [asignaciones, ficha, marcados, observados, hojas, eventos, reglasDe] = await Promise.all([
     db.asignacion.findMany({
       where: { AND: [{ contratoMarcoId: marco.id }, ver.asignaciones] },
       include: { trabajador: true },
@@ -145,13 +183,20 @@ export async function fichaDelDia(ver: Alcance, fecha: string, contratoMarcoId?:
       where: { AND: [{ obraId: marco.obraId, tipo: "asistencia", fecha: dia }, ver.documentos] },
     }),
     eventosDelDia(marco.obraId, "ficha_diaria_recibida", fecha),
+    reglasPorMarco(ver),
   ]);
 
   const cerrada = ficha?.cerradaEn != null;
-  const propias = hojas.filter((h) => h.contratoMarcoId === marco.id);
+  // Mientras la ficha está abierta no se muestra la asistencia ni lo que el agente observó de
+  // ella: el contratista declara lo que sabe, no lo que ya marcó el control de acceso.
+  const registros = cerrada
+    ? marcados
+    : marcados.map((r) => ({ ...r, enAsistencia: false, horaEntrada: null, horaSalida: null }));
+  const hallazgos = cerrada ? observados : [];
+  const propias = cerrada ? hojas.filter((h) => h.contratoMarcoId === marco.id) : [];
   const hay = {
     hayFicha: cerrada,
-    hayAsistencia: propias.some((h) => h.lectura != null) || registros.some((r) => r.enAsistencia),
+    hayAsistencia: propias.some((h) => hojaLeida(h, fecha)) || registros.some((r) => r.enAsistencia),
   };
 
   const usados = new Set<string>();
@@ -177,9 +222,15 @@ export async function fichaDelDia(ver: Alcance, fecha: string, contratoMarcoId?:
     contratos,
     marco,
     fecha,
+    esHoy: fecha === fechaEnChile(),
+    // Si la obra abre ese día según el contrato marco, y si el día cae dentro de su plazo.
+    seTrabaja: abreLaObra(reglasDe(marco.id), fecha),
+    enPlazo: enPlazoDelMarco(marco, fecha),
     cerrada,
     cerradaEn: ficha?.cerradaEn ?? null,
     cerradaPor: ficha?.cerradaPor?.nombre ?? null,
+    corregidaEn: ficha?.corregidaEn ?? null,
+    motivoCorreccion: ficha?.motivoCorreccion ?? null,
     enRevision: eventos.some((e) => ficha && e.datos["fichaDiariaId"] === ficha.id && PENDIENTES.includes(e.estado)),
     personas,
     sinCargar,
@@ -228,8 +279,9 @@ export async function asistenciaDelDia(ver: Alcance, fecha: string, obraId?: str
 
   const hojas = documentos.map((documento) => {
     const evento = eventos.find((e) => e.datos["documentoId"] === documento.id);
+    const descartada = hojaDescartada(documento.lectura, fecha);
     const estado: EstadoDeHoja =
-      evento?.estado === "fallido"
+      evento?.estado === "fallido" || descartada
         ? "no_se_pudo"
         : documento.lectura != null && !(evento && PENDIENTES.includes(evento.estado))
           ? "leida"
@@ -241,10 +293,15 @@ export async function asistenciaDelDia(ver: Alcance, fecha: string, obraId?: str
       subidaEn: documento.creadoEn,
       subidaPor: documento.subidoPor?.nombre ?? null,
       estado,
-      error: estado === "no_se_pudo" ? (evento?.error ?? null) : null,
+      error:
+        estado === "no_se_pudo"
+          ? (evento?.error ?? (descartada ? "La hoja no sirve para este día: trae otra fecha o no trae a nadie." : null))
+          : null,
+      // Una hoja que no dejó ninguna marca se puede quitar sin cambiar nada del día.
+      sePuedeQuitar: !registros.some((r) => r.asistenciaDocumentoId === documento.id),
     };
   });
-  const hayAsistencia = documentos.some((d) => d.lectura != null);
+  const hayAsistencia = documentos.some((d) => hojaLeida(d, fecha)) || registros.some((r) => r.enAsistencia);
   const cerradas = new Map(fichas.filter((f) => f.cerradaEn != null).map((f) => [f.contratoMarcoId, f]));
 
   const marcoDe = (r: (typeof registros)[number]) =>
@@ -304,7 +361,7 @@ export type AsistenciaDelDia = NonNullable<Awaited<ReturnType<typeof asistenciaD
  */
 export async function estadoDelDiaPorContrato(ver: Alcance, fecha: string = fechaEnChile()) {
   const dia = comoDia(fecha);
-  const [marcos, fichas, hojas, marcas] = await Promise.all([
+  const [marcos, fichas, hojas, marcas, reglasDe] = await Promise.all([
     db.contratoMarco.findMany({
       where: ver.contratosMarco,
       orderBy: { creadoEn: "asc" },
@@ -317,15 +374,18 @@ export async function estadoDelDiaPorContrato(ver: Alcance, fecha: string = fech
     db.fichaDiaria.findMany({ where: { AND: [{ fecha: dia, cerradaEn: { not: null } }, ver.fichasDiarias] } }),
     db.documento.findMany({
       where: { AND: [{ tipo: "asistencia", fecha: dia }, ver.documentos] },
-      select: { obraId: true, contratoMarcoId: true },
+      select: { obraId: true, contratoMarcoId: true, lectura: true },
     }),
     db.registroDia.findMany({
       where: { AND: [{ fecha: dia, enAsistencia: true }, ver.registrosDia] },
       select: { asignacion: { select: { contratoMarcoId: true } } },
     }),
+    // De ahí salen el horario y las fechas de la faena.
+    reglasPorMarco(ver),
   ]);
   return marcos.map((marco) => {
     const habilitados = marco._count.asignaciones;
+    const seTrabaja = abreLaObra(reglasDe(marco.id), fecha);
     return {
       contratoMarcoId: marco.id,
       obraId: marco.obraId,
@@ -333,11 +393,18 @@ export async function estadoDelDiaPorContrato(ver: Alcance, fecha: string = fech
       contratista: marco.contratista.razonSocial,
       fecha,
       habilitados,
-      // Sin nadie con ingreso aprobado no hay ficha ni asistencia que esperar.
-      seEspera: habilitados > 0,
+      // Si la obra abre ese día para este contrato: no en fin de semana, feriado ni fuera de plazo.
+      seTrabaja,
+      // Sin nadie con ingreso aprobado, o en un día sin trabajo, no hay ficha ni asistencia que esperar.
+      seEspera: seTrabaja && habilitados > 0,
       fichaCerradaEn: fichas.find((f) => f.contratoMarcoId === marco.id)?.cerradaEn ?? null,
       asistenciaSubida:
-        hojas.some((h) => h.obraId === marco.obraId && (h.contratoMarcoId == null || h.contratoMarcoId === marco.id)) ||
+        hojas.some(
+          (h) =>
+            h.obraId === marco.obraId &&
+            (h.contratoMarcoId == null || h.contratoMarcoId === marco.id) &&
+            !hojaDescartada(h.lectura, fecha),
+        ) ||
         marcas.some((r) => r.asignacion?.contratoMarcoId === marco.id),
     };
   });

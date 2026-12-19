@@ -199,6 +199,9 @@ async function revisarAsistencia(evento: EventoDe<'asistencia_recibida'>): Promi
   if (ficha.fecha && ficha.fecha !== fecha) {
     throw new Error(`La hoja es del ${ficha.fecha} y se subió como la del ${fecha}.`)
   }
+  if (ficha.filas.length === 0) {
+    throw new Error('El archivo no trae a ninguna persona: no parece una hoja de asistencia.')
+  }
   await db.documento.update({ where: { id: documento.id }, data: { fecha: comoFecha(fecha) } })
   await registrarMarcas(obraId, fecha, { documentoId: documento.id, ficha })
 
