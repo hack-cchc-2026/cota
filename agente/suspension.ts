@@ -18,8 +18,8 @@ type Regla = 'no_habilitado' | 'contrato_vencido'
  * salud ni montos, sin abreviaturas con punto. El resto es para quien decide.
  */
 const POR_QUE: Record<Regla, string> = {
-  no_habilitado: 'Trabajó sin el ingreso aprobado.',
-  contrato_vencido: 'Trabajó sin contrato vigente.',
+  no_habilitado: 'Trabajó en la obra sin el ingreso aprobado.',
+  contrato_vencido: 'Trabajó en la obra sin contrato vigente.',
 }
 
 const SE_LEVANTA: Record<Regla, string> = {
