@@ -62,6 +62,7 @@ const ENTRE_TRABAJADOR_Y_EMPLEADOR = [
   "aceptar_solicitud",
   "rechazar_solicitud",
   "renovar_enlace",
+  "reemplazar_aviso",
 ];
 const DEL_TRABAJADOR_A_SU_EMPLEADOR = ["solicitud-enviada:", "objetado:"];
 
