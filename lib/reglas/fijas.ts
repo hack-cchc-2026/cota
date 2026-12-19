@@ -10,42 +10,53 @@ import type {
 } from '../tipos'
 import { cubreFaena, type Faena } from './faenas'
 import { esFecha } from './fechas'
+import { cabeEn, HORAS_SEMANALES_MAXIMAS, horasSemanales, leerHorario } from './jornada'
+import { buscarPapel, PAPELES_EXIGIDOS, type Papel } from './legajo'
 import { formatearRut } from './rut'
 import { contieneFrase, normalizar } from './texto'
 
-export type ReglaFija =
-  | 'rut_valido'
-  | 'fechas_en_plazo'
-  | 'lugar_es_la_obra'
-  | 'funcion_cubre_faena'
-  | 'firmas_presentes'
-  | 'legajo_completo'
+export const REGLAS_FIJAS = [
+  'tiene_contrato',
+  'contrato_completo',
+  'rut_valido',
+  'mismo_trabajador',
+  'empleador_es_contratista',
+  'lugar_es_la_obra',
+  'funcion_cubre_faena',
+  'fechas_en_plazo',
+  'sueldo_minimo',
+  'jornada_en_horario',
+  'firmas_presentes',
+  'legajo_completo',
+] as const
+export type ReglaFija = (typeof REGLAS_FIJAS)[number]
 
-// Gravedades provisorias: las confirma legal en contenido/legal/reglas-de-cruce.md.
-const GRAVEDAD: Record<ReglaFija, Hallazgo['gravedad']> = {
-  rut_valido: 'observado',
-  fechas_en_plazo: 'observado',
-  lugar_es_la_obra: 'no_apto',
-  funcion_cubre_faena: 'no_apto',
-  firmas_presentes: 'no_apto',
-  legajo_completo: 'observado',
-}
+// Ingreso mínimo mensual desde el 1 de mayo de 2026 (Ley 21.830). Se reajusta el 1 de enero
+// de 2027. Falta que legal confirme el monto y cómo se compara en jornada parcial.
+export const SUELDO_MINIMO = 553_553
 
 /** Lo que el código no puede resolver y le toca juzgar al modelo. */
 export type Pendiente = { regla: ReglaFija; pregunta: string; evidencias: Cita[] }
 
-export type ResultadoDeReglas = { hallazgos: Hallazgo[]; pendientes: Pendiente[] }
+export type ResultadoDeReglas = {
+  hallazgos: Hallazgo[]
+  pendientes: Pendiente[]
+  /** Lo que la razón del veredicto tiene que decir aunque no sea un problema. */
+  notas: string[]
+}
 
 export type Leido<F> = { documentoId: string; ficha: F }
 
 export type Entrada = {
   marco: Leido<FichaContratoMarco>
-  contrato: Leido<FichaTrabajador>
+  /** null si no hay un contrato de trabajo en el legajo. */
+  contrato: Leido<FichaTrabajador> | null
+  /** Del más nuevo al más antiguo. */
   anexos: Leido<FichaTrabajador>[]
+  /** Otros documentos leídos del legajo. */
+  otros: Leido<FichaTrabajador>[]
+  papeles: Papel[]
   faenas: Faena[]
-  /** Nombres de los papeles exigidos y de los que ya están en el legajo. */
-  papelesExigidos: string[]
-  papelesPresentes: string[]
 }
 
 type Encontrado = { valor: string; cita: Cita }
@@ -60,13 +71,18 @@ function buscar<C extends string>(
   return { valor, cita: { clase: 'cita', documentoId: leido.documentoId, pagina, texto } }
 }
 
+const firmoCon = (ficha: FichaTrabajador, quien: 'trabajador' | 'empleador') =>
+  ficha.firmas.some((f) => f.quien === quien && f.presente)
+
 export function aplicarReglasFijas(entrada: Entrada): ResultadoDeReglas {
-  const { marco, contrato, anexos } = entrada
+  const { marco, contrato } = entrada
   const hallazgos: Hallazgo[] = []
   const pendientes: Pendiente[] = []
+  const notas: string[] = []
 
   const observar = (
     regla: ReglaFija,
+    gravedad: Hallazgo['gravedad'],
     descripcion: string,
     evidencias: Evidencia[],
     arreglo: Omit<Arreglo, 'documentoId'>,
@@ -74,140 +90,274 @@ export function aplicarReglasFijas(entrada: Entrada): ResultadoDeReglas {
     hallazgos.push({
       origen: 'codigo',
       regla,
-      gravedad: GRAVEDAD[regla],
+      gravedad,
       descripcion,
       evidencias,
       arreglo: { ...arreglo, documentoId: null },
     })
+  const preguntar = (
+    regla: ReglaFija,
+    pregunta: string,
+    datos: (Encontrado | null | undefined)[],
+  ) => pendientes.push({ regla, pregunta, evidencias: datos.flatMap((d) => d?.cita ?? []) })
 
-  const preguntar = (regla: ReglaFija, pregunta: string, evidencias: (Cita | undefined)[]) =>
-    pendientes.push({ regla, pregunta, evidencias: evidencias.filter((e) => e !== undefined) })
+  revisarPapeles()
+  if (!contrato) {
+    observar(
+      'tiene_contrato',
+      'no_apto',
+      'No hay un contrato de trabajo legible en el legajo.',
+      [{ clase: 'ausencia', documentoId: null, falta: 'Contrato de trabajo' }],
+      { tipo: 'pedir_documento', resumen: 'Pedir al contratista el contrato de trabajo.' },
+    )
+    return { hallazgos, pendientes, notas }
+  }
 
   const delMarco = (campo: CampoDeMarco) => buscar(marco, campo)
-  const delContrato = (campo: CampoDeTrabajador) => buscar(contrato, campo)
+  const obra = delMarco('obra')
+  const direccion = delMarco('direccion_obra')
+  const esLaObra = (texto: string) =>
+    [obra, direccion].some((o) => o !== null && contieneFrase(texto, o.valor))
 
-  const rut = delContrato('trabajador_rut')
-  if (!rut) {
-    preguntar('rut_valido', 'No se leyó el RUT del trabajador en el contrato. ¿Falta o no se lee?', [])
-  } else if (!formatearRut(rut.valor)) {
-    observar('rut_valido', `El RUT ${rut.valor} no es válido.`, [rut.cita], {
-      tipo: 'contrato_corregido',
-      resumen: 'Corregir el RUT del trabajador.',
-    })
+  // Un anexo solo cambia el contrato si lo firmaron los dos.
+  const vigentes = entrada.anexos.filter(
+    ({ ficha }) => firmoCon(ficha, 'trabajador') && firmoCon(ficha, 'empleador'),
+  )
+  const traslado = vigentes.find((anexo) => {
+    const destino = buscar(anexo, 'lugar')
+    return destino !== null && esLaObra(destino.valor)
+  })
+  /** El dato del anexo más nuevo que lo menciona o, si no hay, el del contrato. */
+  const vigente = (campo: CampoDeTrabajador): Encontrado | null => {
+    for (const documento of [...vigentes, contrato]) {
+      const dato = buscar(documento, campo)
+      if (dato) return dato
+    }
+    return null
   }
 
-  revisarPlazo()
-  revisarLugar()
-
-  const faena = delMarco('faena')
-  const funcion = delContrato('funcion')
-  if (!faena || !funcion || !cubreFaena(funcion.valor, faena.valor, entrada.faenas)) {
-    preguntar(
-      'funcion_cubre_faena',
-      funcion && faena
-        ? `¿La función «${funcion.valor}» cubre la faena «${faena.valor}»?`
-        : 'Falta la función en el contrato o la faena en el contrato marco.',
-      [funcion?.cita, faena?.cita],
-    )
-  }
+  revisarPersonas(contrato)
+  revisarLugarYFechas()
+  revisarFuncion()
+  revisarSueldo()
+  revisarJornada()
 
   for (const quien of ['trabajador', 'empleador'] as const) {
-    if (contrato.ficha.firmas.some((f) => f.quien === quien && f.presente)) continue
+    if (firmoCon(contrato.ficha, quien)) continue
     observar(
       'firmas_presentes',
+      'no_apto',
       `Al contrato le falta la firma del ${quien}.`,
       [{ clase: 'ausencia', documentoId: contrato.documentoId, falta: `Firma del ${quien}` }],
       { tipo: 'pedir_firma', resumen: `Pedir la firma del ${quien}.` },
     )
   }
+  return { hallazgos, pendientes, notas }
 
-  const presentes = new Set(entrada.papelesPresentes.map(normalizar))
-  for (const papel of entrada.papelesExigidos) {
-    if (presentes.has(normalizar(papel))) continue
+  function pedirDato(campo: CampoDeTrabajador, nombre: string) {
+    const documentoId = contrato!.documentoId
+    const ilegible = contrato!.ficha.ilegibles.includes(campo)
     observar(
-      'legajo_completo',
-      `Falta en el legajo: ${papel}.`,
-      [{ clase: 'ausencia', documentoId: null, falta: papel }],
-      { tipo: 'pedir_documento', resumen: `Pedir al contratista: ${papel}.` },
+      'contrato_completo',
+      'observado',
+      ilegible ? `No se alcanza a leer ${nombre}.` : `El contrato no dice ${nombre}.`,
+      [{ clase: 'ausencia', documentoId, falta: nombre }],
+      ilegible
+        ? { tipo: 'pedir_documento', resumen: 'Pedir el contrato de nuevo, completo y legible.' }
+        : { tipo: 'anexo', resumen: `Anexo que indique ${nombre}.` },
     )
   }
 
-  return { hallazgos, pendientes }
-
-  function revisarPlazo() {
-    const desde = delMarco('fecha_inicio')
-    const hasta = delMarco('fecha_termino')
-    const inicio = delContrato('fecha_inicio')
-    const termino = delContrato('fecha_termino')
-    const plazo = delContrato('plazo')
-    const fechas = [desde, hasta, inicio, termino].filter((f) => f !== null)
-
-    if (!desde || !hasta || !inicio || fechas.some((f) => !esFecha(f.valor))) {
-      preguntar(
-        'fechas_en_plazo',
-        'Faltan fechas o no se entienden. ¿El contrato cabe en el plazo del contrato marco?',
-        [...fechas.map((f) => f.cita), plazo?.cita],
-      )
-      return
+  function revisarPersonas(contrato: Leido<FichaTrabajador>) {
+    const rut = buscar(contrato, 'trabajador_rut')
+    const propio = rut && formatearRut(rut.valor)
+    if (!rut) {
+      pedirDato('trabajador_rut', 'el RUT del trabajador')
+    } else if (!propio) {
+      observar('rut_valido', 'observado', `El RUT ${rut.valor} no es válido.`, [rut.cita], {
+        tipo: 'contrato_corregido',
+        resumen: 'Corregir el RUT del trabajador.',
+      })
+    } else {
+      for (const documento of [...entrada.anexos, ...entrada.otros]) {
+        const otro = buscar(documento, 'trabajador_rut')
+        if (!otro || formatearRut(otro.valor) === propio) continue
+        observar(
+          'mismo_trabajador',
+          'observado',
+          `«${documento.ficha.titulo}» trae el RUT ${otro.valor} y el contrato, ${rut.valor}.`,
+          [otro.cita, rut.cita],
+          { tipo: 'pedir_documento', resumen: 'Pedir el papel que corresponde al trabajador.' },
+        )
+      }
     }
 
-    const fuera = [inicio, termino]
-      .filter((f) => f !== null)
-      .filter((f) => f.valor < desde.valor || f.valor > hasta.valor)
-    if (fuera.length > 0) {
+    const empleador = buscar(contrato, 'empleador_rut')
+    const contratista = delMarco('contratista_rut')
+    const esperado = contratista && formatearRut(contratista.valor)
+    const recibido = empleador && formatearRut(empleador.valor)
+    if (!esperado || !recibido) {
+      preguntar('empleador_es_contratista', '¿El empleador es el contratista del contrato marco?', [
+        buscar(contrato, 'empleador_nombre') ?? empleador,
+        delMarco('contratista_nombre') ?? contratista,
+      ])
+    } else if (esperado !== recibido) {
       observar(
-        'fechas_en_plazo',
-        `El contrato queda fuera del plazo del contrato marco (${desde.valor} a ${hasta.valor}).`,
-        [...fuera.map((f) => f.cita), desde.cita, hasta.cita],
-        { tipo: 'anexo', resumen: 'Ajustar las fechas al plazo del contrato marco.' },
-      )
-    }
-
-    if (!termino && !(plazo && contieneFrase(plazo.valor, 'indefinido'))) {
-      preguntar(
-        'fechas_en_plazo',
-        plazo
-          ? `El contrato no trae fecha de término. ¿El plazo «${plazo.valor}» es demasiado abierto?`
-          : 'El contrato no dice cuánto dura.',
-        [plazo?.cita, hasta.cita],
+        'empleador_es_contratista',
+        'no_apto',
+        'El empleador del contrato no es el contratista del contrato marco.',
+        [empleador.cita, contratista.cita],
+        { tipo: 'pedir_documento', resumen: 'Aclarar quién es el empleador.' },
       )
     }
   }
 
-  function revisarLugar() {
-    const obra = delMarco('obra')
-    const direccion = delMarco('direccion_obra')
-    const lugar = delContrato('lugar')
-    const esLaObra = (texto: string) =>
-      [obra, direccion].some((o) => o !== null && contieneFrase(texto, o.valor))
-
-    if (lugar && esLaObra(lugar.valor)) return
-
-    const trasladado = anexos.some((anexo) => {
-      const destino = buscar(anexo, 'lugar')
-      const firmado = (['trabajador', 'empleador'] as const).every((quien) =>
-        anexo.ficha.firmas.some((f) => f.quien === quien && f.presente),
+  function revisarLugarYFechas() {
+    const lugar = vigente('lugar')
+    const enLaObra = traslado !== undefined || (lugar !== null && esLaObra(lugar.valor))
+    if (!lugar) {
+      pedirDato('lugar', 'en qué obra se trabaja')
+    } else if (!enLaObra) {
+      const sinFirmar = entrada.anexos.length > vigentes.length
+      preguntar(
+        'lugar_es_la_obra',
+        `¿El contrato es para esta obra? Si nombra otra obra, es no apto; si no dice cuál es, observado.${
+          sinFirmar ? ' Hay un anexo sin todas las firmas: no cuenta.' : ''
+        }`,
+        [lugar, obra],
       )
-      return destino !== null && firmado && esLaObra(destino.valor)
-    })
-    if (trasladado) return
+    }
 
-    // «Torre B» a secas puede ser la obra escrita a medias: eso lo juzga el modelo.
-    const aMedias =
-      lugar && [obra, direccion].some((o) => o !== null && contieneFrase(o.valor, lugar.valor))
-    if (!lugar || !obra || aMedias) {
-      preguntar('lugar_es_la_obra', '¿El lugar de trabajo del contrato es la obra?', [
-        lugar?.cita,
-        obra?.cita,
+    const desde = delMarco('fecha_inicio')
+    const hasta = delMarco('fecha_termino')
+    if (!desde || !hasta || !esFecha(desde.valor) || !esFecha(hasta.valor)) {
+      preguntar('fechas_en_plazo', 'El contrato marco no trae fechas claras de inicio y término.', [
+        desde,
+        hasta,
       ])
       return
     }
 
-    observar(
-      'lugar_es_la_obra',
-      `El contrato es para «${lugar.valor}» y la obra es «${obra.valor}», sin anexo de traslado firmado.`,
-      [lugar.cita, obra.cita],
-      { tipo: 'anexo', resumen: `Anexo de traslado a ${obra.valor}.` },
+    // Si viene de otra obra, importa desde cuándo está en esta y no cuándo lo contrataron.
+    const inicio = buscar(traslado ?? contrato!, 'fecha_inicio')
+    if (!inicio) {
+      if (traslado) {
+        preguntar('fechas_en_plazo', 'El anexo de traslado no dice desde cuándo rige.', [
+          buscar(traslado, 'lugar'),
+        ])
+      } else {
+        pedirDato('fecha_inicio', 'cuándo empieza')
+      }
+    } else if (!esFecha(inicio.valor)) {
+      preguntar('fechas_en_plazo', '¿Cuándo empieza a trabajar en esta obra?', [inicio, desde])
+    } else if (inicio.valor < desde.valor || inicio.valor > hasta.valor) {
+      const cuando = inicio.valor < desde.valor ? 'antes de que parta' : 'después de que termina'
+      observar(
+        'fechas_en_plazo',
+        'observado',
+        `El trabajo empieza ${cuando} el contrato marco.`,
+        [inicio.cita, desde.cita, hasta.cita],
+        { tipo: 'anexo', resumen: 'Anexo con la fecha de inicio en esta obra.' },
+      )
+    }
+
+    const termino = vigente('fecha_termino')
+    const plazo = vigente('plazo')
+    if (termino && esFecha(termino.valor)) {
+      if (termino.valor > hasta.valor) {
+        notas.push(
+          `El contrato dura más que el contrato marco: queda habilitado en esta obra solo hasta el ${hasta.valor}.`,
+        )
+      }
+    } else if (!termino && !plazo) {
+      pedirDato('plazo', 'cuánto dura')
+    } else {
+      // «Hasta el término de la obra» sirve si se sabe qué obra es; si no, ya se pregunta arriba.
+      const texto = normalizar(`${plazo?.valor ?? ''} ${termino?.valor ?? ''}`)
+      const porObra = /(TERMINO|TERMINE|FIN) (DE )?(LA |ESTA )?(OBRA|FAENA)/.test(texto)
+      if (!texto.includes('INDEFINID') && !porObra) {
+        preguntar('fechas_en_plazo', '¿Queda claro hasta cuándo dura el contrato?', [
+          plazo ?? termino,
+        ])
+      }
+    }
+  }
+
+  function revisarFuncion() {
+    const funcion = vigente('funcion')
+    const faena = delMarco('faena')
+    if (!funcion) {
+      pedirDato('funcion', 'qué función cumple')
+    } else if (!faena || !cubreFaena(funcion.valor, faena.valor, entrada.faenas)) {
+      preguntar(
+        'funcion_cubre_faena',
+        `¿La función «${funcion.valor}» cubre la faena «${faena?.valor ?? 'sin leer'}»? Escrita de otra forma, cumple. Si es tan genérica que no se sabe qué hace, observado. Si es de otro oficio, no apto.`,
+        [funcion, faena],
+      )
+    }
+  }
+
+  function revisarSueldo() {
+    const sueldo = vigente('remuneracion')
+    const monto = sueldo && Number(sueldo.valor.replace(/\D/g, ''))
+    if (!sueldo || !monto) {
+      pedirDato('remuneracion', 'cuánto se paga')
+    } else if (monto < SUELDO_MINIMO) {
+      preguntar(
+        'sueldo_minimo',
+        `El sueldo escrito es $${monto.toLocaleString('es-CL')}, menos que el mínimo mensual de $${SUELDO_MINIMO.toLocaleString('es-CL')}. ¿Es mensual y por jornada completa? Si lo es, no apto. Si es por día, a trato o por jornada parcial, observado.`,
+        [sueldo, vigente('jornada')],
+      )
+    }
+    if (!vigente('forma_pago')) pedirDato('forma_pago', 'cada cuánto y cómo se paga')
+  }
+
+  function revisarJornada() {
+    const jornada = vigente('jornada')
+    if (!jornada) {
+      pedirDato('jornada', 'la jornada')
+      return
+    }
+    const horario = delMarco('horario')
+    const pactada = leerHorario(jornada.cita.texto)
+    const horas = horasSemanales(jornada.cita.texto, pactada)
+    const cabe = !horario || cabeEn(pactada, leerHorario(horario.cita.texto))
+    if (pactada.completo && cabe && horas <= HORAS_SEMANALES_MAXIMAS) return
+    preguntar(
+      'jornada_en_horario',
+      `¿La jornada queda dentro del horario de la obra y no pasa de ${HORAS_SEMANALES_MAXIMAS} horas semanales, sin contar la colación? Si una parte queda fuera, solo cumple con autorización escrita del administrador de obra; si no, observado.`,
+      [jornada, horario],
     )
+  }
+
+  function revisarPapeles() {
+    for (const { nombre: exigido, formas } of PAPELES_EXIGIDOS) {
+      const papel = buscarPapel(entrada.papeles, formas)
+      if (!papel) {
+        observar(
+          'legajo_completo',
+          'observado',
+          `Falta en el legajo: ${exigido}.`,
+          [{ clase: 'ausencia', documentoId: null, falta: exigido }],
+          { tipo: 'pedir_documento', resumen: `Pedir firmado: ${exigido}.` },
+        )
+      } else if (papel.firmado === false) {
+        observar(
+          'legajo_completo',
+          'observado',
+          `${exigido}: falta la firma del trabajador.`,
+          [{ clase: 'ausencia', documentoId: papel.documentoId, falta: 'Firma del trabajador' }],
+          { tipo: 'pedir_firma', resumen: `Pedir la firma en: ${exigido}.` },
+        )
+      } else if (papel.firmado === null) {
+        observar(
+          'legajo_completo',
+          'observado',
+          `${exigido}: el archivo no se puede leer.`,
+          [{ clase: 'ausencia', documentoId: papel.documentoId, falta: 'Archivo legible' }],
+          { tipo: 'pedir_documento', resumen: `Pedir de nuevo, legible: ${exigido}.` },
+        )
+      }
+    }
   }
 }

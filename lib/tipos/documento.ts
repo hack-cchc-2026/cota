@@ -20,6 +20,9 @@ export const CAMPOS_DE_TRABAJADOR = [
   'fecha_termino',
   'plazo',
   'remuneracion',
+  'forma_pago',
+  'jornada',
+  'contenido',
 ] as const
 
 export const CAMPOS_DE_MARCO = [
@@ -33,6 +36,7 @@ export const CAMPOS_DE_MARCO = [
   'fecha_inicio',
   'fecha_termino',
   'condiciones_pago',
+  'horario',
 ] as const
 
 export const FIRMANTES = ['trabajador', 'empleador', 'mandante', 'contratista', 'otro'] as const
@@ -45,7 +49,7 @@ const cita = {
 const valor = z
   .string()
   .describe(
-    'Valor leído. Fechas como AAAA-MM-DD; montos en pesos, solo dígitos; el plazo tal como está escrito',
+    'Valor leído. Fechas como AAAA-MM-DD; montos en pesos, solo dígitos; el plazo, la jornada y el horario tal como están escritos',
   )
 
 const firma = z.object({
