@@ -1,0 +1,155 @@
+// Las reglas del semáforo por contratista. Están aquí, como datos, para corregirlas sin tocar el
+// cálculo. Todas están POR CONFIRMAR con el abogado: hasta entonces la pantalla las presenta como
+// criterio de la plataforma, no como una conclusión legal.
+
+export type Color = "verde" | "amarillo" | "rojo";
+
+/** Lo que se mide de un contratista en una obra. Todo sale de datos que ya existen. */
+export type Medidas = {
+  /** Trabajadores con la asignación vigente (sin contar los rechazados). */
+  trabajadores: number;
+  /** Con veredicto apto. */
+  enRegla: number;
+  /** Con veredicto no apto: no pueden entrar. */
+  noAptos: number;
+  /** Con veredicto observado: les falta algo. */
+  observados: number;
+  /** Sin veredicto todavía: el agente no ha revisado sus papeles. */
+  sinRevisar: number;
+  /** Contratos de trabajo, exámenes o permisos ya vencidos de trabajadores con ingreso aprobado. */
+  vencidos: number;
+  /** Lo mismo, pero que vence en los próximos `DIAS_POR_VENCER` días. */
+  porVencer: number;
+  /** El mes que se cierra ahora (AAAA-MM) y si ya trabajó alguien en él. */
+  cierre: {
+    periodo: string;
+    exigible: boolean;
+    /** Papeles obligatorios que faltan: «Certificado F30-1», «Planilla de cotizaciones». */
+    faltan: string[];
+    /** Si ya pasó el día límite para entregarlos. */
+    plazoVencido: boolean;
+    /** Trabajadores con días trabajados que no se cotizaron. */
+    diasSinCotizar: number;
+  };
+  /** Casos del agente que esperan a alguien, y los que ya se escalaron. */
+  casosEsperando: number;
+  casosEscalados: number;
+  /** Retenciones aprobadas que siguen retenidas, y su monto en pesos. */
+  retenciones: number;
+  montoRetenido: number;
+};
+
+export const DIAS_POR_VENCER = 7;
+
+/** Adónde lleva cada motivo: lo que hay que abrir para resolverlo. */
+export type Destino = "cierre" | "vencimientos" | "casos" | "trabajadores";
+
+export type Regla = {
+  color: Exclude<Color, "verde">;
+  destino: Destino;
+  /** La regla aplica si devuelve una frase; si no aplica, null. */
+  motivo: (m: Medidas) => string | null;
+  /** El fundamento, en una línea, para que el abogado lo revise. */
+  fundamento: string;
+  /** Lo que se le aconseja a la constructora, después del motivo. El contratista no lo lee. */
+  consejo?: string;
+  porConfirmar: true;
+};
+
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+const pesos = (n: number) => `$${n.toLocaleString("es-CL")}`;
+const enLista = (cosas: string[]) =>
+  cosas.length <= 1 ? (cosas[0] ?? "") : `${cosas.slice(0, -1).join(", ")} y ${cosas.at(-1)}`;
+
+/** En orden de gravedad: el primer motivo rojo, o si no el primer amarillo, es el que se muestra. */
+export const REGLAS: Regla[] = [
+  {
+    color: "rojo",
+    destino: "cierre",
+    motivo: ({ retenciones, montoRetenido }) =>
+      retenciones > 0 ? `Tiene ${plural(retenciones, "retención vigente", "retenciones vigentes")} por ${pesos(montoRetenido)}.` : null,
+    fundamento: "Hay plata retenida porque algo del mes no calzó: sigue sin regularizarse.",
+    porConfirmar: true,
+  },
+  {
+    color: "rojo",
+    destino: "cierre",
+    motivo: ({ cierre }) =>
+      cierre.exigible && cierre.plazoVencido && cierre.faltan.length > 0
+        ? `No entregó ${enLista(cierre.faltan)} del mes, y el plazo ya venció.`
+        : null,
+    consejo: "No pagues el estado de pago hasta que lo entregue.",
+    fundamento: "Sin F30-1 ni cotizaciones al día, la constructora responde por las deudas laborales y previsionales del contratista.",
+    porConfirmar: true,
+  },
+  {
+    color: "rojo",
+    destino: "cierre",
+    motivo: ({ cierre }) =>
+      cierre.diasSinCotizar > 0
+        ? `${plural(cierre.diasSinCotizar, "trabajador tiene", "trabajadores tienen")} días trabajados sin cotizar.`
+        : null,
+    fundamento: "Días trabajados y no cotizados: deuda previsional por la que responde la constructora.",
+    porConfirmar: true,
+  },
+  {
+    color: "rojo",
+    destino: "vencimientos",
+    motivo: ({ vencidos }) =>
+      vencidos > 0 ? `${plural(vencidos, "contrato o papel vencido", "contratos o papeles vencidos")} de gente que puede entrar.` : null,
+    fundamento: "Trabajar con el contrato o el examen vencido deja a la constructora expuesta ante un accidente o una demanda.",
+    porConfirmar: true,
+  },
+  {
+    color: "rojo",
+    destino: "casos",
+    motivo: ({ casosEscalados }) =>
+      casosEscalados > 0 ? `${plural(casosEscalados, "caso escalado", "casos escalados")}: no respondió a tiempo.` : null,
+    fundamento: "El agente ya recordó y no hubo respuesta: necesita una decisión de la constructora.",
+    porConfirmar: true,
+  },
+  {
+    color: "amarillo",
+    destino: "cierre",
+    motivo: ({ cierre }) =>
+      cierre.exigible && !cierre.plazoVencido && cierre.faltan.length > 0
+        ? `Falta ${enLista(cierre.faltan)} del mes; todavía está en plazo.`
+        : null,
+    fundamento: "El papel falta, pero el plazo de entrega no ha vencido.",
+    porConfirmar: true,
+  },
+  {
+    color: "amarillo",
+    destino: "vencimientos",
+    motivo: ({ porVencer }) =>
+      porVencer > 0 ? `${plural(porVencer, "contrato o papel vence", "contratos o papeles vencen")} en los próximos ${DIAS_POR_VENCER} días.` : null,
+    fundamento: "Hay tiempo para prorrogar o renovar antes de que venza.",
+    porConfirmar: true,
+  },
+  {
+    color: "amarillo",
+    destino: "trabajadores",
+    motivo: ({ noAptos, observados }) =>
+      noAptos + observados > 0
+        ? `${plural(noAptos + observados, "trabajador no está en regla", "trabajadores no están en regla")}: no entran hasta corregirlo.`
+        : null,
+    fundamento: "Mientras no tengan el ingreso aprobado no trabajan en la obra, así que el riesgo es de plazo, no legal.",
+    porConfirmar: true,
+  },
+  {
+    color: "amarillo",
+    destino: "trabajadores",
+    motivo: ({ sinRevisar }) =>
+      sinRevisar > 0 ? `${plural(sinRevisar, "trabajador sin revisar", "trabajadores sin revisar")}: faltan sus papeles.` : null,
+    fundamento: "Sin papeles revisados no se sabe si está en regla; no entra hasta tenerlos.",
+    porConfirmar: true,
+  },
+  {
+    color: "amarillo",
+    destino: "casos",
+    motivo: ({ casosEsperando }) =>
+      casosEsperando > 0 ? `${plural(casosEsperando, "caso espera", "casos esperan")} una respuesta.` : null,
+    fundamento: "Algo quedó pedido y todavía está dentro del plazo.",
+    porConfirmar: true,
+  },
+];
