@@ -29,6 +29,7 @@ import { cerrarMes, explicarCalculo, pedidosAnteriores, recibirPapeles } from '.
 import { responderConsulta } from './consulta'
 import { revisarPedidoDeDesvinculacion } from './desvinculacion'
 import { parteDeLaManana } from './parte'
+import { resumenSemanal } from './semana'
 import { reunirPedido } from './plazos'
 import { avisarVencimientos, pedirAsistencia, pedirFicha } from './reloj'
 import { sistema } from './sistema'
@@ -97,6 +98,8 @@ async function atender(evento: Evento): Promise<Salida> {
     }
     case 'parte_de_la_manana':
       return parteDeLaManana(evento)
+    case 'resumen_semanal':
+      return resumenSemanal(evento)
     case 'carpeta_recibida':
       throw new Error('El agente todavía no ordena carpetas.')
     case 'revision_de_desvinculacion':
