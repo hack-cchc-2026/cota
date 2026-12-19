@@ -36,6 +36,14 @@ Todos los casos se miden contra `contenido/obra/contrato-marco.md`.
 
 Los veredictos esperados están pendientes de confirmar por legal.
 
+Casos propuestos, todavía fuera del examen (ver `propuestos/README.md`):
+
+| Caso | Qué prueba | Esperado |
+|---|---|---|
+| 11 | Extranjero con RUT provisorio, sin permiso de trabajo vigente | no apto |
+| 12 | Menor de 18 años | no apto |
+| 13 | Pintor de fachadas sin examen de altura física vigente | no apto |
+
 Para el comando del examen:
 
 - En el caso 07 el contrato está bien: el error está en la lista «Papeles del legajo»,
