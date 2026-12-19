@@ -8,6 +8,7 @@ import { abreLaObra } from "./trabajo";
 
 export * from "./cruce";
 export * from "./marcas";
+export * from "./puerta";
 export * from "./fallas";
 export * from "./trabajo";
 

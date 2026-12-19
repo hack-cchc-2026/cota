@@ -70,6 +70,9 @@ export default async function AsistenciaDelDia({ searchParams }: PageProps<"/asi
             </select>
           )}
         </ElegirDia>
+        <Link href="/puerta" className={boton("secundario")}>
+          ¿Puede entrar hoy?
+        </Link>
       </Encabezado>
 
       {mensaje && (
@@ -167,6 +170,8 @@ export default async function AsistenciaDelDia({ searchParams }: PageProps<"/asi
                         <summary className="cursor-pointer text-primario">Datos para el sistema de la obra</summary>
                         <p className="mt-2 text-texto-suave">Dirección a la que manda las marcas:</p>
                         <p className="break-all font-mono text-13">POST /api/asistencia?obra={obra.id}</p>
+                        <p className="mt-2 text-texto-suave">Dirección donde pregunta quiénes pueden entrar hoy:</p>
+                        <p className="break-all font-mono text-13">GET /api/asistencia?obra={obra.id}</p>
                         <p className="mt-2 text-texto-suave">Clave, en la cabecera Authorization: Bearer</p>
                         <p className="break-all font-mono text-13">{claveDeAsistencia(obra.id)}</p>
                       </details>
