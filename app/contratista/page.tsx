@@ -33,6 +33,11 @@ export default async function InicioDeContratista() {
         }
       >
         {gente.length > 0 && cargar(false)}
+        {gente.length > 0 && (
+          <Link href="/vencimientos" className={boton("secundario")}>
+            Lo que vence
+          </Link>
+        )}
       </Encabezado>
 
       {contratos.length === 0 ? (

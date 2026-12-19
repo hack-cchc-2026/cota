@@ -74,6 +74,9 @@ export default async function ExpedienteDeObra({ params, searchParams }: PagePro
         }
       >
         <Vistas activa="documento" />
+        <Link href="/vencimientos" className={boton("secundario")}>
+          Lo que vence
+        </Link>
         {resumen.trabajadores > 0 && (
           <a href={`/expediente/${obra.id}/informe`} className={boton("secundario")}>
             Descargar el informe
