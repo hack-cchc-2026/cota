@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { ElegirDia } from "@/app/asistencia/Dia";
 import { cruceEnFrase, Personas } from "@/app/asistencia/Personas";
-import { boton, campoEnLinea, cx } from "@/app/_ui/estilos";
+import { boton, campo, campoEnLinea, cx, rotulo } from "@/app/_ui/estilos";
 import { conMayuscula, cuantos, fechaCorta, momentoCorto, rutConPuntos } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado, Vacio } from "@/app/_ui/Pagina";
@@ -9,7 +9,7 @@ import { diaPedido, fichaDelDia, mensajeDeFalla, type PersonaDelDia } from "@/li
 import { alcance } from "@/lib/permisos";
 import { fechaEnChile, fechaLarga } from "@/lib/reglas";
 import { exigirUsuario } from "@/lib/sesion";
-import { cerrarFicha } from "./acciones";
+import { cerrarFicha, corregirFicha } from "./acciones";
 import { Marcar, type ParaMarcar } from "./Marcar";
 
 const paraMarcar = (personas: PersonaDelDia[]): ParaMarcar[] =>
@@ -111,6 +111,31 @@ export default async function FichaDelDia({ searchParams }: PageProps<"/contrati
           <div className="mt-7">
             <Personas personas={[...personas.filter((p) => p.estado !== "no_vino"), ...sinCargar]} />
           </div>
+          {ficha.corregidaEn && (
+            <p className="mt-5 max-w-[72ch] text-15 text-texto-suave">
+              Corregida {momentoCorto(ficha.corregidaEn)}: {ficha.motivoCorreccion}
+            </p>
+          )}
+          <details className="mt-8 max-w-3xl border-t border-borde pt-5">
+            <summary className="cursor-pointer text-16 font-medium">Corregir esta ficha</summary>
+            <p className="mt-2 max-w-[72ch] text-15 text-texto-suave">
+              Una ficha cerrada no se vuelve a abrir, pero se puede corregir: deja marcados a quienes de verdad vinieron
+              y escribe por qué. La corrección queda registrada y el agente vuelve a cruzar el día.
+            </p>
+            <form action={corregirFicha} className="@container mt-4 space-y-5">
+              <input type="hidden" name="contratoMarcoId" value={marco.id} />
+              <input type="hidden" name="fecha" value={fecha} />
+              <Marcar
+                personas={paraMarcar(personas)}
+                yaMarcados={personas.flatMap((p) => (p.enFicha && p.asignacionId ? [p.asignacionId] : []))}
+              />
+              <label className={rotulo}>
+                Por qué la corriges
+                <textarea name="motivo" required minLength={15} rows={2} className={campo} />
+              </label>
+              <button className={boton("secundario")}>Guardar la corrección</button>
+            </form>
+          </details>
         </>
       ) : !ficha.enPlazo ? (
         <div className="mt-7">
