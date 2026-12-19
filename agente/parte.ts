@@ -3,6 +3,7 @@ import { explicarRiesgoTemprano, fechaConAno, fechaEnChile, fechaLarga, ordenarP
 import { PropuestaDelCaso, type Evento, type ResultadoDeEvento } from '../lib/tipos'
 import { anotar, correrBucle } from './bucle'
 import { seguirAcuerdos } from './acuerdos'
+import { cierreDeAusencias } from './ausencias'
 import { abrirContexto, alcanceDe } from './contexto'
 import { correccionesDeLaObra, legajoDelTrabajador } from './herramientas/consultar'
 import { abrirCaso, darSeguimiento, redactarBorrador } from './herramientas/casos'
@@ -129,7 +130,14 @@ async function revisarMarco(evento: Parte, contratoMarcoId: string): Promise<Sal
   for (const s of plan.seguir) {
     estado.seguir.set(s.clave, { casoId: porClave.get(s.clave)!.id, paso: s.paso, motivo: s.motivo })
   }
-  for (const { clave, motivo } of plan.cerrar) await cerrarResuelto(contexto, porClave.get(clave)!, motivo)
+  for (const { clave, motivo } of plan.cerrar) {
+    const caso = porClave.get(clave)!
+    const comprobado =
+      caso.tipo === 'ausencias_repetidas' && caso.asignacion
+        ? await cierreDeAusencias(caso.asignacion.id, clave, caso.asignacion.trabajador.nombre, evento.fecha)
+        : undefined
+    await cerrarResuelto(contexto, caso, motivo, comprobado)
+  }
   await anotar(contexto, 'revisar_proximos_dias', { fecha: evento.fecha }, plan)
 
   if (evento.soloSeguimiento) {

@@ -1,3 +1,4 @@
+import { diasJustificados, justificadas } from '../lib/ausencias'
 import { db } from '../lib/db'
 import {
   contratoVigente,
@@ -33,13 +34,18 @@ export type SituacionDelCaso = (Situacion | Desvinculacion) & {
   acciones: AccionPropuesta[]
   /** Si al trabajador se le puede escribir sobre esto. */
   alTrabajador: boolean
+  /** Dónde lo resuelve el contratista, para decírselo en el mensaje. */
+  dondeSeResuelve?: string
 }
 
-const QUE_SE_HACE: Record<Situacion['tipo'], Pick<SituacionDelCaso, 'borrador' | 'acciones' | 'alTrabajador'>> = {
+const QUE_SE_HACE: Record<Situacion['tipo'], Pick<SituacionDelCaso, 'borrador' | 'acciones' | 'alTrabajador' | 'dondeSeResuelve'>> = {
   contrato_por_vencer: { borrador: 'anexo', acciones: ['enviar_a_firma'], alTrabajador: true },
   termino_de_contrato: { borrador: 'carta', acciones: ['enviar_a_firma'], alTrabajador: true },
   papel_por_vencer: { borrador: null, acciones: ['pedir_documento'], alTrabajador: true },
-  ausencias_repetidas: { borrador: null, acciones: ['pedir_documento', 'no_hacer_nada'], alTrabajador: false },
+  ausencias_repetidas: { borrador: null, acciones: ['pedir_documento', 'no_hacer_nada'], alTrabajador: false,
+    dondeSeResuelve:
+      'El contratista registra el permiso, la falta o la licencia en «Permisos y faltas» y ahí se redacta el comprobante para que lo firmen los dos. De una licencia basta el folio y las fechas.',
+  },
 }
 
 export type Seguimiento = {
@@ -184,11 +190,14 @@ export async function prepararSituaciones(contexto: Contexto, hoy: string) {
   // Se mira desde la última vez que vino quien lleva más tiempo sin venir: con una ventana fija, una
   // ausencia larga dejaría de verse y el caso se cerraría como si hubiera vuelto.
   const desde = trabajadores.flatMap((t) => t.diasMarcados).sort()[0]
+  const dias = desde ? await diasConAsistencia(marco, desde, hoy) : []
+  // Un permiso, unas vacaciones o una licencia ya informados no son una ausencia que preguntar.
+  const avisadas = await justificadas({ asignacion: { contratoMarcoId: marco.id } })
   const encontradas = situacionesDelParte({
     hoy,
     marco: { termino },
-    trabajadores,
-    diasConAsistencia: desde ? await diasConAsistencia(marco, desde, hoy) : [],
+    trabajadores: trabajadores.map((t) => ({ ...t, diasJustificados: diasJustificados(avisadas, t.asignacionId, dias) })),
+    diasConAsistencia: dias,
   })
   const situaciones = new Map<string, SituacionDelCaso>()
   for (const s of encontradas) {

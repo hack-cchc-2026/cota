@@ -25,6 +25,8 @@ export type TrabajadorDelParte = {
   papeles: (FechaCitada & { papel: string })[]
   /** Días en que vino, AAAA-MM-DD. Basta el último: la racha de ausencias parte después de él. */
   diasMarcados: string[]
+  /** Días con permiso, vacaciones, licencia o falta justificada: no cuentan como ausencia. */
+  diasJustificados?: string[]
 }
 
 export type MarcoDelParte = {
@@ -123,7 +125,7 @@ export function situacionesDelParte({
     }
     // Después de su último día de contrato nadie lo espera: no es una ausencia.
     const faltas = ausenciasSeguidas(diasConAsistencia, t.diasMarcados, hoy).filter(
-      (dia) => !contrato || dia <= contrato.fecha,
+      (dia) => (!contrato || dia <= contrato.fecha) && !t.diasJustificados?.includes(dia),
     )
     if (faltas.length >= AUSENCIAS_QUE_PREOCUPAN) {
       const ultimo = [...t.diasMarcados].sort().at(-1) ?? null

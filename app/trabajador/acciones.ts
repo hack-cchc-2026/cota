@@ -10,7 +10,7 @@ import { db } from "@/lib/db";
 import { encolar } from "@/lib/eventos";
 import { alcance } from "@/lib/permisos";
 import { comoDia, enPlazoDelMarco, esDiaUsable } from "@/lib/dia";
-import { fechaEnChile, fechaLarga, formatearRut } from "@/lib/reglas";
+import { AusenciaGuardada, avisarAcuerdo, fechaEnChile, fechaLarga, formatearRut, PAPEL_DE_AUSENCIA } from "@/lib/reglas";
 import { exigirTrabajador } from "@/lib/sesion";
 import type { Prisma } from "@/prisma/generated/client";
 import type { TipoConsentimiento } from "@/prisma/generated/enums";
@@ -253,7 +253,11 @@ export async function firmar(documentoId: string) {
     // Un borrador del agente con las dos firmas deja de ser borrador: pasa al legajo con su
     // constancia de firma y el agente revisa de nuevo al trabajador. El texto no cambia.
     const empleador = documento.firmas.find((f) => f.firmante === "empleador");
-    const completo = documento.origen === "redactado" && documento.texto && empleador;
+    // El comprobante de un permiso o una falta no entra al legajo: no hay nada que revisar, los días
+    // quedan justificados con la firma.
+    const ausencia = documento.papel === PAPEL_DE_AUSENCIA ? AusenciaGuardada.parse(documento.clasificacion) : null;
+    if (ausencia && (ausencia.anulada || ausencia.registradaEn)) throw new RechazoDeLaCarpeta("no_existe");
+    const completo = !ausencia && documento.origen === "redactado" && documento.texto && empleador;
     // Si un intento anterior alcanzó a guardar la copia y después falló, se guarda de nuevo.
     if (completo) await borrar(`${documento.id}.txt`);
     const firmado = completo
@@ -303,6 +307,24 @@ export async function firmar(documentoId: string) {
           entrada: { documentoId: documento.id, simulada: true },
         },
       });
+      if (ausencia) {
+        await avisarAlEmpleador(tx, asignacion, { ...avisarAcuerdo({ nombre, ...ausencia }), clave: `ausencia:firmado:${documento.id}` });
+        await encolar(
+          tx,
+          {
+            tipo: "plazo_vencido",
+            plazo: "ausencia_acordada",
+            obraId: marco.obraId,
+            porCuentaDe: { rol: "contratista", empresaId: marco.contratistaId },
+            contratoMarcoId: marco.id,
+            asignacionId: asignacion.id,
+            documentoId: documento.id,
+            fecha: fechaEnChile(),
+          },
+          `ausencia_acordada:${documento.id}`,
+        );
+        return;
+      }
       await avisarAlEmpleador(tx, asignacion, {
         asunto: `${nombre} firmó «${documento.nombre}»`,
         texto: firmado

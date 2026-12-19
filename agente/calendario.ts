@@ -50,6 +50,10 @@ export async function calendarioDe(contratoMarcoId: string): Promise<Calendario 
   }
 }
 
+/** El calendario, o la semana corriente si todavía no se ha leído el contrato. */
+export const calendarioOSupuesto = async (contratoMarcoId: string): Promise<Calendario> =>
+  (await calendarioDe(contratoMarcoId)) ?? { horario: SUPUESTO }
+
 export const obrasConGente = (obraId?: string) =>
   db.obra.findMany({
     where: { id: obraId },

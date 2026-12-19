@@ -95,6 +95,16 @@ export const Evento = z.discriminatedUnion('tipo', [
       'ingreso_detenido',
       /** Hay gente con los documentos en regla y sin el ingreso aprobado. */
       'ingreso_por_aprobar',
+      /** Un permiso, unas vacaciones, una falta o una licencia quedó firmada o registrada. */
+      'ausencia_acordada',
+      /** El comprobante de una ausencia sigue sin enviarse, sin firmarse o sin corregirse. */
+      'ausencia_sin_firma',
+      /** Es el último día de trabajo de una ausencia: se recuerda el regreso. */
+      'ausencia_por_terminar',
+      /** Le tocaba volver hoy y no marcó. */
+      'ausencia_sin_regreso',
+      /** Marcó asistencia un día en que tiene una ausencia registrada. */
+      'ausencia_con_marca',
     ]),
     contratoMarcoId: z.string().nullable(),
     asignacionId: z.string().nullable(),
@@ -107,6 +117,8 @@ export const Evento = z.discriminatedUnion('tipo', [
       .optional(),
     /** Con `urgente_sin_leer`: el aviso que nadie ha abierto. */
     avisoId: z.string().optional(),
+    /** Con los plazos de una ausencia: su comprobante. */
+    documentoId: z.string().optional(),
   }),
   z.object({
     ...comun,
