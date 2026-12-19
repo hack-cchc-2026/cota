@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
 import { archivo, boton, rotulo } from "@/app/_ui/estilos";
 import { Marco } from "@/app/_ui/Marco";
@@ -37,6 +38,7 @@ export default async function SubirContratoMarco({ params, searchParams }: PageP
       )}
 
       <form action={subirContratoMarco.bind(null, marco.id)} className="mt-7 max-w-xl space-y-6">
+        <input type="hidden" name="envio" value={randomUUID()} />
         <label className={rotulo}>
           Contrato marco firmado
           <input type="file" name="contrato" accept={FORMATOS_ACEPTADOS} required className={archivo} />

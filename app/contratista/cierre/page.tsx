@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
 import { Mes } from "@/app/cierre/Mes";
 import { Periodo } from "@/app/cierre/Periodo";
@@ -50,6 +51,7 @@ export default async function CierreDelContratista({ searchParams }: PageProps<"
       <form action={enviarCierre} className="mt-7 max-w-2xl rounded-fila border border-borde p-4">
         <input type="hidden" name="contratoMarcoId" value={cierre.marco.id} />
         <input type="hidden" name="periodo" value={periodo} />
+        <input type="hidden" name="envio" value={randomUUID()} />
         <h2 className="text-16 font-semibold">Entregar papeles de {mes}</h2>
         <p className="mt-1 text-13 text-texto-suave">
           Puedes subirlos de a uno. Si subes de nuevo una planilla corregida, el agente vuelve a cruzar el mes.

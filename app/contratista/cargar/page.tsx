@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { archivo, boton, campo, cx, enlace, rotulo } from "@/app/_ui/estilos";
@@ -83,6 +84,7 @@ export default async function CargarTrabajador({ searchParams }: PageProps<"/con
         </div>
       ) : (
         <form action={enviarDocumentos} className="mt-7 max-w-xl space-y-7">
+          <input type="hidden" name="envio" value={randomUUID()} />
           {asignacion ? (
             <input type="hidden" name="asignacionId" value={asignacion.id} />
           ) : (

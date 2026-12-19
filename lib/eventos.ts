@@ -27,6 +27,21 @@ export function encolar(
   });
 }
 
+/**
+ * La clave del envío de un formulario que sube archivos. La página pone un campo oculto
+ * `envio` con un identificador nuevo cada vez que se dibuja: dos clics en el mismo botón
+ * mandan el mismo, y el segundo no vuelve a guardar los documentos ni a despertar al agente.
+ */
+export function claveDeEnvio(datos: FormData): string | undefined {
+  const envio = datos.get("envio");
+  return typeof envio === "string" && /^[0-9a-f-]{36}$/i.test(envio) ? `envio:${envio}` : undefined;
+}
+
+/** Si ese envío ya dejó su evento. */
+export async function yaLlego(clave: string | undefined): Promise<boolean> {
+  return clave != null && (await db.evento.count({ where: { clave } })) > 0;
+}
+
 const SIN_TERMINAR = ["fallido", "tope_de_vueltas"] as const;
 
 /** La última vez que se le pidió al agente revisar documentos de esta asignación, y cómo terminó. */

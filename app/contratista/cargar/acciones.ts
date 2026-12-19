@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { archivosDe, codigoDePapel, Rechazo, recibir } from "@/lib/documentos";
-import { encolar } from "@/lib/eventos";
+import { claveDeEnvio, encolar, yaLlego } from "@/lib/eventos";
 import { alcance, puede } from "@/lib/permisos";
 import { formatearRut, PAPELES_EXIGIDOS } from "@/lib/reglas";
 import { exigirUsuario } from "@/lib/sesion";
@@ -40,6 +40,8 @@ async function guardar(
   datos: FormData,
 ) {
   if (!puede(quien, "cargar_trabajador")) throw new Rechazo("no_existe");
+  const envio = claveDeEnvio(datos);
+  if (await yaLlego(envio)) return;
   const ver = alcance(quien);
 
   const existente = asignacionId
@@ -102,13 +104,17 @@ async function guardar(
     await tx.documento.createMany({
       data: subidos.map((subido) => ({ ...subido, obraId: marco.obraId, asignacionId: destino, subidoPorId: quien.usuarioId })),
     });
-    await encolar(tx, {
-      tipo: "documentos_recibidos",
-      obraId: marco.obraId,
-      porCuentaDe: { rol: "contratista", empresaId: marco.contratistaId },
-      contratoMarcoId: marco.id,
-      documentos,
-    });
+    await encolar(
+      tx,
+      {
+        tipo: "documentos_recibidos",
+        obraId: marco.obraId,
+        porCuentaDe: { rol: "contratista", empresaId: marco.contratistaId },
+        contratoMarcoId: marco.id,
+        documentos,
+      },
+      envio,
+    );
     await tx.bitacora.create({
       data: {
         obraId: marco.obraId,

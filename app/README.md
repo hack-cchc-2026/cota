@@ -51,6 +51,10 @@ Las dos guardan los archivos con `lib/documentos.ts`, crean las filas de `Docume
 dejan un evento con `lib/eventos.ts`. El formato se reconoce por el contenido del archivo.
 Una planilla Excel (`.xlsx`) se guarda ya pasada a texto, una línea por fila, con las fechas y
 horas escritas (`lib/excel.ts`, sin dependencias): es lo que el lector del agente sabe leer.
+Los formularios que suben archivos (cargar trabajador, cierre de mes, contrato marco) llevan
+un campo oculto `envio` con un identificador nuevo en cada dibujo de la página: es la clave
+del evento (`claveDeEnvio`), así que dos clics en el mismo botón no duplican los documentos
+ni despiertan dos veces al agente.
 
 Los archivos subidos no tienen dirección pública. Salen solo por `/documentos/<id>`, que
 los entrega a quien tiene ese documento en su alcance.
