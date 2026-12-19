@@ -208,6 +208,8 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
       return "Subió el contrato marco.";
     case "confirmar_reglas":
       return `Confirmó las reglas del contrato marco, por ${entrada.parte === "contratista" ? "el contratista" : "la constructora"}.`;
+    case "objetar_reglas":
+      return `Objetó una regla del contrato marco${texto(entrada.comentario) ? `: «${texto(entrada.comentario)}»` : "."}`;
     case "invitar_trabajador":
       return `Invitó por enlace${trabajador ? ` a ${trabajador}` : " a un trabajador"}.`;
     case "aceptar_solicitud":

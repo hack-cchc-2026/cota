@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { boton, enlace } from "@/app/_ui/estilos";
+import { areaDeTexto, boton, cx, enlace, rotulo } from "@/app/_ui/estilos";
 import { conMayuscula, fechaCorta, momentoCorto, nombreDeCampo, valorLegible } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado } from "@/app/_ui/Pagina";
@@ -8,7 +8,7 @@ import { Estado } from "@/app/_ui/Veredicto";
 import { FALLAS_DEL_MARCO, reglasDelContrato, type FallaDelMarco } from "@/lib/marco";
 import { alcance, puede } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
-import { confirmarReglas } from "./acciones";
+import { confirmarReglas, objetarReglas } from "./acciones";
 
 export default async function ReglasDelContratoMarco({ params, searchParams }: PageProps<"/contrato-marco/[id]">) {
   const sesion = await exigirUsuario("administrador_obra", "administrativo_obra", "contratista");
@@ -83,6 +83,30 @@ export default async function ReglasDelContratoMarco({ params, searchParams }: P
               <form action={confirmarReglas.bind(null, marco.id)} className="mt-4">
                 <button className={boton("principal")}>Confirmar que las reglas están bien leídas</button>
               </form>
+            )}
+            {marco.objeciones.length > 0 && (
+              <ul className="mt-4 space-y-2">
+                {marco.objeciones.map((objecion) => (
+                  <li key={objecion.id} className="border-l-2 border-ojo pl-3">
+                    <p>«{objecion.comentario}»</p>
+                    <p className="text-13 text-texto-suave">
+                      {objecion.quien}, {momentoCorto(objecion.cuando)}. Se le avisó a la constructora.
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {esContratista && (
+              <details className="mt-4">
+                <summary className={cx(enlace, "cursor-pointer")}>No estoy de acuerdo con una regla</summary>
+                <form action={objetarReglas.bind(null, marco.id)} className="mt-2 max-w-xl">
+                  <label className={rotulo}>
+                    Qué regla está mal leída y por qué
+                    <textarea name="comentario" required minLength={10} maxLength={1000} rows={3} className={areaDeTexto} />
+                  </label>
+                  <button className={cx(boton("secundario"), "mt-2")}>Avisar a la constructora</button>
+                </form>
+              </details>
             )}
           </section>
 
