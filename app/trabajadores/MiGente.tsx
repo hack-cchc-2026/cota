@@ -1,14 +1,29 @@
 import Link from "next/link";
 import { CONSECUENCIA, esConsecuencia, ORDEN, type Consecuencia } from "@/app/_ui/consecuencia";
 import { boton, cx } from "@/app/_ui/estilos";
-import { conMayuscula, cuantos, momentoCorto, nombreDeRegla } from "@/app/_ui/formato";
-import { contarPor, faltasDe, type Persona } from "@/app/_ui/Gente";
+import { conMayuscula, cuantos, juntar, momentoCorto, nombreDeRegla, resumirFalta } from "@/app/_ui/formato";
+import { contarPor, type Persona } from "@/app/_ui/Gente";
 import { Pildoras } from "@/app/_ui/Pildoras";
 import { Iniciales, Tarjeta } from "@/app/_ui/Tarjeta";
 
 const BASE = "/trabajadores";
-const REJILLA = "@3xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_11.5rem]";
-const TOPE_DE_FALTAS = 2;
+const REJILLA = "@3xl:grid-cols-[minmax(0,0.85fr)_minmax(0,2.15fr)_11.5rem]";
+const TOPE_DE_FALTAS = 3;
+
+/** Una falta por regla: su nombre, lo que falla en una frase y si impide entrar. */
+function faltasDe({ hallazgos, trabajador }: Persona) {
+  const porRegla = new Map<string, { descripciones: string[]; impide: boolean }>();
+  for (const { regla, descripcion, gravedad } of hallazgos) {
+    const falta = porRegla.get(regla) ?? { descripciones: [], impide: false };
+    falta.descripciones.push(descripcion);
+    falta.impide ||= gravedad === "no_apto";
+    porRegla.set(regla, falta);
+  }
+  return [...porRegla].map(([regla, { descripciones, impide }]) => {
+    const completa = juntar(descripciones);
+    return { regla, impide, completa, corta: resumirFalta(completa, trabajador.nombre) };
+  });
+}
 
 // Lo que se le dice al contratista de cada grupo: qué pasa y qué le toca hacer.
 const QUE_TOCA: Record<Consecuencia, string> = {
@@ -54,7 +69,7 @@ function accionDe(persona: Persona): { nombre: string; href: string } {
 
 function Fila({ persona }: { persona: Persona }) {
   const conFaltas = persona.consecuencia === "no_entra" || persona.consecuencia === "falta";
-  const faltas = faltasDe(persona.hallazgos);
+  const faltas = faltasDe(persona);
   const aviso = persona.avisos[0];
   const accion = accionDe(persona);
   return (
@@ -71,11 +86,22 @@ function Fila({ persona }: { persona: Persona }) {
 
       <div className="min-w-0 text-15 @3xl:pt-0.5">
         {conFaltas && faltas.length > 0 ? (
-          <ul className="space-y-1">
+          <ul className="space-y-2">
             {faltas.slice(0, TOPE_DE_FALTAS).map((falta) => (
-              <li key={falta.regla} className="line-clamp-2" title={falta.descripcion}>
-                <span className="font-medium">{nombreDeRegla(falta.regla)}.</span>{" "}
-                <span className="text-texto-suave">{falta.descripcion}</span>
+              <li key={falta.regla} className="grid items-start gap-x-3 gap-y-1 @xl:grid-cols-[9.5rem_minmax(0,1fr)]">
+                <span>
+                  <span
+                    className={cx(
+                      "inline-flex h-6 items-center rounded-full px-2.5 text-13 font-medium whitespace-nowrap",
+                      falta.impide ? "bg-mal-suave" : "bg-ojo-suave",
+                    )}
+                  >
+                    {nombreDeRegla(falta.regla)}
+                  </span>
+                </span>
+                <span className="line-clamp-2 @xl:pt-px" title={falta.completa}>
+                  {falta.corta}
+                </span>
               </li>
             ))}
             {faltas.length > TOPE_DE_FALTAS && (
@@ -87,7 +113,7 @@ function Fila({ persona }: { persona: Persona }) {
         ) : (
           <p className="line-clamp-2 text-texto-suave">{conFaltas ? persona.veredictoRazon : situacion(persona)}</p>
         )}
-        {conFaltas && aviso && <p className="mt-1 text-13 text-texto-tenue">El agente te avisó el {momentoCorto(aviso.creadoEn)}.</p>}
+        {conFaltas && aviso && <p className="mt-1.5 text-13 text-texto-tenue">El agente te avisó el {momentoCorto(aviso.creadoEn)}.</p>}
       </div>
 
       <Link href={accion.href} className={cx(boton("secundario"), "w-full @3xl:w-auto")}>

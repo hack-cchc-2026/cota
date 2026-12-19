@@ -43,6 +43,21 @@ export function juntar(frases: string[]): string {
   return `${primera.slice(0, comunes).join(" ")} ${colas.slice(0, -1).join(", ")} y ${colas.at(-1)}.`;
 }
 
+/**
+ * Lo que falla, dicho corto para una fila de lista: la primera frase, sin el nombre de la
+ * persona y sin la parte que dice lo que sí está bien («El contrato calza, pero…»). El texto
+ * completo queda en la carpeta del trabajador.
+ */
+export function resumirFalta(descripcion: string, nombre = ""): string {
+  let texto = descripcion.trim().split(/(?<=\.)\s+(?=[A-ZÁÉÍÓÚÑ«])/)[0] ?? "";
+  const pero = texto.lastIndexOf(", pero ");
+  if (pero > 0) texto = texto.slice(pero + ", pero ".length);
+  if (nombre && texto.startsWith(nombre)) {
+    texto = texto.slice(nombre.length).replace(/^, RUT [\dkK.-]+,?/, "").trim();
+  }
+  return conMayuscula(texto);
+}
+
 const corta = new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 /** Para las columnas que guardan solo el día, sin hora. */
