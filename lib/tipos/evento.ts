@@ -169,6 +169,22 @@ export const Evento = z.discriminatedUnion('tipo', [
     contratoMarcoId: z.string(),
     fecha,
   }),
+  z.object({
+    ...comun,
+    /**
+     * Alguien preguntó en la portería. Si no pudo entrar, el agente abre o pone al día el caso
+     * de esa persona; si después entró, lo cierra. La respuesta al portero ya salió sin el agente.
+     */
+    tipo: z.literal('intento_de_ingreso'),
+    contratoMarcoId: z.string(),
+    asignacionId: z.string(),
+    entro: z.boolean(),
+    /** El motivo general que oyó el portero, o vacío si entró. */
+    motivo: z.string(),
+    /** «9:02», hora de Chile. */
+    hora: z.string(),
+    fecha,
+  }),
 ])
 export type Evento = z.infer<typeof Evento>
 

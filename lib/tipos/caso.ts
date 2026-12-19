@@ -24,6 +24,8 @@ export const TipoCaso = z.enum([
   'meta_en_riesgo',
   /** La constructora acordó algo con un contratista (un día libre que se recupera): queda registrado. */
   'acuerdo',
+  /** Alguien llegó a la portería y no pudo entrar. Se cierra cuando entra. */
+  'ingreso_impedido',
 ])
 export type TipoCaso = z.infer<typeof TipoCaso>
 

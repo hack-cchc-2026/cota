@@ -144,7 +144,11 @@ export async function rechazarPropuesta(
       });
       await tx.pasoCaso.createMany({
         data: [
-          { casoId: caso.id, actor: "persona", usuarioId: quien.usuarioId, soloPara: lado, texto: `${nombre} rechazó la propuesta: «${motivo}»` },
+          { casoId: caso.id, actor: "persona", usuarioId: quien.usuarioId, soloPara: lado,
+            texto: contrapropuesta
+              ? `${nombre} rechazó la propuesta: «${motivo}» Propuso a la otra parte: «${contrapropuesta}»`
+              : `${nombre} rechazó la propuesta: «${motivo}»`,
+          },
           {
             casoId: caso.id,
             actor: "persona",

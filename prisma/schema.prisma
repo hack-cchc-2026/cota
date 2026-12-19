@@ -966,7 +966,7 @@ model ConsultaPorteria {
   // Lo que se dijo o se escribió, tal cual, y si llegó por «voz» o «escrito».
   pregunta      String
   via           String
-  // autorizado, no_autorizado, no_encontrado o ambiguo.
+  // autorizado, no_autorizado, no_registrado, no_encontrado o ambiguo.
   resultado     String
   // La frase general que oyó el portero, sin datos personales.
   motivo        String
