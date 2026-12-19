@@ -11,6 +11,7 @@ const ULTIMOS_MENSAJES = 200;
 export const LARGO_MAXIMO = 1000;
 // «@agente» en cualquier parte del mensaje es una pregunta para él.
 const AL_AGENTE = /@agente\b/i;
+const CARPETA = "carpeta-en-el-chat:";
 const RETIRADO = "Mensaje retirado: traía un dato de salud, que no va en el chat.";
 
 /** Las clases de lo que se ve en el chat: las tres de un aviso del agente y las de lo conversado. */
@@ -37,6 +38,8 @@ export type MensajeDelChat = {
   /** La persona le preguntó al agente con este mensaje, y si él ya le respondió. */
   alAgente: boolean;
   respondido: boolean;
+  /** Adónde lleva el mensaje, si lleva a alguna pantalla de quien mira. */
+  enlace: { href: string; nombre: string } | null;
   /** Solo en una solicitud. */
   plazo: string | null;
   resuelta: boolean;
@@ -111,6 +114,7 @@ export async function chatDe(quien: Usuario) {
         esParaMi: aviso.paraEmpresaId === quien.empresaId,
         alAgente: false,
         respondido: false,
+        enlace: null,
         plazo: null,
         resuelta: false,
       };
@@ -133,6 +137,11 @@ export async function chatDe(quien: Usuario) {
         esParaMi: false,
         alAgente: escrito.alAgente,
         respondido: respondidos.has(escrito.id),
+        // La pantalla de la carpeta es del contratista: solo a él se le ofrece el enlace.
+        enlace:
+          quien.rol === "contratista" && escrito.clave?.startsWith(CARPETA)
+            ? { href: `/contratista/carpeta?carpeta=${escrito.clave.slice(CARPETA.length)}`, nombre: "Ver el avance y confirmar" }
+            : null,
         plazo: escrito.plazo?.toISOString() ?? null,
         resuelta: escrito.resueltaEn != null,
       };
@@ -236,4 +245,30 @@ export async function escribirEnElChat(quien: Usuario, autor: string, contratoMa
 export async function riesgosDelChat(quien: Usuario): Promise<Record<string, number>> {
   const riesgos = await montosEnRiesgo(quien);
   return Object.fromEntries(Object.entries(riesgos).flatMap(([contratoMarcoId, { monto }]) => (monto > 0 ? [[contratoMarcoId, monto]] : [])));
+}
+
+/**
+ * Deja en la conversación que el contratista subió una carpeta de trabajadores desde el chat y
+ * que el agente la está leyendo. No despierta al agente: de la carpeta ya se encarga su propio
+ * evento, y el resumen llega después como un aviso suyo.
+ */
+export async function anunciarCarpeta(quien: Usuario, autor: string, contratoMarcoId: string, carpetaId: string) {
+  const suya = (await conversacionesDe(quien)).find((c) => c.contratoMarcoId === contratoMarcoId);
+  if (!suya) return;
+  const comun = { obraId: suya.obraId, contratoMarcoId };
+  // Primero lo que dice la persona y después el agente: con la misma hora saldrían en cualquier orden.
+  const ahora = Date.now();
+  await db.mensajeDeChat.createMany({
+    data: [
+      { ...comun, usuarioId: quien.usuarioId, empresaId: quien.empresaId, autor, creadoEn: new Date(ahora), texto: "Subí una carpeta con los papeles de mis trabajadores." },
+      {
+        ...comun,
+        autor: "Agente",
+        clase: "respuesta",
+        clave: `${CARPETA}${carpetaId}`,
+        creadoEn: new Date(ahora + 1),
+        texto: "Recibí la carpeta y la estoy leyendo. Asigno cada papel a su trabajador y, antes de crear a nadie, le muestro lo que entendí para que lo confirme. Cuando termine dejo aquí cómo quedó cada persona.",
+      },
+    ],
+  });
 }
