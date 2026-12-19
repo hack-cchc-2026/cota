@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { areaDeTexto, boton, cx, enlace, rotulo } from "./estilos";
-import { fechaCorta } from "./formato";
+import { diaCorto } from "./formato";
 
 /**
  * Un caso tal como lo muestra la pantalla: algo que el agente encontró y de lo que se hace cargo.
@@ -19,10 +19,16 @@ export type Caso = {
   /** Lo que el agente ya hizo, del más antiguo al más nuevo, en primera persona. */
   pasos: { cuando: Date; texto: string }[];
   /** Lo que propone y espera una decisión. Sin propuesta, el caso no le pide nada a quien mira. */
-  propuesta: { texto: string; aprobar: string } | null;
+  propuesta: {
+    texto: string;
+    aprobar: string;
+    /** Si le toca decidirla a quien mira. Cuando no, se dice quién la decide. */
+    decide: boolean;
+    laDecide?: string;
+  } | null;
   siNoRespondes: string;
   /** Lo que el agente dejó redactado para este caso, listo para leer antes de aprobar. */
-  documentos: { id: string; nombre: string; texto: string }[];
+  documentos: { id: string; nombre: string; texto: string | null }[];
   /** Una corrección anterior de esta obra que el agente aplicó aquí. */
   reglaAplicada?: string;
 };
@@ -91,24 +97,28 @@ export function TarjetaDeCaso({
         <div>
           <h3 className={parte}>Qué consecuencia tiene</h3>
           <p className="mt-1 max-w-[60ch]">{caso.consecuencia}</p>
-          {caso.reglaAplicada && (
-            <p className="mt-3 max-w-[60ch] text-15 text-texto-suave">
-              <span className="font-medium text-texto">Apliqué una regla de esta obra:</span> {caso.reglaAplicada}
-            </p>
-          )}
         </div>
         <div>
           <h3 className={parte}>Qué hice ya</h3>
           <ol className="mt-1">
             {caso.pasos.map((paso, indice) => (
               <li key={indice} className="grid grid-cols-[4.25rem_minmax(0,1fr)] gap-x-3 border-b border-borde py-1.5 last:border-b-0">
-                <span className="text-13 leading-6 text-texto-tenue tabular-nums">{fechaCorta(paso.cuando).replace(/ \d{4}$/, "")}</span>
+                <span className="text-13 leading-6 text-texto-tenue tabular-nums">{diaCorto(paso.cuando)}</span>
                 <span className="text-15">{paso.texto}</span>
               </li>
             ))}
           </ol>
         </div>
       </div>
+
+      {caso.reglaAplicada && (
+        <p className="mx-5 mb-4 flex gap-2.5 rounded-fila border border-borde px-4 py-3 text-15">
+          <span aria-hidden className="mt-[0.45em] size-2 shrink-0 rounded-full bg-primario" />
+          <span className="max-w-[72ch]">
+            <span className="font-medium">Apliqué un criterio de esta obra.</span> {caso.reglaAplicada}
+          </span>
+        </p>
+      )}
 
       {caso.propuesta && (
         <div className="mx-5 rounded-fila bg-primario-suave px-4 py-3.5">
@@ -117,11 +127,15 @@ export function TarjetaDeCaso({
           {primero && (
             <p className="mt-1 text-15">
               <Link href={verDocumento(primero.id)} scroll={false} className={enlace}>
-                {caso.documentos.length === 1 ? `Leer «${primero.nombre}» antes de aprobar` : `Leer los ${caso.documentos.length} documentos antes de aprobar`}
+                {caso.documentos.length === 1 ? `Leer «${primero.nombre}»` : `Leer los ${caso.documentos.length} documentos`}
+                {caso.propuesta.decide ? " antes de aprobar" : ""}
               </Link>
             </p>
           )}
-          <div className="mt-3 flex flex-wrap items-start gap-x-3 gap-y-2">
+          {!caso.propuesta.decide && (
+            <p className="mt-2 text-15 text-texto-suave">La decide {caso.propuesta.laDecide ?? "otra persona"}.</p>
+          )}
+          <div className={cx("mt-3 flex flex-wrap items-start gap-x-3 gap-y-2", !caso.propuesta.decide && "hidden")}>
             <form action={decidir?.aprobar}>
               <button disabled={!decidir} className={boton("principal")}>
                 {caso.propuesta.aprobar}
@@ -145,7 +159,7 @@ export function TarjetaDeCaso({
       )}
 
       <p className="mt-4 border-t border-borde px-5 py-3 text-15 text-texto-suave">
-        <span className="font-medium text-texto">{caso.propuesta ? "Si no respondes:" : "Lo que sigue:"}</span> {caso.siNoRespondes}
+        <span className="font-medium text-texto">{caso.propuesta?.decide ? "Si no respondes:" : "Lo que sigue:"}</span> {caso.siNoRespondes}
       </p>
     </article>
   );

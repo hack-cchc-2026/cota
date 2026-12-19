@@ -1,21 +1,29 @@
 import Link from "next/link";
 import { FilaDeCaso, TarjetaDeCaso } from "@/app/_ui/Caso";
+import { cx, enlace } from "@/app/_ui/estilos";
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado } from "@/app/_ui/Pagina";
 import { Pildoras } from "@/app/_ui/Pildoras";
+import { casosDe } from "@/lib/casos";
+import { alcance } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
 import { casosDeEjemplo } from "./ejemplos";
+import { aTarjeta } from "./tarjeta";
 
 export default async function Casos({ searchParams }: PageProps<"/casos">) {
   const sesion = await exigirUsuario("administrador_obra", "administrativo_obra", "contratista");
   const esContratista = sesion.quien.rol === "contratista";
   const consulta = await searchParams;
 
-  // Simulado: los casos todavía no se guardan. Estos son de ejemplo, iguales para toda cuenta del mismo lado.
-  const casos = casosDeEjemplo(esContratista ? "contratista" : "constructora");
-  const abierto = casos.find(({ id }) => id === consulta.caso) ?? casos.find(({ propuesta }) => propuesta !== null) ?? casos[0];
+  const guardados = await casosDe(sesion.quien);
+  // Simulado: mientras la obra no tenga casos guardados se muestran unos de ejemplo, y la pantalla lo dice.
+  const deEjemplo = guardados.length === 0;
+  const casos = deEjemplo
+    ? casosDeEjemplo(esContratista ? "contratista" : "constructora")
+    : await Promise.all(guardados.map((caso) => aTarjeta(caso, alcance(sesion.quien))));
+  const abierto = casos.find(({ id }) => id === consulta.caso) ?? casos.find(({ propuesta }) => propuesta?.decide) ?? casos[0];
   const documento = abierto?.documentos.find(({ id }) => id === consulta.doc) ?? null;
-  const porResponder = casos.filter(({ propuesta }) => propuesta !== null).length;
+  const porResponder = casos.filter(({ propuesta }) => propuesta?.decide).length;
   const ver = (caso: string, doc?: string) => `/casos?caso=${caso}${doc ? `&doc=${doc}` : ""}`;
 
   return (
@@ -25,13 +33,15 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
         estado={`${casos.length} casos abiertos, ${porResponder === 1 ? "1 espera" : `${porResponder} esperan`} tu respuesta. El agente se hace cargo de cada uno: dice qué hizo y qué propone. Tú decides.`}
       />
 
-      <Aviso className="mt-6">
-        Estos casos son de ejemplo, para ver la forma de la tarjeta. Todavía no salen de los datos de la obra y los botones
-        no hacen nada.
-      </Aviso>
+      {deEjemplo && (
+        <Aviso className="mt-6">
+          Estos casos son de ejemplo, para ver la forma de la tarjeta: la obra todavía no tiene casos guardados. Los botones
+          no hacen nada.
+        </Aviso>
+      )}
 
       {abierto && (
-        <div className={documento ? "mt-4 grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]" : "mt-4"}>
+        <div className={cx(deEjemplo ? "mt-4" : "mt-6", documento && "grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]")}>
           <div className="grid min-w-0 content-start gap-3">
             {casos.map((caso) =>
               caso.id === abierto.id ? (
@@ -69,13 +79,22 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
                   />
                 </div>
                 <p className="mt-2 px-1 text-13 text-texto-suave">Borrador redactado por el agente. Todavía no está firmado.</p>
-                <div className="mt-2 flex min-h-0 flex-1 flex-col rounded-fila bg-hundido p-2 @xl:p-3">
-                  <div className="min-h-0 flex-1 overflow-y-auto rounded-chico border border-borde bg-papel @max-4xl:max-h-[70dvh]">
-                    <div className="mx-auto max-w-[44rem] px-6 py-7 font-papel text-16 leading-[1.7] whitespace-pre-wrap text-texto @xl:px-9 @xl:py-8">
-                      {documento.texto}
+                {documento.texto === null && (
+                  <p className="mt-2 px-1 text-15">
+                    <a href={`/documentos/${documento.id}`} target="_blank" rel="noreferrer" className={enlace}>
+                      Abrir el documento aparte
+                    </a>
+                  </p>
+                )}
+                {documento.texto !== null && (
+                  <div className="mt-2 flex min-h-0 flex-1 flex-col rounded-fila bg-hundido p-2 @xl:p-3">
+                    <div className="min-h-0 flex-1 overflow-y-auto rounded-chico border border-borde bg-papel @max-4xl:max-h-[70dvh]">
+                      <div className="mx-auto max-w-[44rem] px-6 py-7 font-papel text-16 leading-[1.7] whitespace-pre-wrap text-texto @xl:px-9 @xl:py-8">
+                        {documento.texto}
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
               </div>
             </aside>
           )}
