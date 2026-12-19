@@ -103,6 +103,56 @@ export async function decidirIngreso(asignacionId: string, decision: "aprobado" 
 }
 
 /**
+ * El administrativo de obra le retira el ingreso a alguien que ya lo tenía aprobado: desde ese
+ * momento, si marca en la obra, el cruce del día lo muestra como alguien sin ingreso. El motivo
+ * le llega al contratista. Con documentos nuevos vuelve a quedar por decidir.
+ */
+export async function retirarIngreso(asignacionId: string, datos: FormData) {
+  const { quien } = await exigirUsuario("administrativo_obra");
+  return conRechazo(asignacionId, async () => {
+    if (!puede(quien, "aprobar_ingreso")) throw new Rechazo("no_se_puede");
+    const asignacion = await db.asignacion.findFirst({
+      where: { AND: [{ id: asignacionId, ingreso: "aprobado" }, alcance(quien).asignaciones] },
+      include: { contratoMarco: true, trabajador: { select: { nombre: true } } },
+    });
+    if (!asignacion) throw new Rechazo("no_se_puede");
+    const motivo = texto(datos, "motivo");
+    if (motivo.length < MOTIVO_MINIMO) throw new Rechazo("falta_por_que");
+
+    const ahora = new Date();
+    const { obraId, contratistaId } = asignacion.contratoMarco;
+    const referencia = { obraId, contratoMarcoId: asignacion.contratoMarcoId, asignacionId: asignacion.id };
+    await db.$transaction([
+      db.asignacion.update({ where: { id: asignacion.id }, data: { ingreso: "rechazado", ingresoDecididoEn: ahora } }),
+      // Igual que al rechazar un ingreso: la decisión y su motivo quedan donde el contratista los ve.
+      db.propuesta.create({
+        data: {
+          ...referencia,
+          tipo: "ingreso",
+          fundamento: asignacion.veredictoRazon ?? "",
+          estado: "rechazada",
+          decididaPorId: quien.usuarioId,
+          decididaEn: ahora,
+          motivoDecision: motivo,
+        },
+      }),
+      db.aviso.create({
+        data: {
+          ...referencia,
+          tipo: "aviso",
+          paraEmpresaId: contratistaId,
+          asunto: `${asignacion.trabajador.nombre} ya no puede entrar a la obra`,
+          texto: `La constructora le retiró el ingreso a ${asignacion.trabajador.nombre}.\n\nMotivo: «${motivo}»\n\nCuando suba los documentos que lo corrigen, su ingreso vuelve a quedar por decidir.`,
+        },
+      }),
+      db.bitacora.create({
+        data: { ...referencia, actor: "persona", usuarioId: quien.usuarioId, accion: "retirar_ingreso", entrada: { motivo } },
+      }),
+    ]);
+  });
+}
+
+/**
  * Una persona de la constructora cambia el veredicto y escribe por qué. La corrección queda
  * ligada a la obra y el agente la recibe como criterio en sus próximas revisiones.
  */

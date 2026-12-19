@@ -21,7 +21,7 @@ import { Estado as Punto, Veredicto } from "@/app/_ui/Veredicto";
 import { alcance, puede } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
 import { Estado } from "@/lib/tipos";
-import { completarBorrador, corregirVeredicto, decidirIngreso, enviarAFirma, reintentarRevision, renovarEnlace } from "./acciones";
+import { completarBorrador, corregirVeredicto, decidirIngreso, enviarAFirma, reintentarRevision, renovarEnlace, retirarIngreso } from "./acciones";
 import { cargarLegajo, fichaDe } from "./datos";
 import { FALLAS, tieneEspacios, type Falla } from "./fallas";
 import { Visor } from "./Visor";
@@ -112,6 +112,23 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
               <button className={boton("principal")}>Aprobar ingreso</button>
             </form>
           </>
+        )}
+        {asignacion.ingreso === "aprobado" && puede(quien, "aprobar_ingreso") && (
+          <Dialogo
+            key={version}
+            abrir="Retirar el ingreso"
+            titulo={`Retirar el ingreso de ${trabajador.nombre}`}
+            descripcion="Deja de estar habilitado para entrar a la obra. El motivo queda en la bitácora y le llega al contratista."
+          >
+            <form action={retirarIngreso.bind(null, asignacion.id)} className="space-y-5">
+              {falla && <Aviso tono="mal">{falla}</Aviso>}
+              <label className={rotulo}>
+                Por qué ya no entra
+                <textarea name="motivo" required rows={3} className={areaDeTexto} />
+              </label>
+              <button className={boton("peligro")}>Retirar el ingreso</button>
+            </form>
+          </Dialogo>
         )}
         {quien.rol === "contratista" && (
           <Link href={`/contratista/cargar?asignacion=${asignacion.id}`} className={boton("principal")}>
