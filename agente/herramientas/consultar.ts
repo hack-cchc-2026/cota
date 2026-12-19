@@ -4,7 +4,7 @@ import { REGLA_DE_LA_EMPRESA } from '../../lib/reglas'
 import { buscarAsignacion, ErrorDeHerramienta } from '../contexto'
 import { evaluar } from '../evaluar'
 import { fichaDeTrabajador, reglasDelMarco } from '../lecturas'
-import { esDelArchivo } from '../marco'
+import { esDelArchivo } from '../modelo'
 import { definir } from './definir'
 
 export const leerDocumentos = definir({

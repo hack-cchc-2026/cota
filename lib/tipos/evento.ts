@@ -32,6 +32,13 @@ export const Evento = z.discriminatedUnion('tipo', [
   }),
   z.object({
     ...comun,
+    /** El contratista subió de una vez una carpeta de archivos mezclados, sin decir qué es cada uno ni de quién. */
+    tipo: z.literal('carpeta_recibida'),
+    contratoMarcoId: z.string(),
+    carpetaId: z.string(),
+  }),
+  z.object({
+    ...comun,
     tipo: z.literal('ficha_diaria_recibida'),
     contratoMarcoId: z.string(),
     fichaDiariaId: z.string(),

@@ -79,7 +79,7 @@ test("un contratista ve solo sus contratos marco y su gente", async () => {
   const ver = alcance(soto);
   assert.deepEqual(ids(await db.contratoMarco.findMany({ where: ver.contratosMarco })), ["marco-pintura"]);
   const trabajadores = await db.trabajador.findMany({ where: ver.trabajadores });
-  assert.equal(trabajadores.length, 14);
+  assert.equal(trabajadores.length, 23);
   assert.ok(trabajadores.every((trabajador) => trabajador.contratistaId === "soto"));
   assert.deepEqual(ids(await db.obra.findMany({ where: ver.obras })), ["torre-b"]);
   assert.deepEqual(ids(await db.empresa.findMany({ where: ver.empresas })), ["andes", "soto"]);
@@ -104,7 +104,7 @@ test("la constructora ve a todos los contratistas de su obra", async () => {
     assert.deepEqual(ids(await db.obra.findMany({ where: ver.obras })), ["torre-b"]);
     assert.equal(await db.contratoMarco.count({ where: ver.contratosMarco }), 2);
     // Los 13 de la carga menos el invitado, que todavía no es trabajador de nadie.
-    assert.equal(await db.trabajador.count({ where: ver.trabajadores }), 15);
+    assert.equal(await db.trabajador.count({ where: ver.trabajadores }), 24);
     assert.equal(await db.hallazgo.count({ where: ver.hallazgos }), 7);
   }
 });
@@ -292,7 +292,15 @@ test("un caso lo ve la constructora, el contratista dueño y el trabajador solo 
     textoContratista: "para el contratista",
     evidencias: [],
   } as const;
-  await db.caso.create({ data: { ...comun, id: `${PRUEBA}-con`, clave: `${PRUEBA}-con`, textoTrabajador: "para el trabajador" } });
+  await db.caso.create({
+    data: {
+      ...comun,
+      id: `${PRUEBA}-con`,
+      clave: `${PRUEBA}-con`,
+      textoTrabajador: "para el trabajador",
+      pasos: { create: { texto: "Luis rechazó la propuesta: «motivo del empleador»", actor: "persona" } },
+    },
+  });
   await db.caso.create({ data: { ...comun, id: `${PRUEBA}-sin`, clave: `${PRUEBA}-sin` } });
   const deLaPrueba = async (quien: Quien) => (await casosDe(quien)).filter((caso) => caso.id.startsWith(PRUEBA));
 
@@ -305,4 +313,6 @@ test("un caso lo ve la constructora, el contratista dueño y el trabajador solo 
   assert.equal((await deLaPrueba(maipo)).length, 0);
   const paraCarlos = await deLaPrueba(carlos);
   assert.deepEqual(paraCarlos.map((caso) => [caso.id, caso.texto, caso.propuesta]), [[`${PRUEBA}-con`, "para el trabajador", null]]);
+  assert.deepEqual(paraCarlos[0]?.pasos, []);
+  assert.equal(paraSoto.find((caso) => caso.id === `${PRUEBA}-con`)?.pasos.length, 1);
 });

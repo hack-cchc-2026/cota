@@ -54,18 +54,22 @@ export async function casosDe(quien: Quien, filtro: { cerrados?: boolean; asigna
       contratista: caso.contratoMarco?.contratista.razonSocial ?? null,
       asignacionId: caso.asignacionId,
       trabajador: caso.asignacion?.trabajador.nombre ?? null,
-      // El trabajador no ve la propuesta ni las evidencias: solo lo que el agente le escribió y sus pasos.
+      // El trabajador no ve la propuesta, las evidencias ni los pasos: solo lo que el agente le escribió.
       propuesta: quien.tipo === "trabajador" ? null : propuesta,
       puedeDecidir: leTocaDecidir(quien, propuesta, caso.estado),
       plazo: caso.plazo,
       siguientePaso: caso.siguientePaso,
       evidencias: quien.tipo === "trabajador" ? [] : caso.evidencias,
       criterioAplicado: quien.tipo === "trabajador" ? null : caso.criterioAplicado,
-      pasos: caso.pasos.map((paso) => ({ en: paso.creadoEn, texto: paso.texto, actor: paso.actor })),
+      // Los pasos cuentan lo que pasó entre las empresas, incluido el motivo de un rechazo: no son para él.
+      pasos:
+        quien.tipo === "trabajador"
+          ? []
+          : caso.pasos.map((paso) => ({ en: paso.creadoEn, texto: paso.texto, actor: paso.actor })),
       abiertoEn: caso.abiertoEn,
       actualizadoEn: caso.actualizadoEn,
       cerradoEn: caso.cerradoEn,
-      cierre: caso.cierre,
+      cierre: quien.tipo === "trabajador" ? null : caso.cierre,
     };
   });
   const orden = (estado: EstadoCaso) => (estado === "esperando_aprobacion" ? 0 : estado === "escalado" ? 1 : 2);

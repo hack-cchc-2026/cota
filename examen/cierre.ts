@@ -123,6 +123,9 @@ const SITUACIONES: Situacion[] = [
   },
 ]
 
+// Pedir otra vez, no «revisar de nuevo»: eso sí se puede decir la primera vez.
+const PEDIDO_ANTERIOR = /(pid|ped|solicit|record|insist)[a-zé]* (de nuevo|otra vez|nuevamente)|(de nuevo|otra vez|nuevamente),? ((se|le|les|lo|la) )*(pid|ped|solicit|record)|ya se (le|lo) (había |habían )?(pid|ped)|no respondió/i
+
 async function dar(obra: Obra, paso: Paso): Promise<string[]> {
   const creadoEn = new Date(`${paso.dia}T15:00:00Z`)
   if (paso.papeles) {
@@ -163,7 +166,7 @@ async function dar(obra: Obra, paso: Paso): Promise<string[]> {
     if (paso.esperados.length > 0 && texto.includes('Jorge Muñoz')) {
       problemas.push(`al ${quien} se le nombra a Jorge Muñoz, que cuadra`)
     }
-    if (!paso.yaSePidio && /de nuevo|otra vez|nuevamente|ya se le (había )?pedido|no respondió/i.test(texto)) {
+    if (!paso.yaSePidio && PEDIDO_ANTERIOR.test(texto)) {
       problemas.push(`al ${quien} se le habla de un pedido anterior que no existe`)
     }
     if (quien === 'contratista' && texto.includes('$')) problemas.push('al contratista se le habla de montos')

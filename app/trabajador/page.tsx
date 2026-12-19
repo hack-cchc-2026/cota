@@ -1,10 +1,11 @@
 import { Check, ChevronRight, FileText } from "lucide-react";
 import { boton, cx } from "@/app/_ui/estilos";
-import { momentoCorto } from "@/app/_ui/formato";
+import { diaCorto, momentoCorto } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { enumerar } from "@/app/_ui/Pagina";
 import Link from "next/link";
 import { carpetaDelTrabajador, type CarpetaDelTrabajador } from "@/lib/carpeta";
+import { casosDe, type CasoVisto } from "@/lib/casos";
 import { db } from "@/lib/db";
 import { alcance } from "@/lib/permisos";
 import { exigirTrabajador } from "@/lib/sesion";
@@ -93,16 +94,27 @@ const HECHO: Partial<Record<Pendiente, (c: CarpetaDelTrabajador) => boolean>> = 
   contratacion: (c) => Boolean(c.contratacion),
 };
 
+// En qué está cada cosa que el agente sigue, dicho para quien no conoce los estados de un caso.
+const EN_QUE_ESTA: Record<CasoVisto["estado"], string> = {
+  abierto: "Lo sigo yo.",
+  esperando_aprobacion: "Falta que alguien lo apruebe.",
+  esperando_respuesta: "Espero una respuesta.",
+  escalado: "Lo está viendo la constructora.",
+  cerrado: "Ya está resuelto.",
+};
+
 const TARJETA = "relative overflow-hidden rounded-bloque border border-borde before:absolute before:inset-y-0 before:left-0 before:w-[3px]";
 
 export default async function InicioDeTrabajador() {
   const sesion = await exigirTrabajador();
   const ver = alcance(sesion.quien);
-  const [carpeta, obras, empleador, documentos] = await Promise.all([
+  const [carpeta, obras, empleador, documentos, casos] = await Promise.all([
     carpetaDelTrabajador(ver),
     db.obra.findMany({ where: ver.obras }),
     db.empresa.findFirst({ where: { AND: [ver.empresas, { tipo: "contratista" }] } }),
     db.documento.findMany({ where: ver.documentos, orderBy: { creadoEn: "asc" } }),
+    // Al trabajador solo le llegan los casos en que el agente le escribió algo.
+    casosDe(sesion.quien),
   ]);
 
   const siguiente = carpeta ? PASOS.find(({ pendiente }) => carpeta.pendientes.includes(pendiente)) : undefined;
@@ -147,6 +159,25 @@ export default async function InicioDeTrabajador() {
         <section className={cx(TARJETA, "mt-6 px-5 py-4 before:bg-bien")}>
           <h2 className="text-19 font-medium">Estás al día</h2>
           <p className="mt-1 text-15 text-texto-suave">No tienes nada pendiente. Si llega un documento o un día por revisar, aparece aquí.</p>
+        </section>
+      )}
+
+      {casos.length > 0 && (
+        <section aria-labelledby="casos" className={cx(TARJETA, "mt-4 px-5 py-4 before:bg-primario")}>
+          <h2 id="casos" className="text-15 font-medium">
+            Lo que estoy siguiendo por ti
+          </h2>
+          <p className="text-13 text-texto-suave">Soy el agente que revisa tus papeles en la obra. Si hay algo que te toque hacer, te aviso aquí.</p>
+          <ul className="mt-2">
+            {casos.map((caso) => (
+              <li key={caso.id} className="border-t border-borde py-3 last:pb-0">
+                <p className="text-16 text-pretty">{caso.texto}</p>
+                <p className="mt-1 text-13 text-texto-suave">
+                  Desde el {diaCorto(caso.abiertoEn)}. {EN_QUE_ESTA[caso.estado]}
+                </p>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

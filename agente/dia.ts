@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { db } from '../lib/db'
 import {
   contieneFrase,
+  contratoVigente,
   cruzarDia,
   formatearRut,
   reunirMarco,
@@ -118,7 +119,8 @@ async function duenoDeLaHoja(obraId: string, { ficha }: Hoja): Promise<string | 
   return conGente.length === 1 ? conGente[0]!.id : null
 }
 
-async function hojasDelDia(obraId: string, fecha: string) {
+/** Las hojas que sirven de ese día y de qué contrato marco es cada una, si es de uno solo. */
+export async function hojasDelDia(obraId: string, fecha: string) {
   const documentos = await db.documento.findMany({
     where: { obraId, tipo: 'asistencia', fecha: comoFecha(fecha) },
     orderBy: { creadoEn: 'desc' },
@@ -164,25 +166,10 @@ function segunPapeles(documentos: DocumentosLeidos, terminoDelMarco: string | nu
   const leidos = documentos.flatMap(({ id, lectura }) =>
     lectura ? [{ documentoId: id, ficha: FichaTrabajador.parse(lectura) }] : [],
   )
-  const firmados = leidos.filter(
-    ({ ficha }) =>
-      ficha.tipo === 'anexo' &&
-      (['trabajador', 'empleador'] as const).every((quien) =>
-        ficha.firmas.some((f) => f.quien === quien && f.presente),
-      ),
-  )
-  const contrato = leidos.find(({ ficha }) => ficha.tipo === 'contrato_trabajo')
-  const buscar = (campo: 'funcion' | 'fecha_termino') => {
-    for (const { documentoId, ficha } of [...firmados, ...(contrato ? [contrato] : [])]) {
-      const dato = ficha.datos.find((d) => d.campo === campo)
-      if (dato) return { documentoId, ...dato }
-    }
-    return null
-  }
-  const funcion = buscar('funcion')
-  const terminos = [buscar('fecha_termino')?.valor, terminoDelMarco].filter((f) => f != null)
+  const { dato } = contratoVigente(leidos)
+  const terminos = [dato('fecha_termino')?.valor, terminoDelMarco].filter((f) => f != null)
   return {
-    funcion: funcion && cita(funcion.documentoId, funcion),
+    funcion: dato('funcion')?.cita ?? null,
     hasta: terminos.sort()[0] ?? null,
   }
 }

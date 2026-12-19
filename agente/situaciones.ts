@@ -1,16 +1,15 @@
 import { db } from '../lib/db'
 import {
-  HORIZONTE_DEL_PARTE,
+  contratoVigente,
   reunirMarco,
   situacionesDelParte,
-  sumarDias,
   type FechaCitada,
   type RevisionDeDesvinculacion,
   type Situacion,
 } from '../lib/reglas'
 import { FichaTrabajador, type AccionPropuesta, type Evidencia } from '../lib/tipos'
 import type { Contexto } from './contexto'
-import { comoFecha } from './dia'
+import { comoFecha, hojasDelDia } from './dia'
 import { marcoLeido } from './lecturas'
 
 // Lo que el código encontró para el parte, y lo que el agente va haciendo con cada situación en
@@ -79,6 +78,34 @@ const cita = (f: FechaCitada): Evidencia => ({
   texto: f.texto,
 })
 
+const comoTexto = (d: Date) => d.toISOString().slice(0, 10)
+
+/**
+ * Los días en que se sabe quién vino de este contratista: alguien suyo marcó, o llegó una hoja de
+ * toda la obra. El libro de otro contratista no dice nada de su gente.
+ */
+async function diasConAsistencia(marco: { id: string; obraId: string }, desde: string, hoy: string) {
+  const registros = await db.registroDia.findMany({
+    where: {
+      obraId: marco.obraId,
+      enAsistencia: true,
+      fecha: { gte: comoFecha(desde), lt: comoFecha(hoy) },
+    },
+    select: { fecha: true, asignacion: { select: { contratoMarcoId: true } } },
+  })
+  const suyos = new Set(
+    registros.filter((r) => r.asignacion?.contratoMarcoId === marco.id).map((r) => comoTexto(r.fecha)),
+  )
+  const otros = [...new Set(registros.map((r) => comoTexto(r.fecha)))].filter((dia) => !suyos.has(dia))
+  const deTodaLaObra = await Promise.all(
+    otros.map(async (dia) => {
+      const hojas = await hojasDelDia(marco.obraId, dia)
+      return hojas.some((h) => h.marcoId === null || h.marcoId === marco.id) ? [dia] : []
+    }),
+  )
+  return [...suyos, ...deTodaLaObra.flat()]
+}
+
 /** Junta lo que vence y las ausencias de la gente habilitada de un contrato marco. */
 export async function prepararSituaciones(contexto: Contexto, hoy: string) {
   const { marco } = contexto
@@ -96,7 +123,6 @@ export async function prepararSituaciones(contexto: Contexto, hoy: string) {
         }
       : null
 
-  const desde = sumarDias(hoy, -HORIZONTE_DEL_PARTE)
   const asignaciones = await db.asignacion.findMany({
     where: { contratoMarcoId: marco.id, ingreso: 'aprobado' },
     include: {
@@ -106,45 +132,36 @@ export async function prepararSituaciones(contexto: Contexto, hoy: string) {
         orderBy: { creadoEn: 'desc' },
       },
       registrosDia: {
-        where: { enAsistencia: true, fecha: { gte: comoFecha(desde), lt: comoFecha(hoy) } },
+        // Si el contratista dice que vino, no es una ausencia: lo que no calza lo ve el cruce del día.
+        where: {
+          OR: [{ enAsistencia: true }, { enFicha: true }],
+          fecha: { lt: comoFecha(hoy) },
+        },
+        orderBy: { fecha: 'desc' },
+        take: 1,
         select: { fecha: true },
       },
     },
   })
-  const dias = await db.registroDia.findMany({
-    where: {
-      obraId: marco.obraId,
-      enAsistencia: true,
-      fecha: { gte: comoFecha(desde), lt: comoFecha(hoy) },
-    },
-    distinct: ['fecha'],
-    select: { fecha: true },
-  })
-  const comoTexto = (d: Date) => d.toISOString().slice(0, 10)
-
   const datosDe = new Map<string, Record<string, string>>()
   const trabajadores = asignaciones.map((a) => {
-    let contrato: FechaCitada | null = null
     const papeles: (FechaCitada & { papel: string })[] = []
     const vistos = new Set<string>()
-    // Del más nuevo al más antiguo: un anexo que prorroga reemplaza al contrato.
-    for (const documento of a.documentos) {
-      const ficha = FichaTrabajador.safeParse(documento.lectura).data
-      if (!ficha) continue
-      const fin = ficha.datos.find((d) => d.campo === 'fecha_termino')
-      if (!contrato && fin && (documento.tipo === 'contrato_trabajo' || documento.tipo === 'anexo')) {
-        contrato = { fecha: fin.valor, documentoId: documento.id, pagina: fin.pagina, texto: fin.texto }
-      }
-      if (documento.tipo === 'contrato_trabajo' && !datosDe.has(a.id)) {
-        datosDe.set(a.id, Object.fromEntries(ficha.datos.map((d) => [d.campo, d.valor])))
-      }
+    const leidos = a.documentos.flatMap(({ id, lectura }) => {
+      const ficha = FichaTrabajador.safeParse(lectura).data
+      return ficha ? [{ documentoId: id, ficha }] : []
+    })
+    const vigente = contratoVigente(leidos)
+    const fin = vigente.dato('fecha_termino')
+    if (vigente.datos) datosDe.set(a.id, vigente.datos)
+    for (const { documentoId, ficha } of leidos) {
       const acredita = ficha.acredita
       if (acredita?.hasta && !vistos.has(acredita.tipo)) {
         vistos.add(acredita.tipo)
         papeles.push({
           papel: PAPEL[acredita.tipo] ?? acredita.tipo,
           fecha: acredita.hasta,
-          documentoId: documento.id,
+          documentoId,
           pagina: acredita.pagina,
           texto: acredita.texto || acredita.hasta,
         })
@@ -153,17 +170,25 @@ export async function prepararSituaciones(contexto: Contexto, hoy: string) {
     return {
       asignacionId: a.id,
       nombre: a.trabajador.nombre,
-      contrato,
+      contrato: fin && {
+        fecha: fin.valor,
+        documentoId: fin.cita.documentoId,
+        pagina: fin.cita.pagina,
+        texto: fin.cita.texto,
+      },
       papeles,
       diasMarcados: a.registrosDia.map((r) => comoTexto(r.fecha)),
     }
   })
 
+  // Se mira desde la última vez que vino quien lleva más tiempo sin venir: con una ventana fija, una
+  // ausencia larga dejaría de verse y el caso se cerraría como si hubiera vuelto.
+  const desde = trabajadores.flatMap((t) => t.diasMarcados).sort()[0]
   const encontradas = situacionesDelParte({
     hoy,
     marco: { termino },
     trabajadores,
-    diasConAsistencia: dias.map((d) => comoTexto(d.fecha)),
+    diasConAsistencia: desde ? await diasConAsistencia(marco, desde, hoy) : [],
   })
   const situaciones = new Map<string, SituacionDelCaso>()
   for (const s of encontradas) {
