@@ -13,6 +13,8 @@ export const FALLAS_DEL_DIA = {
   no_conectada: "El sistema de asistencia de esta obra no está conectado.",
   nadie_habilitado: "No hay nadie con ingreso aprobado para simular sus marcas.",
   sin_archivo: "Elige la foto o el archivo de la asistencia.",
+  falta_respuesta: "Escribe la respuesta al trabajador, con al menos una frase.",
+  sin_reclamo: "Ese día no tiene un reclamo por responder.",
   hoja_con_marcas: "Esa hoja ya dejó marcas en el día: no se puede quitar.",
 } as const;
 export type FallaDelDia = keyof typeof FALLAS_DEL_DIA;

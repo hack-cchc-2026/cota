@@ -76,6 +76,7 @@ export async function carpetaDelTrabajador(ver: Alcance) {
     confirmacion: r.confirmacion,
     comentario: r.comentarioTrabajador,
     respondidoEn: r.respondidoEn,
+    respuestaDeLaConstructora: r.respuestaReclamo,
   }));
 
   const solicitud = asignaciones.find((a) => a.solicitud)?.solicitud ?? null;

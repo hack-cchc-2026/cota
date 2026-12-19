@@ -506,6 +506,9 @@ model RegistroDia {
   confirmacion         ConfirmacionDia @default(pendiente)
   comentarioTrabajador String?
   respondidoEn         DateTime?
+  // Lo que la constructora le contestó a un «no calza». No cambia el registro del día.
+  respuestaReclamo     String?
+  reclamoRespondidoEn  DateTime?
   creadoEn             DateTime        @default(now())
 
   hallazgos Hallazgo[]

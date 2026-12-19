@@ -214,6 +214,8 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
       return `Objetó una regla del contrato marco${texto(entrada.comentario) ? `: «${texto(entrada.comentario)}»` : "."}`;
     case "retirar_ingreso":
       return `Le retiró el ingreso${trabajador ? ` a ${trabajador}` : ""}.${motivo ? ` «${motivo}»` : ""}`;
+    case "responder_reclamo":
+      return `Le respondió${trabajador ? ` a ${trabajador}` : " a un trabajador"} su reclamo${elDia(entrada.fecha)}.`;
     case "renovar_enlace":
       return `Le creó un enlace personal nuevo${trabajador ? ` a ${trabajador}` : ""}: el anterior dejó de servir.`;
     case "invitar_trabajador":

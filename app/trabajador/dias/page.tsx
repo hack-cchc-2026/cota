@@ -48,7 +48,12 @@ export default async function MisDias({ searchParams }: PageProps<"/trabajador/d
               {dia.confirmacion === "confirmado" ? (
                 <p className="mt-2 text-15">Lo confirmaste.</p>
               ) : dia.confirmacion === "no_calza" ? (
-                <p className="mt-2 text-15">Dijiste que no calza: «{dia.comentario}». La constructora ya lo sabe.</p>
+                <>
+                  <p className="mt-2 text-15">Dijiste que no calza: «{dia.comentario}». La constructora ya lo sabe.</p>
+                  {dia.respuestaDeLaConstructora && (
+                    <p className="mt-1 text-15">La constructora te respondió: «{dia.respuestaDeLaConstructora}»</p>
+                  )}
+                </>
               ) : (
                 <div className="mt-3 space-y-3">
                   <form action={responderDia.bind(null, dia.registroId, "confirmado")}>

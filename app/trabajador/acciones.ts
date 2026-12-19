@@ -390,6 +390,9 @@ export async function responderDia(registroId: string, respuesta: "confirmado" |
           confirmacion: respuesta,
           comentarioTrabajador: respuesta === "no_calza" ? comentario : null,
           respondidoEn: new Date(),
+          // Si cambia lo que dijo, la respuesta que tenía ya no corresponde.
+          respuestaReclamo: null,
+          reclamoRespondidoEn: null,
         },
       });
       await tx.bitacora.create({
