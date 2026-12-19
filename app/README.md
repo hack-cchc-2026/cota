@@ -80,3 +80,22 @@ proyecto.
 
 Librerías: `@base-ui/react` (diálogo, cajón del menú, rótulos flotantes), `motion` (el
 indicador que se desliza entre filtros) y `lucide-react` (íconos).
+
+## La ficha y la asistencia del día
+
+Etapa 3: lo que pasa cada día en la obra contra los contratos.
+
+- `/contratista/ficha` — el contratista marca quién vino y en qué trabajó, y cierra la ficha
+  (`cerrarFicha`). Una ficha cerrada no se vuelve a abrir. Después muestra el cruce de su gente.
+- `/asistencia` — la constructora ve el día de la obra. El administrativo sube la foto del libro
+  de un contratista o el archivo de toda la obra (`subirAsistencia`).
+- Las dos acciones solo guardan y dejan un evento (`ficha_diaria_recibida`,
+  `asistencia_recibida`): quien lee la hoja, la cruza con la ficha y deja los hallazgos es el
+  agente.
+- Los datos salen de `lib/dia/`: `fichaDelDia(ver, fecha, contratoMarcoId?)` y
+  `asistenciaDelDia(ver, fecha, obraId?)`. Cada persona trae su estado (`calza`,
+  `solo_en_ficha`, `solo_en_asistencia`, `esperando_asistencia`, `esperando_ficha`, `no_vino`)
+  y las observaciones abiertas del agente. El estado se calcula en `lib/dia/cruce.ts`, sin base.
+- Las dos páginas aceptan `?fecha=AAAA-MM-DD` (hoy en Chile si falta o es un día futuro) y
+  `?falla=` con un código de `lib/dia/fallas.ts`.
+- Un contratista ve solo su gente y su propio libro. La hoja de toda la obra no la puede abrir.
