@@ -165,7 +165,9 @@ async function rendir(obra: Obra, situacion: Situacion): Promise<string[]> {
     where: { contratoMarcoId: obra.marcoId, estado: 'abierto' },
     include: { registroDia: true },
   })
-  const avisos = await db.aviso.findMany({ where: { obraId: obra.id }, orderBy: { creadoEn: 'asc' } })
+  const avisos = await db.aviso.findMany({ where: { obraId: obra.id, evento: { tipo: { not: 'contrato_marco_recibido' } } },
+    orderBy: { creadoEn: 'asc' },
+  })
   const para = (empresaId: string) => avisos.filter((a) => a.paraEmpresaId === empresaId)
   const contratista = para(obra.contratista.id)
   const mandante = para(obra.mandante.id)
