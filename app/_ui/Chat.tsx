@@ -470,11 +470,11 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                   evento.preventDefault();
                   mandar();
                 }}
-                className="grid gap-2"
+                className="grid grid-cols-[minmax(0,1fr)] gap-2"
               >
                 <div
                   className={cx(
-                    "-mx-3 flex gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] *:shrink-0 xl:mx-0 xl:flex-wrap xl:px-0 xl:*:shrink",
+                    "-mx-3 flex min-w-0 gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] *:shrink-0",
                     !agenteEncendido && "hidden",
                   )}
                 >
@@ -484,7 +484,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                       type="button"
                       disabled={enviando}
                       onClick={() => mandar(true, pregunta)}
-                      className="min-h-11 cursor-pointer rounded-full border border-borde-fuerte px-3 py-1 text-left text-15 text-texto-suave hover:bg-hundido hover:text-texto disabled:opacity-50 xl:min-h-0 xl:px-2.5 xl:text-13"
+                      className="min-h-11 cursor-pointer rounded-full border border-borde-fuerte px-3 py-1 text-15 whitespace-nowrap text-texto-suave hover:bg-hundido hover:text-texto disabled:opacity-50 xl:min-h-0 xl:px-2.5 xl:text-13"
                     >
                       {pregunta}
                     </button>
