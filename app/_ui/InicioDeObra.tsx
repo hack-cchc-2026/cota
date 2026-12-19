@@ -18,9 +18,9 @@ import { alertasDe } from "./Tablero";
 import { Indicador, Tarjeta } from "./Tarjeta";
 
 /**
- * El inicio de las dos personas de la constructora, en el orden de lo que le importa al mandante:
- * primero el semáforo de contratistas y lo que está en riesgo (pagos, retenciones, revisión y
- * fiscalización); después el parte del agente, lo que espera una decisión y cada contrato.
+ * El inicio de las dos personas de la constructora. Primero la vista general de sus contratistas:
+ * cuántos pueden entrar, qué espera una aprobación, quién está detenido y cómo va cada contrato.
+ * Después el semáforo y lo que está en riesgo, el parte del agente y lo que necesita atención.
  */
 export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
   const { rol } = sesion.quien;
@@ -63,14 +63,7 @@ export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
         </div>
       ) : (
         <>
-          <div className="mt-6 grid items-start gap-4 @5xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-            <SemaforoDeContratistas quien={sesion.quien} />
-            <EnRiesgo quien={sesion.quien} contratos={contratos} gente={gente} />
-          </div>
-
-          <ParteDeLaManana quien={sesion.quien} className="mt-4" />
-
-          <div className="mt-4 grid gap-4 @2xl:grid-cols-2 @6xl:grid-cols-4">
+          <div className="mt-6 grid gap-4 @2xl:grid-cols-2 @6xl:grid-cols-4">
             <Indicador
               rotulo="Pueden entrar hoy"
               icono={UserCheck}
@@ -131,6 +124,24 @@ export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
             </Indicador>
           </div>
 
+          <Tarjeta
+            id="contratos"
+            titulo="Por contratista"
+            icono={Building2}
+            cuenta={contratos.length}
+            detalle="Cada contrato marco fija las reglas con que el agente revisa a su gente: obra, faena, plazo y condiciones."
+            className="mt-4"
+          >
+            <Contratos contratos={contratos} gente={gente} avisos={avisos} rol={rol} />
+          </Tarjeta>
+
+          <div className="mt-4 grid items-start gap-4 @5xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+            <SemaforoDeContratistas quien={sesion.quien} />
+            <EnRiesgo quien={sesion.quien} contratos={contratos} gente={gente} />
+          </div>
+
+          <ParteDeLaManana quien={sesion.quien} className="mt-4" />
+
           <div className="mt-4 grid items-start gap-4 @5xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
             <Tarjeta id="alertas" titulo="Necesita atención" icono={ListChecks} cuenta={alertas.length}>
               {alertas.length === 0 ? (
@@ -161,17 +172,6 @@ export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
             </Tarjeta>
             <UltimoDelAgente hechos={hechos} />
           </div>
-
-          <Tarjeta
-            id="contratos"
-            titulo="Por contratista"
-            icono={Building2}
-            cuenta={contratos.length}
-            detalle="Cada contrato marco fija las reglas con que el agente revisa a su gente: obra, faena, plazo y condiciones."
-            className="mt-4"
-          >
-            <Contratos contratos={contratos} gente={gente} avisos={avisos} rol={rol} />
-          </Tarjeta>
         </>
       )}
     </Marco>
