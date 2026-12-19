@@ -14,9 +14,11 @@ La web no llama al modelo. Cuando alguien sube algo, lo guarda y deja un evento 
   Su empleador lo ve en el legajo y puede crearle uno nuevo (`renovarEnlace`): el anterior deja
   de servir y las sesiones abiertas con él se cierran, porque la sesión guarda una huella del
   enlace con que se entró.
-- `/administrador/obra`: el administrador de obra crea una obra de su constructora (`crearObra`)
-  y marca quiénes de su empresa trabajan en ella (`colegasDe`, en `lib/permisos`): solo ellos la
-  ven. De ahí pasa a agregar a su primer contratista.
+- `/administrador/obra` («Puesta en marcha»): por cada obra, lo que le falta para funcionar
+  (`puestaEnMarcha(ver)` en `lib/obra`): un contratista, su contrato marco subido y confirmado
+  por las dos partes, gente cargada y una fuente de asistencia. Ahí mismo el administrador de
+  obra crea una obra de su constructora (`crearObra`) y marca quiénes de su empresa trabajan en
+  ella (`colegasDe`, en `lib/permisos`): solo ellos la ven.
 - `/administrador/contratista`: el administrador de obra suma un contratista a su obra
   (`agregarContratista`): la empresa por su RUT, la persona que entra por ella y un contrato
   marco vacío, listo para subirle el documento. En la demostración no se manda una invitación.

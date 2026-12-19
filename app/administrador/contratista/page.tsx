@@ -67,7 +67,7 @@ export default async function AgregarContratista({ searchParams }: PageProps<"/a
       <p className="mt-7 text-15 text-texto-suave">
         ¿Es para una obra que todavía no está en la plataforma?{" "}
         <Link href="/administrador/obra" className={enlace}>
-          Crear una obra
+          Ver la puesta en marcha y crear una obra
         </Link>
       </p>
     </Marco>

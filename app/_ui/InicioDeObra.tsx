@@ -36,9 +36,14 @@ export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
         estado={contratos.length === 0 ? "Todavía no hay contratistas en tus obras." : `Así está la obra hoy, ${hoyEnChile()}.`}
       >
         {rol === "administrador_obra" && (
-          <Link href="/administrador/contratista" className={boton("secundario")}>
-            Agregar contratista
-          </Link>
+          <>
+            <Link href="/administrador/obra" className={boton("secundario")}>
+              Puesta en marcha
+            </Link>
+            <Link href="/administrador/contratista" className={boton("secundario")}>
+              Agregar contratista
+            </Link>
+          </>
         )}
       </Encabezado>
 

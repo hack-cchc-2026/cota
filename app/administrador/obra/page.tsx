@@ -1,8 +1,12 @@
-import { boton, campo, rotulo } from "@/app/_ui/estilos";
+import Link from "next/link";
+import { boton, campo, enlace, rotulo } from "@/app/_ui/estilos";
+import { cuantos } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado } from "@/app/_ui/Pagina";
+import { Estado } from "@/app/_ui/Veredicto";
 import { db } from "@/lib/db";
-import { colegasDe } from "@/lib/permisos";
+import { puestaEnMarcha } from "@/lib/obra";
+import { alcance, colegasDe } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
 import { crearObra } from "./acciones";
 import { FALLAS, type Falla } from "./fallas";
@@ -11,8 +15,9 @@ const ROL = { administrador_obra: "administrador de obra", administrativo_obra: 
 
 export default async function CrearObra({ searchParams }: PageProps<"/administrador/obra">) {
   const sesion = await exigirUsuario("administrador_obra");
-  const [{ falla }, colegas] = await Promise.all([
+  const [{ falla }, obras, colegas] = await Promise.all([
     searchParams,
+    puestaEnMarcha(alcance(sesion.quien)),
     db.usuario.findMany({
       where: { AND: [colegasDe(sesion.quien), { id: { not: sesion.quien.usuarioId } }] },
       orderBy: { nombre: "asc" },
@@ -24,16 +29,46 @@ export default async function CrearObra({ searchParams }: PageProps<"/administra
   return (
     <Marco sesion={sesion}>
       <Encabezado
-        volver={{ href: "/administrador", nombre: "Obras" }}
-        titulo="Crear una obra"
-        estado="Primero la obra y quiénes de tu empresa trabajan en ella. Después agregas a los contratistas y subes el contrato marco de cada uno."
+        volver={{ href: "/administrador", nombre: "Inicio" }}
+        titulo="Puesta en marcha"
+        estado="Lo que necesita cada obra para que el agente trabaje en ella: el contrato marco cargado, los contratistas usando la plataforma y una fuente de asistencia."
       />
       {mensaje && (
         <Aviso tono="mal" className="mt-7">
           {mensaje}
         </Aviso>
       )}
-      <form action={crearObra} className="mt-7 max-w-xl space-y-5">
+      {obras.map(({ obra, pasos, faltan }) => (
+        <section key={obra.id} className="mt-7 max-w-3xl">
+          <h2 className="text-19 font-medium">{obra.nombre}</h2>
+          <p className="text-15 text-texto-suave">
+            {faltan === 0 ? "Tiene todo lo que necesita." : `${cuantos(faltan, "paso pendiente", "pasos pendientes")}.`}
+          </p>
+          <ol className="mt-2 border-t border-borde">
+            {pasos.map((paso) => (
+              <li key={paso.nombre} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-borde py-2.5">
+                <span className="min-w-0">
+                  {paso.hecho ? (
+                    paso.nombre
+                  ) : (
+                    <Link href={paso.href} className={enlace}>
+                      {paso.nombre}
+                    </Link>
+                  )}
+                  {!paso.hecho && paso.detalle && <span className="block text-13 text-texto-suave">{paso.detalle}</span>}
+                </span>
+                <Estado punto={paso.hecho ? "bg-bien" : "bg-ojo"}>{paso.hecho ? "Listo" : "Pendiente"}</Estado>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+
+      <h2 className="mt-9 text-19 font-medium">Crear una obra</h2>
+      <p className="max-w-[60ch] text-15 text-texto-suave">
+        Primero la obra y quiénes de tu empresa trabajan en ella. Después agregas a los contratistas y subes el contrato marco de cada uno.
+      </p>
+      <form action={crearObra} className="mt-4 max-w-xl space-y-5">
         <label className={rotulo}>
           Nombre de la obra
           <input name="nombre" required minLength={3} maxLength={120} placeholder="Edificio Torre B" className={campo} />
