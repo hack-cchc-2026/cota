@@ -59,6 +59,11 @@ test('sin acuerdos solo se recuerdan los feriados que caen en día de trabajo', 
   assert.deepEqual(ver('2026-08-14', { horario: normal.horario }), [])
 })
 
+test('una fecha escrita en palabras no deja la obra cerrada', () => {
+  const enPalabras = { ...normal, desde: 'al entregar el terreno', hasta: 'hasta el término de la obra' }
+  assert.equal(seTrabaja('2026-12-14', enPalabras), true)
+})
+
 test('terminada la faena no se recuerda nada', () => {
   assert.deepEqual(ver('2027-04-30', normal), [])
 })

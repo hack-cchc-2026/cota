@@ -2,6 +2,7 @@ import { plazosVencidos } from '../agente/reloj'
 import { eventoDesdeFila, procesarEvento } from '../agente/procesar'
 import { db } from '../lib/db'
 import { encolar } from '../lib/eventos'
+import { contieneFrase } from '../lib/reglas'
 import { asignar } from './asistencia'
 import { cargarCasos, cargarContratoMarco, cargarPropuestos, type Caso } from './casos'
 import { registrarNoviembre } from './cierre'
@@ -136,7 +137,10 @@ const SITUACIONES: Situacion[] = [
       nota('el resto del contrato sigue', marco.fechaTermino?.toISOString().startsWith('2027-04-30') === true)
       nota('el contrato se confirma otra vez', marco.reglasConfirmadasPorMandanteEn === null)
       nota('dice qué cambió', /16 de noviembre de 2026/.test(alMandante))
-      nota('al contratista le nombra solo a quien cambia', alContratista.includes(unoAhora.trabajador.nombre) && !alContratista.includes(cuatro.trabajador.nombre))
+      // En un mensaje basta el nombre con el primer apellido.
+      const nombra = ({ trabajador }: typeof uno) =>
+        contieneFrase(alContratista, trabajador.nombre.split(' ').slice(0, 2).join(' '))
+      nota('al contratista le nombra solo a quien cambia', nombra(unoAhora) && !nombra(cuatro))
       mostrar(nota, 'administrador', alMandante)
       mostrar(nota, 'contratista', alContratista)
     },

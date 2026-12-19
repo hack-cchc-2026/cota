@@ -49,8 +49,13 @@ export type Calendario = {
 
 /** 0 es lunes. */
 const diaDeLaSemana = (fecha: string) => (new Date(`${fecha}T00:00:00Z`).getUTCDay() + 6) % 7
-const dentroDelContrato = (fecha: string, { desde, hasta }: Calendario) =>
-  !((desde && fecha < desde) || (hasta && /^\d{4}-/.test(hasta) && fecha > hasta))
+// Una fecha que el contrato no dice como fecha («al entregar el terreno») no limita nada.
+const comoLimite = (valor?: string) => (valor && /^\d{4}-/.test(valor) ? valor : null)
+function dentroDelContrato(fecha: string, calendario: Calendario): boolean {
+  const desde = comoLimite(calendario.desde)
+  const hasta = comoLimite(calendario.hasta)
+  return !((desde && fecha < desde) || (hasta && fecha > hasta))
+}
 export const cambioDel = (fecha: string, cambios: CambioDeDia[] = []) =>
   cambios.findLast((c) => c.fecha === fecha)
 

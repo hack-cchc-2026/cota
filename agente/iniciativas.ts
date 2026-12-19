@@ -158,12 +158,27 @@ async function quienesEntraron(marco: { id: string; contratista: { razonSocial: 
   return `${base} No ${ausentes.length === 1 ? 'marcó' : 'marcaron'} ${enLinea(ausentes)}.`
 }
 
+/** Lo que pasó en la portería: cuántos entraron y quién llegó y no pudo entrar en todo el día. */
+async function enLaPorteria(obraId: string, fecha: string) {
+  const consultas = await db.consultaPorteria.findMany({
+    where: { obraId, fecha: comoFecha(fecha), asignacionId: { not: null } },
+    orderBy: { creadaEn: 'asc' },
+  })
+  const entraron = new Set(consultas.filter((c) => c.entro).map((c) => c.asignacionId))
+  const impedidos = new Map(
+    consultas
+      .filter((c) => c.resultado === 'no_autorizado' && !entraron.has(c.asignacionId))
+      .map((c) => [c.asignacionId, `${c.nombre}: ${c.motivo.replace(/\.$/, '')}.`]),
+  )
+  return { entraron: entraron.size, impedidos: [...impedidos.values()] }
+}
+
 export async function resumirElDia(evento: PlazoVencido) {
   await comprobarObra(evento)
   const { fecha, obraId } = evento
   const [obra] = await obrasConGente(obraId)
   if (!obra) return
-  const [marcos, asistencia, registros, hallazgos, casosAbiertos] = await Promise.all([
+  const [marcos, asistencia, registros, hallazgos, casosAbiertos, porteria] = await Promise.all([
     marcosQueTrabajan(obra.contratosMarco, fecha),
     hayAsistencia(obraId, fecha),
     db.registroDia.findMany({
@@ -182,11 +197,16 @@ export async function resumirElDia(evento: PlazoVencido) {
       orderBy: { creadoEn: 'asc' },
     }),
     db.caso.count({ where: { AND: [alcanceDe(evento).casos, { obraId, estado: { not: 'cerrado' } }] } }),
+    enLaPorteria(obraId, fecha),
   ])
 
   const marcaron = new Set(registros.flatMap((r) => (r.asignacionId ? [r.asignacionId] : [])))
   const entraron: string[] = []
-  const faltan = asistencia ? [] : ['La asistencia de hoy. Sin ella no puedo decir quién entró.']
+  const segunPorteria =
+    porteria.entraron > 0
+      ? `La portería anotó ${porteria.entraron === 1 ? '1 entrada' : `${porteria.entraron} entradas`}, pero no reemplaza la asistencia.`
+      : 'Sin ella no puedo decir quién entró.'
+  const faltan = asistencia ? [] : [`La asistencia de hoy. ${segunPorteria}`]
   for (const marco of marcos) {
     if (!(await hayFicha(marco.id, fecha))) faltan.push(`La ficha de hoy de ${marco.contratista.razonSocial}.`)
     if (asistencia) entraron.push(await quienesEntraron(marco, marcaron))
@@ -197,6 +217,7 @@ export async function resumirElDia(evento: PlazoVencido) {
 
   const pendientes = [
     ...seccion('Entraron sin estar habilitados', sinHabilitar),
+    ...seccion('Llegaron a la portería y no pudieron entrar', porteria.impedidos),
     ...seccion('Falta', faltan),
     ...seccion('Sigue sin aclararse', hallazgos.map((h) => h.descripcion)),
     ...(casosAbiertos > 0 ? [`Casos abiertos en la obra: ${casosAbiertos}.`] : []),

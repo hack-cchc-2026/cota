@@ -6,6 +6,10 @@ import { marcoLeido } from './lecturas'
 // Qué días abre la obra para cada contrato marco, y qué llegó de cada día. Lo consultan todas las
 // reglas que despierta el reloj.
 
+// Si el contrato no dice su horario, o no se entiende, se supone la semana corriente, igual que en
+// las pantallas: es peor que el reloj se quede callado.
+const SUPUESTO = leerHorario('lunes a viernes de 8:00 a 18:00 horas')
+
 const comoFecha = (fecha: string) => new Date(`${fecha}T00:00:00Z`)
 const Anotado = z.object({ dias: z.array(CambioDeDia) })
 
@@ -32,14 +36,14 @@ export async function cambiosAcordados(contratoMarcoId: string): Promise<CambioD
   })
 }
 
-/** El calendario de un contrato marco, o null si todavía no se sabe el horario de la obra. */
+/** El calendario de un contrato marco, o null si todavía no se ha leído el contrato. */
 export async function calendarioDe(contratoMarcoId: string): Promise<Calendario | null> {
   const reglas = reunirMarco(await marcoLeido(contratoMarcoId))
-  const valor = (campo: string) => reglas?.ficha.datos.find((d) => d.campo === campo)
-  const horario = valor('horario_obra')
-  if (!horario) return null
+  if (!reglas) return null
+  const valor = (campo: string) => reglas.ficha.datos.find((d) => d.campo === campo)
+  const horario = leerHorario(valor('horario_obra')?.texto ?? '')
   return {
-    horario: leerHorario(horario.texto),
+    horario: horario.dias.size > 0 ? horario : SUPUESTO,
     desde: valor('fecha_inicio')?.valor,
     hasta: valor('fecha_termino')?.valor,
     cambios: await cambiosAcordados(contratoMarcoId),

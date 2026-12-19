@@ -1,3 +1,4 @@
+import { calendarioDe } from '../agente/calendario'
 import { eventoDesdeFila, procesarEvento } from '../agente/procesar'
 import { plazosVencidos } from '../agente/reloj'
 import { db } from '../lib/db'
@@ -150,18 +151,30 @@ const SITUACIONES: { nombre: string; correr: (obra: Obra, nota: Nota) => Promise
       const martes = '2026-12-15'
       await marcar(obra, martes, CARLOS, carlos.id)
       await marcar(obra, martes, HERNAN, hernan.id)
+      const pregunta = { obraId: obra.id, usuarioId: 'portero', fecha: en(martes, '00:00'), pregunta: '¿Puede entrar?', via: 'escrito', respuesta: '' }
+      const jorge = await db.asignacion.findFirstOrThrow({ where: { contratoMarcoId: obra.marcoId, trabajador: { rut: JORGE.rut } } })
+      const noPuede = { resultado: 'no_autorizado', motivo: 'Le falta un papel' }
+      await db.consultaPorteria.createMany({
+        data: [
+          { ...pregunta, ...noPuede, nombre: JORGE.nombre, asignacionId: jorge.id },
+          // Carlos no pudo la primera vez y después sí: ya no es noticia.
+          { ...pregunta, ...noPuede, nombre: CARLOS.nombre, asignacionId: carlos.id },
+          { ...pregunta, resultado: 'autorizado', motivo: 'Puede entrar', entro: true, nombre: CARLOS.nombre, asignacionId: carlos.id },
+        ],
+      })
       const { avisos, alMandante } = await dar(obra, 'cierre_del_dia', en(martes, '18:00'))
       const texto = alMandante[0]?.texto ?? ''
       nota('un solo mensaje, al administrador', avisos.length === 1 && alMandante.length === 1)
       nota('cuenta 1 de 2 y nombra a quien no marcó', /entró 1 de 2 habilitados\. No marcó Jorge Muñoz/.test(texto))
       nota('nombra a quien entró sin estar habilitado', /sin estar habilitados:\n- Hernán Poblete Garrido, entrada a las 08:05/.test(texto))
+      nota('nombra solo a quien no pudo entrar por la portería', /no pudieron entrar:\n- Jorge Muñoz Sepúlveda: Le falta un papel\.(?!\n-)/.test(texto))
       nota('dice que falta la ficha', /La ficha de hoy de Pinturas Soto/.test(texto))
       nota('no se repite', (await toca(obra, 'cierre_del_dia', en(martes, '19:00'))).length === 0)
       mostrar(nota, avisos)
 
       const miercoles = '2026-12-16'
       await marcar(obra, miercoles, CARLOS, carlos.id)
-      await marcar(obra, miercoles, JORGE, (await db.asignacion.findFirstOrThrow({ where: { contratoMarcoId: obra.marcoId, trabajador: { rut: JORGE.rut } } })).id)
+      await marcar(obra, miercoles, JORGE, jorge.id)
       await db.fichaDiaria.create({ data: { contratoMarcoId: obra.marcoId, fecha: en(miercoles, '00:00'), cerradaEn: new Date() } })
       const bueno = await dar(obra, 'cierre_del_dia', en(miercoles, '18:00'))
       nota('un día sin problemas lo dice en una línea', /No queda nada pendiente\.$/.test(bueno.avisos[0]?.texto ?? ''))
@@ -173,6 +186,15 @@ const SITUACIONES: { nombre: string; correr: (obra: Obra, nota: Nota) => Promise
     async correr(obra, nota) {
       await subirContratoMarco(obra)
       const { id } = await asignar(obra.marcoId, obra.contratista.id, CARLOS, true)
+      // Un contrato leído sin horario no deja callado al reloj.
+      const contrato = await db.documento.findFirstOrThrow({ where: { contratoMarcoId: obra.marcoId, tipo: 'contrato_marco' } })
+      const { lectura } = contrato
+      const datos = (lectura as { datos: { campo: string }[] }).datos.filter((d) => d.campo !== 'horario_obra')
+      const guardar = (cual: object) => db.documento.update({ where: { id: contrato.id }, data: { lectura: cual } })
+      await guardar({ ...(lectura as object), datos })
+      nota('sin horario en el contrato supone lunes a viernes', (await calendarioDe(obra.marcoId))?.horario.dias.size === 5)
+      await guardar(lectura as object)
+
       const sinConfirmar = await acordar(obra, DIAS_ACORDADOS, false)
       const pideAsistencia = async (dia: string) =>
         (await plazosVencidos(en(dia, '09:30'), obra.id)).some((v) => v.clave.startsWith('sin_asistencia'))
@@ -244,6 +266,12 @@ export async function correrIniciativas(almacen: string): Promise<boolean> {
       } catch (error) {
         nota(`error: ${(error as Error).message}`, false)
       } finally {
+        if (!acierta) {
+          // De la lectura del contrato salen los días de trabajo: si algo falla, se parte por ahí.
+          const leido = await calendarioDe(obra.marcoId)
+          nota(`calendario leído: ${leido ? `días ${[...leido.horario.dias.keys()]}, de ${leido.desde} a ${leido.hasta}` : 'ninguno'}`)
+        }
+        await db.consultaPorteria.deleteMany({ where: { obraId: obra.id } })
         await borrarObra(obra)
       }
       console.log(`\n${acierta ? 'ACIERTA' : 'FALLA  '}  ${nombre}\n${lineas.join('\n')}`)
