@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { archivosDe, Rechazo, recibir } from "@/lib/documentos";
+import { archivosDe, descartar, Rechazo, recibirTodos } from "@/lib/documentos";
 import { claveDeEnvio, encolar, yaLlego } from "@/lib/eventos";
 import { esPeriodoCerrable, PAPELES_DEL_CIERRE, primerDia, RechazoDelMes } from "@/lib/mes";
 import { alcance, puede } from "@/lib/permisos";
@@ -49,8 +49,8 @@ async function guardar(
     archivosDe(datos, papel.campo).map((archivo) => ({ archivo, papel })),
   );
   if (elegidos.length === 0) throw new RechazoDelMes("sin_archivos");
-  const subidos = await Promise.all(
-    elegidos.map(({ archivo, papel }) => recibir(archivo, { tipo: papel.tipo, nombre: papel.nombre })),
+  const subidos = await recibirTodos(
+    elegidos.map(({ archivo, papel }) => ({ archivo, destino: { tipo: papel.tipo, nombre: papel.nombre } })),
   );
 
   await db.$transaction(async (tx) => {
@@ -85,5 +85,9 @@ async function guardar(
         entrada: { periodo, documentos: subidos.map(({ id, tipo, nombre }) => ({ documentoId: id, tipo, nombre })) },
       },
     });
+  }).catch(async (error: unknown) => {
+    // Si la base no los guardó, los archivos no se quedan sueltos en el almacén.
+    await descartar(subidos);
+    throw error;
   });
 }

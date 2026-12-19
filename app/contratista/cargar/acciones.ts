@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { archivosDe, codigoDePapel, Rechazo, recibir } from "@/lib/documentos";
+import { archivosDe, codigoDePapel, descartar, Rechazo, recibirTodos } from "@/lib/documentos";
 import { claveDeEnvio, encolar, yaLlego } from "@/lib/eventos";
 import { alcance, puede } from "@/lib/permisos";
 import { formatearRut, PAPELES_EXIGIDOS } from "@/lib/reglas";
@@ -69,12 +69,13 @@ async function guardar(
   if (!existente && contratos.length === 0) throw new Rechazo("sin_contrato");
   if (contratos.length + anexos.length + papeles.length === 0) throw new Rechazo("sin_archivos");
 
-  const subidos = await Promise.all([
-    ...contratos.map((archivo) => recibir(archivo, { tipo: "contrato_trabajo", nombre: "Contrato de trabajo" })),
-    ...anexos.map((archivo) => recibir(archivo, { tipo: "anexo", nombre: "Anexo de contrato de trabajo" })),
-    ...papeles.map(({ archivo, papel }) =>
-      recibir(archivo, { tipo: "papel_legajo", nombre: papel.nombre, papel: codigoDePapel(papel.nombre) }),
-    ),
+  const subidos = await recibirTodos([
+    ...contratos.map((archivo) => ({ archivo, destino: { tipo: "contrato_trabajo" as const, nombre: "Contrato de trabajo" } })),
+    ...anexos.map((archivo) => ({ archivo, destino: { tipo: "anexo" as const, nombre: "Anexo de contrato de trabajo" } })),
+    ...papeles.map(({ archivo, papel }) => ({
+      archivo,
+      destino: { tipo: "papel_legajo" as const, nombre: papel.nombre, papel: codigoDePapel(papel.nombre) },
+    })),
   ]);
 
   await db.$transaction(async (tx) => {
@@ -126,6 +127,10 @@ async function guardar(
         entrada: { documentos: subidos.map(({ id, tipo, nombre }) => ({ documentoId: id, tipo, nombre })) },
       },
     });
+  }).catch(async (error: unknown) => {
+    // Si la base no los guardó, los archivos no se quedan sueltos en el almacén.
+    await descartar(subidos);
+    throw error;
   });
 }
 
