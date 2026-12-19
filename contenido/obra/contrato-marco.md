@@ -102,7 +102,8 @@ elementos de protección personal, leyes sociales, gastos generales y utilidad.
 3. Si un trabajador falta dos días seguidos, el Contratista informa al Mandante el motivo
    y entrega el respaldo.
 4. Cuando un trabajador deja de prestar servicios en la Obra, por cualquier motivo, el
-   Contratista lo informa el mismo día y entrega el documento que lo respalda.
+   Contratista lo informa el mismo día y entrega el documento que lo respalda. Si es una
+   desvinculación, rige la cláusula novena.
 
 ## Octavo: Horario de la Obra
 
@@ -116,13 +117,30 @@ elementos de protección personal, leyes sociales, gastos generales y utilidad.
 4. La jornada pactada en el contrato de cada trabajador debe quedar dentro del horario de
    la Obra.
 
-## Noveno: Seguridad
+## Noveno: Término de contrato de trabajadores
+
+1. El Contratista es el único empleador de sus trabajadores. Decide por su cuenta la
+   desvinculación de cada uno y la causal que invoca. **El Mandante no autoriza ni aprueba
+   despidos ni causales.**
+2. El Contratista debe **informar** al Mandante antes de cursar la desvinculación de un
+   trabajador que presta servicios en la Obra. Con el aviso entrega el respaldo de la
+   causal y las cotizaciones previsionales del trabajador al día. Es un aviso, no una
+   solicitud de autorización.
+3. Cursada la desvinculación, el Contratista entrega al Mandante:
+   - el comprobante de la carta de aviso con copia a la Dirección del Trabajo;
+   - las cotizaciones del trabajador pagadas hasta su último día de trabajo;
+   - el finiquito firmado y ratificado ante ministro de fe, apenas esté.
+4. En ejercicio de sus derechos de información y de retención, el Mandante puede retener
+   del estado de pago, o de la retención de garantía, lo que el Contratista deba a sus
+   trabajadores por el tiempo que prestaron servicios en la Obra.
+
+## Décimo: Seguridad
 
 El Contratista cumple el reglamento especial para empresas contratistas de la Obra y las
 instrucciones del prevencionista del Mandante. Todo accidente se informa de inmediato al
 prevencionista y al administrador de obra.
 
-## Décimo: Incumplimientos
+## Undécimo: Incumplimientos
 
 El Mandante puede aplicar las siguientes medidas, previo aviso escrito:
 
@@ -133,7 +151,7 @@ El Mandante puede aplicar las siguientes medidas, previo aviso escrito:
 3. **Retención del estado de pago**, en los casos de la cláusula quinta, número 6.
 4. **Término anticipado del contrato**, si los incumplimientos se repiten.
 
-## Undécimo: Información entre las partes
+## Duodécimo: Información entre las partes
 
 El Contratista autoriza al Mandante a revisar los documentos laborales y previsionales de
 los trabajadores que prestan servicios en la Obra, solo para verificar el cumplimiento de
@@ -142,7 +160,7 @@ este contrato. El Mandante no usa esos datos para otro fin ni los comparte con t
 Las comunicaciones del día a día se hacen por la plataforma de la Obra y por mensajes al
 teléfono que cada parte informe.
 
-## Duodécimo: Ejemplares
+## Decimotercero: Ejemplares
 
 Este contrato se firma en dos ejemplares del mismo tenor, uno para cada parte.
 
