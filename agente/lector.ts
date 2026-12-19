@@ -4,7 +4,7 @@ import path from 'node:path'
 import type Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import type { z } from 'zod'
-import { fechaEnChile } from '../lib/reglas'
+import { fechaEnChile, formatearRut } from '../lib/reglas'
 import {
   FichaAsistencia,
   FichaContratoMarco,
@@ -83,16 +83,29 @@ async function leerConModelo<F>(archivo: Archivo, ficha: z.ZodType<F>, pedido: s
 }
 
 /** Contrato de trabajo, anexo o papel del legajo. */
-export async function leerDeTrabajador(archivo: Archivo): Promise<FichaTrabajador> {
-  const lectura = await leer(
-    archivo,
-    LecturaDeTrabajador,
-    `Llena la ficha de este documento del trabajador.
+const PEDIDO_DE_TRABAJADOR = `Llena la ficha de este documento del trabajador.
 
 - La nacionalidad, la fecha de nacimiento, el pasaporte, el estado civil, la salud y los antecedentes no van en datos, ni en el texto de otro dato. Para el nombre y el RUT copia solo el nombre y solo el número.
+- Si el documento trae el RUT del trabajador, anótalo siempre como trabajador_rut, aunque esté en la misma frase que la nacionalidad o el nacimiento: en el texto va solo el número.
 - De una liquidación de sueldo, deja fuera las cuotas y la afiliación sindical, las pensiones de alimentos y los préstamos.
-- Si es un certificado de antecedentes, anota solo eso en acredita y deja datos y firmas vacíos.`,
-  )
+- Si es un certificado de antecedentes, anota solo eso en acredita y deja datos y firmas vacíos.`
+
+const CON_RUT = new Set(['contrato_trabajo', 'anexo'])
+
+export async function leerDeTrabajador(archivo: Archivo): Promise<FichaTrabajador> {
+  let lectura = await leer(archivo, LecturaDeTrabajador, PEDIDO_DE_TRABAJADOR)
+  // Sin el RUT, el documento queda sin dueño en la carpeta. Una lectura a veces lo salta: se lee una
+  // vez más pidiéndolo, y si tampoco lo trae, la regla fija dice que falta.
+  const sinRut = (l: LecturaDeTrabajador) =>
+    CON_RUT.has(l.tipo) && !l.datos.some((d) => d.campo === 'trabajador_rut' && formatearRut(d.valor))
+  if (sinRut(lectura)) {
+    const otra = await leer(
+      archivo,
+      LecturaDeTrabajador,
+      `${PEDIDO_DE_TRABAJADOR}\n- En la lectura anterior faltó el RUT del trabajador. Búscalo en las partes del contrato y anótalo como trabajador_rut.`,
+    )
+    if (!sinRut(otra)) lectura = otra
+  }
   return resguardar(lectura, fechaEnChile())
 }
 
