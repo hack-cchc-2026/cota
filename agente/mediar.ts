@@ -58,6 +58,14 @@ const Observacion = z.object({
   queHacer: z.string().describe('Lo que tiene que hacer el contratista, en una frase y de usted: «Suba el examen de altura vigente de Bastián Sepúlveda»'),
   textoContratista: z.string().describe('El caso contado al contratista de nuevo, con la observación de la constructora y lo que tiene que hacer, y hasta cuándo'),
   aviso: z.string().describe('El mensaje que le llega al contratista ahora: qué observó la constructora y qué tiene que hacer'),
+  titulo: z.string().describe('El título del caso, corregido si nombraba algo que la observación cambia (una fecha, un monto). Si no, el mismo'),
+  textoAdministrativo: z
+    .string()
+    .describe('El caso contado a la constructora de nuevo: qué observó, qué cambió y qué falta ahora. Que no repita lo que la observación dejó atrás'),
+  resumen: z
+    .string()
+    .nullable()
+    .describe('Si rehiciste el documento, lo que se propone ahora en una frase, con los datos nuevos. Si no, null'),
 })
 
 export async function mediar(evento: Mediacion): Promise<Salida> {
@@ -266,15 +274,22 @@ async function observacion(evento: Mediacion, contexto: Contexto, caso: CasoConT
       },
       select: { id: true, nombre: true },
     })
-    await db.propuesta.update({ where: { id: caso.propuestaId! }, data: { documentoId: rehecho.id } })
+    await db.propuesta.update({
+      where: { id: caso.propuestaId! },
+      data: { documentoId: rehecho.id, ...(salida.resumen ? { fundamento: salida.resumen } : {}) },
+    })
   }
   // Si el caso esperaba que alguien decidiera, sigue así; si estaba abierto, ahora espera al contratista.
   const espera = caso.estado === 'abierto'
   await db.caso.update({
     where: { id: caso.id },
     data: {
+      titulo: salida.titulo,
+      textoAdministrativo: salida.textoAdministrativo,
       textoContratista: salida.textoContratista,
-      ...(rehecho && propuesta ? { propuesta: { ...propuesta, documentoId: rehecho.id } } : {}),
+      ...(rehecho && propuesta
+        ? { propuesta: { ...propuesta, documentoId: rehecho.id, resumen: salida.resumen ?? propuesta.resumen } }
+        : {}),
       ...(espera
         ? {
             estado: 'esperando_respuesta' as const,
@@ -288,8 +303,8 @@ async function observacion(evento: Mediacion, contexto: Contexto, caso: CasoConT
     ...(rehecho ? [`Rehice «${rehecho.nombre}» con la observación de la constructora.`] : []),
     `Le dije a ${marco.contratista.razonSocial} qué hacer con la observación: ${salida.queHacer}`,
   ])
-  await avisar(evento, contexto, caso, 'contratista', {
-    administrativo: caso.textoAdministrativo,
+  await avisar(evento, contexto, { ...caso, titulo: salida.titulo }, 'contratista', {
+    administrativo: salida.textoAdministrativo,
     contratista: salida.aviso,
     trabajador: null,
   })
