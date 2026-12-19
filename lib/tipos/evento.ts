@@ -137,6 +137,14 @@ export const Evento = z.discriminatedUnion('tipo', [
       texto: z.string(),
     }),
   }),
+  z.object({
+    ...comun,
+    /** Revisar una meta del contratista («el lunes entran 5 pintores») y perseguir lo que falta. */
+    tipo: z.literal('revision_de_meta'),
+    metaId: z.string(),
+    contratoMarcoId: z.string(),
+    fecha,
+  }),
 ])
 export type Evento = z.infer<typeof Evento>
 

@@ -28,6 +28,7 @@ import { afectados, recibirMarco } from './marco'
 import { cerrarMes, explicarCalculo, pedidosAnteriores, recibirPapeles } from './mes'
 import { responderConsulta } from './consulta'
 import { revisarPedidoDeDesvinculacion } from './desvinculacion'
+import { perseguirMeta } from './meta'
 import { responderMensaje } from './mensaje'
 import { parteDeLaManana } from './parte'
 import { resumenSemanal } from './semana'
@@ -107,6 +108,8 @@ async function atender(evento: Evento): Promise<Salida> {
       return revisarPedidoDeDesvinculacion(evento)
     case 'consulta':
       return responderConsulta(evento)
+    case 'revision_de_meta':
+      return perseguirMeta(evento)
     case 'mensaje_al_agente':
       return responderMensaje(evento)
   }
