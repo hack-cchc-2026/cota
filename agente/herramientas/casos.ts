@@ -181,7 +181,7 @@ export const darSeguimiento = definir({
       .date()
       .nullable()
       .describe('Solo al recordar: hasta cuándo esperas antes de escalar'),
-    loQueHice: z.string().describe('En primera persona: «No respondió; le recordé a Pinturas Soto»'),
+    loQueHice: z.string().describe('En primera persona, empezando por el verbo: «Le recordé a Pinturas Soto…» o «Escalé el caso a…»'),
   }),
   async ejecutar({ clave, asunto, texto, nuevaFechaLimite, loQueHice }, contexto) {
     const estado = situacionesDe(contexto)

@@ -187,13 +187,13 @@ async function revisarMarco(evento: Parte, contratoMarcoId: string): Promise<Sal
 
 const DIAS_PARA_FIRMAR = 2
 
-const SIN_INGRESO = (n: string) => `${n} ya no tiene su ingreso aprobado en la obra. Cierro el caso.`
+const SIN_INGRESO = (n: string) => `Comprobé que ${n} ya no tiene su ingreso aprobado en la obra: no queda nada que pedir. Cierro el caso.`
 
 const CIERRE: Record<string, (nombre: string) => string> = {
-  contrato_por_vencer: (n) => `Vi que el contrato de ${n} ya tiene otra fecha de término. Cierro el caso.`,
-  termino_de_contrato: (n) => `El contrato de ${n} ya no termina en esa fecha. Cierro el caso.`,
-  papel_por_vencer: (n) => `Llegó el papel renovado de ${n}. Cierro el caso.`,
-  ausencias_repetidas: (n) => `${n} volvió a venir a la obra. Cierro el caso.`,
+  contrato_por_vencer: (n) => `Comprobé que el contrato de ${n} ya tiene otra fecha de término. Cierro el caso.`,
+  termino_de_contrato: (n) => `Comprobé que el contrato de ${n} ya no termina en esa fecha. Cierro el caso.`,
+  papel_por_vencer: (n) => `Comprobé que llegó el papel renovado de ${n}. Cierro el caso.`,
+  ausencias_repetidas: (n) => `Comprobé que ${n} volvió a marcar en la obra. Cierro el caso.`,
 }
 
 /** Lo que se resolvió solo se cierra sin molestar a nadie, y queda escrito por qué. */
@@ -208,7 +208,7 @@ async function cerrarResuelto(
     comprobado ??
     (motivo === 'sin_ingreso'
         ? SIN_INGRESO(nombre)
-        : (CIERRE[caso.tipo] ?? (() => 'Ya no hace falta. Cierro el caso.'))(nombre))
+        : (CIERRE[caso.tipo] ?? (() => 'Comprobé que ya no hace falta. Cierro el caso.'))(nombre))
   await db.caso.update({
     where: { id: caso.id },
     data: { estado: 'cerrado', cerradoEn: new Date(), cierre: motivo, plazo: null, siguientePaso: null },

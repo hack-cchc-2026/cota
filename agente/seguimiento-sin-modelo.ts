@@ -37,14 +37,14 @@ export async function seguirSinModelo(contexto: Contexto, casos: Map<string, Cas
             asunto: `Recordatorio: ${caso.titulo}`,
             texto: `Le escribo de nuevo por «${caso.titulo}».${queFalta} Necesito su respuesta antes del ${fechaLarga(nueva)}; si no, se lo paso al administrador de obra.`,
             nuevaFechaLimite: nueva,
-            loQueHice: `No hubo respuesta, así que le recordé a ${contratista}. Si no responde antes del ${fechaLarga(nueva)}, se lo paso a ${aQuien}.`,
+            loQueHice: `Le recordé a ${contratista}, porque no hubo respuesta. Si no responde antes del ${fechaLarga(nueva)}, se lo paso a ${aQuien}.`,
           }
         : {
             clave,
             asunto: `Sin respuesta: ${caso.titulo}`,
             texto: `${contratista} no ha resuelto «${caso.titulo}»${recordado ? `: se lo recordé el ${fechaLarga(fechaEnChile(recordado))} y no respondió` : ''}.${queFalta} Le paso el caso para que decida cómo seguir.`,
             nuevaFechaLimite: null,
-            loQueHice: `Le recordé a ${contratista}${recordado ? ` el ${fechaLarga(fechaEnChile(recordado))}` : ''} y no respondió, así que se lo pasé a ${aQuien}.`,
+            loQueHice: `Escalé el caso a ${aQuien}: le recordé a ${contratista}${recordado ? ` el ${fechaLarga(fechaEnChile(recordado))}` : ''} y no respondió.`,
           }
     try {
       await anotar(contexto, 'dar_seguimiento', entrada, await darSeguimiento.ejecutar(entrada, contexto))
