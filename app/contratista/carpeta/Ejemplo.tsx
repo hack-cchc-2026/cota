@@ -1,39 +1,35 @@
 "use client";
 
-import { Check, FolderUp } from "lucide-react";
+import { Check } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, type DragEvent } from "react";
-import { boton, cx, enlace } from "@/app/_ui/estilos";
+import { useEffect, useState } from "react";
+import { boton, cx } from "@/app/_ui/estilos";
 import { Iniciales } from "@/app/_ui/Tarjeta";
 import { Veredicto } from "@/app/_ui/Veredicto";
-import { ARCHIVOS, TRABAJADORES, type ArchivoLeido, type TrabajadorLeido } from "./ejemplo";
+import { ARCHIVOS, TRABAJADORES, type ArchivoLeido, type TrabajadorLeido } from "./carpetaDeEjemplo";
+import { BARRA, COLOR, TARJETA } from "./estilo";
 
 const POR_ARCHIVO = 520;
-const TARJETA = "rounded-bloque border border-borde bg-superficie";
-const BARRA = "relative overflow-hidden before:absolute before:inset-y-0 before:left-0 before:w-[3px]";
-const COLOR = { apto: "before:bg-bien", observado: "before:bg-ojo", no_apto: "before:bg-mal" } as const;
 const SELECTOR =
   "h-8 w-44 max-w-full cursor-pointer rounded-full border border-borde bg-superficie px-2.5 text-13 text-texto-suave hover:border-borde-fuerte hover:text-texto";
 
 const una = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}` : `${n} ${varios}`);
 const primerNombre = (trabajador: TrabajadorLeido) => trabajador.nombre.split(" ").slice(0, 2).join(" ");
 
-type Etapa = "soltar" | "leyendo" | "listo";
+type Etapa = "leyendo" | "listo";
 
 /**
- * Soltar la carpeta completa: el agente lee archivo por archivo y al final muestra lo que
- * entendió, por trabajador. Simulado: trabaja siempre sobre la carpeta de ejemplo.
+ * Simulado: lo que hace el agente con una carpeta, sobre una carpeta inventada. Lee archivo
+ * por archivo y al final muestra lo que entendió, por trabajador. Nada de lo que se cambia
+ * aquí se guarda.
  */
-export function Carpeta() {
-  const [etapa, setEtapa] = useState<Etapa>("soltar");
-  const [encima, setEncima] = useState(false);
-  const [soltados, setSoltados] = useState(0);
+export function Ejemplo() {
+  const [etapa, setEtapa] = useState<Etapa>("leyendo");
   const [leidos, setLeidos] = useState(0);
   const [archivos, setArchivos] = useState(ARCHIVOS);
   const [agregados, setAgregados] = useState<string[]>([]);
   const [revisando, setRevisando] = useState<string[]>([]);
   const [correccion, setCorreccion] = useState<string | null>(null);
-  const entrada = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (etapa !== "leyendo") return;
@@ -44,22 +40,6 @@ export function Carpeta() {
     const paso = setTimeout(() => setLeidos((n) => n + 1), POR_ARCHIVO);
     return () => clearTimeout(paso);
   }, [etapa, leidos]);
-
-  const empezar = (cuantos: number) => {
-    setSoltados(cuantos);
-    setLeidos(0);
-    setArchivos(ARCHIVOS);
-    setAgregados([]);
-    setRevisando([]);
-    setCorreccion(null);
-    setEtapa("leyendo");
-  };
-
-  const soltar = (evento: DragEvent) => {
-    evento.preventDefault();
-    setEncima(false);
-    if (evento.dataTransfer.files.length > 0) empezar(evento.dataTransfer.files.length);
-  };
 
   const nombreDe = (id: string | null) => {
     const trabajador = TRABAJADORES.find((uno) => uno.id === id);
@@ -92,54 +72,6 @@ export function Carpeta() {
     </select>
   );
 
-  if (etapa === "soltar") {
-    return (
-      <div
-        onDragOver={(evento) => {
-          evento.preventDefault();
-          setEncima(true);
-        }}
-        onDragLeave={() => setEncima(false)}
-        onDrop={soltar}
-        className={cx(
-          "mt-4 flex min-h-[22rem] flex-col items-center justify-center rounded-bloque border-2 border-dashed px-6 py-12 text-center transition-colors duration-150",
-          encima ? "border-primario bg-primario-suave" : "border-borde-fuerte bg-superficie",
-        )}
-      >
-        <FolderUp aria-hidden className="size-9 text-texto-tenue" strokeWidth={1.5} />
-        <h2 className="mt-4 text-22 font-medium text-balance">Suelta aquí la carpeta completa</h2>
-        <p className="mt-2 max-w-[52ch] text-16 text-texto-suave text-pretty">
-          Contratos, anexos y papeles de todos tus trabajadores, juntos y con el nombre que tengan. No hace falta decir qué es
-          cada archivo.
-        </p>
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-          <button type="button" onClick={() => entrada.current?.click()} className={boton("principal", "grande")}>
-            Elegir archivos
-          </button>
-          <button type="button" onClick={() => empezar(0)} className={boton("secundario", "grande")}>
-            Probar con la carpeta de ejemplo
-          </button>
-        </div>
-        <input
-          ref={entrada}
-          type="file"
-          multiple
-          accept=".pdf,image/*"
-          className="sr-only"
-          tabIndex={-1}
-          aria-hidden
-          onChange={(evento) => evento.target.files && evento.target.files.length > 0 && empezar(evento.target.files.length)}
-        />
-        <p className="mt-6 text-13 text-texto-suave">
-          ¿Prefieres ir de a uno?{" "}
-          <Link href="/contratista/cargar" className={enlace}>
-            Cargar un trabajador con el formulario
-          </Link>
-        </p>
-      </div>
-    );
-  }
-
   if (etapa === "leyendo") {
     const total = ARCHIVOS.length;
     const enCurso = ARCHIVOS[leidos];
@@ -153,11 +85,6 @@ export function Carpeta() {
             {leidos} de {total} archivos
           </p>
         </div>
-        {soltados > 0 && (
-          <p className="mt-1 text-13 text-texto-suave">
-            Recibí {una(soltados, "archivo tuyo", "archivos tuyos")}, pero todavía no los leo: sigo con la carpeta de ejemplo.
-          </p>
-        )}
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-hundido" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={leidos}>
           <div className="h-full rounded-full bg-primario transition-[width] duration-300 ease-out" style={{ width: `${(leidos / total) * 100}%` }} />
         </div>
@@ -262,9 +189,9 @@ export function Carpeta() {
             </p>
             <p className="mt-1 text-13 text-texto-suave">Si asigné mal un archivo, cámbialo ahí mismo. El ingreso lo aprueba la constructora.</p>
           </div>
-          <button type="button" onClick={() => setEtapa("soltar")} className={boton("secundario", "chico")}>
-            Soltar otra carpeta
-          </button>
+          <Link href="/contratista/carpeta" className={boton("secundario", "chico")}>
+            Cargar una carpeta mía
+          </Link>
         </div>
       </section>
 
