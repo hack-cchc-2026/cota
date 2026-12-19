@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CONSECUENCIA, consecuenciaDe } from "@/app/_ui/consecuencia";
+import { CONSECUENCIA, consecuenciaDe, type Consecuencia } from "@/app/_ui/consecuencia";
 import { Dialogo } from "@/app/_ui/Dialogo";
 import { areaDeTexto, boton, campo, cx, enlace, rotulo } from "@/app/_ui/estilos";
 import {
@@ -40,6 +40,9 @@ const lugarDe = ({ tipo, origen }: { tipo: string; origen: string }) =>
   origen === "redactado" ? 4 : (ORDEN_DE_PESTANA[tipo] ?? 3);
 
 const titulo = "text-16 font-medium";
+const TARJETA = "overflow-hidden rounded-bloque border border-borde bg-superficie px-5 py-4";
+// El borde de la tarjeta de estado: lo que detiene el ingreso, o que ya puede entrar.
+const MARCA: Partial<Record<Consecuencia, string>> = { no_entra: "before:bg-mal", falta: "before:bg-ojo", en_obra: "before:bg-bien" };
 // Una cita o un dato leído: al elegirlo queda marcado aquí y en el documento.
 const elegible = (elegida: boolean) =>
   cx(
@@ -91,7 +94,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
   const leyendoDato = cita?.clave.startsWith("d.") ?? false;
 
   return (
-    <Marco sesion={sesion} lienzo={esContratista}>
+    <Marco sesion={sesion} lienzo>
       <Encabezado
         volver={{ href: "/trabajadores", nombre: INICIO[quien.rol] }}
         titulo={trabajador.nombre}
@@ -129,12 +132,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
       )}
 
       <div
-        className={cx(
-          "grid",
-          esContratista
-            ? "mt-6 gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]"
-            : "mt-7 gap-x-10 gap-y-7 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]",
-        )}
+        className="mt-6 grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]"
       >
         <div className={cx("min-w-0 @4xl:sticky @4xl:top-6 @4xl:self-start", esContratista && "@max-4xl:order-2")}>
           {elegido ? (
@@ -143,7 +141,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
               cita={cita}
               observadas={
                 // El contrato marco es contra lo que se compara: ahí no hay nada que corregir.
-                esContratista && !enRevision && elegido.tipo !== "contrato_marco"
+                !enRevision && elegido.tipo !== "contrato_marco"
                   ? hallazgos.flatMap(({ regla, gravedad, evidencias }) =>
                       evidencias.flatMap((evidencia) =>
                         evidencia.clase === "cita" && evidencia.documentoId === elegido.id
@@ -178,8 +176,14 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
         {esContratista ? (
           <ParaCorregir legajo={legajo} consecuencia={estado} enRevision={enRevision} cita={cita} elegido={elegido} />
         ) : (
-        <div className="min-w-0 space-y-7">
-          <section>
+        <div className="grid min-w-0 content-start gap-4">
+          <section
+            className={cx(
+              TARJETA,
+              "relative before:absolute before:inset-y-0 before:left-0 before:w-[3px]",
+              puedeDecidir ? "before:bg-primario" : MARCA[estado],
+            )}
+          >
             <h2 className="text-22 font-medium">
               <Punto punto={consecuencia.punto} className="gap-2.5 whitespace-normal">
                 {consecuencia.nombre}
@@ -251,7 +255,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
           </section>
 
           {!enRevision && hallazgos.length > 0 && (
-            <section>
+            <section className={TARJETA}>
               <h2 className={titulo}>{bloqueado ? "Qué falta" : "Lo que encontró el agente"}</h2>
               <ul className="mt-3 space-y-5">
                 {hallazgos.map((hallazgo) => (
@@ -308,7 +312,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
           )}
 
           {elegido && (
-            <details open={leyendoDato} className="group border-t border-borde pt-4">
+            <details open={leyendoDato} className={cx(TARJETA, "group py-2")}>
               <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
                 <h2 className={titulo}>Lo que leyó el agente en este documento</h2>
                 <ChevronDown
@@ -369,7 +373,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
           )}
 
           {asignacion.correcciones.length > 0 && (
-            <section>
+            <section className={TARJETA}>
               <h2 className={titulo}>Correcciones</h2>
               <ul className="mt-3 space-y-4">
                 {asignacion.correcciones.map((correccion) => (
@@ -386,7 +390,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
             </section>
           )}
 
-          <p className="border-t border-borde pt-4 text-13 text-texto-tenue">
+          <p className="px-1 text-13 text-texto-tenue">
             Contrato marco: {contratoMarco.faena ?? "faena sin leer"}, del {fechaCorta(contratoMarco.fechaInicio)} al{" "}
             {fechaCorta(contratoMarco.fechaTermino)}.
           </p>
