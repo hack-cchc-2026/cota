@@ -144,7 +144,7 @@ export default async function InicioDeTrabajador() {
       {carpeta && siguiente && (
         <section aria-labelledby="ahora" className={cx(TARJETA, "mt-6 px-5 py-4 before:bg-ojo")}>
           <p className="text-13 font-medium text-texto-suave">
-            Te falta {cuantos(carpeta.pendientes.length, "cosa", "cosas")}. Empieza por esta:
+            {carpeta.pendientes.length === 1 ? "Te falta una cosa" : `Te faltan ${carpeta.pendientes.length} cosas`}. Empieza por esta:
           </p>
           <h2 id="ahora" className="mt-1 text-19 font-medium text-pretty">
             {AHORA[siguiente.pendiente].titulo(carpeta)}

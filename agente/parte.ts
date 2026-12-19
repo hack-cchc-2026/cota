@@ -1,5 +1,5 @@
 import { db } from '../lib/db'
-import { fechaConAno, fechaLarga, planDeCasos } from '../lib/reglas'
+import { fechaConAno, fechaLarga, ordenarPorConsecuencia, planDeCasos } from '../lib/reglas'
 import { PropuestaDelCaso, type Evento, type ResultadoDeEvento } from '../lib/tipos'
 import { anotar, correrBucle } from './bucle'
 import { seguirAcuerdos } from './acuerdos'
@@ -196,31 +196,67 @@ async function entregarParte(evento: Parte, obra: { id: string; nombre: string; 
     },
     include: {
       contratoMarco: { include: { contratista: true } },
+      asignacion: { include: { trabajador: true } },
       pasos: { where: { eventoId: evento.id }, select: { id: true } },
     },
-    orderBy: [{ plazo: 'asc' }, { abiertoEn: 'asc' }],
   })
   const quien = (c: (typeof casos)[number]) => c.contratoMarco?.contratista.razonSocial ?? 'la constructora'
   const cerrados = casos.filter((c) => c.estado === 'cerrado')
   const abiertos = casos.filter((c) => c.estado !== 'cerrado')
+
+  // Una retención toca a un caso si es del mismo trabajador, o del contrato entero cuando el caso
+  // tampoco es de nadie en particular.
+  const retenciones = await db.propuesta.findMany({
+    where: { obraId: obra.id, tipo: 'retencion', estado: { in: ['pendiente', 'aprobada'] } },
+    select: { contratoMarcoId: true, asignacionId: true, monto: true, estado: true },
+  })
+  const retencionDe = (c: (typeof casos)[number]) => {
+    const suyas = retenciones.filter(
+      (r) => r.contratoMarcoId === c.contratoMarcoId && r.asignacionId === c.asignacionId && (r.monto ?? 0) > 0,
+    )
+    if (suyas.length === 0) return null
+    return {
+      monto: suyas.reduce((total, r) => total + (r.monto ?? 0), 0),
+      estado: suyas.some((r) => r.estado === 'aprobada') ? ('aprobada' as const) : ('pendiente' as const),
+    }
+  }
+  const lugares = ordenarPorConsecuencia(
+    evento.fecha,
+    abiertos.map((c) => ({
+      id: c.id,
+      tipo: c.tipo,
+      clave: c.clave,
+      estado: c.estado,
+      nombre: c.asignacion?.trabajador.nombre ?? null,
+      contratista: c.contratoMarco?.contratista.razonSocial ?? null,
+      plazo: c.plazo?.toISOString().slice(0, 10) ?? null,
+      abiertoEn: c.abiertoEn.toISOString(),
+      retencion: retencionDe(c),
+    })),
+  )
+  await db.$transaction([
+    ...lugares.map((l) => db.caso.update({ where: { id: l.id }, data: { orden: l.orden, porQueAhora: l.porQueAhora } })),
+    db.caso.updateMany({ where: { id: { in: cerrados.map((c) => c.id) } }, data: { orden: null, porQueAhora: null } }),
+  ])
+  const porId = new Map(abiertos.map((c) => [c.id, c]))
+  const enOrden = lugares.map((l) => ({ caso: porId.get(l.id)!, lugar: l }))
   const porAprobar = abiertos.filter((c) => c.estado === 'esperando_aprobacion')
   const escalados = abiertos.filter((c) => c.estado === 'escalado')
   const enMarcha = abiertos.filter(
     (c) => !porAprobar.includes(c) && !escalados.includes(c) && c.pasos.length > 0,
   )
-  const esperando = abiertos.filter(
-    (c) => !porAprobar.includes(c) && !escalados.includes(c) && c.pasos.length === 0,
-  )
 
-  const linea = (c: (typeof casos)[number]) => {
+  // Qué está pasando con el caso y a quién le toca, después del porqué de su lugar.
+  const queSigue = (c: (typeof casos)[number]) => {
     const propuesta = PropuestaDelCaso.safeParse(c.propuesta).data
-    const decide = propuesta?.decide === 'mandante' ? 'la decide usted' : `decide ${quien(c)}`
-    if (c.estado === 'esperando_aprobacion' && propuesta) return `- ${c.titulo}. ${propuesta.resumen.replace(/\.$/, "")} (${decide}).`
+    if (c.estado === 'escalado') return 'Necesita que usted intervenga.'
+    if (c.estado === 'esperando_aprobacion' && propuesta) {
+      const decide = propuesta.decide === 'mandante' ? 'la decide usted' : `decide ${quien(c)}`
+      return `Propongo: ${propuesta.resumen.replace(/\.$/, '')} (${decide}).`
+    }
     const plazo = c.plazo ? ` Si no hay respuesta el ${fechaConAno(c.plazo.toISOString().slice(0, 10))}: ${c.siguientePaso ?? 'sigo yo'}` : ''
-    return `- ${c.titulo}.${plazo}`
+    return `${enMarcha.includes(c) ? 'Lo dejé en marcha hoy.' : 'Espera respuesta.'}${plazo}`
   }
-  const bloque = (titulo: string, lista: typeof casos) =>
-    lista.length > 0 ? [`${titulo}:`, ...lista.map(linea), ''] : []
 
   const cuantas = (n: number) => (n === 1 ? 'una' : String(n))
   const partes = [
@@ -237,11 +273,14 @@ async function entregarParte(evento: Parte, obra: { id: string; nombre: string; 
   const texto = [
     cabeza,
     '',
-    ...bloque('Necesitan que usted intervenga', escalados),
-    ...bloque('Esperan aprobación', porAprobar),
-    ...bloque('Las dejé en marcha hoy', enMarcha),
-    ...bloque('Siguen esperando respuesta', esperando),
-    ...bloque('Se resolvieron', cerrados),
+    ...(enOrden.length > 0
+      ? [
+          'En orden, por lo que pasa si nadie actúa:',
+          ...enOrden.map(({ caso: c, lugar }) => `${lugar.orden}. ${c.titulo}. ${lugar.porQueAhora} ${queSigue(c)}`),
+          '',
+        ]
+      : []),
+    ...(cerrados.length > 0 ? ['Se resolvieron:', ...cerrados.map((c) => `- ${c.titulo}.`), ''] : []),
   ]
     .join('\n')
     .trim()

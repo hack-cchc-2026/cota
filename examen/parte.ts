@@ -101,6 +101,12 @@ const SITUACIONES: { nombre: string; correr: (obra: Obra, nota: Nota) => Promise
       }
       const avisos = await db.aviso.findMany({ where: { obraId: obra.id } })
       const parte = avisos.find((a) => a.asunto.startsWith('Parte de la mañana'))
+      const ordenados = await db.caso.findMany({ where: { obraId: obra.id }, orderBy: { orden: 'asc' } })
+      nota(
+        'pone cada caso en su lugar del día, con el porqué',
+        ordenados.map((c) => c.orden).join() === '1,2,3' && ordenados.every((c) => /Vence en 5 días/.test(c.porQueAhora ?? '')),
+      )
+      nota('el parte sigue ese orden', /En orden, por lo que pasa si nadie actúa:\n1\. /.test(parte?.texto ?? ''))
       nota('dejó el parte al administrador', parte?.paraEmpresaId === obra.mandante.id)
       nota(`  ${parte?.texto.replaceAll('\n', '\n      ')}`)
       nota('le avisó a cada trabajador', ids.every((id) => avisos.some((a) => a.asignacionId === id && a.paraTrabajadorId)))
