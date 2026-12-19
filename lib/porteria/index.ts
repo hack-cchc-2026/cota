@@ -11,7 +11,7 @@ export { leerRut, reconocer } from "./entender";
 
 type Usuario = Extract<Quien, { tipo: "usuario" }>;
 
-export type Resultado = "autorizado" | "no_autorizado" | "no_encontrado" | "ambiguo";
+export type Resultado = "autorizado" | "no_autorizado" | "no_registrado" | "no_encontrado" | "ambiguo";
 
 export type RespuestaDePorteria = {
   /** La consulta guardada: con ella se pide la voz de la respuesta. */
@@ -203,7 +203,7 @@ function sinPersona(reconocido: Exclude<ReturnType<typeof reconocer>, { tipo: "u
       };
     case "ninguna":
       return reconocido.rut
-        ? { resultado: "no_encontrado" as const, respuesta: responder.noRegistrado(), titulo: "No está registrado en esta obra", motivo: "No entra. Se avisó al administrador." }
+        ? { resultado: "no_registrado" as const, respuesta: responder.noRegistrado(), titulo: "No está registrado en esta obra", motivo: "No entra. Se avisó al administrador." }
         : { resultado: "no_encontrado" as const, respuesta: responder.noEncontrado(), titulo: "No lo encuentro por el nombre", motivo: "Pídele el RUT." };
     case "rut_no_valido":
       return { resultado: "no_encontrado" as const, respuesta: responder.rutNoValido(), titulo: "Ese RUT no es válido", motivo: "Revisa el dígito verificador." };

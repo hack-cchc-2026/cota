@@ -236,7 +236,7 @@ export function Radio({
   const tono =
     respuesta?.resultado === "autorizado"
       ? "bg-emerald-600"
-      : respuesta?.resultado === "no_autorizado"
+      : respuesta?.resultado === "no_autorizado" || respuesta?.resultado === "no_registrado"
         ? "bg-red-600"
         : "bg-amber-500 text-black";
 
@@ -250,7 +250,9 @@ export function Radio({
                 ? "Autorizado"
                 : respuesta.resultado === "no_autorizado"
                   ? "No autorizado"
-                  : "Falta saber quién es"}
+                  : respuesta.resultado === "no_registrado"
+                    ? "No registrado"
+                    : "Falta saber quién es"}
               {" · "}
               {respuesta.hora}
             </p>
@@ -317,6 +319,7 @@ export function Radio({
           despertarAudio();
           setAviso(null);
           setOido(null);
+          setEscrito("");
           preguntarTexto(texto, "escrito");
         }}
         className="flex gap-2"
@@ -361,12 +364,12 @@ export function Radio({
                     "shrink-0 rounded-full px-2.5 py-0.5 text-[13px] font-semibold",
                     fila.resultado === "autorizado"
                       ? "bg-emerald-600/25 text-emerald-300"
-                      : fila.resultado === "no_autorizado"
+                      : fila.resultado === "no_autorizado" || fila.resultado === "no_registrado"
                         ? "bg-red-600/25 text-red-300"
                         : "bg-amber-500/20 text-amber-300",
                   )}
                 >
-                  {fila.resultado === "autorizado" ? (fila.entro ? "Entró" : "Ya estaba") : fila.resultado === "no_autorizado" ? "No entró" : "Sin identificar"}
+                  {fila.resultado === "autorizado" ? (fila.entro ? "Entró" : "Ya estaba") : fila.resultado === "no_autorizado" || fila.resultado === "no_registrado" ? "No entró" : "Sin identificar"}
                 </span>
               </li>
             ))}
