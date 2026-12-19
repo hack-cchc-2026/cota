@@ -226,6 +226,8 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
       return `No siguió con la solicitud${de}.`;
     case "completar_borrador":
       return `Completó el borrador que redactó el agente${trabajador ? ` para ${trabajador}` : ""}.`;
+    case "pedir_parte":
+      return "Pidió el parte de la mañana.";
     case "aprobar_caso":
       return `Aprobó lo que el agente proponía en un caso${de}.`;
     case "rechazar_caso":
