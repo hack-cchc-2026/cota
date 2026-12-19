@@ -4,12 +4,13 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { db } from '../lib/db'
 import { correrAsistencia } from './asistencia'
+import { correrCierre } from './cierre'
 import { cargarCasos, type Caso } from './casos'
 import { borrarObra, montarObra, procesar, subir, subirContratoMarco, type Obra } from './obra'
 
 // Corre los casos con el agente de verdad, sobre una obra que se crea y se borra aquí mismo.
-// Uso: pnpm examen, pnpm examen 05 08 para correr solo esos casos, o pnpm examen asistencia para
-// las situaciones del control diario.
+// Uso: pnpm examen, pnpm examen 05 08 para correr solo esos casos, pnpm examen asistencia para las
+// situaciones del control diario o pnpm examen cierre para las del cierre de mes.
 
 async function rendir(obra: Obra, caso: Caso) {
   const inicio = Date.now()
@@ -83,7 +84,9 @@ async function main() {
     const bien =
       pedidos[0] === 'asistencia'
         ? await correrAsistencia(almacen)
-        : await correrCasos(cargarCasos(pedidos), almacen)
+        : pedidos[0] === 'cierre'
+          ? await correrCierre(almacen)
+          : await correrCasos(cargarCasos(pedidos), almacen)
     if (!bien) process.exitCode = 1
   } finally {
     await rm(almacen, { recursive: true, force: true })

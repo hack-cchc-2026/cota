@@ -8,7 +8,7 @@ import { borrarObra, montarObra, procesar, subir, subirContratoMarco, type Obra 
 // Las situaciones del control diario que escribió obra, más una con dos contratistas en la misma
 // hoja. Aquí no hay veredicto: se revisa qué encuentra el agente, a quién le avisa y qué no dice.
 
-type Persona = { nombre: string; rut: string }
+export type Persona = { nombre: string; rut: string }
 type Declarada = Persona & { faena: string }
 type Situacion = {
   nombre: string
@@ -27,11 +27,11 @@ type Situacion = {
   callar: string[]
 }
 
-const leer = (archivo: string) =>
+export const leer = (archivo: string) =>
   readFileSync(path.join(process.cwd(), 'contenido', 'obra', archivo), 'utf8').replaceAll('\r\n', '\n')
 
 /** Las filas de la primera tabla después de un texto, sin el encabezado. */
-function tabla(texto: string, despuesDe: string): string[][] {
+export function tabla(texto: string, despuesDe: string): string[][] {
   const desde = texto.indexOf(despuesDe)
   if (desde < 0) throw new Error(`No se encuentra «${despuesDe}».`)
   const lineas = texto.slice(desde).split('\n')
@@ -43,9 +43,9 @@ function tabla(texto: string, despuesDe: string): string[][] {
     .map((l) => l.split('|').slice(1, -1).map((celda) => celda.trim()))
 }
 
-const CARLOS = { nombre: 'Carlos Fuentes Araya', rut: '15.326.748-0' }
-const JORGE = { nombre: 'Jorge Muñoz Sepúlveda', rut: '11.238.745-5' }
-const HERNAN = { nombre: 'Hernán Poblete Garrido', rut: '13.765.482-2' }
+export const CARLOS = { nombre: 'Carlos Fuentes Araya', rut: '15.326.748-0' }
+export const JORGE = { nombre: 'Jorge Muñoz Sepúlveda', rut: '11.238.745-5' }
+export const HERNAN = { nombre: 'Hernán Poblete Garrido', rut: '13.765.482-2' }
 const PABLO = { nombre: 'Pablo Henríquez Tapia', rut: '17.893.254-3' }
 const ROSA = { nombre: 'Rosa Cárdenas Vidal', rut: '16.542.873-0' }
 const ELIAS = { nombre: 'Elías Bravo Tapia', rut: '11.111.111-1' }
@@ -111,7 +111,7 @@ function situaciones(): Situacion[] {
   ]
 }
 
-async function asignar(contratoMarcoId: string, contratistaId: string, persona: Persona, aprobado: boolean) {
+export async function asignar(contratoMarcoId: string, contratistaId: string, persona: Persona, aprobado: boolean) {
   return db.asignacion.create({
     data: {
       contratoMarco: { connect: { id: contratoMarcoId } },

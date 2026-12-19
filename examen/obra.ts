@@ -3,7 +3,8 @@ import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { eventoDesdeFila, procesarEvento } from '../agente/procesar'
 import { db } from '../lib/db'
-import { cargarContratoMarco, type DocumentoDeCaso } from './casos'
+import type { TipoDocumento } from '../prisma/generated/enums'
+import { cargarContratoMarco } from './casos'
 
 export type Obra = Awaited<ReturnType<typeof montarObra>>
 
@@ -35,6 +36,7 @@ export async function borrarObra({ id: obraId, mandante }: Obra) {
     db.hallazgo.deleteMany({ where: { obraId } }),
     db.registroDia.deleteMany({ where: { obraId } }),
     db.fichaDiaria.deleteMany({ where: { contratoMarco: { obraId } } }),
+    db.cierreMes.deleteMany({ where: { asignacion: { contratoMarco: { obraId } } } }),
     db.documento.deleteMany({ where: { obraId } }),
     db.evento.deleteMany({ where: { obraId } }),
     db.asignacion.deleteMany({ where: { contratoMarco: { obraId } } }),
@@ -48,7 +50,7 @@ export async function borrarObra({ id: obraId, mandante }: Obra) {
 export async function subir(
   obra: Obra,
   documento: {
-    tipo: 'contrato_marco' | 'asistencia' | DocumentoDeCaso['tipo']
+    tipo: TipoDocumento
     nombre: string
     texto: string
   },
@@ -75,9 +77,11 @@ export async function procesar(
   tipo: string,
   datos: object,
   rol: 'contratista' | 'mandante' = 'contratista',
+  creadoEn?: Date,
 ) {
   const fila = await db.evento.create({
     data: {
+      creadoEn,
       tipo,
       obraId: obra.id,
       porCuentaDeRol: rol,
