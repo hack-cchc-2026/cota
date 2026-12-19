@@ -4,7 +4,7 @@ import { enviarBorradorAFirma, tieneEspacios } from "@/lib/borradores";
 import { db } from "@/lib/db";
 import { encolar } from "@/lib/eventos";
 import { alcance, puede, type Quien } from "@/lib/permisos";
-import { sumarDias } from "@/lib/reglas";
+import { fechaEnChile, sumarDias } from "@/lib/reglas";
 import { PropuestaDelCaso } from "@/lib/tipos/caso";
 import type { Prisma } from "@/prisma/generated/client";
 import type { FallaDeCaso } from "./fallas";
@@ -75,7 +75,7 @@ export async function aprobarPropuesta(quien: Usuario, nombre: string, casoId: s
           : documento
           ? {
               estado: "esperando_respuesta",
-              plazo: new Date(`${sumarDias(ahora.toISOString().slice(0, 10), DIAS_PARA_FIRMAR)}T00:00:00Z`),
+              plazo: new Date(`${sumarDias(fechaEnChile(ahora), DIAS_PARA_FIRMAR)}T00:00:00Z`),
               siguientePaso: `Firma de ${caso.asignacion?.trabajador.nombre ?? "el trabajador"}; si no firma, recordatorio al contratista.`,
             }
           : { estado: "cerrado", cerradoEn: ahora, cierre: `Aprobado por ${nombre}.` },
