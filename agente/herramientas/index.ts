@@ -7,6 +7,7 @@ import {
   legajoDelTrabajador,
   reglasDelContratoMarco,
 } from './consultar'
+import { registrarCruce } from './cruce'
 import { proponerIngreso } from './proponer'
 
 export const HERRAMIENTAS = [
@@ -20,4 +21,13 @@ export const HERRAMIENTAS = [
   enviarAviso,
   escalar,
   proponerIngreso,
+]
+
+export const HERRAMIENTAS_DEL_DIA = [
+  registrarCruce,
+  legajoDelTrabajador,
+  correccionesDeLaObra,
+  redactarDocumento,
+  enviarAviso,
+  escalar,
 ]

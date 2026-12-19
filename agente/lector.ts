@@ -1,8 +1,8 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import type { z } from 'zod'
-import { FichaContratoMarco, FichaTrabajador } from '../lib/tipos'
-import { clienteDelModelo, MODELO } from './modelo'
+import { FichaAsistencia, FichaContratoMarco, FichaTrabajador } from '../lib/tipos'
+import { clienteDelModelo, conReintento, MODELO } from './modelo'
 
 export type Archivo = { contenido: Buffer; mime: string }
 
@@ -38,13 +38,15 @@ function comoBloque({ contenido, mime }: Archivo): Anthropic.ContentBlockParam {
 }
 
 async function leer<F>(archivo: Archivo, ficha: z.ZodType<F>, pedido: string): Promise<F> {
-  const respuesta = await clienteDelModelo().messages.parse({
-    model: MODELO,
-    max_tokens: 16000,
-    system: INSTRUCCIONES,
-    output_config: { effort: 'medium', format: zodOutputFormat(ficha) },
-    messages: [{ role: 'user', content: [comoBloque(archivo), { type: 'text', text: pedido }] }],
-  })
+  const respuesta = await conReintento(() =>
+    clienteDelModelo().messages.parse({
+      model: MODELO,
+      max_tokens: 16000,
+      system: INSTRUCCIONES,
+      output_config: { effort: 'medium', format: zodOutputFormat(ficha) },
+      messages: [{ role: 'user', content: [comoBloque(archivo), { type: 'text', text: pedido }] }],
+    }),
+  )
   if (respuesta.stop_reason !== 'end_turn' || !respuesta.parsed_output) {
     throw new Error(`El lector no terminó de leer el documento (${respuesta.stop_reason}).`)
   }
@@ -62,5 +64,14 @@ export function leerContratoMarco(archivo: Archivo): Promise<FichaContratoMarco>
     archivo,
     FichaContratoMarco,
     'Llena la ficha de este contrato entre la constructora (mandante) y el contratista.',
+  )
+}
+
+/** Hoja del libro de asistencia o archivo del control biométrico. */
+export function leerAsistencia(archivo: Archivo): Promise<FichaAsistencia> {
+  return leer(
+    archivo,
+    FichaAsistencia,
+    'Anota la asistencia de esta hoja, una fila por persona. Si un nombre, un RUT o una hora no se lee con seguridad, anótalo en ilegibles: no lo adivines. No anotes diagnósticos ni motivos de salud.',
   )
 }

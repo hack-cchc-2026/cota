@@ -1,11 +1,12 @@
 import { db } from '../lib/db'
-import { fechaEnChile } from '../lib/reglas'
+import { fechaEnChile, fechaLarga } from '../lib/reglas'
 import { Evento, type ProcesarEvento, type ResultadoDeEvento } from '../lib/tipos'
 import type { Evento as FilaDeEvento } from '../prisma/generated/client'
 import { anotar, correrBucle } from './bucle'
 import { abrirContexto } from './contexto'
-import { HERRAMIENTAS } from './herramientas'
-import { reglasDelMarco } from './lecturas'
+import { comoFecha, cruzarYGuardar, registrarMarcas, repartoDelDia } from './dia'
+import { HERRAMIENTAS, HERRAMIENTAS_DEL_DIA } from './herramientas'
+import { fichaDeAsistencia, reglasDelMarco } from './lecturas'
 import { sistema } from './sistema'
 
 type EventoDe<T extends Evento['tipo']> = Extract<Evento, { tipo: T }>
@@ -39,6 +40,10 @@ async function atender(evento: Evento): Promise<Salida> {
       return leerMarco(evento)
     case 'documentos_recibidos':
       return revisarDocumentos(evento)
+    case 'asistencia_recibida':
+      return revisarAsistencia(evento)
+    case 'ficha_diaria_recibida':
+      return revisarFicha(evento)
     default:
       throw new Error(`El agente todavía no atiende eventos de tipo ${evento.tipo}.`)
   }
@@ -85,6 +90,109 @@ async function revisarDocumentos(evento: EventoDe<'documentos_recibidos'>): Prom
     loQueFalta: () => {
       const faltan = ids.filter((id) => !contexto.dictaminadas.has(id))
       return faltan.length > 0 ? `Falta registrar el veredicto de: ${faltan.join(', ')}.` : null
+    },
+  })
+}
+
+// La hoja es de toda la obra: se reparte entre los contratos marco y cada cruce corre aparte, para
+// que a un contratista nunca le llegue gente de otro.
+async function revisarAsistencia(evento: EventoDe<'asistencia_recibida'>): Promise<Salida> {
+  const { obraId, fecha, porCuentaDe } = evento
+  const documento = await db.documento.findFirst({
+    where: {
+      id: evento.documentoId,
+      tipo: 'asistencia',
+      obra: { id: obraId, mandanteId: porCuentaDe.empresaId },
+    },
+    include: { obra: true },
+  })
+  if (!documento || porCuentaDe.rol !== 'mandante') {
+    throw new Error('La asistencia no existe o no es de una obra de esta constructora.')
+  }
+  const ficha = await fichaDeAsistencia(documento)
+  if (ficha.fecha && ficha.fecha !== fecha) {
+    throw new Error(`La hoja es del ${ficha.fecha} y se subió como la del ${fecha}.`)
+  }
+  await db.documento.update({ where: { id: documento.id }, data: { fecha: comoFecha(fecha) } })
+  await registrarMarcas(obraId, fecha, { documentoId: documento.id, ficha })
+
+  const { marcoIds, sinContratista } = await repartoDelDia(obraId, fecha)
+  if (sinContratista.length > 0) {
+    const clave = `${evento.id}:sin-contratista`
+    const personas = sinContratista.map(
+      (r) => `- ${r.nombre}, RUT ${r.rut}${r.horaEntrada ? `, entrada a las ${r.horaEntrada}` : ''}`,
+    )
+    await db.aviso.upsert({
+      where: { clave },
+      update: {},
+      create: {
+        clave,
+        tipo: 'escalamiento',
+        obraId,
+        eventoId: evento.id,
+        paraEmpresaId: documento.obra.mandanteId,
+        asunto: 'Marcaron asistencia sin estar registrados',
+        texto: `El ${fechaLarga(fecha)} estas personas marcaron entrada en ${documento.obra.nombre} y no están registradas con ningún contratista:\n${personas.join('\n')}\n\nLa hoja no permite saber con quién vienen. Usted decide si siguen en la obra mientras se aclara.`,
+      },
+    })
+  }
+  const salidas = await Promise.all(marcoIds.map((id) => cruzarMarco(evento, id)))
+  return {
+    estado: salidas.some((s) => s.estado !== 'terminado') ? 'tope_de_vueltas' : 'terminado',
+    vueltas: salidas.reduce((total, s) => total + s.vueltas, 0),
+  }
+}
+
+async function revisarFicha(evento: EventoDe<'ficha_diaria_recibida'>): Promise<Salida> {
+  const ficha = await db.fichaDiaria.findFirst({
+    where: {
+      id: evento.fichaDiariaId,
+      contratoMarcoId: evento.contratoMarcoId,
+      fecha: comoFecha(evento.fecha),
+      cerradaEn: { not: null },
+    },
+  })
+  if (!ficha) throw new Error('La ficha del día no existe o todavía no está cerrada.')
+  return cruzarMarco(evento, evento.contratoMarcoId)
+}
+
+async function cruzarMarco(
+  evento: EventoDe<'asistencia_recibida' | 'ficha_diaria_recibida'>,
+  contratoMarcoId: string,
+): Promise<Salida> {
+  const contexto = await abrirContexto(evento, contratoMarcoId)
+  const { hayFicha, nuevos, pendientes } = await cruzarYGuardar(contexto, evento.fecha)
+  await anotar(contexto, 'cruzar_dia', { fecha: evento.fecha }, { nuevos, pendientes })
+  // Un día cuadrado no molesta a nadie: ni siquiera hace falta el modelo.
+  if (nuevos.length === 0 && pendientes.length === 0) return { estado: 'terminado', vueltas: 0 }
+
+  const pedido = JSON.stringify({
+    evento: 'Se cruzó la asistencia del día',
+    fecha: evento.fecha,
+    hoy: fechaEnChile(),
+    obra: contexto.marco.obra.nombre,
+    contratista: contexto.marco.contratista.razonSocial,
+    fichaDelContratista: hayFicha ? 'ya llegó' : 'todavía no llega',
+    hallazgos: nuevos.map(({ regla, registroDiaId, descripcion, arreglo }) => ({
+      regla,
+      registroDiaId,
+      descripcion,
+      arreglo: arreglo?.resumen ?? null,
+    })),
+    pendientes,
+    avisarA: [...contexto.porAvisar],
+  })
+  return correrBucle({
+    contexto,
+    herramientas: HERRAMIENTAS_DEL_DIA,
+    sistema: sistema(),
+    pedido,
+    loQueFalta: () => {
+      const faltan = [...contexto.porAvisar].filter((quien) => !contexto.avisados.has(quien))
+      if (contexto.pendientesDelDia.size > 0) {
+        return `Falta juzgar: ${[...contexto.pendientesDelDia.keys()].join(', ')}.`
+      }
+      return faltan.length > 0 ? `Falta avisar a: ${faltan.join(', ')}.` : null
     },
   })
 }

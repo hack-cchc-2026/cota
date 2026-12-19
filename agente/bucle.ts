@@ -4,7 +4,7 @@ import type { ResultadoDeEvento } from '../lib/tipos'
 import type { Prisma } from '../prisma/generated/client'
 import { ErrorDeHerramienta, type Contexto } from './contexto'
 import type { Herramienta } from './herramientas/definir'
-import { clienteDelModelo, MODELO } from './modelo'
+import { clienteDelModelo, conReintento, MODELO } from './modelo'
 
 const TOPE_DE_VUELTAS = 25
 
@@ -27,17 +27,19 @@ export async function correrBucle({
   const mensajes: Anthropic.MessageParam[] = [{ role: 'user', content: pedido }]
 
   for (let vuelta = 1; vuelta <= TOPE_DE_VUELTAS; vuelta++) {
-    const respuesta = await clienteDelModelo()
-      .messages.stream({
-        model: MODELO,
-        max_tokens: 64000,
-        cache_control: { type: 'ephemeral' },
-        output_config: { effort: 'medium' },
-        system: sistema,
-        tools: herramientas.map((h) => h.definicion),
-        messages: mensajes,
-      })
-      .finalMessage()
+    const respuesta = await conReintento(() =>
+      clienteDelModelo()
+        .messages.stream({
+          model: MODELO,
+          max_tokens: 64000,
+          cache_control: { type: 'ephemeral' },
+          output_config: { effort: 'medium' },
+          system: sistema,
+          tools: herramientas.map((h) => h.definicion),
+          messages: mensajes,
+        })
+        .finalMessage(),
+    )
     mensajes.push({ role: 'assistant', content: respuesta.content })
 
     if (respuesta.stop_reason === 'end_turn') {

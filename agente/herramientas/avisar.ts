@@ -15,7 +15,7 @@ async function avisar({ para, ...aviso }: Aviso, contexto: Contexto) {
   const { evento, marco } = contexto
   if (aviso.asignacionId) await buscarAsignacion(contexto, aviso.asignacionId)
   // Un aviso por destinatario y trabajador en cada evento, aunque el evento se reintente.
-  const clave = [evento.id, aviso.tipo, para, aviso.asignacionId ?? 'general'].join(':')
+  const clave = [evento.id, marco.id, aviso.tipo, para, aviso.asignacionId ?? 'general'].join(':')
   const { id } = await db.aviso.upsert({
     where: { clave },
     update: {},
@@ -28,6 +28,7 @@ async function avisar({ para, ...aviso }: Aviso, contexto: Contexto) {
       paraEmpresaId: para === 'contratista' ? marco.contratistaId : marco.obra.mandanteId,
     },
   })
+  contexto.avisados.add(para)
   return { avisoId: id }
 }
 
@@ -35,7 +36,7 @@ const contenido = {
   asignacionId: z
     .string()
     .nullable()
-    .describe('El trabajador del que se trata, o null si es sobre todo el lote'),
+    .describe('El trabajador del que se trata, o null si es sobre varios o no está registrado'),
   asunto: z.string(),
   texto: z.string(),
 }

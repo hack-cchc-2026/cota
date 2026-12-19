@@ -1,4 +1,5 @@
 import { db } from '../lib/db'
+import type { PendienteDelDia } from '../lib/reglas'
 import type { Evento, Parte } from '../lib/tipos'
 import type { Prisma } from '../prisma/generated/client'
 
@@ -28,6 +29,12 @@ export async function abrirContexto(evento: Evento, contratoMarcoId: string) {
     marco,
     /** Asignaciones que ya tienen veredicto en esta ejecución. */
     dictaminadas: new Set<string>(),
+    /** A quiénes ya se les avisó en esta ejecución. */
+    avisados: new Set<'contratista' | 'mandante'>(),
+    /** A quiénes hay que avisarles antes de terminar. */
+    porAvisar: new Set<'contratista' | 'mandante'>(),
+    /** Lo que el modelo tiene que juzgar del cruce del día, por registro. */
+    pendientesDelDia: new Map<string, PendienteDelDia>(),
     /** Documentos que no se pudieron leer en esta ejecución. */
     ilegibles: new Set<string>(),
   }
