@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Celda } from "@/lib/expediente/filas";
-import { avanceDeLaMeta, habilAntes, habilDespues, quePasaHoy, siNoLlega, type PersonaDeLaMeta } from "./plan";
+import { avanceDeLaMeta, habilAntes, habilDespues, metaQueSigue, quePasaHoy, siNoLlega, type PersonaDeLaMeta } from "./plan";
 
 const NOMBRES = { contrato_trabajo: "Contrato de trabajo", derecho_a_saber: "Derecho a saber" };
 const AL_DIA: Celda = { estado: "al_dia", documentoId: "d", detalle: null };
@@ -122,4 +122,13 @@ test("solo se avisa lo que cambió: caso nuevo, atraso, plazo de mañana", () =>
   const tarde = avanceDeLaMeta({ hoy: "2026-12-25", fecha: LUNES, cantidad: 1, nombres: NOMBRES, personas: [persona("Elena")] }).personas[0]!;
   assert.equal(tarde.estado, "atrasada");
   assert.equal(quePasaHoy(tarde, "2026-12-25", { tieneCaso: true, estado: "en_plazo", avisadoPara: "2026-12-24" }), "atraso");
+});
+
+test("una persona en dos metas la sigue la meta más próxima", () => {
+  const quien = metaQueSigue([
+    { id: "lunes-28", fecha: "2026-12-28", creadoEn: new Date("2026-12-19T10:00:00Z"), asignaciones: ["diego", "ana"] },
+    { id: "lunes-21", fecha: "2026-12-21", creadoEn: new Date("2026-12-19T11:00:00Z"), asignaciones: ["diego"] },
+  ]);
+  assert.equal(quien.get("diego"), "lunes-21");
+  assert.equal(quien.get("ana"), "lunes-28");
 });

@@ -5,6 +5,7 @@ import {
   claveDeAlternativa,
   claveDeCaso,
   habilAntes,
+  metaQueSigue,
   quePasaHoy,
   siNoLlega,
   type Alternativa,
@@ -32,7 +33,7 @@ Para cada persona que trae «toca» abre o actualiza su caso con seguir_persona_
 - quePasa: lo que falta, cada cosa con su plazo y quién la entrega.
 - consecuencia: la cuenta, en concreto: «si el anexo de Elena no está firmado el miércoles 23, el lunes 28 entran 4». Usa el número «siNoLlegaEntran».
 - pido: qué le pides al contratista en una frase.
-- siNadieResponde: la fecha del plazo más próximo y qué harás ese día («Le recuerdo a Pinturas Soto»).
+- siNadieResponde: la fecha del plazo más próximo y qué se hará ese día, sin primera persona ni hablarle a nadie: «Recordatorio a Pinturas Soto» o «Aviso al administrador de obra».
 - Según «toca»: abrir es el primer aviso; recordar, el plazo es hoy o mañana; atraso, ya pasó un plazo pero aún llega si entrega antes del límite; no_llega, ya no alcanza para la fecha.
 - Al trabajador escríbele solo si una de sus cosas la entrega él (por ejemplo, firmar), tuteando y sin contarle problemas entre empresas. Si no, null.
 - Si lo único que falta es que la constructora apruebe el ingreso, el caso es para el administrativo de obra: pídele que lo apruebe antes del plazo y dile cuántos entran si no. Al contratista no le pidas nada.
@@ -74,15 +75,31 @@ export async function perseguirMeta(evento: Revision): Promise<Salida> {
   const conClave = avance.personas.map((persona, i) => ({ persona, clave: claveDeCaso(meta.id, persona, i) }))
   const anterior = (meta.seguimiento ?? {}) as Seguimiento
 
+  // Si la persona también está en una meta más próxima, su caso lo lleva esa: aquí solo se cuenta.
+  const activas = await db.meta.findMany({
+    where: { contratoMarcoId: meta.contratoMarcoId, estado: 'activa' },
+    select: { id: true, fecha: true, creadoEn: true, asignaciones: true },
+  })
+  const quienSigue = metaQueSigue(activas.map((m) => ({ ...m, fecha: m.fecha.toISOString().slice(0, 10) })))
+  const enOtra = (persona: AvanceDePersona) => {
+    const otra = persona.asignacionId ? quienSigue.get(persona.asignacionId) : undefined
+    return otra && otra !== meta.id ? activas.find((m) => m.id === otra) : undefined
+  }
+
   // Lo que ya no falta se cierra sin molestar a nadie, y queda escrito por qué.
-  const vigentes = new Set(conClave.filter(({ persona }) => persona.estado !== 'lista').map(({ clave }) => clave))
+  const vigentes = new Set(
+    conClave.filter(({ persona }) => persona.estado !== 'lista' && !enOtra(persona)).map(({ clave }) => clave),
+  )
   if (avance.estado === 'no_alcanza') vigentes.add(claveDeAlternativa(meta.id))
   const terminada = avance.estado === 'cumplida' || avance.estado === 'vencida'
   for (const caso of casos) {
     if (caso.estado === 'cerrado' || (!terminada && vigentes.has(caso.clave))) continue
     const persona = conClave.find(({ clave }) => clave === caso.clave)?.persona
+    const otra = persona && enOtra(persona)
     const texto =
-      persona?.estado === 'lista'
+      otra && persona.estado !== 'lista' && !terminada
+        ? `Lo de ${persona.nombre} lo sigo en el caso de la meta del ${enPalabras(otra.fecha.toISOString().slice(0, 10))}. Cierro este para no repetirlo.`
+        : persona?.estado === 'lista'
         ? `${persona.nombre} ya puede entrar el ${enPalabras(fecha)}. Cierro el caso.`
         : avance.estado === 'vencida'
           ? `Llegó el ${enPalabras(fecha)}: entraron ${avance.listas} de ${avance.cantidad}. Cierro el caso.`
@@ -104,6 +121,7 @@ export async function perseguirMeta(evento: Revision): Promise<Salida> {
   }
 
   const porSeguir = conClave.flatMap(({ persona, clave }) => {
+    if (enOtra(persona)) return []
     const antes = anterior[clave]
     const caso = porClave.get(clave)
     const toca = quePasaHoy(persona, hoy, {
@@ -150,7 +168,7 @@ export async function perseguirMeta(evento: Revision): Promise<Salida> {
       pido: z.string().describe('Lo que pides, en infinitivo y en una frase: «Subir el anexo de Rosa antes del miércoles 23»'),
       siNadieResponde: z.object({
         fechaLimite: z.iso.date(),
-        siguientePaso: z.string().describe('En primera persona: «Le recuerdo a Pinturas Soto»'),
+        siguientePaso: z.string().describe('Qué se hará ese día, sin primera persona: «Recordatorio a Pinturas Soto»'),
       }),
       textos: z.object({
         administrativo: z.string(),
@@ -224,7 +242,7 @@ export async function perseguirMeta(evento: Revision): Promise<Salida> {
         quePasa: entrada.quePasa,
         consecuencia: entrada.consecuencia,
         propuesta: { accion: 'resolver_antes', resumen: entrada.resumen, decide: 'contratista', documentoId: null },
-        siNadieResponde: { fechaLimite: habilAntes(fecha, 1) > hoy ? habilAntes(fecha, 1) : hoy, siguientePaso: 'Le aviso al administrador de obra' },
+        siNadieResponde: { fechaLimite: habilAntes(fecha, 1) > hoy ? habilAntes(fecha, 1) : hoy, siguientePaso: 'Aviso al administrador de obra' },
         textos: { ...entrada.textos, trabajador: null },
         evidencias: avance.personas
           .filter((p) => p.estado === 'no_llega')
