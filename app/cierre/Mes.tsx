@@ -99,6 +99,13 @@ export function Mes({
                               : `Confirmó ${p.diasConfirmados === 1 ? "1 día" : `${p.diasConfirmados} días`}`}
                           </span>
                         )}
+                        {p.diasQueReclamaFaltantes != null && p.diasQueReclamaFaltantes > 0 && (
+                          <span className="block text-13 font-medium text-mal">
+                            {p.diasQueReclamaFaltantes === 1
+                              ? "Dice que trabajó 1 día que no aparece"
+                              : `Dice que trabajó ${p.diasQueReclamaFaltantes} días que no aparecen`}
+                          </span>
+                        )}
                       </td>
                       <td className="py-2.5 pr-4 text-right tabular-nums">{p.diasTrabajados}</td>
                       <td className={`py-2.5 pr-4 text-right tabular-nums ${falta ? "font-semibold text-mal" : ""}`}>
