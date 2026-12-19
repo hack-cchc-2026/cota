@@ -19,7 +19,7 @@ const PINTORES = [
 ]
 
 /** El contrato ya leído: el examen mide el parte, no la lectura. */
-function contratoLeido(nombre: string, rut: string, inicio: string, termino: string): FichaTrabajador {
+export function contratoLeido(nombre: string, rut: string, inicio: string, termino: string): FichaTrabajador {
   const dato = (campo: FichaTrabajador['datos'][number]['campo'], valor: string, texto: string) => ({
     campo,
     valor,
