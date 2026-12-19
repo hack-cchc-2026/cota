@@ -1,0 +1,143 @@
+import "dotenv/config";
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { db } from "@/lib/db";
+import { alcance, puede, type Quien } from "./index";
+
+// Corre contra los datos de la demo: antes hay que cargar la base con `pnpm db:seed`.
+
+const administrador: Quien = { tipo: "usuario", usuarioId: "administrador", rol: "administrador_obra", empresaId: "andes" };
+const administrativo: Quien = { tipo: "usuario", usuarioId: "administrativo", rol: "administrativo_obra", empresaId: "andes" };
+const soto: Quien = { tipo: "usuario", usuarioId: "contratista", rol: "contratista", empresaId: "soto" };
+const maipo: Quien = { tipo: "usuario", usuarioId: "contratista-maipo", rol: "contratista", empresaId: "maipo" };
+const carlos: Quien = { tipo: "trabajador", trabajadorId: "caso-01" };
+
+const PRUEBA = "prueba-permisos";
+
+before(async () => {
+  await limpiar();
+  await db.datosContratacion.create({ data: { id: PRUEBA, trabajadorId: "caso-01", afp: "Inventada" } });
+  await db.propuesta.create({
+    data: { id: PRUEBA, tipo: "multa", obraId: "torre-b", contratoMarcoId: "marco-pintura", monto: 80000, fundamento: "Prueba" },
+  });
+  await db.documento.create({
+    data: { id: PRUEBA, obraId: "torre-b", tipo: "asistencia", nombre: "Libro de asistencia de prueba" },
+  });
+});
+
+async function limpiar() {
+  await db.datosContratacion.deleteMany({ where: { id: PRUEBA } });
+  await db.propuesta.deleteMany({ where: { id: PRUEBA } });
+  await db.documento.deleteMany({ where: { id: PRUEBA } });
+}
+
+after(async () => {
+  await limpiar();
+  await db.$disconnect();
+});
+
+const ids = (filas: { id: string }[]) => filas.map((fila) => fila.id).sort();
+
+test("un contratista ve solo sus contratos marco y su gente", async () => {
+  const ver = alcance(soto);
+  assert.deepEqual(ids(await db.contratoMarco.findMany({ where: ver.contratosMarco })), ["marco-pintura"]);
+  const trabajadores = await db.trabajador.findMany({ where: ver.trabajadores });
+  assert.equal(trabajadores.length, 11);
+  assert.ok(trabajadores.every((trabajador) => trabajador.contratistaId === "soto"));
+  assert.deepEqual(ids(await db.obra.findMany({ where: ver.obras })), ["torre-b"]);
+  assert.deepEqual(ids(await db.empresa.findMany({ where: ver.empresas })), ["andes", "soto"]);
+});
+
+test("un contratista no ve nada de otro, aunque lo pida por su id", async () => {
+  const ver = alcance(maipo);
+  assert.deepEqual(ids(await db.trabajador.findMany({ where: ver.trabajadores })), ["maipo-1", "maipo-2"]);
+  assert.equal(await db.trabajador.findFirst({ where: { AND: [{ id: "caso-01" }, ver.trabajadores] } }), null);
+  assert.equal(await db.asignacion.findFirst({ where: { AND: [{ id: "asignacion-01" }, ver.asignaciones] } }), null);
+  assert.equal(await db.contratoMarco.findFirst({ where: { AND: [{ id: "marco-pintura" }, ver.contratosMarco] } }), null);
+  assert.equal(await db.documento.count({ where: ver.documentos }), 0);
+  assert.equal(await db.hallazgo.count({ where: ver.hallazgos }), 0);
+  assert.equal(await db.propuesta.count({ where: ver.propuestas }), 0);
+  assert.equal(await db.datosContratacion.count({ where: ver.datosContratacion }), 0);
+  assert.deepEqual(ids(await db.empresa.findMany({ where: ver.empresas })), ["andes", "maipo"]);
+});
+
+test("la constructora ve a todos los contratistas de su obra", async () => {
+  for (const quien of [administrador, administrativo]) {
+    const ver = alcance(quien);
+    assert.deepEqual(ids(await db.obra.findMany({ where: ver.obras })), ["torre-b"]);
+    assert.equal(await db.contratoMarco.count({ where: ver.contratosMarco }), 2);
+    assert.equal(await db.trabajador.count({ where: ver.trabajadores }), 13);
+    assert.equal(await db.hallazgo.count({ where: ver.hallazgos }), 6);
+  }
+});
+
+test("la constructora no ve la solicitud ni los datos de previsión, salud y banco", async () => {
+  const ver = alcance(administrador);
+  assert.equal(await db.datosContratacion.count({ where: ver.datosContratacion }), 0);
+  assert.equal(await db.solicitud.count({ where: ver.solicitudes }), 0);
+  assert.equal(await db.datosContratacion.count({ where: alcance(soto).datosContratacion }), 1);
+});
+
+test("alguien de la constructora que no está puesto en la obra no la ve", async () => {
+  const ver = alcance({ ...administrador, usuarioId: "otro-administrador" });
+  assert.equal(await db.obra.count({ where: ver.obras }), 0);
+  assert.equal(await db.trabajador.count({ where: ver.trabajadores }), 0);
+  assert.equal(await db.documento.count({ where: ver.documentos }), 0);
+});
+
+test("la asistencia de la obra la ve la constructora y no el contratista", async () => {
+  const pedir = (quien: Quien) =>
+    db.documento.findFirst({ where: { AND: [{ id: PRUEBA }, alcance(quien).documentos] } });
+  assert.ok(await pedir(administrativo));
+  assert.equal(await pedir(soto), null);
+  assert.equal(await pedir(carlos), null);
+});
+
+test("una sanción propuesta la ve el contratista recién cuando fue aprobada", async () => {
+  const pedir = (quien: Quien) =>
+    db.propuesta.findFirst({ where: { AND: [{ id: PRUEBA }, alcance(quien).propuestas] } });
+  assert.ok(await pedir(administrador));
+  assert.equal(await pedir(soto), null);
+  await db.propuesta.update({ where: { id: PRUEBA }, data: { estado: "aprobada" } });
+  assert.ok(await pedir(soto));
+  assert.equal(await pedir(maipo), null);
+});
+
+test("un trabajador ve solo su carpeta", async () => {
+  const ver = alcance(carlos);
+  assert.deepEqual(ids(await db.trabajador.findMany({ where: ver.trabajadores })), ["caso-01"]);
+  assert.deepEqual(ids(await db.asignacion.findMany({ where: ver.asignaciones })), ["asignacion-01"]);
+  const documentos = await db.documento.findMany({ where: ver.documentos });
+  assert.equal(documentos.length, 4);
+  assert.ok(documentos.every((documento) => documento.asignacionId === "asignacion-01"));
+  assert.equal(await db.contratoMarco.count({ where: ver.contratosMarco }), 0);
+  assert.equal(await db.hallazgo.count({ where: ver.hallazgos }), 0);
+  assert.equal(await db.datosContratacion.count({ where: ver.datosContratacion }), 1);
+  assert.deepEqual(ids(await db.empresa.findMany({ where: ver.empresas })), ["andes", "soto"]);
+});
+
+test("el agente queda limitado a la parte y a la obra por cuenta de las que actúa", async () => {
+  const porMaipo = alcance({ tipo: "parte", rol: "contratista", empresaId: "maipo", obraId: "torre-b" });
+  assert.deepEqual(ids(await db.contratoMarco.findMany({ where: porMaipo.contratosMarco })), ["marco-enfierradura"]);
+  assert.equal(await db.asignacion.findFirst({ where: { AND: [{ id: "asignacion-01" }, porMaipo.asignaciones] } }), null);
+
+  const porAndes = alcance({ tipo: "parte", rol: "mandante", empresaId: "andes", obraId: "torre-b" });
+  assert.equal(await db.contratoMarco.count({ where: porAndes.contratosMarco }), 2);
+
+  // Una empresa que dice ser mandante de una obra que no es suya no ve nada.
+  const impostor = alcance({ tipo: "parte", rol: "mandante", empresaId: "maipo", obraId: "torre-b" });
+  assert.equal(await db.contratoMarco.count({ where: impostor.contratosMarco }), 0);
+  const otraObra = alcance({ tipo: "parte", rol: "contratista", empresaId: "soto", obraId: "otra-obra" });
+  assert.equal(await db.asignacion.count({ where: otraObra.asignaciones }), 0);
+});
+
+test("cada rol puede hacer solo lo suyo", () => {
+  assert.ok(puede(administrativo, "aprobar_ingreso"));
+  assert.ok(!puede(administrador, "aprobar_ingreso"));
+  assert.ok(!puede(soto, "aprobar_ingreso"));
+  assert.ok(puede(soto, "cargar_trabajador"));
+  assert.ok(puede(administrador, "decidir_sancion"));
+  assert.ok(!puede(administrativo, "decidir_sancion"));
+  assert.ok(!puede(carlos, "confirmar_reglas"));
+  assert.ok(!puede({ tipo: "parte", rol: "mandante", empresaId: "andes", obraId: "torre-b" }, "aprobar_ingreso"));
+});
