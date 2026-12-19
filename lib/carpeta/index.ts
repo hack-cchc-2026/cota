@@ -73,6 +73,10 @@ export async function carpetaDelTrabajador(ver: Alcance) {
   }));
 
   const solicitud = asignaciones.find((a) => a.solicitud)?.solicitud ?? null;
+  // Previsión, salud y banco se piden recién al contratar: con la solicitud aceptada, o cuando
+  // el empleador cargó el contrato él mismo y nunca hubo solicitud.
+  const contratado = solicitud ? solicitud.estado === "aceptada" : asignaciones.length > 0;
+  const contratacion = await db.datosContratacion.findFirst({ where: { AND: [{ trabajadorId: trabajador.id }, ver.datosContratacion] } });
   const faltanDatos = !trabajador.rut || (!trabajador.telefono && !trabajador.email);
   return {
     trabajador: {
@@ -84,7 +88,19 @@ export async function carpetaDelTrabajador(ver: Alcance) {
     },
     empleador: trabajador.contratista.razonSocial,
     obras: [...new Set(asignaciones.map((a) => a.contratoMarco.obra.nombre))],
-    solicitud: solicitud && { estado: solicitud.estado, modalidadFirma: solicitud.modalidadFirma },
+    solicitud: solicitud && {
+      estado: solicitud.estado,
+      modalidadFirma: solicitud.modalidadFirma,
+      motivoRechazo: solicitud.motivoRechazo,
+    },
+    contratado,
+    contratacion: contratacion && {
+      afp: contratacion.afp,
+      salud: contratacion.salud,
+      banco: contratacion.banco,
+      tipoCuenta: contratacion.tipoCuenta,
+      numeroCuenta: contratacion.numeroCuenta,
+    },
     aceptado,
     faltanDatos,
     papeles,
@@ -95,6 +111,7 @@ export async function carpetaDelTrabajador(ver: Alcance) {
     pendientes: [
       ...(aceptado.privacidad ? [] : ["privacidad" as const]),
       ...(faltanDatos ? ["datos" as const] : []),
+      ...(contratado && solicitud && !contratacion ? ["contratacion" as const] : []),
       ...(papeles.some((p) => p.esperaSuFirma) ? ["firmar" as const] : []),
       ...(dias.some((d) => d.confirmacion === "pendiente") ? ["dias" as const] : []),
     ],

@@ -26,4 +26,9 @@ export const CONSENTIMIENTOS: Record<TipoConsentimiento, { titulo: string; parra
   },
 };
 
+/** Listas cortas para la demostración: lo que se elige al contratar. */
+export const AFP = ["Capital", "Cuprum", "Habitat", "Modelo", "PlanVital", "ProVida", "Uno"] as const;
+export const SALUD = ["Fonasa", "Isapre"] as const;
+export const TIPOS_DE_CUENTA = ["Cuenta RUT", "Cuenta vista", "Cuenta corriente", "Cuenta de ahorro"] as const;
+
 export const TIPOS_DE_CONSENTIMIENTO = Object.keys(CONSENTIMIENTOS) as TipoConsentimiento[];

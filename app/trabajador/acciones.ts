@@ -3,9 +3,10 @@
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { abrir } from "@/lib/almacen";
-import { RechazoDeLaCarpeta, TIPOS_DE_CONSENTIMIENTO, VERSION_DE_TEXTOS } from "@/lib/carpeta";
+import { abrir, guardar } from "@/lib/almacen";
+import { AFP, RechazoDeLaCarpeta, SALUD, TIPOS_DE_CONSENTIMIENTO, TIPOS_DE_CUENTA, VERSION_DE_TEXTOS } from "@/lib/carpeta";
 import { db } from "@/lib/db";
+import { encolar } from "@/lib/eventos";
 import { alcance } from "@/lib/permisos";
 import { formatearRut } from "@/lib/reglas";
 import { exigirTrabajador } from "@/lib/sesion";
@@ -26,6 +27,9 @@ async function conRechazo(vuelta: string, cambio: () => Promise<void>): Promise<
   }
   redirect(vuelta);
 }
+
+const dia = (momento: Date) =>
+  new Intl.DateTimeFormat("es-CL", { dateStyle: "long", timeStyle: "short", timeZone: "America/Santiago" }).format(momento);
 
 /** Desde dónde se hizo: queda junto a cada aceptación y cada firma. */
 async function evidencia() {
@@ -143,6 +147,53 @@ export async function guardarDatos(datos: FormData) {
 }
 
 /**
+ * Lo que se pide recién al contratar: previsión, salud y dónde se le paga. Lo ve su empleador
+ * y nadie más; en la bitácora queda que los guardó, no los datos.
+ */
+export async function guardarContratacion(datos: FormData) {
+  const { quien } = await exigirTrabajador();
+  await conRechazo("/trabajador/contratacion", async () => {
+    const { trabajadorId } = quien;
+    const asignacion = await suAsignacion(trabajadorId);
+    if (!asignacion) throw new RechazoDeLaCarpeta("no_existe");
+    if (asignacion.solicitud && asignacion.solicitud.estado !== "aceptada") throw new RechazoDeLaCarpeta("aun_no");
+
+    const elegido = <T extends string>(campo: string, opciones: readonly T[]) =>
+      opciones.find((opcion) => opcion === texto(datos, campo)) ?? null;
+    const afp = elegido("afp", AFP);
+    const sistema = elegido("salud", SALUD);
+    if (!afp || !sistema) throw new RechazoDeLaCarpeta("falta_prevision");
+    const isapre = texto(datos, "isapre").slice(0, 60);
+    const salud = sistema === "Isapre" && isapre ? `Isapre ${isapre}` : sistema;
+    const numeroCuenta = texto(datos, "numeroCuenta").replace(/[\s.-]/g, "");
+    if (numeroCuenta && !/^\d{4,20}$/.test(numeroCuenta)) throw new RechazoDeLaCarpeta("cuenta_invalida");
+    const cuenta = {
+      banco: texto(datos, "banco").slice(0, 60) || null,
+      tipoCuenta: elegido("tipoCuenta", TIPOS_DE_CUENTA),
+      numeroCuenta: numeroCuenta || null,
+    };
+
+    await db.$transaction([
+      db.datosContratacion.upsert({
+        where: { trabajadorId },
+        update: { afp, salud, ...cuenta },
+        create: { trabajadorId, afp, salud, ...cuenta },
+      }),
+      db.bitacora.create({
+        data: {
+          obraId: asignacion.contratoMarco.obraId,
+          actor: "trabajador",
+          trabajadorId,
+          accion: "guardar_datos_de_contratacion",
+          contratoMarcoId: asignacion.contratoMarcoId,
+          asignacionId: asignacion.id,
+        },
+      }),
+    ]);
+  });
+}
+
+/**
  * El trabajador firma un documento que su empleador le envió. En la demostración la firma es
  * simulada: queda la huella del contenido, la hora y desde dónde, pero no es una firma
  * electrónica avanzada ni se manda un correo de verdad.
@@ -153,7 +204,7 @@ export async function firmar(documentoId: string) {
     const { trabajadorId } = quien;
     const documento = await db.documento.findFirst({
       where: { AND: [{ id: documentoId, enviadoAFirmaEn: { not: null } }, alcance(quien).documentos] },
-      include: { firmas: true, asignacion: { include: { contratoMarco: true } } },
+      include: { firmas: true, asignacion: { include: { contratoMarco: { include: { contratista: true } } } } },
     });
     if (!documento?.asignacion) throw new RechazoDeLaCarpeta("no_existe");
     if (documento.firmas.some((f) => f.firmante === "trabajador")) throw new RechazoDeLaCarpeta("ya_firmado");
@@ -161,8 +212,35 @@ export async function firmar(documentoId: string) {
     if (!acepto) throw new RechazoDeLaCarpeta("falta_aceptar");
 
     const contenido = documento.ruta ? await abrir(documento.ruta) : Buffer.from(documento.texto ?? "", "utf8");
-    const { email } = await db.trabajador.findUniqueOrThrow({ where: { id: trabajadorId } });
+    const { email, nombre, rut } = await db.trabajador.findUniqueOrThrow({ where: { id: trabajadorId } });
     const { asignacion } = documento;
+    const marco = asignacion.contratoMarco;
+
+    // Un borrador del agente con las dos firmas deja de ser borrador: pasa al legajo con su
+    // constancia de firma y el agente revisa de nuevo al trabajador. El texto no cambia.
+    const empleador = documento.firmas.find((f) => f.firmante === "empleador");
+    const completo = documento.origen === "redactado" && documento.texto && empleador;
+    const firmado = completo
+      ? {
+          origen: "subido" as const,
+          mime: "text/plain",
+          ruta: await guardar(
+            documento.id,
+            Buffer.from(
+              [
+                documento.texto,
+                "",
+                "Constancia de firma (simulada en esta demostración)",
+                `Firma del empleador: ${marco.contratista.razonSocial}, firmado el ${dia(empleador.firmadaEn)}.`,
+                `Firma del trabajador: ${nombre}${rut ? `, RUT ${rut}` : ""}, firmado el ${dia(new Date())}.`,
+              ].join("\n"),
+              "utf8",
+            ),
+            { mime: "text/plain", extension: "txt" },
+          ),
+        }
+      : null;
+
     await db.$transaction(async (tx) => {
       await tx.firmaElectronica.create({
         data: {
@@ -186,6 +264,19 @@ export async function firmar(documentoId: string) {
           asignacionId: asignacion.id,
           entrada: { documentoId: documento.id, simulada: true },
         },
+      });
+      if (!firmado) return;
+      await tx.documento.update({ where: { id: documento.id }, data: firmado });
+      await tx.asignacion.updateMany({
+        where: { id: asignacion.id, ingreso: "rechazado" },
+        data: { ingreso: "pendiente", ingresoDecididoEn: null },
+      });
+      await encolar(tx, {
+        tipo: "documentos_recibidos",
+        obraId: marco.obraId,
+        porCuentaDe: { rol: "contratista", empresaId: marco.contratistaId },
+        contratoMarcoId: marco.id,
+        documentos: [{ documentoId: documento.id, asignacionId: asignacion.id }],
       });
     });
   });

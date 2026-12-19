@@ -2,8 +2,8 @@ import { CalendarRange, Link2, MapPin, PaintRoller, PenLine } from "lucide-react
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Copiar } from "@/app/_ui/Copiar";
-import { boton, campo, cx, rotulo } from "@/app/_ui/estilos";
-import { conMayuscula, fechaCorta, haceDias } from "@/app/_ui/formato";
+import { boton, campo, cx, enlace, rotulo } from "@/app/_ui/estilos";
+import { conMayuscula, fechaCorta, haceDias, rutConPuntos } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado, Vacio } from "@/app/_ui/Pagina";
 import { Tarjeta } from "@/app/_ui/Tarjeta";
@@ -12,7 +12,7 @@ import { db } from "@/lib/db";
 import { FALLAS, type Falla } from "@/lib/documentos";
 import { alcance } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
-import { enviarDocumentos, invitarTrabajador } from "./acciones";
+import { enviarDocumentos, invitarTrabajador, responderSolicitud } from "./acciones";
 
 // Lo que pasa con un trabajador desde que se cargan sus documentos hasta que entra a la obra.
 const PASOS = [
@@ -44,14 +44,28 @@ export default async function CargarTrabajador({ searchParams }: PageProps<"/con
     include: { obra: true },
   });
   const mensaje = typeof falla === "string" && falla in FALLAS ? FALLAS[falla as Falla] : null;
-  // Los invitados por enlace que todavía no mandan sus datos, con su enlace para volver a pasárselo.
-  const invitados = asignacion
+  // Los invitados por enlace: los que todavía no mandan sus datos (con su enlace para volver a
+  // pasárselo), los que ya los mandaron y esperan respuesta, y los aceptados sin contrato cargado.
+  const conSolicitud = asignacion
     ? []
     : await db.asignacion.findMany({
-        where: { AND: [ver.asignaciones, { solicitud: { estado: "invitada" } }] },
+        where: {
+          AND: [
+            ver.asignaciones,
+            {
+              OR: [
+                { solicitud: { estado: { in: ["invitada", "enviada"] } } },
+                { solicitud: { estado: "aceptada" }, documentos: { none: { origen: "subido" } } },
+              ],
+            },
+          ],
+        },
         orderBy: { creadaEn: "desc" },
-        include: { trabajador: true },
+        include: { trabajador: { include: { datosContratacion: true } }, solicitud: true },
       });
+  const invitados = conSolicitud.filter((a) => a.solicitud?.estado === "invitada");
+  const porResponder = conSolicitud.filter((a) => a.solicitud?.estado === "enviada");
+  const porContratar = conSolicitud.filter((a) => a.solicitud?.estado === "aceptada");
   const recien = invitados.find(({ id }) => id === invitado);
   const faena = (contrato: { faena: string | null }) => (contrato.faena ? conMayuscula(contrato.faena) : "Faena sin leer todavía");
   const pedidos = documentosPedidos(asignacion?.documentos ?? [], asignacion?.id ?? null);
@@ -102,7 +116,77 @@ export default async function CargarTrabajador({ searchParams }: PageProps<"/con
         </section>
       )}
 
-      <div className="mt-6 grid items-start gap-4 @5xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+      {(porResponder.length > 0 || porContratar.length > 0) && (
+        <div className="mt-6">
+          <Tarjeta
+            id="solicitudes"
+            titulo="Invitados que ya respondieron"
+            punto="bg-ojo"
+            cuenta={porResponder.length + porContratar.length}
+            detalle="Aceptar una solicitud no deja entrar a nadie a la obra: después cargas su contrato y el agente lo revisa."
+          >
+            <ul>
+              {porResponder.map(({ id, trabajador }) => (
+                <li key={id} className="grid gap-x-6 gap-y-3 border-b border-borde py-3.5 last:border-b-0 @3xl:grid-cols-[minmax(0,1fr)_auto] @3xl:items-start">
+                  <div className="min-w-0">
+                    <p className="font-medium">{trabajador.nombre}</p>
+                    <p className="text-15 text-texto-suave">
+                      Mandó su solicitud y espera tu respuesta.{" "}
+                      {[trabajador.rut && `RUT ${rutConPuntos(trabajador.rut)}`, trabajador.telefono, trabajador.email]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-start gap-3">
+                    <form action={responderSolicitud.bind(null, id, "aceptada")}>
+                      <button className={boton("principal", "chico")}>Aceptar la solicitud</button>
+                    </form>
+                    <details className="min-w-0">
+                      <summary className={cx(enlace, "flex min-h-9 cursor-pointer list-none items-center text-15 [&::-webkit-details-marker]:hidden")}>
+                        No sigue
+                      </summary>
+                      <form action={responderSolicitud.bind(null, id, "rechazada")} className="mt-2 w-72 max-w-full">
+                        <label className={rotulo}>
+                          Por qué no sigue
+                          <input name="motivo" required minLength={10} className={campo} />
+                        </label>
+                        <button className={cx(boton("secundario", "chico"), "mt-2")}>Rechazar la solicitud</button>
+                      </form>
+                    </details>
+                  </div>
+                </li>
+              ))}
+              {porContratar.map(({ id, trabajador }) => {
+                const datos = trabajador.datosContratacion;
+                return (
+                  <li key={id} className="grid gap-x-6 gap-y-3 border-b border-borde py-3.5 last:border-b-0 @3xl:grid-cols-[minmax(0,1fr)_auto] @3xl:items-center">
+                    <div className="min-w-0">
+                      <p className="font-medium">{trabajador.nombre}</p>
+                      <p className="text-15 text-texto-suave">
+                        Solicitud aceptada: falta cargar su contrato.{" "}
+                        {datos
+                          ? [
+                              datos.afp && `AFP ${datos.afp}`,
+                              datos.salud,
+                              datos.banco && [datos.banco, datos.tipoCuenta, datos.numeroCuenta].filter(Boolean).join(" "),
+                            ]
+                              .filter(Boolean)
+                              .join(", ")
+                          : "Todavía no completa sus datos para el contrato."}
+                      </p>
+                    </div>
+                    <Link href={`/contratista/cargar?asignacion=${id}`} className={boton("secundario", "chico")}>
+                      Cargar su contrato
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </Tarjeta>
+        </div>
+      )}
+
+      <div className="mt-4 grid items-start gap-4 @5xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 gap-4">
         <form action={enviarDocumentos} className="grid min-w-0 gap-4">
           {asignacion ? (

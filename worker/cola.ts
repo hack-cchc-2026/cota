@@ -44,14 +44,16 @@ export async function atender(fila: Evento, procesar: ProcesarEvento) {
     error = falla instanceof Error ? falla.message : String(falla);
   }
 
+  // Con updateMany, un evento que alguien borró mientras se atendía (el examen borra los suyos
+  // al terminar) no bota el proceso de fondo: simplemente no hay nada que anotar.
   if (reintentar) {
-    await db.evento.update({
+    await db.evento.updateMany({
       where: { id: fila.id },
       data: { estado: "pendiente", error, disponibleEn: new Date(Date.now() + fila.intentos * ESPERA_ENTRE_INTENTOS) },
     });
     return "pendiente" as const;
   }
-  await db.evento.update({ where: { id: fila.id }, data: { estado, vueltas, error, terminadoEn: new Date() } });
+  await db.evento.updateMany({ where: { id: fila.id }, data: { estado, vueltas, error, terminadoEn: new Date() } });
   return estado;
 }
 

@@ -1,7 +1,7 @@
 import { FileSearch } from "lucide-react";
 import Link from "next/link";
 import { CONSECUENCIA, type Consecuencia } from "@/app/_ui/consecuencia";
-import { boton, cx } from "@/app/_ui/estilos";
+import { areaDeTexto, boton, cx, enlace } from "@/app/_ui/estilos";
 import {
   conMayuscula,
   haceDias,
@@ -15,8 +15,9 @@ import {
 } from "@/app/_ui/formato";
 import { Pildora } from "@/app/_ui/Tarjeta";
 import type { Documento } from "@/prisma/generated/client";
-import { enviarAFirma } from "./acciones";
+import { completarBorrador, enviarAFirma } from "./acciones";
 import { fichaDe, type Cita, type Legajo } from "./datos";
+import { tieneEspacios } from "./fallas";
 import { Subir } from "./Subir";
 
 const TARJETA = "overflow-hidden rounded-bloque border border-borde bg-superficie";
@@ -147,6 +148,8 @@ export function ParaCorregir({
               const enviado = borrador?.enviadoAFirmaEn ?? null;
               // El borrador se lee antes de enviarlo: el botón de enviar aparece recién al tenerlo a la vista.
               const viendoBorrador = hayBorrador && elegido?.id === borrador.id;
+              // El agente deja en blanco lo que no sabe: con espacios sin llenar no se puede enviar.
+              const porCompletar = Boolean(borrador?.texto && tieneEspacios(borrador.texto));
               return (
                 <li key={problema.regla} className="border-b border-borde px-5 py-4 last:border-b-0">
                   <h3 className="text-16 font-medium">{nombreDeRegla(problema.regla)}</h3>
@@ -187,10 +190,10 @@ export function ParaCorregir({
                       <div className="mt-3 flex flex-wrap gap-2">
                         {hayBorrador && !enviado && !viendoBorrador && (
                           <Link href={`${carpeta}?doc=${problema.borradorId}`} scroll={false} className={boton("principal")}>
-                            Ver el anexo listo
+                            {porCompletar ? "Completar el anexo" : "Ver el anexo listo"}
                           </Link>
                         )}
-                        {hayBorrador && !enviado && viendoBorrador && (
+                        {hayBorrador && !enviado && viendoBorrador && !porCompletar && (
                           <form action={enviarAFirma.bind(null, asignacion.id, borrador.id)}>
                             <button className={boton("principal")}>Enviar a firma</button>
                           </form>
@@ -207,10 +210,31 @@ export function ParaCorregir({
                         </p>
                       ) : (
                         viendoBorrador && (
-                          <p className="mt-2.5 text-13 text-texto-suave">
-                            Si estás de acuerdo con el texto, envíalo a firma: firmas tú como empleador y al trabajador le
-                            aparece en su carpeta. Después ya no se cambia. La firma es simulada en esta demostración.
-                          </p>
+                          <>
+                            <p className="mt-2.5 text-13 text-texto-suave">
+                              {porCompletar
+                                ? "El agente dejó en blanco lo que no sabe y no lo inventa: llena las líneas, guarda el texto y después envíalo a firma."
+                                : "Si estás de acuerdo con el texto, envíalo a firma: firmas tú como empleador y al trabajador le aparece en su carpeta. Después ya no se cambia. La firma es simulada en esta demostración."}
+                            </p>
+                            {borrador.texto && (
+                              <details open={porCompletar} className="mt-2">
+                                <summary className={cx(enlace, "flex min-h-9 cursor-pointer list-none items-center text-15 [&::-webkit-details-marker]:hidden")}>
+                                  {porCompletar ? "Completar el texto del anexo" : "Cambiar el texto del anexo"}
+                                </summary>
+                                <form action={completarBorrador.bind(null, asignacion.id, borrador.id)} className="mt-1">
+                                  <textarea
+                                    name="texto"
+                                    required
+                                    rows={14}
+                                    defaultValue={borrador.texto}
+                                    aria-label="Texto del anexo"
+                                    className={cx(areaDeTexto, "bg-superficie font-mono text-13")}
+                                  />
+                                  <button className={cx(boton(porCompletar ? "principal" : "secundario"), "mt-2")}>Guardar el texto</button>
+                                </form>
+                              </details>
+                            )}
+                          </>
                         )
                       )}
                     </div>

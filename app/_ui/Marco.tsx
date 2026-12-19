@@ -16,6 +16,7 @@ const DESTINOS: Record<Rol, Destino[]> = {
     { href: "/asistencia", nombre: "Asistencia", icono: "dia" },
     { href: "/cierre", nombre: "Cierre de mes", icono: "mes" },
     { href: "/propuestas", nombre: "Sanciones", icono: "sancion" },
+    { href: "/alertas", nombre: "Alertas", icono: "alerta" },
     { href: "/agente", nombre: "Agente", icono: "agente" },
   ],
   administrativo_obra: [
@@ -24,6 +25,7 @@ const DESTINOS: Record<Rol, Destino[]> = {
     { href: "/asistencia", nombre: "Asistencia", icono: "dia" },
     { href: "/cierre", nombre: "Cierre de mes", icono: "mes" },
     { href: "/propuestas", nombre: "Sanciones", icono: "sancion" },
+    { href: "/alertas", nombre: "Alertas", icono: "alerta" },
     { href: "/agente", nombre: "Agente", icono: "agente" },
   ],
   contratista: [
@@ -34,6 +36,7 @@ const DESTINOS: Record<Rol, Destino[]> = {
     { href: "/propuestas", nombre: "Sanciones", icono: "sancion" },
     { href: "/contratista/contratos", nombre: "Mis contratos", icono: "contrato", tambien: ["/contrato-marco"] },
     { href: "/contratista/cargar", nombre: "Cargar trabajador", icono: "cargar" },
+    { href: "/alertas", nombre: "Avisos", icono: "alerta" },
   ],
 };
 
