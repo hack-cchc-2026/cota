@@ -1,5 +1,5 @@
 {
-  "_nota": "Qué datos del trabajador recibe la constructora. PROPUESTA del área legal, por confirmar con el abogado uno por uno: al confirmar, por_confirmar pasa a false. No cambiar las claves: las usa lib/reglas/datos-personales.ts. En ven va qué puestos de la constructora lo reciben.",
+  "_nota": "Qué datos del trabajador recibe la constructora. Tabla confirmada por el abogado el 2026-12-19, por ahora: se amplía si la práctica muestra que falta algo. Lo que tenga por_confirmar en true todavía es propuesta. No cambiar las claves: las usa lib/reglas/datos-personales.ts. En ven va qué puestos de la constructora lo reciben.",
   "datos": [
     {
       "clave": "identidad",
@@ -13,7 +13,7 @@
         "administrativo_obra",
         "portero"
       ],
-      "por_confirmar": true
+      "por_confirmar": false
     },
     {
       "clave": "condiciones_del_trabajo",
@@ -26,7 +26,7 @@
         "administrador_obra",
         "administrativo_obra"
       ],
-      "por_confirmar": true
+      "por_confirmar": false
     },
     {
       "clave": "dias_en_la_obra",
@@ -39,7 +39,7 @@
         "administrador_obra",
         "administrativo_obra"
       ],
-      "por_confirmar": true
+      "por_confirmar": false
     },
     {
       "clave": "papeles_de_seguridad",
@@ -52,7 +52,7 @@
         "administrador_obra",
         "administrativo_obra"
       ],
-      "por_confirmar": true
+      "por_confirmar": false
     },
     {
       "clave": "cumplimiento_del_mes",
@@ -65,7 +65,7 @@
         "administrador_obra",
         "administrativo_obra"
       ],
-      "por_confirmar": true
+      "por_confirmar": false
     },
     {
       "clave": "examen_de_altura",
@@ -78,7 +78,7 @@
         "administrador_obra",
         "administrativo_obra"
       ],
-      "por_confirmar": true
+      "por_confirmar": false
     },
     {
       "clave": "permiso_de_trabajo",
@@ -91,7 +91,7 @@
         "administrador_obra",
         "administrativo_obra"
       ],
-      "por_confirmar": true
+      "por_confirmar": false
     },
     {
       "clave": "edad",
@@ -104,15 +104,28 @@
         "administrador_obra",
         "administrativo_obra"
       ],
-      "por_confirmar": true
+      "por_confirmar": false
     },
     {
       "clave": "licencia_medica",
       "nombre": "Licencia médica",
       "mandante": "resultado",
-      "recibe": "Ausencia justificada, del día tal al día tal",
+      "recibe": "Ausencia justificada, del día tal al día tal. Sin folio, sin tipo y sin decir que es una licencia",
       "porque": "Explicar por qué hay días sin trabajar",
-      "fundamento": "Ley 19.628 art. 10: los datos sensibles no se tratan sin ley o consentimiento que lo permita",
+      "fundamento": "Código del Trabajo art. 154 ter y Dirección del Trabajo, dictamen 2000-D1 de 2026: también es reservado el solo hecho de estar con licencia; Ley 19.628 art. 10: los datos sensibles no se tratan sin ley o consentimiento que lo permita",
+      "ven": [
+        "administrador_obra",
+        "administrativo_obra"
+      ],
+      "por_confirmar": false
+    },
+    {
+      "clave": "accidente_del_trabajo",
+      "nombre": "Accidente del trabajo o enfermedad profesional",
+      "mandante": "resultado",
+      "recibe": "Qué pasó, a quién, cuándo y dónde, o que existe una enfermedad profesional. Sin informes médicos ni tratamiento",
+      "porque": "Proteger a los demás, investigar el accidente y llevar el historial de la obra",
+      "fundamento": "Decreto 76 de 2006 art. 13 N° 3: el contratista informa a la empresa principal cualquier accidente del trabajo o enfermedad profesional; art. 5 letra c.2: la empresa principal lleva el historial de la faena; Código del Trabajo art. 183-E",
       "ven": [
         "administrador_obra",
         "administrativo_obra"
@@ -129,7 +142,7 @@
       "ven": [
         "administrador_obra"
       ],
-      "por_confirmar": true
+      "por_confirmar": false
     },
     {
       "clave": "prevision",
@@ -141,7 +154,7 @@
       "ven": [
         "administrador_obra"
       ],
-      "por_confirmar": true
+      "por_confirmar": false
     },
     {
       "clave": "contacto",
@@ -151,7 +164,7 @@
       "porque": "La relación es con el contratista",
       "fundamento": "Código del Trabajo art. 154 ter: el empleador mantiene reserva de los datos privados del trabajador; Ley 19.628 art. 9: los datos se usan solo para el fin con que se recolectaron",
       "ven": [],
-      "por_confirmar": true
+      "por_confirmar": false
     },
     {
       "clave": "cuenta_bancaria",
@@ -161,7 +174,7 @@
       "porque": "No sirve para comprobar el cumplimiento",
       "fundamento": "Código del Trabajo art. 154 ter: el empleador mantiene reserva de los datos privados del trabajador; Ley 19.628 art. 9: los datos se usan solo para el fin con que se recolectaron",
       "ven": [],
-      "por_confirmar": true
+      "por_confirmar": false
     },
     {
       "clave": "salud",
@@ -171,7 +184,7 @@
       "porque": "Es un dato sensible y no cambia lo que la constructora decide",
       "fundamento": "Ley 19.628 art. 10: los datos sensibles no se tratan sin ley o consentimiento que lo permita",
       "ven": [],
-      "por_confirmar": true
+      "por_confirmar": false
     },
     {
       "clave": "origen_y_familia",
@@ -181,7 +194,7 @@
       "porque": "No cambia si el contratista cumplió",
       "fundamento": "Código del Trabajo art. 154 ter: el empleador mantiene reserva de los datos privados del trabajador; Ley 19.628 art. 9: los datos se usan solo para el fin con que se recolectaron",
       "ven": [],
-      "por_confirmar": true
+      "por_confirmar": false
     },
     {
       "clave": "afiliacion_y_descuentos",
@@ -191,7 +204,7 @@
       "porque": "Es vida privada y puede servir para discriminar",
       "fundamento": "Código del Trabajo art. 154 ter: el empleador mantiene reserva de los datos privados del trabajador; Ley 19.628 art. 9: los datos se usan solo para el fin con que se recolectaron; Código del Trabajo art. 2 (no discriminación)",
       "ven": [],
-      "por_confirmar": true
+      "por_confirmar": false
     },
     {
       "clave": "antecedentes_penales",
@@ -201,7 +214,7 @@
       "porque": "No es un documento de ingreso",
       "fundamento": "Código del Trabajo art. 154 ter: el empleador mantiene reserva de los datos privados del trabajador; Ley 19.628 art. 9: los datos se usan solo para el fin con que se recolectaron",
       "ven": [],
-      "por_confirmar": true
+      "por_confirmar": false
     }
   ]
 }

@@ -5,7 +5,7 @@ updated: 2026-12-19
 
 # Qué datos del trabajador recibe cada persona
 
-**Estado:** PROPUESTA, verificada en LeyChile, pendiente de confirmación del abogado. `[POR CONFIRMAR CON EL ABOGADO]`
+**Estado:** tabla confirmada por el abogado el 2026-12-19, por ahora: se amplía si la práctica muestra que falta algo. La fila de accidentes es nueva y sigue `[POR CONFIRMAR CON EL ABOGADO]`.
 **Tabla que usa el código:** `contenido/legal/datos-personales.json`. Se corrige ahí, sin tocar código.
 
 ## 1. La regla
@@ -33,12 +33,26 @@ Los dos últimos son estándar de diseño: en pantalla no se presentan como obli
 | Función, jornada, fechas del contrato, días en la obra | No | Sí | Sí | Sí |
 | EPP, derecho a saber, reglamento | No | Sí | Sí | Sí |
 | Sueldos y cotizaciones del mes | No | Pagado o no | Pagado o no | Sí |
-| Examen de altura, permiso de trabajo, edad, licencia | No | Solo la conclusión | Solo la conclusión | Sí |
+| Examen de altura, permiso de trabajo, edad | No | Solo la conclusión | Solo la conclusión | Sí |
+| Licencia médica | No | "Ausencia justificada" y las fechas | "Ausencia justificada" y las fechas | Folio y fechas, sin diagnóstico |
+| Accidente del trabajo o enfermedad profesional | No | Qué pasó, a quién, cuándo y dónde | Qué pasó, a quién, cuándo y dónde | Sí |
 | Sueldo, monto adeudado, AFP o salud | No | No | Solo de los afectados por una deuda | Sí |
 | Contacto, banco, diagnóstico, nacionalidad, familia, sindicato | No | No | No | Lo que necesite como empleador |
 | Antecedentes penales | No | No | No | No se piden |
 
 El trabajador ve todo lo suyo y nada de otra persona.
+
+### Licencia médica: por qué bastan las fechas
+
+Se revisó si alguna norma obliga a la constructora a saber más. No se encontró ninguna.
+
+- **La licencia se tramita entre el trabajador, quien la certifica, el empleador y la entidad de salud** (Decreto 3 de 1984, arts. 5, 11 y 13). La empresa principal no participa. Controlar el reposo también es tarea del empleador (art. 51).
+- **El derecho de información trata del pago.** El certificado revisa remuneraciones, cotizaciones e indemnizaciones (Decreto 319, art. 8). No pide licencias ni folios.
+- **El solo hecho de estar con licencia es reservado.** La Dirección del Trabajo dijo que "la sola circunstancia de que esté haciendo uso de una licencia médica también está amparada por la reserva" (dictamen 2000-D1, 7 de diciembre de 2026). Ese dictamen trata de las visitas al trabajador con reposo, no de la subcontratación: aquí se aplica por analogía, porque interpreta el mismo art. 154 ter.
+
+Por eso la constructora lee "ausencia justificada, del 3 al 10 de diciembre", sin la palabra licencia. El folio lo guarda el contratista.
+
+**La excepción es el accidente del trabajo o la enfermedad profesional.** Ahí la constructora sí debe saber: el reglamento de la faena obliga al contratista a informarle "la ocurrencia de cualquier accidente del trabajo o el diagnóstico de cualquier enfermedad profesional" (Decreto 76 de 2006, art. 13 N° 3) y ella lleva el historial de la obra (art. 5, letra c.2). Para eso basta con qué pasó, a quién, cuándo y dónde.
 
 ## 4. Cómo se hace cumplir
 
@@ -54,11 +68,14 @@ El trabajador ve todo lo suyo y nada de otra persona.
 2. **El administrativo todavía ve las propuestas de retención**, con su cálculo por persona (`alcance` en `lib/permisos`).
 3. **Las respuestas del agente quedan como aviso de la empresa,** no de la persona: otro puesto de la constructora puede leerlas. Falta guardar para quién es cada aviso.
 4. **Una regla que escribe una persona de la constructora se guarda en todas sus obras,** también donde no está puesta (`agente/mensaje.ts`).
-5. **El candado busca señales conocidas** (correo, teléfono, AFP, diagnóstico). No reemplaza la revisión: puede no ver un dato escrito de otra forma. La mediación y los mensajes tienen la instrucción, pero no el candado.
+5. **El candado busca señales conocidas** (correo, teléfono, AFP, diagnóstico). No reemplaza la revisión: puede no ver un dato escrito de otra forma, y no bloquea la palabra licencia, que por ahora depende de la instrucción. La mediación y los mensajes tienen la instrucción, pero no el candado.
 
 ## 6. Para confirmar
 
-1. La tabla, dato por dato.
-2. Si de una licencia la constructora recibe solo las fechas, o también el folio.
-3. Si las planillas las ve solo el administrador de obra.
-4. Si la constructora puede exigir el examen de altura completo en algún caso.
+Confirmado el 2026-12-19, por ahora: la tabla, que de una licencia van solo las fechas y que las planillas las abre solo el administrador de obra.
+
+Queda:
+
+1. La fila de accidentes del trabajo y enfermedades profesionales.
+2. Que a la constructora no se le diga que la ausencia es por licencia.
+3. Si la constructora puede exigir el examen de altura completo en algún caso.
