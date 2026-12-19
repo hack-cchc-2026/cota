@@ -59,7 +59,7 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
         </Aviso>
       )}
 
-      <OfertasDelAgente sesion={sesion} consulta={consulta} />
+      <OfertasDelAgente sesion={sesion} />
 
       {mensaje && (
         <Aviso tono="mal" className="mt-6">
@@ -140,7 +140,7 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
         </div>
       )}
 
-      <LoQueHaceSolo sesion={sesion} />
+      <LoQueHaceSolo sesion={sesion} consulta={consulta} />
     </Marco>
   );
 }

@@ -6,24 +6,17 @@ import type { SesionDeUsuario } from "@/lib/sesion";
 import { aceptarPermiso, noDarPermiso, retirarPermiso } from "./permisos-del-agente";
 
 const LISTO = {
-  dado: "Listo. Desde ahora las envío solo y te aviso después de cada una. Puedes quitarme el permiso aquí abajo.",
+  dado: "Listo. Desde ahora las envío solo y te aviso después de cada una. Me lo puedes quitar aquí cuando quieras.",
   declinado: "Entendido. Sigo pidiendo tu aprobación para cada una.",
   quitado: "Permiso quitado. Desde ahora vuelvo a pedir tu aprobación.",
 } as const;
 
-/** La pregunta del agente cuando se ganó el permiso, y lo que pasó con la última decisión. */
-export async function OfertasDelAgente({ sesion, consulta }: { sesion: SesionDeUsuario; consulta: Record<string, unknown> }) {
+/** La pregunta del agente cuando se ganó el permiso. */
+export async function OfertasDelAgente({ sesion }: { sesion: SesionDeUsuario }) {
   const ofertas = await ofertasPara(sesion.quien);
-  const listo = typeof consulta.permiso === "string" && consulta.permiso in LISTO ? LISTO[consulta.permiso as keyof typeof LISTO] : null;
-  const falla =
-    typeof consulta.permiso_falla === "string" && consulta.permiso_falla in FALLAS_DE_PERMISO
-      ? FALLAS_DE_PERMISO[consulta.permiso_falla as keyof typeof FALLAS_DE_PERMISO]
-      : null;
-  if (ofertas.length === 0 && !listo && !falla) return null;
+  if (ofertas.length === 0) return null;
   return (
     <div className="mt-6 grid gap-3">
-      {falla && <Aviso tono="mal">{falla}</Aviso>}
-      {listo && <Aviso tono="bien">{listo}</Aviso>}
       {ofertas.map((oferta) => (
         <Aviso key={`${oferta.contratoMarcoId}:${oferta.clase}`}>
           <p className="font-medium">{oferta.pregunta}</p>
@@ -50,10 +43,17 @@ export async function OfertasDelAgente({ sesion, consulta }: { sesion: SesionDeU
 }
 
 /** La vista corta: qué hace solo el agente en esta obra, desde cuándo y quién se lo dio. */
-export async function LoQueHaceSolo({ sesion }: { sesion: SesionDeUsuario }) {
+export async function LoQueHaceSolo({ sesion, consulta }: { sesion: SesionDeUsuario; consulta: Record<string, unknown> }) {
   const permisos = await permisosVigentes(sesion.quien);
+  const listo = typeof consulta.permiso === "string" && consulta.permiso in LISTO ? LISTO[consulta.permiso as keyof typeof LISTO] : null;
+  const falla =
+    typeof consulta.permiso_falla === "string" && consulta.permiso_falla in FALLAS_DE_PERMISO
+      ? FALLAS_DE_PERMISO[consulta.permiso_falla as keyof typeof FALLAS_DE_PERMISO]
+      : null;
   return (
-    <div id="solo" className="mt-6 scroll-mt-6">
+    <div id="solo" className="mt-6 grid scroll-mt-6 gap-3">
+      {falla && <Aviso tono="mal">{falla}</Aviso>}
+      {listo && <Aviso tono="bien">{listo}</Aviso>}
       <Tarjeta
         id="lo-que-hace-solo"
         titulo="Lo que el agente hace solo en esta obra"
