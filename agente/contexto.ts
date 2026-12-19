@@ -36,6 +36,8 @@ export async function abrirContexto(evento: Evento, contratoMarcoId: string) {
     /** La retención que hay que proponer por un mes que no calza. El cálculo es del código. */
     retencion: null as (Retencion & { propuestaId: string | null }) | null,
     retencionPropuesta: false,
+    /** Lo que arriesga el mandante por ese mes. Lo escribe el código y va solo en su aviso. */
+    riesgo: null as string | null,
     /** Documentos que no se pudieron leer en esta ejecución. */
     ilegibles: new Set<string>(),
   }

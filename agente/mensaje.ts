@@ -21,7 +21,7 @@ import {
 } from '../lib/reglas'
 import type { Evento, Evidencia, ResultadoDeEvento } from '../lib/tipos'
 import { avisarDelCaso, guardarCaso } from './casos'
-import { hechosDeLaObra } from './consulta'
+import { hechosDeLaObra, hechosDelRiesgo } from './consulta'
 import { abrirContexto } from './contexto'
 import { marcoLeido } from './lecturas'
 import { clienteDelModelo, conReintento, contar, modeloDelAgente } from './modelo'
@@ -231,6 +231,8 @@ export async function responderMensaje(evento: Mensaje): Promise<Salida> {
   }
 
   const leido = await preguntarAlModelo(Interpretacion, base, 'low')
+  // Solo al responder una pregunta: un acuerdo lo lee también el contratista.
+  if (leido.tipo === 'pregunta') hechos.push(...(await hechosDelRiesgo(quien, evento.obraId)))
   const reglas = reglasDeJornada()
   const marco =
     marcos.find((m) => m.id === leido.contratoMarcoId) ?? (marcos.length === 1 ? marcos[0] : undefined)

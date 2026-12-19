@@ -33,6 +33,8 @@ async function avisar(pedido: Aviso, contexto: Contexto) {
   revisarAviso(pedido, contexto)
   // A veces el modelo deja el trabajador vacío en vez de null.
   const { para, ...aviso } = { ...pedido, asignacionId: pedido.asignacionId || null }
+  // Los montos del riesgo los agrega el código: el modelo no los calcula ni los reescribe.
+  if (para === 'mandante' && !aviso.asignacionId && contexto.riesgo) aviso.texto = `${aviso.texto.trim()}\n\n${contexto.riesgo}`
   if (aviso.asignacionId) await buscarAsignacion(contexto, aviso.asignacionId)
   // Un aviso por destinatario y trabajador en cada evento, aunque el evento se reintente.
   const clave = [evento.id, marco.id, aviso.tipo, para, aviso.asignacionId ?? 'general'].join(':')

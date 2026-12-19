@@ -2,12 +2,13 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { z } from 'zod'
 import { casoDe } from '../lib/casos'
 import { db } from '../lib/db'
-import { alcance, type Quien } from '../lib/permisos'
+import { alcance, puede, type Quien } from '../lib/permisos'
 import {
   contratoVigente,
   fechaEnChile,
   fechaLarga,
   fuenteDe,
+  nombreDelMes,
   loQueDice,
   PAPELES_EXIGIDOS,
   respaldosPara,
@@ -15,8 +16,10 @@ import {
 } from '../lib/reglas'
 import { Evidencia, FichaTrabajador, type EstadoCaso, type Evento, type ResultadoDeEvento } from '../lib/tipos'
 import { marcoLeido } from './lecturas'
+import { periodoDe } from './mes'
 import { clienteDelModelo, conReintento, contar, modeloDelAgente } from './modelo'
 import { respaldosLegales } from './respaldos'
+import { riesgoDelMes } from './riesgo'
 
 // Una pregunta acotada, no una conversación. El código junta los hechos que quien pregunta puede
 // ver, numerados; el modelo responde solo con ellos y dice de cuáles salió. Nada de lo que no está
@@ -160,6 +163,28 @@ async function hechosDelTrabajador(quien: Extract<Quien, { tipo: 'trabajador' }>
   return hechos
 }
 
+/** Lo que arriesga la constructora por los meses con una retención sin cerrar. Solo para quien la decide. */
+export async function hechosDelRiesgo(quien: Extract<Quien, { tipo: 'usuario' }>, obraId: string): Promise<Hecho[]> {
+  if (!puede(quien, 'decidir_sancion')) return []
+  const retenciones = await db.propuesta.findMany({
+    where: {
+      AND: [
+        alcance(quien).propuestas,
+        { obraId, tipo: 'retencion', OR: [{ estado: 'pendiente' }, { estado: 'aprobada', liberadaEn: null }] },
+      ],
+    },
+    include: { evento: true, contratoMarco: { include: { contratista: true } } },
+  })
+  const hechos: Hecho[] = []
+  for (const { contratoMarco, evento, monto } of retenciones) {
+    const periodo = periodoDe(evento)
+    if (!contratoMarco || !periodo) continue
+    const texto = await riesgoDelMes({ contratoMarcoId: contratoMarco.id, periodo, deuda: monto, hoy: fechaEnChile() })
+    if (texto) hechos.push({ fuente: `Riesgo de ${nombreDelMes(periodo)} con ${contratoMarco.contratista.razonSocial}`, texto })
+  }
+  return hechos
+}
+
 /** Lo que pide la obra antes de hacer algo: el contrato marco, los papeles y los criterios. */
 export async function hechosDeLaObra(quien: Extract<Quien, { tipo: 'usuario' }>, obraId: string): Promise<Hecho[]> {
   const ver = alcance(quien)
@@ -204,7 +229,7 @@ export async function responderConsulta(evento: Consulta): Promise<Salida> {
     ? await hechosDelCaso(quien, evento.casoId)
     : quien.tipo === 'trabajador'
       ? await hechosDelTrabajador(quien)
-      : await hechosDeLaObra(quien, evento.obraId)
+      : [...(await hechosDeLaObra(quien, evento.obraId)), ...(await hechosDelRiesgo(quien, evento.obraId))]
 
   const respuesta = await conReintento(async () =>
     contar(await clienteDelModelo().messages.parse({

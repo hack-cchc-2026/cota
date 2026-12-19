@@ -12,6 +12,7 @@ import {
 import type { Evento as FilaDeEvento } from '../prisma/generated/client'
 import { alcanceDe, type Contexto } from './contexto'
 import { fichaMensual } from './lecturas'
+import { riesgoDelMes } from './riesgo'
 
 const TIPOS_DEL_CIERRE = ['planilla_cotizaciones', 'planilla_pago', 'otro'] as const
 
@@ -164,6 +165,7 @@ export async function cerrarMes(contexto: Contexto, periodo: string, hoy: string
   const yaAvisada = porPlazo && pendiente !== null && pendiente.eventoId !== evento.id
   if (vencido && retencion && !decidida && !yaAvisada) {
     contexto.retencion = { ...retencion, propuestaId: pendiente?.id ?? null }
+    contexto.riesgo = await riesgoDelMes({ contratoMarcoId: marco.id, periodo, deuda: retencion.monto, hoy })
     contexto.porAvisar.add('mandante')
   }
   return { cierres, hallazgos, vencido, pendiente: pendiente !== null }

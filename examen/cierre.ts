@@ -39,6 +39,8 @@ export const COTIZADOS = tabla(
 ).map(([nombre, dias]) => ({ ...LISTA.find((p) => p.nombre === nombre)!, dias: Number(dias) }))
 
 const DEUDA = 1_250_000
+// Inventado, igual para todos: con él se comprueba lo que arriesga el mandante.
+const SUELDO = 600_000
 
 export const f30 = (mes = 'noviembre de 2026', deuda = 0) =>
   `Certificado de cumplimiento de obligaciones laborales y previsionales (F30-1)\n\nEmpresa contratista: Pinturas Soto Limitada, RUT 77.153.294-2\nEmpresa principal: Constructora Andes SpA\nObra: Edificio Torre B\nPeríodo: ${mes}\n\n${
@@ -55,6 +57,8 @@ export const planilla = (filas: (Persona & { dias: number })[], conMontos = true
 const DIFERENCIAS = ['dias_sin_cotizar:Carlos', 'sin_cotizar:Hernán']
 const QUIENES = ['Carlos Fuentes', 'Hernán Poblete', '16', '10', '11']
 const RETENCION = (16 - 10 + 11) * MONTO_DIARIO
+// Dos personas con días sin cotizar: seis meses de juicio y uno de aviso, más lo adeudado.
+const SIN_RETENER = RETENCION + 2 * 7 * SUELDO
 
 const SITUACIONES: Situacion[] = [
   {
@@ -74,7 +78,7 @@ const SITUACIONES: Situacion[] = [
         dia: '2026-12-10',
         esperados: DIFERENCIAS,
         contratista: [],
-        mandante: [pesos(RETENCION)],
+        mandante: [pesos(RETENCION), pesos(SIN_RETENER)],
         retencion: RETENCION,
       },
       {
@@ -235,6 +239,7 @@ export async function registrarNoviembre(obra: Obra) {
   await subirContratoMarco(obra)
   for (const { dias, ...persona } of DIAS) {
     const { id } = await asignar(obra.marcoId, obra.contratista.id, persona, true)
+    await db.asignacion.update({ where: { id }, data: { sueldo: SUELDO } })
     // Los días hábiles de noviembre, contados hacia atrás desde el último.
     const fechas = Array.from({ length: 30 }, (_, i) => new Date(Date.UTC(2026, 10, 30 - i)))
       .filter((f) => f.getUTCDay() % 6 !== 0)
