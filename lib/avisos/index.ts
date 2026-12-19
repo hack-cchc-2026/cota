@@ -2,8 +2,8 @@ import { db } from "@/lib/db";
 import { alcance, type Quien } from "@/lib/permisos";
 
 /**
- * Lo que el agente le escribió a la empresa de quien mira: avisos, recordatorios y lo que
- * escaló. La constructora ve que un contratista recibió un aviso, pero esta lista es solo de
+ * Lo que le escribieron a la empresa de quien mira: los avisos, recordatorios y escalamientos
+ * del agente, y lo que reclamó o respondió otra parte (un trabajador, un contratista). La constructora ve que un contratista recibió un aviso, pero esta lista es solo de
  * los suyos: nadie lee ni marca como leído el aviso de otra empresa.
  */
 export async function avisosDeMiEmpresa(quien: Extract<Quien, { tipo: "usuario" }>) {
