@@ -6,6 +6,7 @@ import { db } from '../lib/db'
 import { correrAsistencia } from './asistencia'
 import { correrCierre } from './cierre'
 import { cargarCasos, cargarPropuestos, type Caso } from './casos'
+import { correrMarcoYReloj } from './marco'
 import { borrarObra, montarObra, procesar, subir, subirContratoMarco, type Obra } from './obra'
 import { correrPlazos } from './plazos'
 
@@ -107,7 +108,9 @@ async function main() {
           ? await correrCierre(almacen)
           : pedidos[0] === 'plazos'
             ? await correrPlazos(almacen)
-            : pedidos[0] === 'propuestos'
+            : pedidos[0] === 'marco'
+              ? await correrMarcoYReloj(almacen)
+              : pedidos[0] === 'propuestos'
               ? await correrPropuestos(almacen)
               : await correrCasos(cargarCasos(pedidos), almacen)
     if (!bien) process.exitCode = 1

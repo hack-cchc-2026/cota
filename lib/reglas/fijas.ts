@@ -4,9 +4,9 @@ import type {
   CampoDeTrabajador,
   Cita,
   Evidencia,
-  FichaContratoMarco,
   FichaTrabajador,
   Hallazgo,
+  ReglasDelMarco,
 } from '../tipos'
 import {
   elegirAcreditacion,
@@ -52,12 +52,14 @@ export type ResultadoDeReglas = {
   pendientes: Pendiente[]
   /** Lo que la razón del veredicto tiene que decir aunque no sea un problema. */
   notas: string[]
+  /** Los papeles que exige el caso y valen hasta una fecha, vencidos o no. */
+  vencimientos: { papel: string; documentoId: string; hasta: string }[]
 }
 
 export type Leido<F> = { documentoId: string; ficha: F }
 
 export type Entrada = {
-  marco: Leido<FichaContratoMarco>
+  marco: Leido<ReglasDelMarco>
   /** null si no hay un contrato de trabajo en el legajo. */
   contrato: Leido<FichaTrabajador> | null
   /** Del más nuevo al más antiguo. */
@@ -73,13 +75,15 @@ export type Entrada = {
 type Encontrado = { valor: string; cita: Cita }
 
 function buscar<C extends string>(
-  leido: Leido<{ datos: { campo: C; valor: string; pagina: number; texto: string }[] }>,
+  leido: Leido<{
+    datos: { campo: C; valor: string; pagina: number; texto: string; documentoId?: string }[]
+  }>,
   campo: C,
 ): Encontrado | null {
   const dato = leido.ficha.datos.find((d) => d.campo === campo)
   if (!dato) return null
-  const { valor, pagina, texto } = dato
-  return { valor, cita: { clase: 'cita', documentoId: leido.documentoId, pagina, texto } }
+  const { valor, pagina, texto, documentoId = leido.documentoId } = dato
+  return { valor, cita: { clase: 'cita', documentoId, pagina, texto } }
 }
 
 const firmoCon = (ficha: FichaTrabajador, quien: 'trabajador' | 'empleador') =>
@@ -90,6 +94,7 @@ export function aplicarReglasFijas(entrada: Entrada): ResultadoDeReglas {
   const hallazgos: Hallazgo[] = []
   const pendientes: Pendiente[] = []
   const notas: string[] = []
+  const vencimientos: ResultadoDeReglas['vencimientos'] = []
 
   const observar = (
     regla: ReglaFija,
@@ -121,7 +126,7 @@ export function aplicarReglasFijas(entrada: Entrada): ResultadoDeReglas {
       [{ clase: 'ausencia', documentoId: null, falta: 'Contrato de trabajo' }],
       { tipo: 'pedir_documento', resumen: 'Pedir al contratista el contrato de trabajo.' },
     )
-    return { hallazgos, pendientes, notas }
+    return { hallazgos, pendientes, notas, vencimientos }
   }
 
   const delMarco = (campo: CampoDeMarco) => buscar(marco, campo)
@@ -165,7 +170,7 @@ export function aplicarReglasFijas(entrada: Entrada): ResultadoDeReglas {
       { tipo: 'pedir_firma', resumen: `Pedir la firma del ${quien}.` },
     )
   }
-  return { hallazgos, pendientes, notas }
+  return { hallazgos, pendientes, notas, vencimientos }
 
   function pedirDato(campo: CampoDeTrabajador, nombre: string) {
     const documentoId = contrato!.documentoId
@@ -402,6 +407,7 @@ export function aplicarReglasFijas(entrada: Entrada): ResultadoDeReglas {
       const falta = favorable === 'no_dice' ? 'si lo habilita' : 'hasta cuándo vale'
       observar(tipo, 'no_apto', `El ${papel} no dice ${falta}.`, [...citas, cita], pedir)
     } else {
+      vencimientos.push({ papel, documentoId, hasta })
       const inicio = buscar(traslado ?? contrato!, 'fecha_inicio')?.valor ?? ''
       const desde = inicio > entrada.hoy ? inicio : entrada.hoy
       if (hasta < desde) {

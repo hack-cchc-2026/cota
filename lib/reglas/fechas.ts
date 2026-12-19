@@ -35,6 +35,18 @@ const larga = new Intl.DateTimeFormat('es-CL', {
   month: 'long',
 })
 
+const conAno = new Intl.DateTimeFormat('es-CL', {
+  timeZone: 'UTC',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+})
+
+/** «2027-04-30» como «30 de abril de 2027». */
+export function fechaConAno(fecha: string): string {
+  return conAno.format(new Date(`${fecha}T00:00:00Z`))
+}
+
 /** «2026-12-15» como «martes 15 de diciembre», para los mensajes. */
 export function fechaLarga(fecha: string): string {
   return larga.format(new Date(`${fecha}T00:00:00Z`)).replace(',', '')

@@ -18,7 +18,7 @@ export function alcanceDe({ porCuentaDe, obraId }: Evento) {
 export async function abrirContexto(evento: Evento, contratoMarcoId: string) {
   const marco = await db.contratoMarco.findFirst({
     where: { AND: [{ id: contratoMarcoId }, alcanceDe(evento).contratosMarco] },
-    include: { obra: true, contratista: true },
+    include: { obra: { include: { mandante: true } }, contratista: true },
   })
   if (!marco) throw new Error('El contrato marco no existe o está fuera del alcance de la parte.')
 

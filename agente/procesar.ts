@@ -15,7 +15,7 @@ import {
 } from '../lib/tipos'
 import type { Evento as FilaDeEvento } from '../prisma/generated/client'
 import { anotar, correrBucle } from './bucle'
-import { abrirContexto, alcanceDe, type Contexto } from './contexto'
+import { abrirContexto, alcanceDe, buscarAsignacion, type Contexto } from './contexto'
 import { comoFecha, cruzarYGuardar, registrarMarcas, repartoDelDia } from './dia'
 import {
   HERRAMIENTAS,
@@ -23,9 +23,11 @@ import {
   HERRAMIENTAS_DEL_MES,
   HERRAMIENTAS_DEL_PLAZO,
 } from './herramientas'
-import { fichaDeAsistencia, reglasDelMarco } from './lecturas'
+import { fichaDeAsistencia } from './lecturas'
+import { afectados, recibirMarco } from './marco'
 import { cerrarMes, explicarCalculo, pedidosAnteriores, recibirPapeles } from './mes'
 import { reunirPedido } from './plazos'
+import { avisarVencimientos, pedirAsistencia, pedirFicha } from './reloj'
 import { sistema } from './sistema'
 
 type EventoDe<T extends Evento['tipo']> = Extract<Evento, { tipo: T }>
@@ -69,7 +71,18 @@ async function atender(evento: Evento): Promise<Salida> {
       return revisarMes(contexto, evento.periodo)
     }
     case 'plazo_vencido': {
-      const { plazo, contratoMarcoId, pedido } = evento
+      const { plazo, contratoMarcoId, asignacionId, pedido, paso } = evento
+      if (plazo === 'sin_asistencia' && paso) {
+        await pedirAsistencia(evento, paso)
+        return { estado: 'terminado', vueltas: 0 }
+      }
+      if (contratoMarcoId && plazo === 'sin_ficha' && paso) {
+        await pedirFicha(await abrirContexto(evento, contratoMarcoId), evento, paso)
+        return { estado: 'terminado', vueltas: 0 }
+      }
+      if (contratoMarcoId && asignacionId && plazo === 'papel_por_vencer') {
+        return revisarVencimiento(await abrirContexto(evento, contratoMarcoId), evento, asignacionId)
+      }
       if (contratoMarcoId && plazo === 'cierre_de_mes') {
         const contexto = await abrirContexto(evento, contratoMarcoId)
         return revisarMes(contexto, mesAnterior(evento.fecha))
@@ -82,12 +95,27 @@ async function atender(evento: Evento): Promise<Salida> {
   }
 }
 
-// Extraer las reglas no necesita decisiones: basta el lector, sin pasar por el bucle.
 async function leerMarco(evento: EventoDe<'contrato_marco_recibido'>): Promise<Salida> {
   const contexto = await abrirContexto(evento, evento.contratoMarcoId)
-  const { documentoId, ficha } = await reglasDelMarco(contexto, evento.documentoId)
-  await anotar(contexto, 'leer_contrato_marco', { documentoId }, ficha)
-  return { estado: 'terminado', vueltas: 0 }
+  const { documentoId } = evento
+  const lectura = await recibirMarco(contexto, documentoId)
+  const revisar = lectura ? await afectados(contexto, lectura) : []
+  const ids = revisar.map((a) => a.id)
+  const cambios = lectura?.cambios ?? []
+  await anotar(contexto, 'leer_contrato_marco', { documentoId }, { cambios, afectados: ids })
+  if (ids.length === 0) return { estado: 'terminado', vueltas: 0 }
+
+  return dictaminar(contexto, ids, {
+    evento: 'Cambió el contrato marco',
+    cambios: cambios.map(({ nombre, antes, ahora }) => ({ dato: nombre, antes, ahora })),
+    trabajadores: revisar.map(({ id, trabajador, veredicto, veredictoRazon, ingreso }) => ({
+      asignacionId: id,
+      nombre: trabajador.nombre,
+      veredictoAnterior: veredicto,
+      razonAnterior: veredictoRazon,
+      ingreso,
+    })),
+  })
 }
 
 async function revisarDocumentos(evento: EventoDe<'documentos_recibidos'>): Promise<Salida> {
@@ -101,11 +129,8 @@ async function revisarDocumentos(evento: EventoDe<'documentos_recibidos'>): Prom
     throw new Error('El evento trae trabajadores que no son de este contrato marco.')
   }
 
-  const pedido = JSON.stringify({
+  return dictaminar(contexto, ids, {
     evento: 'Llegaron documentos de trabajadores',
-    hoy: fechaEnChile(),
-    obra: contexto.marco.obra.nombre,
-    contratista: contexto.marco.contratista.razonSocial,
     trabajadores: asignaciones.map(({ id, trabajador }) => ({
       asignacionId: id,
       nombre: trabajador.nombre,
@@ -114,19 +139,47 @@ async function revisarDocumentos(evento: EventoDe<'documentos_recibidos'>): Prom
         .map((d) => d.documentoId),
     })),
   })
+}
 
+async function revisarVencimiento(
+  contexto: Contexto,
+  evento: EventoDe<'plazo_vencido'>,
+  asignacionId: string,
+): Promise<Salida> {
+  const vencidos = await avisarVencimientos(contexto, evento, asignacionId)
+  await anotar(contexto, 'revisar_vencimientos', { asignacionId }, { vencidos })
+  if (vencidos.length === 0) return { estado: 'terminado', vueltas: 0 }
+
+  const { trabajador, veredicto } = await buscarAsignacion(contexto, asignacionId)
+  contexto.porAvisar.add('contratista')
+  return dictaminar(contexto, [asignacionId], {
+    evento: 'Venció un papel de un trabajador que ya está en la obra',
+    trabajadores: [
+      { asignacionId, nombre: trabajador.nombre, veredictoAnterior: veredicto, vencidos },
+    ],
+  })
+}
+
+/** Deja un veredicto por trabajador, con sus arreglos y avisos. */
+function dictaminar(contexto: Contexto, ids: string[], pedido: object): Promise<Salida> {
   return correrBucle({
     contexto,
     herramientas: HERRAMIENTAS,
     sistema: sistema(),
-    pedido,
+    pedido: JSON.stringify({
+      hoy: fechaEnChile(new Date(contexto.evento.creadoEn)),
+      obra: contexto.marco.obra.nombre,
+      contratista: contexto.marco.contratista.razonSocial,
+      ...pedido,
+    }),
     loQueFalta: () => {
       const faltan = ids.filter((id) => !contexto.dictaminadas.has(id))
       if (faltan.length > 0) return `Falta registrar el veredicto de: ${faltan.join(', ')}.`
-      const sinAvisar = [...contexto.porAvisar].some((quien) => !contexto.avisados.has(quien))
-      return sinAvisar
-        ? 'Falta avisar hoy al administrador de obra, con escalar, de quienes lo pide la nota de su veredicto.'
-        : null
+      const sinAvisar = [...contexto.porAvisar].filter((quien) => !contexto.avisados.has(quien))
+      if (sinAvisar.includes('mandante')) {
+        return 'Falta avisar hoy al administrador de obra, con escalar, de quienes lo pide la nota de su veredicto.'
+      }
+      return sinAvisar.length > 0 ? 'Falta avisar al contratista con enviar_aviso.' : null
     },
   })
 }
