@@ -24,7 +24,7 @@ import { Estado } from "@/lib/tipos";
 import { corregirVeredicto, decidirIngreso } from "./acciones";
 import { cargarLegajo, fichaDe } from "./datos";
 import { FALLAS, type Falla } from "./fallas";
-import { ParaCorregir } from "./ParaCorregir";
+import { ParaCorregir, pideAnexo } from "./ParaCorregir";
 import { Subir } from "./Subir";
 import { Visor } from "./Visor";
 import { estaEnRevision } from "@/lib/revision";
@@ -119,7 +119,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
             </form>
           </>
         )}
-        {esContratista && <Subir asignacionId={asignacion.id} trabajador={trabajador.nombre} documentos={documentos} />}
+        {esContratista && <Subir asignacionId={asignacion.id} trabajador={trabajador.nombre} documentos={documentos} pideAnexo={pideAnexo(hallazgos)} />}
       </Encabezado>
 
       {falla && (
@@ -166,7 +166,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
           ) : (
             <Vacio
               accion={
-                esContratista && <Subir asignacionId={asignacion.id} trabajador={trabajador.nombre} documentos={documentos} />
+                esContratista && <Subir asignacionId={asignacion.id} trabajador={trabajador.nombre} documentos={documentos} pideAnexo={pideAnexo(hallazgos)} />
               }
             >
               Aquí se ve cada documento del legajo, con lo que el agente leyó en él. Este trabajador todavía no tiene

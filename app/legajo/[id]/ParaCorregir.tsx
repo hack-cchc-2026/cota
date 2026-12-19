@@ -47,6 +47,9 @@ function problemasDe(hallazgos: Hallazgo[], nombre: string) {
   });
 }
 
+/** Hay un problema abierto que se corrige subiendo un anexo. */
+export const pideAnexo = (hallazgos: Hallazgo[]) => hallazgos.some(({ arregloTipo }) => arregloTipo === "anexo");
+
 const cuantasCosas = (n: number) => (n === 1 ? "una cosa" : `${n} cosas`);
 
 /** La carpeta vista por el contratista: primero qué detiene a su trabajador y cómo se corrige. */
@@ -69,7 +72,12 @@ export function ParaCorregir({
   const detenido = consecuencia === "no_entra" || consecuencia === "falta";
   const problemas = detenido && !enRevision ? problemasDe(hallazgos, asignacion.trabajador.nombre) : [];
   const propuesta = asignacion.propuestas[0];
-  const subir = { asignacionId: asignacion.id, trabajador: asignacion.trabajador.nombre, documentos };
+  const subir = {
+    asignacionId: asignacion.id,
+    trabajador: asignacion.trabajador.nombre,
+    documentos,
+    pideAnexo: pideAnexo(hallazgos),
+  };
   const estaAqui = (documentoId: string) => documentos.some(({ id }) => id === documentoId);
   // Una cita puede venir de un documento que no es de esta carpeta, como el libro de asistencia.
   const dondeDice = (documentoId: string, pagina: number) => {

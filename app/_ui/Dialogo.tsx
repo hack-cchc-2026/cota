@@ -46,7 +46,9 @@ export function Dialogo({
         <Dialog.Backdrop className="fixed inset-0 z-30 bg-velo transition-opacity duration-200 ease-salida data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
         <Dialog.Popup
           // Al abrir, el cursor queda en el primer campo y no en el botón de cerrar.
-          initialFocus={() => cuerpo.current?.querySelector<HTMLElement>("select, textarea, input:not([type=hidden])") ?? true}
+          initialFocus={() =>
+            (forma === "centro" && cuerpo.current?.querySelector<HTMLElement>("select, textarea, input:not([type=hidden])")) || true
+          }
           className={cx("fixed z-40 overflow-y-auto bg-superficie p-6 shadow-flota duration-200 ease-salida", FORMA[forma])}
         >
           <div className="flex items-start justify-between gap-4">
