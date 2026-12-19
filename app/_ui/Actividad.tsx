@@ -204,6 +204,8 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
       return "Le pidió al agente intentar de nuevo un trabajo que no pudo terminar.";
     case "reintentar_revision":
       return `Le pidió al agente revisar de nuevo${trabajador ? ` a ${trabajador}` : ""}.`;
+    case "agregar_contratista":
+      return `Sumó a la obra al contratista${texto(entrada.contratista) ? ` ${texto(entrada.contratista)}` : ""}.`;
     case "subir_contrato_marco":
       return "Subió el contrato marco.";
     case "confirmar_reglas":

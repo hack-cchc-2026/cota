@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { db } from "@/lib/db";
 import { estadoDelDiaPorContrato } from "@/lib/dia";
 import { alcance } from "@/lib/permisos";
 import type { SesionDeUsuario } from "@/lib/sesion";
 import { cargarActividad, UltimoDelAgente } from "./Actividad";
+import { boton } from "./estilos";
 import { hoyEnChile } from "./formato";
 import { cargarGente, Contratos } from "./Gente";
 import { Marco } from "./Marco";
@@ -32,7 +34,13 @@ export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
       <Encabezado
         titulo={obras.length === 1 ? obras[0] : "Tus obras"}
         estado={contratos.length === 0 ? "Todavía no hay contratistas en tus obras." : `Así está la obra hoy, ${hoyEnChile()}.`}
-      />
+      >
+        {rol === "administrador_obra" && (
+          <Link href="/administrador/contratista" className={boton("secundario")}>
+            Agregar contratista
+          </Link>
+        )}
+      </Encabezado>
 
       {contratos.length === 0 ? (
         <div className="mt-7">
