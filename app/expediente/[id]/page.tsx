@@ -82,6 +82,11 @@ export default async function ExpedienteDeObra({ params, searchParams }: PagePro
             Descargar el informe
           </a>
         )}
+        {resumen.trabajadores > 0 && (
+          <Link href={`/fiscalizacion/${obra.id}`} className={boton("secundario")}>
+            Preparar para fiscalización
+          </Link>
+        )}
       </Encabezado>
 
       {resumen.trabajadores === 0 ? (

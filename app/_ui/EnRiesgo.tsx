@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { resumenDeFiscalizacion } from "@/lib/fiscalizacion";
 import { cierreDelMes, periodoPedido } from "@/lib/mes";
 import { alcance, puede } from "@/lib/permisos";
 import { fechaLarga, nombreDelMes, pesos } from "@/lib/reglas";
@@ -25,20 +26,28 @@ export async function EnRiesgo({
   className,
 }: {
   quien: Extract<Quien, { tipo: "usuario" }>;
-  contratos: { id: string; contratista: { razonSocial: string } }[];
+  contratos: { id: string; obra: { id: string }; contratista: { razonSocial: string } }[];
   gente: Persona[];
   className?: string;
 }) {
   const ver = alcance(quien);
   const periodo = periodoPedido(undefined);
   const mes = nombreDelMes(periodo);
-  const [cierres, retenciones] = await Promise.all([
+  const obras = [...new Set(contratos.map(({ obra }) => obra.id))];
+  const [cierres, retenciones, fiscalizacion] = await Promise.all([
     Promise.all(contratos.map((contrato) => cierreDelMes(ver, periodo, contrato.id))),
     db.propuesta.findMany({
       where: { AND: [ver.propuestas, { tipo: "retencion", OR: [{ estado: "pendiente" }, { estado: "aprobada", liberadaEn: null }] }] },
       select: { estado: true, monto: true },
     }),
+    // Arma la carpeta entera de cada obra: se llama una vez por obra.
+    Promise.all(obras.map((obraId) => resumenDeFiscalizacion(quien, obraId, periodo))),
   ]);
+  const carpetas = fiscalizacion.filter((resumen) => resumen != null);
+  const completos = carpetas.reduce((total, { completos }) => total + completos, 0);
+  const registrados = carpetas.reduce((total, { trabajadores }) => total + trabajadores, 0);
+  const sinPapeles = [...new Set(carpetas.flatMap(({ contratistasSinPapelesDelMes }) => contratistasSinPapelesDelMes))];
+  const lista = carpetas.length > 0 && carpetas.every(({ lista }) => lista);
 
   const pagos = cierres.flatMap((cierre) => {
     if (!cierre) return [];
@@ -123,10 +132,16 @@ export async function EnRiesgo({
     },
     {
       clave: "fiscalizacion",
-      punto: "bg-primario",
-      titulo: "Carpeta para una fiscalización",
-      detalle: "Cada trabajador con su contrato, sus documentos, sus días contra lo pagado, sus avisos y sus casos, lista para imprimir.",
-      accion: { nombre: "Prepararla", href: "/fiscalizacion" },
+      punto: lista ? "bg-bien" : "bg-ojo",
+      titulo: lista
+        ? "Lista para una fiscalización"
+        : `${completos} de ${registrados} ${de(registrados, "trabajador tiene", "trabajadores tienen")} el registro completo para una fiscalización`,
+      detalle: lista
+        ? "Cada trabajador con su contrato, sus documentos, sus días contra lo pagado, sus avisos y sus casos, lista para imprimir."
+        : sinPapeles.length > 0
+          ? `Falta el certificado F30-1 o las cotizaciones de ${mes} de ${sinPapeles.join(" y ")}.`
+          : "A los demás les falta algún papel del legajo o del mes.",
+      accion: { nombre: lista ? "Prepararla" : "Ver qué falta", href: "/fiscalizacion" },
     },
   ];
 
