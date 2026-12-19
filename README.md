@@ -32,4 +32,18 @@ pnpm worker            # en otra terminal: toma los eventos y corre el agente (p
 
 Antes de integrar a `main`: `pnpm type-check`.
 
-Todos los datos de la demo son inventados.
+## El despliegue
+
+Corre en Railway:
+
+- **Un solo servicio** levanta la web y el proceso de fondo juntos, porque los dos leen la
+  misma carpeta de archivos subidos. Arranca con `pnpm produccion`, que primero aplica el
+  modelo de datos (`prisma db push`).
+- **Un volumen** montado en `/data` guarda esos archivos; `ALMACEN_DIR` apunta a
+  `/data/uploads`.
+- **Variables del servicio:** `DATABASE_URL` (la del Postgres del proyecto),
+  `ALMACEN_DIR`, `SESSION_SECRET`, `ANTHROPIC_API_KEY`, `RAILPACK_START_CMD`
+  (`pnpm produccion`) y `RAILPACK_NODE_VERSION` (`22`). Los valores viven solo en Railway.
+
+Los datos inventados se cargan una vez, desde dentro del servicio, con
+`pnpm db:seed --borrar-todo`. Ese comando borra todo lo que haya en la base.
