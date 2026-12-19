@@ -171,3 +171,21 @@ export async function carpetaDeFiscalizacion(
   };
 }
 export type CarpetaDeFiscalizacion = NonNullable<Awaited<ReturnType<typeof carpetaDeFiscalizacion>>>;
+
+/**
+ * Una línea para la entrada de la constructora: cuántos trabajadores de la obra tienen su
+ * registro completo para el mes pasado. Arma la carpeta entera (unas diez consultas), así que
+ * se pide una vez por obra, no por trabajador. null si quien mira no puede prepararla.
+ */
+export async function resumenDeFiscalizacion(quien: Quien, obraId: string, periodo: string) {
+  const carpeta = await carpetaDeFiscalizacion(quien, obraId, { periodo });
+  if (!carpeta) return null;
+  const { trabajadores, completos, contratistasConPapelesDelMesFaltantes } = carpeta.resumen;
+  return {
+    trabajadores,
+    completos,
+    conFaltantes: trabajadores - completos,
+    contratistasSinPapelesDelMes: contratistasConPapelesDelMesFaltantes,
+    lista: completos === trabajadores && contratistasConPapelesDelMesFaltantes.length === 0,
+  };
+}

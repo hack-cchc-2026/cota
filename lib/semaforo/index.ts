@@ -138,3 +138,4 @@ export async function semaforoDe(quien: Usuario, hoy: string = fechaEnChile()) {
   });
 }
 export type ObraConSemaforo = Awaited<ReturnType<typeof semaforoDe>>[number];
+
