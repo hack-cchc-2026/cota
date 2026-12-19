@@ -12,6 +12,7 @@ const APROBAR: Record<AccionPropuesta, string> = {
   resolver_antes: "De acuerdo",
   no_hacer_nada: "De acuerdo",
   confirmar_acuerdo: "Confirmar el acuerdo",
+  aceptar_contrapropuesta: "Aceptar",
 };
 
 // El color y la palabra del caso salen de en qué está: solo lo escalado va en rojo.
