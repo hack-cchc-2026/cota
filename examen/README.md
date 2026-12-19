@@ -16,6 +16,9 @@ pnpm examen cierre       # el cierre de mes
 pnpm examen plazos       # el contratista no responde
 pnpm examen marco        # el contrato marco, sus anexos y lo que despierta el reloj
 pnpm examen propuestos   # los casos que todavía no cuentan para el puntaje
+pnpm examen parte        # el parte de la mañana, el seguimiento y el aprendizaje (parte seguimiento, parte aprende)
+pnpm examen desvinculacion   # la revisión antes de desvincular
+pnpm examen consulta     # preguntas acotadas sobre un caso o lo propio
 ```
 
 Necesita `ANTHROPIC_API_KEY` y `DATABASE_URL` en `.env`, con la base al día. Crea una obra de prueba, corre cada caso con el agente de verdad y borra lo que creó. Termina con error si algún caso falla.
@@ -29,3 +32,7 @@ El cierre de mes usa los días de la situación 02 en tres momentos: llegan los 
 El contrato marco se prueba completo, sin firma ni horario, con un archivo equivocado y con un anexo inventado que corre el inicio. El reloj se adelanta para revisar la asistencia y la ficha que no llegan, un examen de altura que vence y el cierre del día 10.
 
 Los plazos usan la situación 06 con los papeles del caso 09, y la planilla de la situación 02. Adelantan el reloj para revisar que se recuerde y se escale a la hora que corresponde, una sola vez, y que no salga nada si el contratista respondió.
+
+El parte de la mañana usa tres pintores con el contrato ya leído que vence en 5 días: revisa que queden tres casos con su anexo de prórroga y su propuesta, que el día siguiente no los duplique, que al vencer el plazo se recuerde y después se escale una sola vez, que un anexo que llega cierre su caso solo, y que una propuesta rechazada con motivo vuelva con el criterio aplicado y dicho.
+
+La desvinculación prueba un pintor con cotizaciones de noviembre pendientes (frena, deja la carta y no propone firmar) y uno al día con la fecha del contrato (no ve impedimentos y dice qué no pudo revisar). En ningún texto puede decir que algo es legal.
