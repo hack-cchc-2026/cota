@@ -21,6 +21,11 @@ marcaron **asistencia** y los que el contratista declaró en su **ficha**.
 - ¿Alguien trabajó en una faena distinta a la de su contrato?
 - ¿Alguien marcó entrada o salida fuera del horario de la obra sin autorización escrita
   del administrador de obra?
+
+**Tolerancia de horario:** marcar hasta 30 minutos antes de la entrada o hasta 30 minutos
+después de la salida es normal y no genera aviso (cambio de ropa, charla de 5 minutos,
+guardar herramientas). Con el horario de Torre B, eso es entrar desde las 7:30 y salir
+hasta las 18:00 de lunes a jueves, o hasta las 16:30 el viernes.
 - ¿Algún habilitado lleva dos días sin venir? (pasa a `09-ausencias-y-termino.md`)
 
 Si la asistencia viene en foto del libro y un nombre o una hora no se lee, lo marca como
@@ -37,7 +42,7 @@ problemas no molesta a nadie.
 |---|---|---|---|
 | Entró alguien no habilitado | Avisa de inmediato con nombre y hora. Pide regularizar o retirarlo | Administrador de obra y contratista | El mismo día |
 | Entró con contrato vencido | Igual que el anterior. Trae redactado el anexo de prórroga | Administrador de obra y contratista | El mismo día |
-| Marcó asistencia fuera del horario de la obra, sin autorización | Avisa con nombre y hora: a esa hora nadie lo supervisa | Administrador de obra | El mismo día |
+| Marcó asistencia fuera del horario de la obra, más allá de los 30 minutos de tolerancia y sin autorización | Avisa con nombre y hora: a esa hora nadie lo supervisa | Administrador de obra | El mismo día |
 | Está en la ficha y no en la asistencia (o al revés) | Pregunta al contratista cuál es la correcta | Contratista | Recordatorio a las 24 horas; a las 48, al administrador de obra |
 | Trabajó en otra faena | Observa y pregunta si es un cambio de un día o permanente. Si es permanente, redacta el anexo | Contratista | Recordatorio a las 24 horas; a las 48, al administrador de obra |
 | A las 9:00 no hay asistencia | Se la recuerda a quien la carga | Administrativo de obra | Hasta las 10:00. Pasada esa hora, aviso al administrador de obra |
