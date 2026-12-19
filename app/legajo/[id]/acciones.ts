@@ -57,7 +57,10 @@ export async function decidirIngreso(asignacionId: string, decision: "aprobado" 
     // Solo entra alguien con veredicto apto y sin documentos esperando revisión. Para dejar
     // entrar a un observado, primero se corrige el veredicto y se escribe por qué.
     const listo = asignacion.veredicto === "apto" && !estaEnRevision(asignacion);
-    if (asignacion.ingreso !== "pendiente" || (decision === "aprobado" && !listo)) throw new Rechazo("no_se_puede");
+    // Un ingreso rechazado o retirado se puede aprobar después, si sigue apto: quien se
+    // equivocó al rechazar no queda sin salida.
+    const decidible = asignacion.ingreso === "pendiente" || (asignacion.ingreso === "rechazado" && decision === "aprobado");
+    if (!decidible || (decision === "aprobado" && !listo)) throw new Rechazo("no_se_puede");
     const motivo = texto(datos, "motivo");
     if (decision === "rechazado" && motivo.length < MOTIVO_MINIMO) throw new Rechazo("falta_motivo");
 
@@ -191,13 +194,18 @@ export async function corregirVeredicto(asignacionId: string, datos: FormData) {
 
     const ahora = new Date();
     const obraId = asignacion.contratoMarco.obraId;
-    // Si la persona lo deja apto, lo que el agente observó deja de estar pendiente.
+    // Si la persona lo deja apto, lo que el agente observó en sus papeles deja de estar pendiente
+    // (lo del día y lo del mes sigue abierto), y un ingreso rechazado vuelve a quedar por decidir.
     const descartar =
       nuevo === "apto"
         ? [
             db.hallazgo.updateMany({
-              where: { asignacionId: asignacion.id, estado: "abierto" },
+              where: { asignacionId: asignacion.id, estado: "abierto", cruce: "papel_papel" },
               data: { estado: "descartado", resueltoEn: ahora },
+            }),
+            db.asignacion.updateMany({
+              where: { id: asignacion.id, ingreso: "rechazado" },
+              data: { ingreso: "pendiente", ingresoDecididoEn: null },
             }),
           ]
         : [];

@@ -408,6 +408,9 @@ export async function responderDia(registroId: string, respuesta: "confirmado" |
           entrada: { registroDiaId: registro.id, fecha },
         },
       });
+      if (respuesta === "confirmado") {
+        await tx.aviso.updateMany({ where: { clave: `dia-no-calza:${registro.id}`, leidoEn: null }, data: { leidoEn: new Date() } });
+      }
       if (respuesta === "no_calza") {
         const clave = `dia-no-calza:${registro.id}`;
         const aviso = {
