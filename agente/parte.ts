@@ -1,11 +1,13 @@
 import { db } from '../lib/db'
-import { fechaConAno, fechaLarga, ordenarPorConsecuencia, planDeCasos } from '../lib/reglas'
+import { fechaConAno, fechaEnChile, fechaLarga, ordenarPorConsecuencia, planDeCasos, sumarDias } from '../lib/reglas'
 import { PropuestaDelCaso, type Evento, type ResultadoDeEvento } from '../lib/tipos'
 import { anotar, correrBucle } from './bucle'
 import { seguirAcuerdos } from './acuerdos'
 import { abrirContexto, alcanceDe } from './contexto'
 import { correccionesDeLaObra, legajoDelTrabajador } from './herramientas/consultar'
 import { abrirCaso, darSeguimiento, redactarBorrador } from './herramientas/casos'
+import { faltoElModelo } from './modelo'
+import { seguirSinModelo } from './seguimiento-sin-modelo'
 import { sistemaDeCasos } from './sistema-casos'
 import { prepararSituaciones, situacionesDe } from './situaciones'
 
@@ -58,10 +60,9 @@ async function revisarMarco(evento: Parte, contratoMarcoId: string): Promise<Sal
     include: {
       pasos: { orderBy: { creadoEn: 'asc' } },
       asignacion: { include: { trabajador: true } },
-      decision: { include: { documento: true } },
+      decision: { include: { documento: { include: { firmas: true } } } },
     },
   })
-  // Si el borrador ya salió a firma por otro camino (desde el legajo), no hay nada que aprobar.
   const casos: typeof todos = []
   for (const caso of todos) {
     // Ya no tiene ingreso en la obra: no queda nada que pedir por él ni se renovó ningún papel.
@@ -80,9 +81,21 @@ async function revisarMarco(evento: Parte, contratoMarcoId: string): Promise<Sal
         data: { estado: 'abierto', cerradoEn: null, cierre: null },
       })
       casos.push({ ...caso, estado: 'abierto' as const })
-    } else if (caso.estado === 'esperando_aprobacion' && caso.decision?.documento?.enviadoAFirmaEn) {
-      await cerrarResuelto(contexto, caso, 'enviado_a_firma')
-      casos.push({ ...caso, estado: 'cerrado' as const })
+    } else if (caso.estado !== 'cerrado' && caso.decision?.documento?.enviadoAFirmaEn) {
+      // Salir a firma no cierra el caso: lo cierra la firma del trabajador, comprobada.
+      const { documento } = caso.decision
+      const firma = documento.firmas.find((f) => f.firmante === 'trabajador')
+      if (firma) {
+        const nombre = caso.asignacion?.trabajador.nombre ?? 'el trabajador'
+        await cerrarResuelto(contexto, caso, 'firmado', `Comprobé que «${documento.nombre}» quedó firmado por ${nombre} el ${fechaLarga(fechaEnChile(firma.firmadaEn))}. Con eso queda en orden. Cierro el caso.`)
+        casos.push({ ...caso, estado: 'cerrado' as const })
+      } else if (caso.estado === 'esperando_aprobacion') {
+        // Salió a firma desde el legajo, sin pasar por el caso: ya no hay nada que aprobar, falta la firma.
+        const plazo = new Date(`${sumarDias(evento.fecha, DIAS_PARA_FIRMAR)}T00:00:00Z`)
+        const siguientePaso = `Firma de ${caso.asignacion?.trabajador.nombre ?? 'el trabajador'}; si no firma, recordatorio a ${contexto.marco.contratista.razonSocial}.`
+        await db.caso.update({ where: { id: caso.id }, data: { estado: 'esperando_respuesta', plazo, siguientePaso } })
+        casos.push({ ...caso, estado: 'esperando_respuesta' as const, plazo })
+      } else casos.push(caso)
     } else casos.push(caso)
   }
   const plan = planDeCasos({
@@ -97,6 +110,16 @@ async function revisarMarco(evento: Parte, contratoMarcoId: string): Promise<Sal
     })),
   })
   const porClave = new Map(casos.map((c) => [c.clave, c]))
+  // Un documento que salió a firma y no se firma se sigue igual que cualquier plazo, aunque el
+  // caso no sea de los que abre el parte (un anexo pedido al revisar el legajo, por ejemplo).
+  const enPlan = new Set([...plan.seguir.map((s) => s.clave), ...plan.cerrar.map((c) => c.clave)])
+  for (const c of casos) {
+    const plazo = c.plazo?.toISOString().slice(0, 10)
+    if (enPlan.has(c.clave) || c.estado !== 'esperando_respuesta' || !plazo || plazo > evento.fecha) continue
+    if (!c.decision?.documento?.enviadoAFirmaEn) continue
+    const recordado = c.pasos.some((p) => p.clave === `recordar:${c.id}`)
+    plan.seguir.push({ clave: c.clave, paso: recordado ? 'escalar' : 'recordar', motivo: 'sin_respuesta' })
+  }
   for (const s of plan.seguir) {
     estado.seguir.set(s.clave, { casoId: porClave.get(s.clave)!.id, paso: s.paso, motivo: s.motivo })
   }
@@ -119,7 +142,9 @@ async function revisarMarco(evento: Parte, contratoMarcoId: string): Promise<Sal
     plazo: c.plazo?.toISOString().slice(0, 10) ?? null,
     pasos: c.pasos.map((p) => `${p.creadoEn.toISOString().slice(0, 10)}: ${p.texto}`),
   })
-  return correrBucle({
+  let salida: Salida
+  try {
+    salida = await correrBucle({
     contexto,
     herramientas: HERRAMIENTAS_DEL_PARTE,
     sistema: sistemaDeCasos(),
@@ -150,9 +175,17 @@ async function revisarMarco(evento: Parte, contratoMarcoId: string): Promise<Sal
       return sinSeguir.length > 0 ? `Falta dar el seguimiento de: ${sinSeguir.join(', ')}.` : null
     },
   })
+  } catch (error) {
+    if (!faltoElModelo(error)) throw error
+    console.error('El modelo no respondió en el parte; los seguimientos los da el código:', error)
+    salida = { estado: porAbrir.length > 0 ? 'fallido' : 'terminado', vueltas: 0 }
+  }
+  // Recordar y escalar no dependen de que el modelo responda: el paso ya lo decidió el código.
+  await seguirSinModelo(contexto, porClave)
+  return salida
 }
 
-const ENVIADO = (n: string) => `El documento de ${n} ya se envió a firma. Cierro el caso.`
+const DIAS_PARA_FIRMAR = 2
 
 const SIN_INGRESO = (n: string) => `${n} ya no tiene su ingreso aprobado en la obra. Cierro el caso.`
 
@@ -168,14 +201,14 @@ async function cerrarResuelto(
   contexto: Awaited<ReturnType<typeof abrirContexto>>,
   caso: { id: string; tipo: string; asignacion: { trabajador: { nombre: string } } | null },
   motivo: string,
+  comprobado?: string,
 ) {
   const nombre = caso.asignacion?.trabajador.nombre ?? 'el trabajador'
   const texto =
-    motivo === 'enviado_a_firma'
-      ? ENVIADO(nombre)
-      : motivo === 'sin_ingreso'
+    comprobado ??
+    (motivo === 'sin_ingreso'
         ? SIN_INGRESO(nombre)
-        : (CIERRE[caso.tipo] ?? (() => 'Ya no hace falta. Cierro el caso.'))(nombre)
+        : (CIERRE[caso.tipo] ?? (() => 'Ya no hace falta. Cierro el caso.'))(nombre))
   await db.caso.update({
     where: { id: caso.id },
     data: { estado: 'cerrado', cerradoEn: new Date(), cierre: motivo, plazo: null, siguientePaso: null },

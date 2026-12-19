@@ -4,10 +4,12 @@ import { enviarBorradorAFirma, tieneEspacios } from "@/lib/borradores";
 import { db } from "@/lib/db";
 import { encolar } from "@/lib/eventos";
 import { alcance, puede, type Quien } from "@/lib/permisos";
+import { sumarDias } from "@/lib/reglas";
 import { PropuestaDelCaso } from "@/lib/tipos/caso";
 import type { FallaDeCaso } from "./fallas";
 
 const MOTIVO_MINIMO = 10;
+const DIAS_PARA_FIRMAR = 2;
 
 export class RechazoDeCaso extends Error {
   constructor(public falla: FallaDeCaso) {
@@ -24,7 +26,7 @@ async function porDecidir(quien: Usuario, casoId: string) {
   if (!puede(quien, "decidir_caso")) throw new RechazoDeCaso("no_existe");
   const caso = await db.caso.findFirst({
     where: { AND: [{ id: casoId }, alcance(quien).casos] },
-    include: { asignacion: { include: { contratoMarco: true } } },
+    include: { asignacion: { include: { contratoMarco: true, trabajador: { select: { nombre: true } } } } },
   });
   if (!caso) throw new RechazoDeCaso("no_existe");
   const propuesta = PropuestaDelCaso.safeParse(caso.propuesta);
@@ -57,9 +59,17 @@ export async function aprobarPropuesta(quien: Usuario, nombre: string, casoId: s
     const ahora = new Date();
     await db.$transaction(async (tx) => {
       // Solo decide el primero: de dos envíos a la vez, el segundo ya no lo encuentra esperando.
+      // Enviar a firma no resuelve el caso: queda esperando la firma del trabajador, y el agente lo
+      // cierra cuando la comprueba. Si no llega, recuerda y escala como con cualquier plazo.
       const { count } = await tx.caso.updateMany({
         where: { id: caso.id, estado: "esperando_aprobacion" },
-        data: { estado: "cerrado", cerradoEn: ahora, cierre: `Aprobado por ${nombre}.` },
+        data: documento
+          ? {
+              estado: "esperando_respuesta",
+              plazo: new Date(`${sumarDias(ahora.toISOString().slice(0, 10), DIAS_PARA_FIRMAR)}T00:00:00Z`),
+              siguientePaso: `Firma de ${caso.asignacion?.trabajador.nombre ?? "el trabajador"}; si no firma, recordatorio al contratista.`,
+            }
+          : { estado: "cerrado", cerradoEn: ahora, cierre: `Aprobado por ${nombre}.` },
       });
       if (count === 0) throw new RechazoDeCaso("ya_decidido");
       if (documento?.texto && caso.asignacion) {
@@ -82,7 +92,7 @@ export async function aprobarPropuesta(quien: Usuario, nombre: string, casoId: s
           actor: "persona",
           usuarioId: quien.usuarioId,
           texto: documento
-            ? `${nombre} aprobó la propuesta: «${documento.nombre}» salió a firma. Firma simulada.`
+            ? `${nombre} aprobó la propuesta: «${documento.nombre}» salió a firma. Firma simulada. El caso sigue abierto hasta que lo firme el trabajador.`
             : `${nombre} aprobó la propuesta: ${propuesta.resumen}`,
         },
       });

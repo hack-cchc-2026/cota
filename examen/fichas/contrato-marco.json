@@ -1,0 +1,132 @@
+{
+ "tipo": "contrato_marco",
+ "datos": [
+  {
+   "campo": "mandante_nombre",
+   "texto": "Constructora Andes SpA, RUT 76.412.835-4",
+   "valor": "Constructora Andes SpA",
+   "pagina": 1
+  },
+  {
+   "campo": "mandante_rut",
+   "texto": "Constructora Andes SpA, RUT 76.412.835-4",
+   "valor": "76.412.835-4",
+   "pagina": 1
+  },
+  {
+   "campo": "contratista_nombre",
+   "texto": "Pinturas Soto Limitada, RUT 77.153.294-2",
+   "valor": "Pinturas Soto Limitada",
+   "pagina": 1
+  },
+  {
+   "campo": "contratista_rut",
+   "texto": "Pinturas Soto Limitada, RUT 77.153.294-2",
+   "valor": "77.153.294-2",
+   "pagina": 1
+  },
+  {
+   "campo": "obra",
+   "texto": "El Mandante construye la obra Edificio Torre B, ubicada en Avenida Los Canelos 1450, comuna de La Florida, Santiago",
+   "valor": "Edificio Torre B",
+   "pagina": 1
+  },
+  {
+   "campo": "direccion_obra",
+   "texto": "El Mandante construye la obra Edificio Torre B, ubicada en Avenida Los Canelos 1450, comuna de La Florida, Santiago",
+   "valor": "Avenida Los Canelos 1450, comuna de La Florida, Santiago",
+   "pagina": 1
+  },
+  {
+   "campo": "faena",
+   "texto": "El Mandante encarga al Contratista la faena de pintura interior y exterior de la Obra",
+   "valor": "pintura interior y exterior",
+   "pagina": 1
+  },
+  {
+   "campo": "fecha_inicio",
+   "texto": "La faena comienza el 2 de noviembre de 2026 y termina el 30 de abril de 2027.",
+   "valor": "2026-11-02",
+   "pagina": 1
+  },
+  {
+   "campo": "fecha_termino",
+   "texto": "La faena comienza el 2 de noviembre de 2026 y termina el 30 de abril de 2027.",
+   "valor": "2027-04-30",
+   "pagina": 1
+  },
+  {
+   "campo": "horario_obra",
+   "texto": "lunes a jueves de 8:00 a 17:30 horas y los viernes de 8:00 a 16:00 horas",
+   "valor": "lunes a jueves de 8:00 a 17:30 y viernes de 8:00 a 16:00",
+   "pagina": 1
+  },
+  {
+   "campo": "condiciones_pago",
+   "texto": "El precio se paga por estados de pago mensuales",
+   "valor": "estados de pago mensuales",
+   "pagina": 1
+  }
+ ],
+ "firmas": [
+  {
+   "quien": "mandante",
+   "pagina": 1,
+   "presente": true
+  },
+  {
+   "quien": "contratista",
+   "pagina": 1,
+   "presente": true
+  }
+ ],
+ "titulo": "Contrato de subcontratación de obra",
+ "ilegibles": [],
+ "condiciones": [
+  {
+   "texto": "Nadie entra a la Obra sin contrato de trabajo escrito y firmado.",
+   "pagina": 1,
+   "resumen": "Nadie entra a la obra sin contrato de trabajo escrito y firmado"
+  },
+  {
+   "texto": "que el lugar de trabajo es la Obra Edificio Torre B",
+   "pagina": 1,
+   "resumen": "El contrato o un anexo debe decir que el lugar de trabajo es Edificio Torre B"
+  },
+  {
+   "texto": "una función que corresponda a la faena de pintura",
+   "pagina": 1,
+   "resumen": "La función debe corresponder a la faena de pintura"
+  },
+  {
+   "texto": "una fecha de inicio y una duración que queden dentro del plazo de este contrato",
+   "pagina": 1,
+   "resumen": "El inicio y la duración deben quedar dentro del plazo del contrato marco"
+  },
+  {
+   "texto": "Antes del primer día de trabajo de cada persona, el Contratista entrega al Mandante",
+   "pagina": 1,
+   "resumen": "Antes del primer día se entregan el contrato, el derecho a saber, la entrega de EPP y el reglamento interno"
+  },
+  {
+   "texto": "El ingreso de cada trabajador lo aprueba el administrativo de obra del Mandante.",
+   "pagina": 1,
+   "resumen": "El ingreso lo aprueba el administrativo de obra"
+  },
+  {
+   "texto": "Si un trabajador viene de otra obra del Contratista, se exige un anexo de traslado a esta Obra, firmado por el trabajador y el Contratista.",
+   "pagina": 1,
+   "resumen": "Quien viene de otra obra necesita un anexo de traslado firmado"
+  },
+  {
+   "texto": "El Contratista declara cada día, antes de las 10:00, qué trabajadores asistieron y en qué faena trabajó cada uno.",
+   "pagina": 1,
+   "resumen": "El contratista declara la ficha del día antes de las 10:00"
+  },
+  {
+   "texto": "Ningún trabajador del Contratista puede permanecer en la Obra después de la fecha de término vigente.",
+   "pagina": 1,
+   "resumen": "Nadie del contratista sigue en la obra después del término del contrato marco"
+  }
+ ]
+}

@@ -4,6 +4,7 @@ Lote de prueba del agente y el comando que lo corre.
 
 **Área dueña:** agente.
 
+- `fichas/` — fichas ya leídas (el contrato marco de la demo) para las pruebas que no gastan el modelo.
 - `casos/` — los contratos inventados, cada uno con su veredicto esperado. Los casos los escribe obra; el veredicto esperado lo confirma legal.
 
 ## Cómo se corre
@@ -24,6 +25,7 @@ pnpm examen carpeta          # la carpeta completa: 42 archivos mezclados de die
 pnpm examen mensaje          # la constructora le cuenta un acuerdo y una regla al agente
 pnpm examen iniciativas      # lo que el agente hace sin que nadie se lo pida
 pnpm examen consulta     # preguntas acotadas sobre un caso o lo propio
+pnpm examen ciclo        # un caso hasta cerrarlo: firma que no llega, recordatorio, escalamiento y cierre al comprobar la firma
 ```
 
 Necesita `ANTHROPIC_API_KEY` y `DATABASE_URL` en `.env`, con la base al día. Los eventos del examen se crean ya tomados para que un `pnpm worker` corriendo contra la misma base no se los lleve; aun así, las situaciones que prueban la cola dejan eventos pendientes a propósito: lo más seguro es detener el proceso de fondo mientras corre el examen. Crea una obra de prueba, corre cada caso y borra lo que creó. Sin `--modelo-real` no se llama a la API: lo que no necesita el modelo se comprueba igual y lo demás falla sin gastar. Con `--modelo-real` va una sola prueba a la vez. Termina con error si algún caso falla.
