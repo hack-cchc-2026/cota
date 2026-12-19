@@ -121,6 +121,12 @@ Etapa 3: lo que pasa cada día en la obra contra los contratos.
 - Las dos páginas aceptan `?fecha=AAAA-MM-DD` (hoy en Chile si falta o es un día futuro) y
   `?falla=` con un código de `lib/dia/fallas.ts`.
 - Un contratista ve solo su gente y su propio libro. La hoja de toda la obra no la puede abrir.
+- Reglas de `cerrarFicha`: no acepta un día fuera del plazo del contrato marco
+  (`fuera_de_plazo`); cerrar sin nadie marcado pide confirmarlo con el campo `sinNadie=si`
+  (`sin_nadie`); de dos envíos a la vez solo uno cierra y deja evento (`ya_cerrada`).
+- Mientras la ficha está abierta, `fichaDelDia` no entrega la asistencia ni las observaciones
+  de ese día: el contratista declara sin ver lo que marcó el control de acceso. También dice
+  `esHoy`, `seTrabaja` (si la obra abre ese día) y `enPlazo`.
 - En pantalla: la ficha abierta muestra primero a quienes tienen el ingreso aprobado y pliega al
   resto. Se marca con un toque por persona (`Marcar.tsx`) y por ahora no pide la faena: la
   acción la guarda vacía. La asistencia ofrece a la vista sus tres orígenes: foto del libro,

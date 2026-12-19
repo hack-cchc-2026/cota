@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { ElegirDia } from "@/app/asistencia/Dia";
 import { cruceEnFrase, Personas } from "@/app/asistencia/Personas";
 import { boton, campoEnLinea, cx } from "@/app/_ui/estilos";
-import { conMayuscula, cuantos, momentoCorto, rutConPuntos } from "@/app/_ui/formato";
+import { conMayuscula, cuantos, fechaCorta, momentoCorto, rutConPuntos } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado, Vacio } from "@/app/_ui/Pagina";
 import { diaPedido, fichaDelDia, mensajeDeFalla, type PersonaDelDia } from "@/lib/dia";
@@ -16,9 +16,7 @@ const paraMarcar = (personas: PersonaDelDia[]): ParaMarcar[] =>
   personas.map((persona) => ({
     id: persona.asignacionId ?? "",
     nombre: persona.nombre,
-    detalle: persona.rut
-      ? `${rutConPuntos(persona.rut)}${persona.enAsistencia ? `. Marcó entrada ${persona.entrada ?? "sin hora"}` : ""}`
-      : "Falta cargar su contrato para poder declararlo",
+    detalle: persona.rut ? rutConPuntos(persona.rut) : "Falta cargar su contrato para poder declararlo",
     bloqueado: !persona.rut,
   }));
 
@@ -42,8 +40,18 @@ export default async function FichaDelDia({ searchParams }: PageProps<"/contrati
   }
 
   const { marco, personas, sinCargar, resumen } = ficha;
-  const mensaje = mensajeDeFalla(falla);
-  const declarados = personas.filter((p) => p.enFicha).length;
+  // Cerrar sin nadie no es un error: se pregunta antes, con su propio botón.
+  const confirmarSinNadie = falla === "sin_nadie" && !ficha.cerrada;
+  const mensaje = confirmarSinNadie ? null : mensajeDeFalla(falla);
+  const queHacer = ficha.cerrada
+    ? `Declaraste a ${cuantos(personas.filter((p) => p.enFicha).length, "persona", "personas")}.`
+    : !ficha.enPlazo
+      ? "Ese día está fuera del plazo del contrato marco."
+      : !ficha.seTrabaja
+        ? "Según el contrato marco, la obra no abre ese día."
+        : ficha.esHoy
+          ? "Toca a quienes vinieron hoy y cierra la ficha antes de las 10:00."
+          : "Toca a quienes vinieron ese día. La ficha se cierra el mismo día antes de las 10:00: esta queda fuera de plazo.";
   const conAsistencia = [...personas, ...sinCargar].some((p) => p.enAsistencia);
   const habilitados = personas.filter((p) => p.ingreso === "aprobado");
   const sinIngreso = personas.filter((p) => p.ingreso !== "aprobado");
@@ -61,11 +69,7 @@ export default async function FichaDelDia({ searchParams }: PageProps<"/contrati
     <Marco sesion={sesion}>
       <Encabezado
         titulo="Ficha del día"
-        estado={`${conMayuscula(fechaLarga(fecha))} en ${marco.obra.nombre}. ${
-          ficha.cerrada
-            ? `Declaraste a ${cuantos(declarados, "persona", "personas")}.`
-            : "Toca a quienes vinieron hoy y cierra la ficha antes de las 10:00."
-        }`}
+        estado={`${conMayuscula(fechaLarga(fecha))} en ${marco.obra.nombre}. ${queHacer}`}
       >
         <ElegirDia fecha={fecha} hoy={fechaEnChile()}>
           {ficha.contratos.length > 1 && (
@@ -108,6 +112,13 @@ export default async function FichaDelDia({ searchParams }: PageProps<"/contrati
             <Personas personas={[...personas.filter((p) => p.estado !== "no_vino"), ...sinCargar]} />
           </div>
         </>
+      ) : !ficha.enPlazo ? (
+        <div className="mt-7">
+          <Vacio>
+            La faena del contrato marco va del {fechaCorta(marco.fechaInicio)} al {fechaCorta(marco.fechaTermino)}. Para
+            un día fuera de ese plazo no corresponde una ficha.
+          </Vacio>
+        </div>
       ) : personas.length === 0 ? (
         <div className="mt-7">
           <Vacio>Todavía no tienes trabajadores cargados en este contrato marco.</Vacio>
@@ -117,8 +128,25 @@ export default async function FichaDelDia({ searchParams }: PageProps<"/contrati
           <input type="hidden" name="contratoMarcoId" value={marco.id} />
           <input type="hidden" name="fecha" value={fecha} />
 
+          {confirmarSinNadie && (
+            <Aviso tono="ojo" className="mb-7">
+              <p>
+                No marcaste a nadie. Si ese día no vino nadie de tu gente, puedes cerrar la ficha así. Una ficha
+                cerrada no se vuelve a abrir.
+              </p>
+              <button name="sinNadie" value="si" className={cx(boton("secundario"), "mt-3")}>
+                Cerrar la ficha sin nadie
+              </button>
+            </Aviso>
+          )}
+          {!ficha.seTrabaja && (
+            <Aviso tono="neutro" className="mb-7">
+              Declara una ficha solo si ese día hubo trabajo autorizado por el administrador de obra.
+            </Aviso>
+          )}
+
           <h2 className="flex items-baseline gap-2.5 text-19 font-medium">
-            Pueden entrar hoy
+            {ficha.esHoy ? "Pueden entrar hoy" : "Con ingreso aprobado"}
             <span className="text-15 font-normal text-texto-tenue tabular-nums">{habilitados.length}</span>
           </h2>
           {habilitados.length === 0 ? (
@@ -138,8 +166,8 @@ export default async function FichaDelDia({ searchParams }: PageProps<"/contrati
                 <span className="ml-auto hidden text-15 font-normal text-primario group-open:inline">Ocultar</span>
               </summary>
               <p className="max-w-[72ch] text-15 text-texto-suave">
-                Todavía no pueden entrar a la obra. Si alguno vino igual, decláralo: la ficha dice lo que pasó y el
-                agente lo va a observar.
+                Todavía no pueden entrar a la obra. Si alguno vino igual, decláralo: la ficha dice lo que pasó. El
+                agente lo observa cuando la cruza con la asistencia de la constructora.
               </p>
               <div className="mt-3">
                 <Marcar personas={paraMarcar(sinIngreso)} />

@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { comoDia, esDiaUsable, RechazoDelDia } from "@/lib/dia";
+import { comoDia, enPlazoDelMarco, esDiaUsable, RechazoDelDia } from "@/lib/dia";
 import { encolar } from "@/lib/eventos";
 import { alcance, puede } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
@@ -12,7 +12,7 @@ const LARGO_DE_FAENA = 120;
 /**
  * El contratista declara quién vino hoy y en qué trabajó, y cierra la ficha. La web solo
  * guarda y deja el evento: el cruce con la asistencia lo hace el agente, después. Una ficha
- * cerrada no se vuelve a abrir.
+ * cerrada no se vuelve a abrir, así que cerrarla sin nadie pide confirmarlo (`sinNadie`).
  */
 export async function cerrarFicha(datos: FormData) {
   const sesion = await exigirUsuario("contratista");
@@ -44,6 +44,7 @@ async function guardar(
     where: { AND: [{ id: texto("contratoMarcoId") }, ver.contratosMarco] },
   });
   if (!marco) throw new RechazoDelDia("no_existe");
+  if (!enPlazoDelMarco(marco, fecha)) throw new RechazoDelDia("fuera_de_plazo");
   const asignaciones = await db.asignacion.findMany({
     where: { AND: [{ contratoMarcoId: marco.id }, ver.asignaciones] },
     include: { trabajador: true },
@@ -55,11 +56,19 @@ async function guardar(
       : [],
   );
 
+  if (vinieron.length === 0 && texto("sinNadie") !== "si") throw new RechazoDelDia("sin_nadie");
+
   const dia = comoDia(fecha);
   await db.$transaction(async (tx) => {
     const llave = { contratoMarcoId: marco.id, fecha: dia };
     const ficha = await tx.fichaDiaria.upsert({ where: { contratoMarcoId_fecha: llave }, update: {}, create: llave });
-    if (ficha.cerradaEn) throw new RechazoDelDia("ya_cerrada");
+    // Se cierra primero y solo si sigue abierta: de dos envíos a la vez, el segundo espera a
+    // que termine el primero, ya no encuentra la ficha abierta y no deja un segundo evento.
+    const { count } = await tx.fichaDiaria.updateMany({
+      where: { id: ficha.id, cerradaEn: null },
+      data: { cerradaEn: new Date(), cerradaPorId: quien.usuarioId },
+    });
+    if (count === 0) throw new RechazoDelDia("ya_cerrada");
 
     for (const { asignacionId, rut, nombre, faena } of vinieron) {
       const declarado = { enFicha: true, fichaDiariaId: ficha.id, faenaDeclarada: faena, asignacionId };
@@ -69,10 +78,6 @@ async function guardar(
         create: { ...declarado, obraId: marco.obraId, fecha: dia, rut, nombre },
       });
     }
-    await tx.fichaDiaria.update({
-      where: { id: ficha.id },
-      data: { cerradaEn: new Date(), cerradaPorId: quien.usuarioId },
-    });
     await encolar(tx, {
       tipo: "ficha_diaria_recibida",
       obraId: marco.obraId,
