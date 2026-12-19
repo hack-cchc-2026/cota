@@ -13,6 +13,7 @@ import { Menu, type Destino } from "./Menu";
 const DESTINOS: Record<Rol, Destino[]> = {
   administrador_obra: [
     { href: "/administrador", nombre: "Inicio", icono: "inicio" },
+    { href: "/casos", nombre: "Casos", icono: "casos" },
     { href: "/trabajadores", nombre: "Trabajadores", icono: "gente", tambien: ["/legajo", "/expediente"] },
     { href: "/asistencia", nombre: "Asistencia", icono: "dia" },
     { href: "/cierre", nombre: "Cierre de mes", icono: "mes" },
@@ -23,6 +24,7 @@ const DESTINOS: Record<Rol, Destino[]> = {
   ],
   administrativo_obra: [
     { href: "/administrativo", nombre: "Inicio", icono: "inicio" },
+    { href: "/casos", nombre: "Casos", icono: "casos" },
     { href: "/trabajadores", nombre: "Trabajadores", icono: "gente", tambien: ["/legajo", "/expediente"] },
     { href: "/asistencia", nombre: "Asistencia", icono: "dia" },
     { href: "/cierre", nombre: "Cierre de mes", icono: "mes" },
@@ -33,6 +35,7 @@ const DESTINOS: Record<Rol, Destino[]> = {
   ],
   contratista: [
     { href: "/contratista", nombre: "Inicio", icono: "inicio" },
+    { href: "/casos", nombre: "Casos", icono: "casos" },
     { href: "/trabajadores", nombre: "Mi gente", icono: "gente", tambien: ["/legajo"] },
     { href: "/contratista/ficha", nombre: "Ficha del día", icono: "dia" },
     { href: "/contratista/cierre", nombre: "Cierre de mes", icono: "mes" },
