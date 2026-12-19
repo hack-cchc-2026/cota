@@ -1,3 +1,4 @@
+import { db } from "@/lib/db";
 import { estadoDelDiaPorContrato } from "@/lib/dia";
 import { alcance } from "@/lib/permisos";
 import type { SesionDeUsuario } from "@/lib/sesion";
@@ -16,10 +17,13 @@ import { Alertas, Entrada } from "./Tablero";
 export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
   const { rol } = sesion.quien;
   const miAlcance = alcance(sesion.quien);
-  const [{ contratos, gente, avisos }, hechos, dia] = await Promise.all([
+  const [{ contratos, gente, avisos }, hechos, dia, sanciones] = await Promise.all([
     cargarGente(miAlcance),
     cargarActividad(miAlcance, 150),
     estadoDelDiaPorContrato(miAlcance),
+    db.propuesta.count({
+      where: { AND: [miAlcance.propuestas, { estado: "pendiente", tipo: { in: ["amonestacion", "multa", "retencion"] } }] },
+    }),
   ]);
   const obras = [...new Set(contratos.map(({ obra }) => obra.nombre))];
 
@@ -38,7 +42,7 @@ export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
         <>
           <Entrada gente={gente} deQuien="trabajadores" className="mt-8" />
           <div className="mt-10 grid gap-x-12 gap-y-10 @4xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
-            <Alertas gente={gente} contratos={contratos} dia={dia} rol={rol} />
+            <Alertas gente={gente} contratos={contratos} dia={dia} sanciones={sanciones} rol={rol} />
             <div className="@container min-w-0">
               <UltimoDelAgente hechos={hechos} />
             </div>

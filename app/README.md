@@ -131,6 +131,10 @@ Etapa 3: lo que pasa cada día en la obra contra los contratos.
 
 ## Sanciones y avisos
 
+- `/propuestas` («Sanciones», los tres roles con cuenta): lo que espera una decisión, con su
+  fundamento y su cálculo; lo ya decidido; y por contratista, lo que acumula (avisos,
+  amonestaciones, multas, retenciones). Aprobar y rechazar pasan por un diálogo. El contratista
+  ve solo las aprobadas. El inicio de la constructora avisa cuando hay alguna sin decidir.
 - `decidirSancion(propuestaId, "aprobada" | "rechazada", formData)` en `app/propuestas/acciones.ts`:
   solo el administrador de obra, sobre una amonestación, multa o retención pendiente. Rechazar
   pide `motivo` (15 letras o más). El campo `volver` dice a qué dirección de la plataforma se

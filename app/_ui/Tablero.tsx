@@ -4,7 +4,7 @@ import type { Rol } from "@/prisma/generated/enums";
 import { Barra, Leyenda } from "./Barra";
 import { CONSECUENCIA, ORDEN, type Consecuencia } from "./consecuencia";
 import { boton, cx } from "./estilos";
-import { nombreDeRegla } from "./formato";
+import { cuantos, nombreDeRegla } from "./formato";
 import { contarPor, type Persona } from "./Gente";
 import { Aviso, enumerar } from "./Pagina";
 
@@ -107,9 +107,24 @@ function alertasDelDia(dia: EstadoDelDiaPorContrato[], rol: Rol): Alerta[] {
 }
 
 /** Lo que hoy necesita a alguien, en el orden en que le importa a quien mira. */
-function alertasDe(gente: Persona[], contratos: Contrato[], dia: EstadoDelDiaPorContrato[], rol: Rol): Alerta[] {
+function alertasDe(gente: Persona[], contratos: Contrato[], dia: EstadoDelDiaPorContrato[], sanciones: number, rol: Rol): Alerta[] {
   const esContratista = rol === "contratista";
-  const alertas: Alerta[] = alertasDelDia(dia, rol);
+  const alertas: Alerta[] = [];
+  if (sanciones > 0 && !esContratista) {
+    alertas.push({
+      clave: "sanciones",
+      punto: "bg-mal",
+      titulo:
+        rol === "administrador_obra"
+          ? `${cuantos(sanciones, "sanción propuesta espera", "sanciones propuestas esperan")} tu decisión.`
+          : `Hay ${cuantos(sanciones, "sanción propuesta", "sanciones propuestas")} sin decidir.`,
+      detalle: `El agente ${sanciones === 1 ? "la propuso" : "las propuso"} con su fundamento. ${
+        rol === "administrador_obra" ? "Nada se aplica hasta que decidas." : "La decide el administrador de obra."
+      }`,
+      accion: { nombre: rol === "administrador_obra" ? "Decidir" : "Ver", href: "/propuestas", principal: rol === "administrador_obra" },
+    });
+  }
+  alertas.push(...alertasDelDia(dia, rol));
 
   for (const consecuencia of ORDEN[rol].filter((una) => CON_ALERTA.includes(una))) {
     const personas = gente.filter((persona) => persona.consecuencia === consecuencia);
@@ -176,7 +191,7 @@ function alertasDe(gente: Persona[], contratos: Contrato[], dia: EstadoDelDiaPor
       detalle: "Sin él, el agente no tiene reglas contra las que revisar a los trabajadores.",
       accion:
         rol === "administrador_obra"
-          ? { nombre: "Subir contrato marco", href: `/administrador/contrato-marco/${contrato.id}`, principal: true }
+          ? { nombre: "Subir contrato marco", href: `/administrador/contrato-marco/${contrato.id}`, principal: sanciones === 0 }
           : undefined,
     });
   }
@@ -187,16 +202,19 @@ export function Alertas({
   gente,
   contratos,
   dia,
+  sanciones = 0,
   rol,
   className,
 }: {
   gente: Persona[];
   contratos: Contrato[];
   dia: EstadoDelDiaPorContrato[];
+  /** Cuántas sanciones propuestas siguen sin decidir. */
+  sanciones?: number;
   rol: Rol;
   className?: string;
 }) {
-  const alertas = alertasDe(gente, contratos, dia, rol);
+  const alertas = alertasDe(gente, contratos, dia, sanciones, rol);
   return (
     <section aria-labelledby="alertas" className={className}>
       <h2 id="alertas" className="flex items-baseline gap-2.5 text-19 font-medium">
