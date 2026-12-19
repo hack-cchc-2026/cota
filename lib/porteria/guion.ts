@@ -22,7 +22,7 @@ const HERNAN = { nombre: "Hernán Poblete Garrido", contratista: "Pinturas Soto"
 // El agente encuentra que Hernán trabajó sin contrato vigente, la constructora aprueba suspender
 // su ingreso y control se lo dice al portero; después se levanta. El porqué es la primera
 // oración del fundamento de la propuesta.
-export const SUSPENSION_DE_LA_DEMO = { ...HERNAN, porque: "trabajó sin contrato vigente" };
+export const SUSPENSION_DE_LA_DEMO = { ...HERNAN, porque: "trabajó en la obra sin contrato vigente" };
 
 export function frasesDelGuion(): string[] {
   // La suspensión se dice con su porqué: va aparte, con el caso de la demo.
