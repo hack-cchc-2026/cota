@@ -110,7 +110,8 @@ async function adelantar(obra: Obra, nota: Nota, administradorId: string) {
     data: {
       clave: `examen-adelantar:${obra.id}`,
       tipo: 'ingreso_impedido',
-      estado: 'esperando_respuesta',
+      estado: 'abierto',
+      siguientePaso: 'Recordatorio al administrativo de obra para que apruebe el ingreso; si sigue sin respuesta, aviso al administrador de obra.',
       obraId: obra.id,
       contratoMarcoId: obra.marcoId,
       titulo: 'Falta el contrato de un pintor',
@@ -132,7 +133,9 @@ async function adelantar(obra: Obra, nota: Nota, administradorId: string) {
       .then((c) => ({ ...c, resultado: resultado.estado }))
   }
   let ahora = await clic()
-  nota(`primer clic: le recuerda al contratista, sin el modelo (${ahora.resultado})`, ahora.pasos.at(-1)?.clave === `recordar:${caso.id}` && ahora.estado === 'esperando_respuesta')
+  const recordatorio = await db.aviso.findFirst({ where: { obraId: obra.id, tipo: 'recordatorio', clave: { startsWith: `caso:${caso.id}:` } } })
+  nota(`primer clic: un caso abierto que espera a la constructora se le recuerda a ella, sin el modelo (${ahora.resultado})`, ahora.pasos.at(-1)?.clave === `recordar:${caso.id}` && recordatorio?.paraEmpresaId === obra.mandante.id && ahora.siguientePaso === 'Aviso al administrador de obra.')
+  nota(`  «${ahora.pasos.at(-1)?.texto}»`)
   ahora = await clic()
   nota(`segundo clic: lo escala a la constructora (${ahora.estado})`, ahora.estado === 'escalado' && ahora.pasos.at(-1)?.clave === `escalar:${caso.id}`)
   nota(`  «${ahora.pasos.at(-1)?.texto}»`)
