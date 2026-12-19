@@ -200,12 +200,24 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
     }
     case "retirar_criterio":
       return `Retiró un criterio de la obra: el agente deja de aplicarlo.${motivo ? ` «${motivo}»` : ""}`;
+    case "reintentar_evento":
+      return "Le pidió al agente intentar de nuevo un trabajo que no pudo terminar.";
     case "reintentar_revision":
       return `Le pidió al agente revisar de nuevo${trabajador ? ` a ${trabajador}` : ""}.`;
+    case "agregar_contratista":
+      return `Sumó a la obra al contratista${texto(entrada.contratista) ? ` ${texto(entrada.contratista)}` : ""}.`;
     case "subir_contrato_marco":
       return "Subió el contrato marco.";
     case "confirmar_reglas":
       return `Confirmó las reglas del contrato marco, por ${entrada.parte === "contratista" ? "el contratista" : "la constructora"}.`;
+    case "objetar_reglas":
+      return `Objetó una regla del contrato marco${texto(entrada.comentario) ? `: «${texto(entrada.comentario)}»` : "."}`;
+    case "retirar_ingreso":
+      return `Le retiró el ingreso${trabajador ? ` a ${trabajador}` : ""}.${motivo ? ` «${motivo}»` : ""}`;
+    case "responder_reclamo":
+      return `Le respondió${trabajador ? ` a ${trabajador}` : " a un trabajador"} su reclamo${elDia(entrada.fecha)}.`;
+    case "renovar_enlace":
+      return `Le creó un enlace personal nuevo${trabajador ? ` a ${trabajador}` : ""}: el anterior dejó de servir.`;
     case "invitar_trabajador":
       return `Invitó por enlace${trabajador ? ` a ${trabajador}` : " a un trabajador"}.`;
     case "aceptar_solicitud":
@@ -232,10 +244,20 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
       return `Llegaron ${cuantos(Number(entrada.marcas) || 0, "marca", "marcas")}${elDia(entrada.fecha)} desde el sistema de asistencia.`;
     case "subir_cierre_de_mes":
       return `Subió ${cuantos(lista(entrada.documentos).length, "planilla", "planillas")} del cierre de mes.`;
-    case "aprobar_sancion":
-      return `Aprobó una sanción propuesta por el agente.${motivo ? ` «${motivo}»` : ""}`;
+    case "aprobar_sancion": {
+      const [aplicado, propuesto] = [entrada.monto, entrada.montoPropuesto];
+      const cambio =
+        typeof aplicado === "number" && typeof propuesto === "number"
+          ? ` Aplicó $${aplicado.toLocaleString("es-CL")} en vez de los $${propuesto.toLocaleString("es-CL")} que calculó el agente.`
+          : "";
+      return `Aprobó una sanción propuesta por el agente.${cambio}${motivo ? ` «${motivo}»` : ""}`;
+    }
     case "rechazar_sancion":
       return `Rechazó una sanción propuesta por el agente.${motivo ? ` «${motivo}»` : ""}`;
+    case "descargar_respaldo":
+      return `Descargó el respaldo del legajo${de}.`;
+    case "descargar_bitacora":
+      return "Descargó la bitácora de la obra.";
     case "descargar_informe":
       return "Descargó el informe de documentos de la obra.";
     // Lo que hace el trabajador desde su carpeta.
@@ -262,9 +284,9 @@ const elDia = (fecha: unknown) =>
   typeof fecha === "string" && /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? ` del ${fechaCorta(new Date(`${fecha}T00:00:00Z`))}` : "";
 
 /** Los últimos hechos de la bitácora que alcanza a ver quien mira, del más nuevo al más viejo. */
-export async function cargarActividad(ver: Alcance, tope = 400): Promise<Hecho[]> {
+export async function cargarActividad(ver: Alcance, tope = 400, asignacionId?: string): Promise<Hecho[]> {
   const filas = await db.bitacora.findMany({
-    where: ver.bitacora,
+    where: asignacionId ? { AND: [ver.bitacora, { asignacionId }] } : ver.bitacora,
     orderBy: { creadaEn: "desc" },
     take: tope,
     include: {

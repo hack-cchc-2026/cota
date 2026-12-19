@@ -130,6 +130,9 @@ export default async function InicioDeContratista() {
   return (
     <Marco sesion={sesion} lienzo>
       <Encabezado titulo={sesion.empresa} estado={`${enumerar(obras)}, ${hoyEnChile()}.`}>
+        <Link href="/vencimientos" className={boton("fantasma")}>
+          Lo que vence
+        </Link>
         {cargar(false)}
       </Encabezado>
 

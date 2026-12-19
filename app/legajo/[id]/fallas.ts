@@ -4,6 +4,7 @@ export const FALLAS = {
   no_es_borrador: "Ese documento no es un borrador por enviar: ya se envió o no lo redactó el agente.",
   faltan_espacios: "El borrador todavía tiene espacios por llenar. Complétalo antes de enviarlo a firma.",
   texto_corto: "El texto quedó demasiado corto para ser el documento. No se guardó.",
+  falta_por_que: "Escribe por qué ya no entra, con al menos una frase. Lo ve el contratista.",
   mismo_veredicto: "Ese ya es el veredicto. Elige otro para corregirlo.",
 } as const;
 export type Falla = keyof typeof FALLAS;

@@ -506,6 +506,9 @@ model RegistroDia {
   confirmacion         ConfirmacionDia @default(pendiente)
   comentarioTrabajador String?
   respondidoEn         DateTime?
+  // Lo que la constructora le contestó a un «no calza». No cambia el registro del día.
+  respuestaReclamo     String?
+  reclamoRespondidoEn  DateTime?
   creadoEn             DateTime        @default(now())
 
   hallazgos Hallazgo[]
@@ -711,4 +714,11 @@ model Bitacora {
 
   @@index([obraId, creadaEn])
   @@index([eventoId])
+}
+
+// La señal de vida del proceso de fondo: una sola fila, que él mismo pone al día cada minuto.
+// Con ella la web sabe si hay alguien tomando la cola.
+model Latido {
+  id      String   @id
+  vistoEn DateTime
 }

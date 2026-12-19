@@ -19,7 +19,11 @@ export async function subirContratoMarco(contratoMarcoId: string, datos: FormDat
     if (!marco) throw new Rechazo("no_existe");
     const [archivo] = archivosDe(datos, "contrato");
     if (!archivo) throw new Rechazo("sin_archivos");
-    const subido = await recibir(archivo, { tipo: "contrato_marco", nombre: "Contrato marco" });
+    // Lo que se sube después del primero es un anexo o el contrato corregido: lleva su número
+    // para que en las citas se distinga de cuál documento salió cada regla.
+    const anteriores = await db.documento.count({ where: { contratoMarcoId: marco.id, tipo: "contrato_marco", asignacionId: null } });
+    const nombre = anteriores === 0 ? "Contrato marco" : `Contrato marco, documento ${anteriores + 1}`;
+    const subido = await recibir(archivo, { tipo: "contrato_marco", nombre });
 
     await db.$transaction(async (tx) => {
       await tx.documento.create({

@@ -8,6 +8,7 @@ import { abreLaObra } from "./trabajo";
 
 export * from "./cruce";
 export * from "./marcas";
+export * from "./puerta";
 export * from "./fallas";
 export * from "./trabajo";
 
@@ -72,6 +73,8 @@ export type PersonaDelDia = {
   salida: string | null;
   confirmacion: "pendiente" | "confirmado" | "no_calza" | null;
   comentarioDelTrabajador: string | null;
+  /** Lo que la constructora le contestó a su «no calza», si ya lo hizo. */
+  respuestaAlReclamo: string | null;
   estado: EstadoDelDia;
   observaciones: Observacion[];
 };
@@ -88,6 +91,7 @@ type Registro = {
   horaSalida: string | null;
   confirmacion: "pendiente" | "confirmado" | "no_calza" | null;
   comentarioTrabajador: string | null;
+  respuestaReclamo: string | null;
 };
 type Asignada = {
   id: string;
@@ -125,6 +129,7 @@ function persona(
     // Lo que respondió el trabajador sobre ese día. Solo llega a la constructora.
     confirmacion: registro?.confirmacion ?? null,
     comentarioDelTrabajador: registro?.comentarioTrabajador ?? null,
+    respuestaAlReclamo: registro?.respuestaReclamo ?? null,
     estado: estadoDelDia(registro && { ...registro, habilitado: asignacion?.ingreso === "aprobado" }, hay),
     observaciones: registro
       ? hallazgos
@@ -198,7 +203,7 @@ export async function fichaDelDia(ver: Alcance, fecha: string, contratoMarcoId?:
   // Mientras la ficha está abierta no se muestra la asistencia ni lo que el agente observó de
   // ella: el contratista declara lo que sabe, no lo que ya marcó el control de acceso.
   // Lo que el trabajador respondió sobre su día es para la constructora, no para su empleador.
-  const sinRespuesta = marcados.map((r) => ({ ...r, confirmacion: null, comentarioTrabajador: null }));
+  const sinRespuesta = marcados.map((r) => ({ ...r, confirmacion: null, comentarioTrabajador: null, respuestaReclamo: null }));
   const registros = cerrada
     ? sinRespuesta
     : sinRespuesta.map((r) => ({ ...r, enAsistencia: false, horaEntrada: null, horaSalida: null }));

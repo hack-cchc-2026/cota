@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { guardar, reconocer } from "@/lib/almacen";
+import { pareceExcel, textoDeExcel } from "@/lib/excel";
 import { contieneFrase, normalizar, PAPELES_EXIGIDOS } from "@/lib/reglas";
 import type { TipoDocumento } from "@/prisma/generated/enums";
 
 export const MAXIMO_POR_ARCHIVO = 10 * 1024 * 1024;
-export const FORMATOS_ACEPTADOS = ".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv";
+export const FORMATOS_ACEPTADOS = ".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.xlsx";
 
 /** Código de un papel del legajo, a partir de su nombre. La lista la define lib/reglas. */
 export function codigoDePapel(nombre: string): string | null {
@@ -16,7 +17,7 @@ export const FALLAS = {
   sin_archivos: "Elige al menos un archivo.",
   sin_contrato: "Falta el contrato de trabajo.",
   archivo_grande: "Un archivo pesa más de 10 MB. Súbelo más liviano.",
-  formato: "Un archivo no se puede leer. Sube un PDF o una foto JPG, PNG o WebP.",
+  formato: "Un archivo no se puede leer. Sube un PDF, una foto JPG, PNG o WebP, o una planilla Excel (.xlsx) o CSV.",
   falta_nombre: "Escribe el nombre completo del trabajador.",
   rut_invalido: "El RUT no es válido. Revisa el número y el dígito verificador.",
   no_existe: "Eso no existe o no lo puedes ver.",
@@ -43,8 +44,11 @@ type Destino = { tipo: TipoDocumento; nombre: string; papel?: string | null };
 /** Valida un archivo y lo guarda en el almacén. Devuelve lo que falta para crear su Documento. */
 export async function recibir(archivo: File, destino: Destino) {
   if (archivo.size > MAXIMO_POR_ARCHIVO) throw new Rechazo("archivo_grande");
-  const contenido = Buffer.from(await archivo.arrayBuffer());
-  const formato = reconocer(contenido, archivo.name);
+  const subido = Buffer.from(await archivo.arrayBuffer());
+  // Una planilla Excel se guarda ya pasada a texto, que es lo que el lector del agente sabe leer.
+  const planilla = pareceExcel(subido, archivo.name) ? textoDeExcel(subido) : null;
+  const contenido = planilla ? Buffer.from(planilla, "utf8") : subido;
+  const formato = planilla ? { mime: "text/plain", extension: "csv" } : reconocer(contenido, archivo.name);
   if (!formato) throw new Rechazo("formato");
   const id = randomUUID();
   return {

@@ -12,6 +12,7 @@ const Reglas = z.object({
 export const FALLAS_DEL_MARCO = {
   no_existe: "Ese contrato no existe o no lo puedes ver.",
   sin_reglas: "Todavía no hay reglas leídas que confirmar.",
+  falta_comentario: "Escribe qué regla está mal leída y por qué, con al menos una frase.",
 } as const;
 export type FallaDelMarco = keyof typeof FALLAS_DEL_MARCO;
 
@@ -41,6 +42,14 @@ export async function reglasDelContrato(ver: Alcance, id: string) {
         select: { estado: true, error: true },
       })
     : null;
+  // Lo que el contratista objetó de las reglas que están a la vista. El contrato ya pasó por el
+  // alcance de quien mira, y las dos partes del contrato ven la objeción.
+  const objeciones = await db.bitacora.findMany({
+    where: { contratoMarcoId: marco.id, accion: "objetar_reglas", ...(ultimo ? { creadaEn: { gt: ultimo.creadoEn } } : {}) },
+    orderBy: { creadaEn: "desc" },
+    take: 10,
+    select: { id: true, creadaEn: true, entrada: true, usuario: { select: { nombre: true } } },
+  });
   const leidas = marco.reglas === null ? null : Reglas.safeParse(marco.reglas);
   const reglas = leidas?.success ? leidas.data : null;
   return {
@@ -54,10 +63,17 @@ export async function reglasDelContrato(ver: Alcance, id: string) {
     /** El documento del que sale una cita cuando la regla no dice otro: el contrato más nuevo. */
     documentoId: ultimo?.id ?? null,
     leyendo: Boolean(ultimo && !ultimo.leidoEn && evento?.estado !== "fallido"),
-    noSePudoLeer: evento?.estado === "fallido" ? (evento.error ?? "El agente no pudo leer el contrato.") : null,
+    // El detalle técnico de la falla queda en la cola; a la pantalla solo llega que falló.
+    noSePudoLeer: evento?.estado === "fallido",
     reglas,
     confirmadoPorMandanteEn: marco.reglasConfirmadasPorMandanteEn,
     confirmadoPorContratistaEn: marco.reglasConfirmadasPorContratistaEn,
+    objeciones: objeciones.map((objecion) => ({
+      id: objecion.id,
+      cuando: objecion.creadaEn,
+      quien: objecion.usuario?.nombre ?? marco.contratista.razonSocial,
+      comentario: z.object({ comentario: z.string() }).safeParse(objecion.entrada).data?.comentario ?? "",
+    })),
   };
 }
 export type ReglasDelContrato = NonNullable<Awaited<ReturnType<typeof reglasDelContrato>>>;

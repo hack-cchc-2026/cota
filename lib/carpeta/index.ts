@@ -33,7 +33,7 @@ export async function carpetaDelTrabajador(ver: Alcance) {
       include: { obra: true },
     }),
     db.aviso.findMany({
-      where: ver.avisos,
+      where: { AND: [ver.avisos, { leidoEn: null }] },
       orderBy: { creadoEn: "desc" },
       take: 5,
       select: { id: true, asunto: true, texto: true, creadoEn: true },
@@ -76,6 +76,7 @@ export async function carpetaDelTrabajador(ver: Alcance) {
     confirmacion: r.confirmacion,
     comentario: r.comentarioTrabajador,
     respondidoEn: r.respondidoEn,
+    respuestaDeLaConstructora: r.respuestaReclamo,
   }));
 
   const solicitud = asignaciones.find((a) => a.solicitud)?.solicitud ?? null;
@@ -94,6 +95,8 @@ export async function carpetaDelTrabajador(ver: Alcance) {
     },
     empleador: trabajador.contratista.razonSocial,
     obras: [...new Set(asignaciones.map((a) => a.contratoMarco.obra.nombre))],
+    /** Si ya puede entrar a cada obra. El motivo de un rechazo es para su empleador y no va aquí. */
+    ingresos: asignaciones.map((a) => ({ obra: a.contratoMarco.obra.nombre, estado: a.ingreso })),
     solicitud: solicitud && {
       estado: solicitud.estado,
       modalidadFirma: solicitud.modalidadFirma,

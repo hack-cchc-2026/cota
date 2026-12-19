@@ -54,11 +54,22 @@ async function guardar(
   const motivo = typeof escrito === "string" ? escrito.trim() : "";
   if (decision === "rechazada" && motivo.length < MOTIVO_MINIMO) return "falta_motivo";
 
+  // Quien aprueba puede aplicar otro monto que el que calculó el agente, y escribe por qué.
+  const escritoMonto = datos.get("monto");
+  let monto = propuesta.monto;
+  if (decision === "aprobada" && propuesta.monto != null && typeof escritoMonto === "string" && escritoMonto.trim()) {
+    const pedido = Number(escritoMonto.replace(/[.$\s]/g, ""));
+    if (!Number.isSafeInteger(pedido) || pedido <= 0) return "monto_invalido";
+    monto = pedido;
+  }
+  const cambioElMonto = monto !== propuesta.monto;
+  if (cambioElMonto && motivo.length < MOTIVO_MINIMO) return "falta_motivo_del_monto";
+
   // Solo se decide una propuesta que sigue pendiente: si otra persona se adelantó, no se pisa.
   const decididas = await db.$transaction(async (tx) => {
     const { count } = await tx.propuesta.updateMany({
       where: { id: propuesta.id, estado: "pendiente" },
-      data: { estado: decision, decididaPorId: quien.usuarioId, decididaEn: new Date(), motivoDecision: motivo || null },
+      data: { estado: decision, monto, decididaPorId: quien.usuarioId, decididaEn: new Date(), motivoDecision: motivo || null },
     });
     if (count === 0) return 0;
     await tx.bitacora.create({
@@ -72,7 +83,8 @@ async function guardar(
         entrada: {
           propuestaId: propuesta.id,
           tipo: propuesta.tipo,
-          monto: propuesta.monto,
+          monto,
+          ...(cambioElMonto ? { montoPropuesto: propuesta.monto } : {}),
           ...(motivo ? { motivo } : {}),
         },
       },
@@ -86,7 +98,7 @@ async function guardar(
           contratoMarcoId: propuesta.contratoMarcoId,
           asignacionId: propuesta.asignacionId,
           paraEmpresaId: propuesta.contratoMarco.contratistaId,
-          asunto: `La constructora aprobó ${APROBADA[propuesta.tipo] ?? "una sanción"}${propuesta.monto ? ` por ${pesos(propuesta.monto)}` : ""}`,
+          asunto: `La constructora aprobó ${APROBADA[propuesta.tipo] ?? "una sanción"}${monto ? ` por ${pesos(monto)}` : ""}`,
           texto: `${propuesta.fundamento}${motivo ? `\n\nLo que escribió quien la aprobó: ${motivo}` : ""}`,
           clave: `sancion:${propuesta.id}`,
         },

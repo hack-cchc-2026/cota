@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { boton, cx, enlace } from "@/app/_ui/estilos";
+import { areaDeTexto, boton, cx, enlace, rotulo } from "@/app/_ui/estilos";
 import { conMayuscula, fechaCorta, momentoCorto, nombreDeCampo, valorLegible } from "@/app/_ui/formato";
 import { Tarjeta } from "@/app/_ui/Tarjeta";
 import type { ReglasDelContrato } from "@/lib/marco";
 import { puede, type Quien } from "@/lib/permisos";
-import { confirmarReglas } from "./[id]/acciones";
+import { confirmarReglas, objetarReglas } from "./[id]/acciones";
 
 type Usuario = Extract<Quien, { tipo: "usuario" }>;
 
@@ -31,7 +31,9 @@ function estadoDe(marco: ReglasDelContrato, quien: Usuario) {
       marca: "before:bg-mal",
       punto: "bg-mal",
       titulo: "El agente no pudo leer el último contrato que se subió",
-      detalle: marco.noSePudoLeer,
+      detalle: esContratista
+        ? "La constructora tiene que subirlo de nuevo o pedirle al agente que lo intente otra vez."
+        : "Sube el archivo de nuevo, o pide que lo intente otra vez desde «Agente».",
     };
   if (marco.leyendo)
     return {
@@ -201,6 +203,47 @@ export function Reglas({ marco, quien }: { marco: ReglasDelContrato; quien: Usua
                 ))}
               </ul>
             </Tarjeta>
+
+            {(marco.objeciones.length > 0 || (esContratista && marco.reglas)) && (
+              <Tarjeta
+                id={`objeciones-${marco.id}`}
+                titulo={esContratista ? "¿Una regla está mal leída?" : "Objeciones del contratista"}
+                punto={marco.objeciones.length > 0 ? "bg-ojo" : undefined}
+                cuenta={marco.objeciones.length}
+                detalle={
+                  esContratista
+                    ? "Si el agente leyó algo distinto de lo que dice el contrato, avísale a la constructora antes de confirmar."
+                    : "Lo que el contratista dice que el agente leyó mal. Revisa el contrato y, si corresponde, sube uno corregido."
+                }
+              >
+                {marco.objeciones.length > 0 && (
+                  <ul>
+                    {marco.objeciones.map((objecion) => (
+                      <li key={objecion.id} className="border-b border-borde py-2.5 last:border-b-0">
+                        <p>«{objecion.comentario}»</p>
+                        <p className="text-13 text-texto-suave">
+                          {objecion.quien}, {momentoCorto(objecion.cuando)}. Se le avisó a la constructora.
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {esContratista && (
+                  <details className="pb-2">
+                    <summary className={cx(enlace, "flex min-h-10 cursor-pointer list-none items-center text-15 [&::-webkit-details-marker]:hidden")}>
+                      No estoy de acuerdo con una regla
+                    </summary>
+                    <form action={objetarReglas.bind(null, marco.id)} className="mt-1">
+                      <label className={rotulo}>
+                        Qué regla está mal leída y por qué
+                        <textarea name="comentario" required minLength={10} maxLength={1000} rows={3} className={areaDeTexto} />
+                      </label>
+                      <button className={cx(boton("secundario"), "mt-2")}>Avisar a la constructora</button>
+                    </form>
+                  </details>
+                )}
+              </Tarjeta>
+            )}
 
             <Tarjeta
               id={`exige-${marco.id}`}

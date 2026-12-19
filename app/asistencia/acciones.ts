@@ -191,3 +191,50 @@ export async function simularMarcas(obraId: string, fecha: string) {
   }
   redirect(`/asistencia?${destino}`);
 }
+
+const RESPUESTA_MINIMA = 10;
+
+/**
+ * Alguien de la constructora le contesta a un trabajador que dijo que su día no calza. La
+ * respuesta le llega a su carpeta y queda junto al día. No cambia lo registrado: si hay que
+ * corregirlo, se corrige la ficha o se sube la asistencia que corresponde.
+ */
+export async function responderReclamo(registroId: string, datos: FormData) {
+  const { quien, nombre } = await exigirUsuario("administrador_obra", "administrativo_obra");
+  if (!puede(quien, "responder_reclamo")) redirect("/asistencia");
+  const registro = await db.registroDia.findFirst({
+    where: { AND: [{ id: registroId, confirmacion: "no_calza" }, alcance(quien).registrosDia] },
+    include: { asignacion: { select: { id: true, contratoMarcoId: true, trabajadorId: true } }, obra: { select: { nombre: true } } },
+  });
+  if (!registro?.asignacion) redirect("/asistencia?falla=sin_reclamo");
+  const { asignacion } = registro;
+  const fecha = registro.fecha.toISOString().slice(0, 10);
+  const destino = new URLSearchParams({ obra: registro.obraId, fecha });
+  const escrito = datos.get("respuesta");
+  const respuesta = typeof escrito === "string" ? escrito.trim().slice(0, 1000) : "";
+  if (respuesta.length < RESPUESTA_MINIMA) {
+    destino.set("falla", "falta_respuesta");
+    redirect(`/asistencia?${destino}`);
+  }
+
+  const referencia = { obraId: registro.obraId, contratoMarcoId: asignacion.contratoMarcoId, asignacionId: asignacion.id };
+  const clave = `reclamo-respondido:${registro.id}`;
+  const aviso = {
+    asunto: `Te respondieron por el día ${fecha}`,
+    texto: `Dijiste que el día ${fecha} en ${registro.obra.nombre} no calza. ${nombre}, de la constructora, te responde:\n\n«${respuesta}»`,
+  };
+  await db.$transaction([
+    db.registroDia.update({ where: { id: registro.id }, data: { respuestaReclamo: respuesta, reclamoRespondidoEn: new Date() } }),
+    db.aviso.upsert({
+      where: { clave },
+      update: { ...aviso, leidoEn: null },
+      create: { ...referencia, ...aviso, tipo: "aviso", paraTrabajadorId: asignacion.trabajadorId, clave },
+    }),
+    // El escalamiento que generó el reclamo queda atendido.
+    db.aviso.updateMany({ where: { clave: `dia-no-calza:${registro.id}`, leidoEn: null }, data: { leidoEn: new Date() } }),
+    db.bitacora.create({
+      data: { ...referencia, actor: "persona", usuarioId: quien.usuarioId, accion: "responder_reclamo", entrada: { registroDiaId: registro.id, fecha } },
+    }),
+  ]);
+  redirect(`/asistencia?${destino}`);
+}

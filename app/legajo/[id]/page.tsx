@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CONSECUENCIA, consecuenciaDe, type Consecuencia } from "@/app/_ui/consecuencia";
 import { Dialogo } from "@/app/_ui/Dialogo";
+import { cargarActividad } from "@/app/_ui/Actividad";
 import { areaDeTexto, boton, campo, cx, enlace, rotulo } from "@/app/_ui/estilos";
 import {
   conMayuscula,
@@ -16,12 +17,13 @@ import {
   valorLegible,
 } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
+import { Copiar } from "@/app/_ui/Copiar";
 import { Aviso, Encabezado, Vacio } from "@/app/_ui/Pagina";
 import { Estado as Punto, Veredicto } from "@/app/_ui/Veredicto";
 import { alcance, puede } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
 import { Estado } from "@/lib/tipos";
-import { corregirVeredicto, decidirIngreso, reintentarRevision } from "./acciones";
+import { corregirVeredicto, decidirIngreso, reintentarRevision, renovarEnlace, retirarIngreso } from "./acciones";
 import { cargarLegajo, fichaDe } from "./datos";
 import { FALLAS, type Falla } from "./fallas";
 import { ParaCorregir, pideAnexo } from "./ParaCorregir";
@@ -70,6 +72,8 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
   const falla = typeof consulta.falla === "string" && consulta.falla in FALLAS ? FALLAS[consulta.falla as Falla] : null;
 
   const enRevision = estaEnRevision(asignacion);
+  // Lo que pasó con este legajo según la bitácora. El contratista no ve la bitácora de la obra.
+  const historia = await cargarActividad(alcance(quien), 200, asignacion.id);
   const revision = enRevision ? await ultimaRevision(contratoMarco.obraId, asignacion.id) : null;
   // El veredicto vigente es de una persona si coincide con la última corrección.
   const ultima = asignacion.correcciones[0];
@@ -94,6 +98,27 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
   );
   const bloqueado = asignacion.veredicto === "no_apto" || asignacion.veredicto === "observado";
   const leyendoDato = cita?.clave.startsWith("d.") ?? false;
+
+  const historiaDelLegajo = historia.length > 0 && (
+    <details className={cx(TARJETA, "group py-2")}>
+      <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+        <span className={titulo}>
+          Historia de este legajo <span className="text-13 font-normal text-texto-tenue tabular-nums">{historia.length}</span>
+        </span>
+        <ChevronDown size={18} strokeWidth={1.75} aria-hidden className="shrink-0 text-texto-tenue transition-transform duration-150 group-open:rotate-180" />
+      </summary>
+      <ol className="pb-2">
+        {historia.map((hecho) => (
+          <li key={hecho.clave} className="border-b border-borde py-2.5 text-15 last:border-b-0">
+            <span className="text-13 text-texto-tenue">
+              {momentoCorto(hecho.cuando)}, {hecho.autor}
+            </span>
+            <span className="block">{hecho.resumen}</span>
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
 
   return (
     <Marco sesion={sesion} lienzo>
@@ -125,6 +150,23 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
           </>
         )}
         {esContratista && <Subir asignacionId={asignacion.id} trabajador={trabajador.nombre} documentos={documentos} pideAnexo={pideAnexo(hallazgos)} />}
+        {asignacion.ingreso === "aprobado" && puede(quien, "aprobar_ingreso") && (
+          <Dialogo
+            key={version}
+            abrir="Retirar el ingreso"
+            titulo={`Retirar el ingreso de ${trabajador.nombre}`}
+            descripcion="Deja de estar habilitado para entrar a la obra. El motivo queda en la bitácora y le llega al contratista."
+          >
+            <form action={retirarIngreso.bind(null, asignacion.id)} className="space-y-5">
+              {falla && <Aviso tono="mal">{falla}</Aviso>}
+              <label className={rotulo}>
+                Por qué ya no entra
+                <textarea name="motivo" required rows={3} className={areaDeTexto} />
+              </label>
+              <button className={boton("peligro")}>Retirar el ingreso</button>
+            </form>
+          </Dialogo>
+        )}
       </Encabezado>
 
       {falla && (
@@ -132,8 +174,28 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
           {falla}
         </Aviso>
       )}
+      {esContratista && (
+        <details className={cx(TARJETA, "group mt-6 py-2")}>
+          <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+            <span className={titulo}>Enlace personal de {trabajador.nombre}</span>
+            <ChevronDown size={18} strokeWidth={1.75} aria-hidden className="shrink-0 text-texto-tenue transition-transform duration-150 group-open:rotate-180" />
+          </summary>
+          <p className="max-w-[72ch] text-15 text-texto-suave">
+            Con este enlace entra a su carpeta sin crear una cuenta: firma, ve sus documentos y confirma sus días. En
+            esta demostración no se manda por mensaje: cópialo y pásaselo. Si se perdió o lo tiene otra persona, crea
+            uno nuevo y el anterior deja de servir.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 pb-2">
+            <span className="min-w-0 text-13 break-all text-texto-suave">/t/{trabajador.enlace}</span>
+            <Copiar ruta={`/t/${trabajador.enlace}`} />
+            <form action={renovarEnlace.bind(null, asignacion.id)}>
+              <button className={boton("fantasma", "chico")}>Crear un enlace nuevo</button>
+            </form>
+          </div>
+        </details>
+      )}
       {revision?.noTermino && (
-        <Aviso tono="mal" className="mt-7">
+        <Aviso tono="mal" className="mt-6">
           <p>El agente no pudo terminar de revisar estos documentos. No hace falta subirlos otra vez.</p>
           <form action={reintentarRevision.bind(null, asignacion.id)} className="mt-3">
             <button className={boton("secundario")}>Pedirle que revise de nuevo</button>
@@ -184,7 +246,10 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
         </div>
 
         {esContratista ? (
-          <ParaCorregir legajo={legajo} consecuencia={estado} enRevision={enRevision} cita={cita} elegido={elegido} />
+          <div className="grid min-w-0 content-start gap-4">
+            <ParaCorregir legajo={legajo} consecuencia={estado} enRevision={enRevision} cita={cita} elegido={elegido} />
+            {historiaDelLegajo}
+          </div>
         ) : (
         <div className="grid min-w-0 content-start gap-4">
           <section
@@ -398,6 +463,16 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
                 ))}
               </ul>
             </section>
+          )}
+
+          {historiaDelLegajo}
+
+          {!esContratista && (
+            <p>
+              <a href={`/legajo/${asignacion.id}/respaldo`} className={boton("secundario", "chico")}>
+                Descargar el respaldo de este legajo
+              </a>
+            </p>
           )}
 
           <p className="px-1 text-13 text-texto-tenue">

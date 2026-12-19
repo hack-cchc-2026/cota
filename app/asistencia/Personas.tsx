@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { cx, enlace } from "@/app/_ui/estilos";
+import { areaDeTexto, boton, cx, enlace, rotulo } from "@/app/_ui/estilos";
 import { cuantos, rutConPuntos } from "@/app/_ui/formato";
 import { Estado } from "@/app/_ui/Veredicto";
+import { responderReclamo } from "./acciones";
 import { NOMBRE_DE_ESTADO_DEL_DIA, type EstadoDelDia, type PersonaDelDia, type ResumenDelDia } from "@/lib/dia";
 
 const PUNTO: Record<EstadoDelDia, string> = {
@@ -102,9 +103,25 @@ export function Personas({ personas }: { personas: PersonaDelDia[] }) {
               </ul>
             )}
             {reclamo && (
-              <p className="mt-1 max-w-[72ch] text-texto @3xl:col-span-3 @3xl:col-start-2">
-                El trabajador dice que este día no calza: «{reclamo}»
-              </p>
+              <div className="mt-1 max-w-[72ch] text-texto @3xl:col-span-3 @3xl:col-start-2">
+                <p>El trabajador dice que este día no calza: «{reclamo}»</p>
+                {persona.respuestaAlReclamo ? (
+                  <p className="mt-1 text-texto-suave">Se le respondió: «{persona.respuestaAlReclamo}»</p>
+                ) : (
+                  persona.registroId && (
+                    <details className="mt-1">
+                      <summary className={cx(enlace, "cursor-pointer")}>Responderle</summary>
+                      <form action={responderReclamo.bind(null, persona.registroId)} className="mt-2">
+                        <label className={rotulo}>
+                          Respuesta para el trabajador
+                          <textarea name="respuesta" required minLength={10} maxLength={1000} rows={2} className={areaDeTexto} />
+                        </label>
+                        <button className={cx(boton("secundario", "chico"), "mt-2")}>Enviar la respuesta</button>
+                      </form>
+                    </details>
+                  )
+                )}
+              </div>
             )}
           </div>
         );

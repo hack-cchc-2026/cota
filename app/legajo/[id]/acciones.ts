@@ -1,6 +1,6 @@
 "use server";
 
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { reintentar, ultimaRevision } from "@/lib/eventos";
@@ -98,6 +98,78 @@ export async function decidirIngreso(asignacionId: string, decision: "aprobado" 
           entrada: motivo ? { motivo } : undefined,
         },
       }),
+      // El trabajador se entera en su carpeta. El motivo de un rechazo es para su empleador.
+      db.aviso.create({
+        data: {
+          tipo: "aviso",
+          obraId,
+          contratoMarcoId: asignacion.contratoMarcoId,
+          asignacionId: asignacion.id,
+          paraTrabajadorId: asignacion.trabajadorId,
+          ...(decision === "aprobado"
+            ? { asunto: "Ya puedes entrar a la obra", texto: "La constructora aprobó tu ingreso. Desde ahora, los días que trabajes aparecen en «Mis días» para que los confirmes." }
+            : { asunto: "Tu ingreso a la obra no fue aprobado", texto: "La constructora no aprobó tu ingreso por ahora. Tu empleador conoce el motivo y lo que hay que corregir." }),
+        },
+      }),
+    ]);
+  });
+}
+
+/**
+ * El administrativo de obra le retira el ingreso a alguien que ya lo tenía aprobado: desde ese
+ * momento, si marca en la obra, el cruce del día lo muestra como alguien sin ingreso. El motivo
+ * le llega al contratista. Con documentos nuevos vuelve a quedar por decidir.
+ */
+export async function retirarIngreso(asignacionId: string, datos: FormData) {
+  const { quien } = await exigirUsuario("administrativo_obra");
+  return conRechazo(asignacionId, async () => {
+    if (!puede(quien, "aprobar_ingreso")) throw new Rechazo("no_se_puede");
+    const asignacion = await db.asignacion.findFirst({
+      where: { AND: [{ id: asignacionId, ingreso: "aprobado" }, alcance(quien).asignaciones] },
+      include: { contratoMarco: true, trabajador: { select: { nombre: true } } },
+    });
+    if (!asignacion) throw new Rechazo("no_se_puede");
+    const motivo = texto(datos, "motivo");
+    if (motivo.length < MOTIVO_MINIMO) throw new Rechazo("falta_por_que");
+
+    const ahora = new Date();
+    const { obraId, contratistaId } = asignacion.contratoMarco;
+    const referencia = { obraId, contratoMarcoId: asignacion.contratoMarcoId, asignacionId: asignacion.id };
+    await db.$transaction([
+      db.asignacion.update({ where: { id: asignacion.id }, data: { ingreso: "rechazado", ingresoDecididoEn: ahora } }),
+      // Igual que al rechazar un ingreso: la decisión y su motivo quedan donde el contratista los ve.
+      db.propuesta.create({
+        data: {
+          ...referencia,
+          tipo: "ingreso",
+          fundamento: asignacion.veredictoRazon ?? "",
+          estado: "rechazada",
+          decididaPorId: quien.usuarioId,
+          decididaEn: ahora,
+          motivoDecision: motivo,
+        },
+      }),
+      db.aviso.create({
+        data: {
+          ...referencia,
+          tipo: "aviso",
+          paraEmpresaId: contratistaId,
+          asunto: `${asignacion.trabajador.nombre} ya no puede entrar a la obra`,
+          texto: `La constructora le retiró el ingreso a ${asignacion.trabajador.nombre}.\n\nMotivo: «${motivo}»\n\nCuando suba los documentos que lo corrigen, su ingreso vuelve a quedar por decidir.`,
+        },
+      }),
+      db.aviso.create({
+        data: {
+          ...referencia,
+          tipo: "aviso",
+          paraTrabajadorId: asignacion.trabajadorId,
+          asunto: "Por ahora no puedes entrar a la obra",
+          texto: "La constructora retiró tu ingreso. Tu empleador conoce el motivo y lo que hay que corregir.",
+        },
+      }),
+      db.bitacora.create({
+        data: { ...referencia, actor: "persona", usuarioId: quien.usuarioId, accion: "retirar_ingreso", entrada: { motivo } },
+      }),
     ]);
   });
 }
@@ -181,6 +253,34 @@ export async function reintentarRevision(asignacionId: string) {
         entrada: { eventoId: revision.id },
       },
     });
+  });
+}
+
+/**
+ * El contratista le crea un enlace nuevo a su trabajador: el anterior deja de servir y las
+ * sesiones abiertas con él se cierran. Sirve cuando el enlace se perdió o llegó a otra persona.
+ */
+export async function renovarEnlace(asignacionId: string) {
+  const { quien } = await exigirUsuario("contratista");
+  await conRechazo(asignacionId, async () => {
+    if (!puede(quien, "cargar_trabajador")) throw new Rechazo("no_se_puede");
+    const asignacion = await buscar(quien, asignacionId);
+    await db.$transaction([
+      db.trabajador.update({
+        where: { id: asignacion.trabajadorId },
+        data: { enlace: randomBytes(18).toString("base64url") },
+      }),
+      db.bitacora.create({
+        data: {
+          obraId: asignacion.contratoMarco.obraId,
+          actor: "persona",
+          usuarioId: quien.usuarioId,
+          accion: "renovar_enlace",
+          contratoMarcoId: asignacion.contratoMarcoId,
+          asignacionId: asignacion.id,
+        },
+      }),
+    ]);
   });
 }
 

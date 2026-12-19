@@ -7,7 +7,7 @@ import { Encabezado, Vacio } from "@/app/_ui/Pagina";
 import { avisosDeMiEmpresa, type AvisoDeMiEmpresa } from "@/lib/avisos";
 import { exigirUsuario } from "@/lib/sesion";
 
-const TIPO = { aviso: "Aviso", recordatorio: "Recordatorio", escalamiento: "Escalado por el agente" } as const;
+const TIPO = { aviso: "Aviso", recordatorio: "Recordatorio", escalamiento: "Para resolver" } as const;
 
 function Fila({ aviso, esContratista }: { aviso: AvisoDeMiEmpresa; esContratista: boolean }) {
   const sinLeer = !aviso.leidoEn;
@@ -59,16 +59,18 @@ export default async function Alertas() {
   return (
     <Marco sesion={sesion} lienzo={hay}>
       <Encabezado
-        titulo={esContratista ? "Avisos del agente" : "Alertas"}
+        titulo={esContratista ? "Avisos" : "Alertas"}
         estado={
           !hay
             ? esContratista
-              ? "El agente todavía no te escribe."
-              : "El agente todavía no te escala nada."
+              ? "Todavía no tienes avisos."
+              : "Todavía no hay nada que resolver."
             : porLeer.length === 0
               ? "No tienes nada por leer."
               : `${cuantos(porLeer.length, "por leer", "por leer")}. ${
-                  esContratista ? "Lo que el agente te pidió corregir o te recordó." : "Lo que el agente no pudo resolver solo y te pasó a ti."
+                  esContratista
+                    ? "Lo que el agente te pidió corregir o te recordó, y lo que te respondió tu gente."
+                    : "Lo que el agente no pudo resolver solo, y lo que reclamó un contratista o un trabajador."
                 }`
         }
       />
@@ -76,8 +78,8 @@ export default async function Alertas() {
         <div className="mt-7">
           <Vacio>
             {esContratista
-              ? "Cuando el agente encuentre algo que corregir en tu gente, te lo escribe aquí."
-              : "Cuando algo necesite una decisión tuya, el agente lo deja aquí con su explicación."}
+              ? "Cuando el agente encuentre algo que corregir en tu gente, o un trabajador te responda, queda aquí."
+              : "Cuando algo necesite una decisión tuya, queda aquí con su explicación."}
           </Vacio>
         </div>
       ) : (

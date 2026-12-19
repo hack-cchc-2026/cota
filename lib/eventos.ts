@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import type { Alcance } from "@/lib/permisos";
 import type { Evento } from "@/lib/tipos";
 import type { Prisma } from "@/prisma/generated/client";
 
@@ -53,3 +54,82 @@ export async function reintentar(eventoId: string): Promise<boolean> {
   });
   return count > 0;
 }
+
+const TRABAJO: Record<string, string> = {
+  contrato_marco_recibido: "Leer un contrato marco",
+  documentos_recibidos: "Revisar los documentos de un trabajador",
+  ficha_diaria_recibida: "Cruzar la ficha del día",
+  asistencia_recibida: "Cruzar la asistencia del día",
+  cierre_de_mes_recibido: "Revisar el cierre de mes",
+  plazo_vencido: "Revisar un plazo vencido",
+};
+
+// Con trabajo esperando hace más que esto y nada en proceso, lo más probable es que el
+// proceso de fondo esté detenido.
+const ESPERA_NORMAL = 3 * 60 * 1000;
+
+export const PROCESO_DE_FONDO = "proceso-de-fondo";
+// El proceso de fondo da su señal cada minuto: con tres sin darla, se lo considera detenido.
+const SIN_SENAL = 3 * 60_000;
+
+/**
+ * Si el proceso de fondo está tomando la cola. null cuando nunca dio una señal (una base
+ * recién creada): ahí no se puede afirmar nada.
+ */
+export async function procesoDeFondoVivo(): Promise<boolean | null> {
+  const latido = await db.latido.findUnique({ where: { id: PROCESO_DE_FONDO } });
+  return latido ? Date.now() - latido.vistoEn.getTime() < SIN_SENAL : null;
+}
+
+/**
+ * Cómo está la cola del agente en las obras que la persona puede ver: cuánto espera, cuánto
+ * está en proceso y qué no pudo terminar. El detalle técnico del error no sale de aquí.
+ */
+export async function estadoDeLaCola(ver: Alcance) {
+  const deMisObras = { obra: ver.obras };
+  const [vivo, porEstado, masAntiguo, ultimo, sinTerminar] = await Promise.all([
+    procesoDeFondoVivo(),
+    db.evento.groupBy({ by: ["estado"], where: deMisObras, _count: true }),
+    db.evento.findFirst({
+      where: { ...deMisObras, estado: "pendiente", disponibleEn: { lte: new Date() } },
+      orderBy: { disponibleEn: "asc" },
+      select: { disponibleEn: true },
+    }),
+    db.evento.findFirst({
+      where: { ...deMisObras, estado: "terminado" },
+      orderBy: { terminadoEn: "desc" },
+      select: { terminadoEn: true },
+    }),
+    db.evento.findMany({
+      where: { ...deMisObras, estado: { in: [...SIN_TERMINAR] } },
+      orderBy: { creadoEn: "desc" },
+      take: 20,
+      select: {
+        id: true,
+        tipo: true,
+        estado: true,
+        creadoEn: true,
+        porCuentaDeEmpresa: { select: { razonSocial: true } },
+      },
+    }),
+  ]);
+  const cuantos = (estado: string) => porEstado.find((fila) => fila.estado === estado)?._count ?? 0;
+  const trabajando = cuantos("en_proceso");
+  return {
+    enCola: cuantos("pendiente"),
+    trabajando,
+    // Con señal de vida se sabe; sin ninguna, se estima por lo que lleva esperando la cola.
+    detenida:
+      masAntiguo != null &&
+      (vivo === false || (vivo === null && trabajando === 0 && Date.now() - masAntiguo.disponibleEn.getTime() > ESPERA_NORMAL)),
+    ultimoTerminadoEn: ultimo?.terminadoEn ?? null,
+    sinTerminar: sinTerminar.map((evento) => ({
+      id: evento.id,
+      trabajo: TRABAJO[evento.tipo] ?? "Un trabajo del agente",
+      porCuentaDe: evento.porCuentaDeEmpresa.razonSocial,
+      llegoAlTope: evento.estado === "tope_de_vueltas",
+      creadoEn: evento.creadoEn,
+    })),
+  };
+}
+export type EstadoDeLaCola = Awaited<ReturnType<typeof estadoDeLaCola>>;

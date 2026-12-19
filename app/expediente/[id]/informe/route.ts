@@ -1,3 +1,4 @@
+import { descargaDeCsv } from "@/lib/csv";
 import { db } from "@/lib/db";
 import { expedienteDeObra } from "@/lib/expediente";
 import { informeEnCsv } from "@/lib/expediente/informe";
@@ -18,12 +19,5 @@ export async function GET(_pedido: Request, { params }: RouteContext<"/expedient
   await db.bitacora.create({
     data: { obraId: expediente.obra.id, actor: "persona", usuarioId: sesion.quien.usuarioId, accion: "descargar_informe", entrada: { fecha } },
   });
-  // La marca inicial hace que la planilla lea bien las tildes.
-  return new Response(`﻿${informeEnCsv(expediente, fecha)}`, {
-    headers: {
-      "content-type": "text/csv; charset=utf-8",
-      "content-disposition": `attachment; filename="informe-${expediente.obra.id}-${fecha}.csv"`,
-      "cache-control": "private, no-store",
-    },
-  });
+  return descargaDeCsv(informeEnCsv(expediente, fecha), `informe-${expediente.obra.id}-${fecha}.csv`);
 }

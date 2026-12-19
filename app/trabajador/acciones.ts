@@ -1,6 +1,7 @@
 "use server";
 
 import { createHash } from "node:crypto";
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { abrir, borrar, guardar } from "@/lib/almacen";
@@ -256,6 +257,8 @@ export async function firmar(documentoId: string) {
     const firmado = completo
       ? {
           origen: "subido" as const,
+          // Llega al legajo ahora: con esta fecha el legajo queda «en revisión» hasta el nuevo veredicto.
+          creadoEn: new Date(),
           mime: "text/plain",
           ruta: await guardar(
             documento.id,
@@ -388,6 +391,9 @@ export async function responderDia(registroId: string, respuesta: "confirmado" |
           confirmacion: respuesta,
           comentarioTrabajador: respuesta === "no_calza" ? comentario : null,
           respondidoEn: new Date(),
+          // Si cambia lo que dijo, la respuesta que tenía ya no corresponde.
+          respuestaReclamo: null,
+          reclamoRespondidoEn: null,
         },
       });
       await tx.bitacora.create({
@@ -416,4 +422,14 @@ export async function responderDia(registroId: string, respuesta: "confirmado" |
       }
     });
   });
+}
+
+/** El trabajador da por visto un aviso suyo: deja de aparecer arriba de su carpeta. */
+export async function avisoVisto(avisoId: string) {
+  const { quien } = await exigirTrabajador();
+  await db.aviso.updateMany({
+    where: { id: avisoId, paraTrabajadorId: quien.trabajadorId, leidoEn: null },
+    data: { leidoEn: new Date() },
+  });
+  revalidatePath("/trabajador");
 }

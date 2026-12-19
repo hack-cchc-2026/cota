@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { alcance, puede } from "@/lib/permisos";
+import type { FallaDelMarco } from "@/lib/marco";
 import { exigirUsuario } from "@/lib/sesion";
 
 /**
@@ -38,5 +39,51 @@ export async function confirmarReglas(contratoMarcoId: string) {
       },
     });
   }
+  redirect(destino);
+}
+
+const COMENTARIO_MINIMO = 10;
+
+/**
+ * El contratista no está de acuerdo con cómo quedó leída una regla. No cambia nada por sí
+ * solo: le llega a la constructora, que sube el anexo o el contrato correcto si corresponde.
+ */
+export async function objetarReglas(contratoMarcoId: string, datos: FormData) {
+  const { quien } = await exigirUsuario("contratista");
+  const destino = `/contrato-marco/${encodeURIComponent(contratoMarcoId)}`;
+  const falla = (codigo: FallaDelMarco) => redirect(`${destino}?falla=${codigo}`);
+  if (!puede(quien, "confirmar_reglas")) falla("no_existe");
+  const marco = await db.contratoMarco.findFirst({
+    where: { AND: [{ id: contratoMarcoId }, alcance(quien).contratosMarco] },
+    include: { obra: true, contratista: true },
+  });
+  if (!marco) return falla("no_existe");
+  if (marco.reglas === null) falla("sin_reglas");
+  const escrito = datos.get("comentario");
+  const comentario = typeof escrito === "string" ? escrito.trim().slice(0, 1000) : "";
+  if (comentario.length < COMENTARIO_MINIMO) falla("falta_comentario");
+
+  await db.$transaction([
+    db.aviso.create({
+      data: {
+        tipo: "escalamiento",
+        obraId: marco.obraId,
+        contratoMarcoId: marco.id,
+        paraEmpresaId: marco.obra.mandanteId,
+        asunto: `${marco.contratista.razonSocial} no está de acuerdo con una regla del contrato marco`,
+        texto: `${marco.contratista.razonSocial} revisó las reglas que el agente leyó del contrato marco y dice: «${comentario}»\n\nSi tiene razón, suba el anexo o el contrato correcto: el agente lee las reglas de nuevo y revisa otra vez a los trabajadores que cambian.`,
+      },
+    }),
+    db.bitacora.create({
+      data: {
+        obraId: marco.obraId,
+        actor: "persona",
+        usuarioId: quien.usuarioId,
+        accion: "objetar_reglas",
+        contratoMarcoId: marco.id,
+        entrada: { comentario },
+      },
+    }),
+  ]);
   redirect(destino);
 }

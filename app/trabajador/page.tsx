@@ -8,6 +8,7 @@ import { carpetaDelTrabajador, type CarpetaDelTrabajador } from "@/lib/carpeta";
 import { db } from "@/lib/db";
 import { alcance } from "@/lib/permisos";
 import { exigirTrabajador } from "@/lib/sesion";
+import { avisoVisto } from "./acciones";
 
 const cuantos = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}` : `${n} ${varios}`);
 
@@ -110,9 +111,23 @@ export default async function InicioDeTrabajador() {
     <Marco sesion={sesion}>
       <h1 className="text-28 font-medium">Hola, {sesion.nombre.split(" ")[0]}</h1>
       <p className="mt-1.5 text-16 text-texto-suave">
-        {empleador ? `Trabajas para ${empleador.razonSocial}` : "Todavía no tienes un empleador asignado"}
+        {!empleador
+          ? "Todavía no tienes un empleador asignado"
+          : carpeta && !carpeta.contratado
+            ? `${empleador.razonSocial} te invitó a trabajar`
+            : `Trabajas para ${empleador.razonSocial}`}
         {obras.length > 0 && ` en ${enumerar(obras.map((obra) => obra.nombre))}`}.
       </p>
+      {carpeta?.contratado &&
+        carpeta.ingresos.map(({ obra, estado }) => (
+          <p key={obra} className="mt-1 text-15 text-texto-suave">
+            {estado === "aprobado"
+              ? `Tu ingreso a ${obra} está aprobado.`
+              : estado === "rechazado"
+                ? `Por ahora no puedes entrar a ${obra}. Tu empleador sabe qué hay que corregir.`
+                : `Tu ingreso a ${obra} todavía no está aprobado: se están revisando tus documentos.`}
+          </p>
+        ))}
 
       {carpeta && siguiente && (
         <section aria-labelledby="ahora" className={cx(TARJETA, "mt-6 px-5 py-4 before:bg-ojo")}>
@@ -146,6 +161,9 @@ export default async function InicioDeTrabajador() {
                 <p className="text-13 text-texto-tenue">{momentoCorto(aviso.creadoEn)}</p>
                 <p className="font-medium">{aviso.asunto}</p>
                 <p className="text-15 text-texto-suave">{aviso.texto}</p>
+                <form action={avisoVisto.bind(null, aviso.id)} className="mt-1.5">
+                  <button className={boton("secundario", "chico")}>Entendido</button>
+                </form>
               </li>
             ))}
           </ul>
