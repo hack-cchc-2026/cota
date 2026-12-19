@@ -24,8 +24,8 @@ No se vuelve a leer el contrato marco: se compara contra su **ficha confirmada**
 
 **El monto del contrato marco no se compara con el contrato del trabajador.** Lo que el
 mandante le paga al contratista no tiene que ver con el sueldo de cada persona. El monto,
-las condiciones de pago y las retenciones de la ficha se usan para los estados de pago y
-las retenciones (`08`, `09` y `10`).
+las condiciones de pago, las retenciones y las multas de la ficha se usan para los estados
+de pago, las retenciones y las multas (`08`, `09` y `10`).
 
 Si el trabajador viene de otra obra con un contrato anterior al contrato marco, la
 ubicación y las fechas se miran en el **anexo de traslado**, no en el contrato original.

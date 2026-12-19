@@ -9,8 +9,8 @@ contrato marco leído y confirmado no se revisa a ningún trabajador de ese cont
 marco**, y contra esa ficha se revisa después a cada trabajador. No se vuelve a leer el
 contrato por cada persona que ingresa.
 
-Se vuelve a leer solo si **el contrato marco cambia**: un anexo, una extensión de plazo, un
-cambio de horario o de alcance.
+Se vuelve a leer solo si **el contrato marco cambia**: un anexo, un aumento de obra, una
+extensión de plazo, un cambio de horario o de alcance.
 
 ## Qué revisa el agente
 
@@ -19,13 +19,19 @@ Arma la ficha del contrato marco. Cada dato va con **su página y su texto liter
 | Dato de la ficha | Qué saca | Para qué se usa después |
 |---|---|---|
 | **Partes** | Razón social y RUT del mandante y del contratista | Saber quién es el empleador de cada trabajador |
-| **Ubicación de la obra** | Nombre y dirección | Lugar de trabajo de cada contrato (`04`) |
-| **Tipo de trabajo y alcance** | La faena contratada y qué incluye y qué no (por ejemplo, pintura interior y exterior, con empaste y barniz) | Si la función de cada trabajador cubre la faena (`04`) |
-| **Plazos** | Fecha de inicio y de término. Si el término depende de un hito («hasta la recepción»), se anota tal cual | Fechas de cada contrato y hasta cuándo queda habilitado cada trabajador (`04`) |
+| **Obra y ubicación** | Nombre y dirección de la obra | Lugar de trabajo de cada contrato (`04`) |
+| **Tipo de trabajo y alcance** | La faena contratada, qué incluye y qué no (por ejemplo, pintura interior y exterior, con empaste y barniz) | Si la función de cada trabajador cubre la faena (`04`) |
+| **Qué incluye el precio** | Si el contratista pone materiales o solo mano de obra, y qué aporta el mandante | Entender el alcance; no se cruza con los trabajadores |
+| **Plazo** | Fecha de inicio, fecha de término y entrega de terreno. Si el término depende de un hito («hasta la recepción»), se anota tal cual | Fechas de cada contrato y hasta cuándo queda habilitado cada trabajador (`04`) |
 | **Horario de la obra** | Días y horas de funcionamiento, y qué exige para trabajar fuera de horario | Jornada de cada contrato (`04`) y asistencia del día (`07`) |
-| **Monto** | Precio del contrato | Solo para estados de pago y retenciones (`08`). No se compara con el sueldo de nadie |
-| **Condiciones de pago** | Cómo y cuándo se paga, y qué documentos se exigen para pagar | Control mensual (`08`) |
-| **Retenciones** | Porcentaje de garantía, cuándo se devuelve y en qué casos el mandante puede retener | Control mensual (`08`), término de trabajadores (`09`) y cierre (`10`) |
+| **Monto** | Precio del contrato | Estados de pago, retenciones y multas (`08`). No se compara con el sueldo de nadie |
+| **Modalidad** | Suma alzada, precios unitarios u otra | Estados de pago (`08`) |
+| **Anticipo** | Porcentaje, contra qué se paga y cómo se descuenta | Estados de pago (`08`) |
+| **Forma de pago e hitos** | Estados de pago mensuales o por hitos, quién verifica el avance, plazo de pago | Control mensual (`08`) |
+| **Documentos exigidos para cada estado de pago** | F30, F30-1, planillas de cotizaciones, nómina con días trabajados, y hasta qué día se entregan | Control mensual (`08`) |
+| **Retención y cómo se devuelve** | Porcentaje de garantía, contra qué se devuelve y en qué casos el mandante puede retener | Control mensual (`08`), término de trabajadores (`09`) y cierre (`10`) |
+| **Multas** | Por qué se aplican, cuánto y de dónde se descuentan | Propuestas al administrador de obra (`07`, `11`) |
+| **Causales de término anticipado** | Los casos en que el mandante puede terminar el contrato | Avisar al administrador cuando se configura una (por ejemplo, no pago de cotizaciones) |
 | **Firmas** | De las dos partes | Que el contrato esté vigente |
 
 Y comprueba:
@@ -49,14 +55,15 @@ Y comprueba:
 3. **Revisa otra vez a los trabajadores afectados**, no a todos:
    - cambia el plazo: los que tienen fechas o habilitación ligadas al término;
    - cambia el horario: los que tienen jornada que antes calzaba o no calzaba;
-   - cambia el alcance de la faena: los que tienen una función que pasa a estar dentro o fuera.
+   - cambia el alcance de la faena (por ejemplo, un aumento de obra): los que tienen una
+     función que pasa a estar dentro o fuera.
 4. Avisa al contratista solo por los trabajadores cuyo veredicto cambió.
 
 ## Qué hace si algo no calza
 
 | Problema | Qué hace | A quién | Plazo |
 |---|---|---|---|
-| Falta un dato de la ficha (ubicación, faena, plazos, horario, monto, pago o retenciones) | Lo marca como «no aparece» y pide que lo completen o suban el anexo donde está | Administrador de obra | Recordatorio a las 24 horas |
+| Falta un dato de la ficha (por ejemplo, el horario de la obra, las retenciones o las multas) | Lo marca como «no aparece» y pide que lo completen o suban el anexo donde está | Administrador de obra | Recordatorio a las 24 horas |
 | Falta una firma | Deja el contrato observado y lo avisa | Administrador de obra | Recordatorio a las 24 horas |
 | No se puede leer | Pide que lo suban de nuevo | Quien lo subió | El mismo día |
 | El contratista no está de acuerdo con una regla extraída | No la cambia: muestra la cita y lo pasa al administrador de obra | Administrador de obra | Recordatorio a las 24 horas |
@@ -71,6 +78,8 @@ en espera, no rechazados.
 - No vuelve a leer el contrato marco por cada trabajador: usa la ficha.
 - No interpreta cláusulas a favor de una parte.
 - No opina si el contrato es bueno o malo: solo extrae.
+- No aplica una multa ni declara una causal de término anticipado: avisa al administrador
+  de obra, que decide.
 
 ## Ejemplo de mensaje por WhatsApp
 
