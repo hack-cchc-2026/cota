@@ -254,6 +254,8 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
     }
     case "rechazar_sancion":
       return `Rechazó una sanción propuesta por el agente.${motivo ? ` «${motivo}»` : ""}`;
+    case "descargar_cierre":
+      return `Descargó el cierre de ${texto(entrada.periodo) ?? "un mes"}.`;
     case "descargar_respaldo":
       return `Descargó el respaldo del legajo${de}.`;
     case "descargar_bitacora":
