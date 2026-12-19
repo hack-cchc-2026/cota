@@ -2,8 +2,8 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import { Tooltip } from "@base-ui/react/tooltip";
-import { Bell, Building2, CalendarCheck, CalendarOff, CalendarRange, DoorOpen, FileText, FileCheck2, Flag, FolderOpen, LayoutDashboard, ReceiptText, Scale, LogOut, Menu as IconoMenu, PanelLeftClose, PanelLeftOpen, ScanSearch, UserPlus, Users, X } from "lucide-react";
-import Link from "next/link";
+import { Bell, Building2, CalendarCheck, CalendarOff, CalendarRange, DoorOpen, FileText, LoaderCircle, FileCheck2, Flag, FolderOpen, LayoutDashboard, ReceiptText, Scale, LogOut, Menu as IconoMenu, PanelLeftClose, PanelLeftOpen, ScanSearch, UserPlus, Users, X } from "lucide-react";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { cx } from "./estilos";
@@ -27,6 +27,13 @@ type Props = {
 };
 
 const TRAZO = 1.75;
+
+/** El ícono de un destino. Mientras su pantalla se arma, gira: se nota que el clic llegó. */
+function IconoDeDestino({ icono }: { icono: Destino["icono"] }) {
+  const { pending } = useLinkStatus();
+  const Icono = pending ? LoaderCircle : ICONOS[icono];
+  return <Icono size={20} strokeWidth={TRAZO} aria-hidden className={cx("shrink-0", pending && "motion-safe:animate-spin")} />;
+}
 
 /** El destino activo es el más específico que calza con la dirección. */
 function activoEn(destinos: Destino[], ruta: string) {
@@ -52,7 +59,6 @@ export function Menu({ destinos, nombre, rol, empresa, plegadoAlEntrar, salir }:
     <nav aria-label="Secciones">
       <ul className="space-y-0.5">
         {destinos.map((destino, indice) => {
-          const Icono = ICONOS[destino.icono];
           const primeroAccesorio = destino.accesorio && !destinos[indice - 1]?.accesorio && indice > 0;
           const esActivo = destino.href === activo;
           const enlace = (
@@ -62,7 +68,7 @@ export function Menu({ destinos, nombre, rol, empresa, plegadoAlEntrar, salir }:
               aria-current={esActivo ? "page" : undefined}
               aria-label={angosto ? destino.nombre : undefined}
               className={cx(
-                "flex h-10 items-center gap-3 rounded-fila text-15 transition-colors duration-150",
+                "flex h-10 items-center gap-3 rounded-fila text-15 transition-colors duration-150 focus-visible:-outline-offset-2 max-md:h-11",
                 angosto ? "w-10 justify-center" : "px-3",
                 esActivo
                   ? "bg-primario-suave font-medium text-primario"
@@ -71,7 +77,7 @@ export function Menu({ destinos, nombre, rol, empresa, plegadoAlEntrar, salir }:
                     : "text-texto-suave hover:bg-hundido hover:text-texto",
               )}
             >
-              <Icono size={20} strokeWidth={TRAZO} aria-hidden className="shrink-0" />
+              <IconoDeDestino icono={destino.icono} />
               {!angosto && destino.nombre}
             </Link>
           );
@@ -149,7 +155,8 @@ export function Menu({ destinos, nombre, rol, empresa, plegadoAlEntrar, salir }:
           </button>
         </div>
 
-        <div className="mt-6 flex-1">
+        {/* En una pantalla baja la lista se desliza sola: la cuenta y «Salir» quedan siempre a la vista. */}
+        <div className={cx("mt-6 mb-3 min-h-0 flex-1 overflow-y-auto", plegado ? "[scrollbar-width:none]" : "[scrollbar-width:thin]")}>
           {!plegado && <p className="mb-2 truncate px-3 text-13 text-texto-tenue">{empresa}</p>}
           {lista(plegado)}
         </div>
@@ -157,12 +164,12 @@ export function Menu({ destinos, nombre, rol, empresa, plegadoAlEntrar, salir }:
         <div className={cx("border-t border-borde pt-3", !plegado && "pl-3")}>{cuenta(plegado)}</div>
       </aside>
 
-      {/* Teléfono: una barra arriba y el menú como cajón. */}
-      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-borde bg-superficie px-3 md:hidden">
+      {/* Teléfono: una barra arriba y el menú como cajón. El lado derecho es del botón del chat. */}
+      <header className="sticky top-0 z-20 flex h-14 items-center gap-1 border-b border-borde bg-superficie px-2 md:hidden">
         <Dialog.Root open={cajon} onOpenChange={setCajon}>
           <Dialog.Trigger
             aria-label="Abrir el menú"
-            className="flex size-10 cursor-pointer items-center justify-center rounded-full text-texto hover:bg-hundido"
+            className="flex size-11 cursor-pointer items-center justify-center rounded-full text-texto hover:bg-hundido"
           >
             <IconoMenu size={20} strokeWidth={TRAZO} aria-hidden />
           </Dialog.Trigger>
@@ -181,7 +188,7 @@ export function Menu({ destinos, nombre, rol, empresa, plegadoAlEntrar, salir }:
                   <X size={20} strokeWidth={TRAZO} aria-hidden />
                 </Dialog.Close>
               </div>
-              <div className="mt-6 flex-1">
+              <div className="mt-4 mb-3 min-h-0 flex-1 overflow-y-auto">
                 <p className="mb-2 truncate px-3 text-13 text-texto-tenue">{empresa}</p>
                 {lista(false, () => setCajon(false))}
               </div>
@@ -193,7 +200,6 @@ export function Menu({ destinos, nombre, rol, empresa, plegadoAlEntrar, salir }:
           <Marca className="size-5 text-primario" />
           La plataforma
         </span>
-        <span className="size-10" aria-hidden />
       </header>
     </Tooltip.Provider>
   );

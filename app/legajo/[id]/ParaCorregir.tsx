@@ -1,4 +1,5 @@
 import { FileSearch } from "lucide-react";
+import { BotonDeEnvio } from "@/app/_ui/BotonDeEnvio";
 import Link from "next/link";
 import { CONSECUENCIA, REVISION_DETENIDA, type Consecuencia } from "@/app/_ui/consecuencia";
 import { areaDeTexto, boton, cx, enlace } from "@/app/_ui/estilos";
@@ -223,7 +224,7 @@ export function ParaCorregir({
                         )}
                         {hayBorrador && !enviado && viendoBorrador && !porCompletar && (
                           <form action={enviarAFirma.bind(null, asignacion.id, borrador.id)}>
-                            <button className={boton("principal")}>Enviar a firma</button>
+                            <BotonDeEnvio className={boton("principal")}>Enviar a firma</BotonDeEnvio>
                           </form>
                         )}
                         {hayBorrador && !enviado && viendoBorrador && !porCompletar && (

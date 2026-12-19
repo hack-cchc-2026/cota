@@ -34,6 +34,18 @@ Cada rol tiene su carpeta (`administrador/`, `administrativo/`, `contratista/`,
 `exigirTrabajador()` de `lib/sesion` y consulta la base con el filtro de `lib/permisos`.
 Lo que comparten las pantallas está en `_ui/`.
 
+## Reglas de la interfaz
+
+- **En el teléfono se toca con el dedo:** un botón o un enlace suelto mide al menos 40 px de alto, y la letra
+  de un campo va en 16 px (con menos, el iPhone agranda la página). Ya viene en `boton` y `campo` de `_ui/estilos.ts`.
+- **Nada fijo tapa una acción.** En el teléfono el chat se abre desde la barra de arriba; en pantallas medianas flota
+  abajo y la página le deja su espacio.
+- **Lo que envía un formulario usa `BotonDeEnvio`** (`_ui/BotonDeEnvio.tsx`): se apaga y gira mientras la acción corre,
+  así se nota que el clic llegó y no se manda dos veces.
+- **El color nunca va solo:** la barra de la gente lleva su leyenda (`BarraConLeyenda`), y cada grupo abre su lista.
+- `not-found.tsx` y `error.tsx` dicen en español qué pasó y cómo seguir. La primera no distingue entre lo que no existe y
+  lo que quien mira no puede ver.
+
 ## Cómo se sube un documento
 
 - `/contratista/cargar`: el contratista carga un trabajador con su legajo, o agrega

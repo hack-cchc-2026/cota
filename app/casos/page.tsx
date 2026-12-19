@@ -59,7 +59,7 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
                   <Link
                     href={ver(abierto.id)}
                     scroll={false}
-                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2 text-13 text-texto-suave hover:text-texto"
+                    className="inline-flex h-8 shrink-0 items-center max-md:h-10 gap-1.5 rounded-full px-2 text-13 text-texto-suave hover:text-texto"
                   >
                     Cerrar
                   </Link>

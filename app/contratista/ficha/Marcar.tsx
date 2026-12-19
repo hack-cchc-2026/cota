@@ -182,7 +182,7 @@ export function Declarar({
         </details>
       )}
 
-      <div className={cx(TARJETA, "sticky bottom-4 z-10 flex items-center justify-between gap-x-4 px-5 py-3.5 shadow-flota")}>
+      <div className={cx(TARJETA, "sticky bottom-4 z-10 md:max-xl:bottom-20 flex items-center justify-between gap-x-4 px-5 py-3.5 shadow-flota")}>
         <p>
           <span className="text-19 font-medium tabular-nums">{presentes.length}</span>{" "}
           <span className="text-texto-suave">{presentes.length === 1 ? "persona marcada" : "personas marcadas"}</span>

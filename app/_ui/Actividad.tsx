@@ -390,7 +390,7 @@ export function UltimoDelAgente({ hechos, className }: { hechos: Hecho[]; classN
             <Marca className="size-4 self-center text-primario" />
             Lo último que hizo el agente
           </h2>
-          <Link href="/agente" className={`${enlace} text-13`}>
+          <Link href="/agente" className={`${enlace} inline-block py-1.5 text-13`}>
             Ver todo lo que hizo
           </Link>
         </div>

@@ -3,9 +3,10 @@ export const cx = (...clases: (string | false | null | undefined)[]) => clases.f
 const BOTON =
   "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition-[background-color,border-color,color,scale] duration-150 ease-salida active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50";
 
+// En el teléfono los botones crecen: se tocan con el dedo, muchas veces con guantes o de pie en la obra.
 const TAMANO = {
-  chico: "h-8 px-3 text-13",
-  medio: "h-10 px-4 text-15",
+  chico: "h-8 px-3 text-13 max-md:h-10",
+  medio: "h-10 px-4 text-15 max-md:h-11",
   grande: "h-12 px-6 text-16",
 } as const;
 
@@ -24,8 +25,9 @@ export const enlace = "text-primario underline decoration-primario/30 underline-
 
 export const rotulo = "block text-13 font-medium text-texto";
 
+// En el teléfono la letra del campo va en 16: con menos, el iPhone agranda la página al tocarlo.
 const CAMPO =
-  "mt-1.5 block w-full rounded-fila border border-borde-fuerte bg-superficie px-3 text-15 font-normal text-texto transition-colors duration-150 placeholder:text-texto-tenue hover:border-texto-tenue focus-visible:border-primario focus-visible:outline-offset-0";
+  "mt-1.5 block w-full rounded-fila border border-borde-fuerte bg-superficie px-3 text-15 font-normal max-md:text-16 text-texto transition-colors duration-150 placeholder:text-texto-tenue hover:border-texto-tenue focus-visible:border-primario focus-visible:outline-offset-0";
 
 export const campo = cx(CAMPO, "h-11");
 /** Un campo que va en una fila con otros, sin rótulo encima: del ancho de lo que contiene. */

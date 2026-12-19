@@ -144,7 +144,11 @@ function Fila({ persona, rol }: { persona: Persona; rol: Rol }) {
 
       <Link
         href={accion.href}
-        className={cx(boton(teToca ? "secundario" : "fantasma"), "w-full @4xl:w-auto")}
+        className={cx(
+          boton(teToca ? "secundario" : "fantasma"),
+          // Lo que le toca a quien mira ocupa todo el ancho; lo demás es un enlace discreto al borde.
+          teToca ? "w-full @4xl:w-auto" : "-ml-4 justify-self-start @4xl:ml-0 @4xl:justify-self-auto",
+        )}
       >
         {accion.nombre}
       </Link>
@@ -164,7 +168,7 @@ export function Lista({ gente, rol, ver }: { gente: Persona[]; rol: Rol; ver: un
 
   return (
     <>
-      <div className="mt-5 w-fit max-w-full rounded-full border border-borde bg-superficie px-1">
+      <div className="mt-5 w-fit max-w-full rounded-grande border border-borde bg-superficie px-1">
         <Pildoras
           rotulo="Filtrar a los trabajadores"
           activa={activa}

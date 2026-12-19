@@ -69,7 +69,7 @@ export async function Visor({
             <a
               href={`${direccion}/imprimir?abrir=1`}
               target="_blank"
-              className="inline-flex h-8 items-center gap-1.5 rounded-full px-2 text-13 text-texto-suave hover:text-texto"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full px-2 max-md:h-10 text-13 text-texto-suave hover:text-texto"
             >
               <Printer size={16} strokeWidth={1.75} aria-hidden />
               Imprimir
@@ -79,7 +79,7 @@ export async function Visor({
             <a
               href={direccion}
               target="_blank"
-              className="inline-flex h-8 items-center gap-1.5 rounded-full px-2 text-13 text-texto-suave hover:text-texto"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full px-2 max-md:h-10 text-13 text-texto-suave hover:text-texto"
             >
               <ExternalLink size={16} strokeWidth={1.75} aria-hidden />
               Abrir aparte

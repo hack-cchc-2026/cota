@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CONSECUENCIA, EN_LA_BARRA, type Consecuencia } from "./consecuencia";
 import { cx } from "./estilos";
 
@@ -26,5 +27,36 @@ export function Barra({ cuenta, className }: { cuenta: Cuenta; className?: strin
         />
       ))}
     </div>
+  );
+}
+
+// En la leyenda cada grupo va en una o dos palabras; el nombre completo queda en la lista.
+const CORTO: Record<Consecuencia, string> = {
+  en_obra: "Entran",
+  por_aprobar: "Listos",
+  en_revision: "En revisión",
+  falta: "Les falta algo",
+  no_entra: "No entran",
+  rechazado: "Rechazados",
+  sin_documentos: "Sin papeles",
+};
+
+/** La barra con su leyenda: cada color con su nombre y cuántos son, y un toque lleva a esa gente. */
+export function BarraConLeyenda({ cuenta }: { cuenta: Cuenta }) {
+  return (
+    <>
+      <Barra cuenta={cuenta} className="h-2" />
+      <ul className="mt-2 flex flex-wrap gap-x-3.5">
+        {EN_LA_BARRA.filter((consecuencia) => cuenta(consecuencia) > 0).map((consecuencia) => (
+          <li key={consecuencia}>
+            <Link href={`/trabajadores?ver=${consecuencia}`} className={"inline-flex min-h-6 items-center gap-1.5 whitespace-nowrap hover:text-texto hover:underline max-md:min-h-9"}>
+              <span aria-hidden className={cx("size-2 shrink-0 rounded-full", CONSECUENCIA[consecuencia].barra)} />
+              {CORTO[consecuencia]}
+              <b className="font-medium text-texto tabular-nums">{cuenta(consecuencia)}</b>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { CalendarRange, Link2, MapPin, PaintRoller, PenLine } from "lucide-react";
+import { BotonDeEnvio } from "@/app/_ui/BotonDeEnvio";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Copiar } from "@/app/_ui/Copiar";
@@ -146,7 +147,7 @@ export default async function CargarTrabajador({ searchParams }: PageProps<"/con
                   </div>
                   <div className="flex flex-wrap items-start gap-3">
                     <form action={responderSolicitud.bind(null, id, "aceptada")}>
-                      <button className={boton("principal", "chico")}>Aceptar la solicitud</button>
+                      <BotonDeEnvio className={boton("principal", "chico")}>Aceptar la solicitud</BotonDeEnvio>
                     </form>
                     <details className="min-w-0">
                       <summary className={cx(enlace, "flex min-h-9 cursor-pointer list-none items-center text-15 [&::-webkit-details-marker]:hidden")}>
@@ -246,7 +247,7 @@ export default async function CargarTrabajador({ searchParams }: PageProps<"/con
           </Tarjeta>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
-            <button className={boton("principal", "grande")}>Enviar a revisión</button>
+            <BotonDeEnvio className={boton("principal", "grande")}>Enviar a revisión</BotonDeEnvio>
             <Link href={asignacion ? `/legajo/${asignacion.id}` : "/trabajadores"} className={boton("fantasma", "grande")}>
               Cancelar
             </Link>

@@ -247,7 +247,7 @@ export function Dictar({
         )}
         <span className="sr-only">{estado === "transcribiendo" ? "Escribiendo…" : grabando ? "Terminar" : "Dictar"}</span>
       </button>
-      <p role="status" aria-live="polite" className={cx("order-last w-full text-13", grabando ? "text-mal" : "text-texto-suave", !grabando && !aviso && "sr-only")}>
+      <p role="status" aria-live="polite" className={cx(grabando || aviso ? "order-last w-full text-13" : "sr-only", grabando ? "text-mal" : "text-texto-suave")}>
         {grabando ? (
           <span className="inline-flex items-center gap-1.5">
             <span aria-hidden className="size-2 rounded-full bg-mal motion-safe:animate-pulse" />

@@ -7,7 +7,7 @@ import { alcance } from "@/lib/permisos";
 import { cuentaDelSemaforo, semaforoDe } from "@/lib/semaforo";
 import type { SesionDeUsuario } from "@/lib/sesion";
 import { cargarActividad, UltimoDelAgente } from "./Actividad";
-import { Barra } from "./Barra";
+import { BarraConLeyenda } from "./Barra";
 import { boton, cx, enlace } from "./estilos";
 import { cuantos, hoyEnChile } from "./formato";
 import { cargarGente, contarPor, Contratos } from "./Gente";
@@ -72,14 +72,14 @@ export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
         <>
           <CuentaDeCasos quien={sesion.quien} className="mt-6" />
 
-          <div className="mt-4 grid gap-4 @2xl:grid-cols-2 @6xl:grid-cols-4">
+          <div className="mt-4 grid gap-4 @lg:grid-cols-2 @6xl:grid-cols-4">
             <Indicador
               rotulo="Pueden entrar hoy"
               icono={UserCheck}
               valor={String(cuenta("en_obra"))}
               sufijo={`de ${cuantos(gente.length, "trabajador", "trabajadores")}`}
             >
-              <Barra cuenta={cuenta} className="h-2" />
+              <BarraConLeyenda cuenta={cuenta} />
             </Indicador>
             <Indicador
               rotulo="Ingresos por aprobar"
@@ -140,7 +140,7 @@ export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
             cuenta={contratos.length}
             detalle={`${cuentaDelSemaforo(semaforo).frase} Primero lo que hay que resolver.`}
             accion={
-              <Link href="/obras" className="inline-flex h-8 shrink-0 items-center rounded-full px-2 text-13 text-texto-suave hover:text-texto">
+              <Link href="/obras" className="inline-flex h-8 shrink-0 items-center max-md:h-10 rounded-full px-2 text-13 text-texto-suave hover:text-texto">
                 Ver todas las obras
               </Link>
             }

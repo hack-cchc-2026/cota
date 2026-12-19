@@ -1,6 +1,6 @@
 import { Building2, CalendarCheck, ListChecks, Mail, ReceiptText, TriangleAlert, UserCheck, Users } from "lucide-react";
 import Link from "next/link";
-import { Barra } from "@/app/_ui/Barra";
+import { BarraConLeyenda } from "@/app/_ui/Barra";
 import { CONSECUENCIA, ORDEN, type Consecuencia } from "@/app/_ui/consecuencia";
 import { boton, cx, enlace } from "@/app/_ui/estilos";
 import { conMayuscula, cuantos, fechaCorta, hoyEnChile, momentoCorto, nombreDeRegla } from "@/app/_ui/formato";
@@ -140,9 +140,9 @@ export default async function InicioDeContratista() {
 
       <CuentaDeCasos quien={sesion.quien} className="mt-6" />
 
-      <div className="mt-4 grid gap-4 @2xl:grid-cols-2 @6xl:grid-cols-4">
+      <div className="mt-4 grid gap-4 @lg:grid-cols-2 @6xl:grid-cols-4">
         <Indicador rotulo="Pueden entrar hoy" icono={UserCheck} valor={String(cuenta("en_obra"))} sufijo={`de ${cuantos(gente.length, "trabajador", "trabajadores")}`}>
-          <Barra cuenta={cuenta} className="h-2" />
+          <BarraConLeyenda cuenta={cuenta} />
         </Indicador>
         <Indicador rotulo="Con algo por corregir" icono={TriangleAlert} valor={String(porCorregir)} sufijo={porCorregir === 1 ? "trabajador" : "trabajadores"}>
           {porCorregir === 0 ? "Nadie tiene pendientes." : `${conMayuscula(enumerar(desglose))}.`}

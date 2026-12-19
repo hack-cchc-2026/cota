@@ -1,3 +1,4 @@
+import { BotonDeEnvio } from "@/app/_ui/BotonDeEnvio";
 import Link from "next/link";
 import { Dialogo } from "@/app/_ui/Dialogo";
 import { areaDeTexto, boton, campo, cx, enlace, rotulo } from "@/app/_ui/estilos";
@@ -282,7 +283,7 @@ export default async function Sanciones({ searchParams }: PageProps<"/propuestas
                                 </label>
                               </>
                             )}
-                            <button className={boton("principal")}>Aprobar {la}</button>
+                            <BotonDeEnvio className={boton("principal")}>Aprobar {la}</BotonDeEnvio>
                           </form>
                         </Dialogo>
                         <Dialogo
@@ -296,7 +297,7 @@ export default async function Sanciones({ searchParams }: PageProps<"/propuestas
                               Por qué la rechazas
                               <textarea name="motivo" required minLength={15} rows={3} className={areaDeTexto} />
                             </label>
-                            <button className={boton("peligro")}>Rechazar {la}</button>
+                            <BotonDeEnvio className={boton("peligro")}>Rechazar {la}</BotonDeEnvio>
                           </form>
                         </Dialogo>
                       </div>

@@ -1,4 +1,5 @@
 import { ChevronDown } from "lucide-react";
+import { BotonDeEnvio } from "@/app/_ui/BotonDeEnvio";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CONSECUENCIA, consecuenciaDe, REVISION_DETENIDA, type Consecuencia } from "@/app/_ui/consecuencia";
@@ -171,11 +172,11 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
                   Por qué no entra
                   <textarea name="motivo" required rows={3} className={areaDeTexto} />
                 </label>
-                <button className={boton("peligro")}>Rechazar ingreso</button>
+                <BotonDeEnvio className={boton("peligro")}>Rechazar ingreso</BotonDeEnvio>
               </form>
             </Dialogo>
             <form action={decidirIngreso.bind(null, asignacion.id, "aprobado")}>
-              <button className={boton("principal")}>Aprobar ingreso</button>
+              <BotonDeEnvio className={boton("principal")}>Aprobar ingreso</BotonDeEnvio>
             </form>
           </>
         )}
@@ -199,7 +200,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
                 Por qué ya no entra
                 <textarea name="motivo" required rows={3} className={areaDeTexto} />
               </label>
-              <button className={boton("peligro")}>Retirar el ingreso</button>
+              <BotonDeEnvio className={boton("peligro")}>Retirar el ingreso</BotonDeEnvio>
             </form>
           </Dialogo>
         )}
@@ -342,7 +343,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
                       Por qué
                       <textarea name="motivo" required rows={4} className={areaDeTexto} />
                     </label>
-                    <button className={boton("principal")}>Cambiar veredicto</button>
+                    <BotonDeEnvio className={boton("principal")}>Cambiar veredicto</BotonDeEnvio>
                   </form>
                 </Dialogo>
               </div>

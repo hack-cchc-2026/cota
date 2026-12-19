@@ -19,7 +19,8 @@ export type Pildora = {
 
 /**
  * Opciones en una fila: como píldoras para filtrar una lista, como pestañas o como archivos
- * para cambiar de documento. La marca de la elegida se desliza hasta la siguiente.
+ * para cambiar de documento. En el teléfono la fila se desliza con el dedo; con más espacio, lo
+ * que no cabe baja a otra línea, para que ninguna opción quede escondida. La marca de la elegida se desliza hasta la siguiente.
  */
 export function Pildoras({
   opciones,
@@ -49,8 +50,8 @@ export function Pildoras({
   }, [activa]);
 
   return (
-    <nav ref={fila} aria-label={rotulo} className={cx("overflow-x-auto", pestana ? "border-b border-borde" : "-mx-1 px-1 py-1")}>
-      <ul className={cx("flex w-max", pestana ? "gap-5" : archivo ? "gap-2" : "gap-1")}>
+    <nav ref={fila} aria-label={rotulo} className={cx("overflow-x-auto [scrollbar-width:none]", pestana ? "border-b border-borde" : "-mx-1 px-1 py-1")}>
+      <ul className={cx("flex w-max", pestana ? "gap-5" : archivo ? "gap-2 md:w-auto md:flex-wrap" : "gap-1 md:w-auto md:flex-wrap")}>
         {opciones.map((opcion) => {
           const elegida = opcion.clave === activa;
           return (
@@ -61,7 +62,7 @@ export function Pildoras({
                 aria-current={elegida ? "true" : undefined}
                 className={cx(
                   "relative flex items-center gap-2 text-15 whitespace-nowrap transition-colors duration-150",
-                  pestana ? "h-10 focus-visible:-outline-offset-2" : archivo ? "h-10 rounded-fila border px-3" : "h-9 rounded-full px-3.5",
+                  pestana ? "h-10 focus-visible:-outline-offset-2" : archivo ? "h-10 rounded-fila border px-3" : "h-9 rounded-full px-3.5 max-md:h-11",
                   archivo &&
                     (elegida ? "border-primario bg-primario-suave font-medium" : "border-borde bg-superficie hover:border-borde-fuerte"),
                   elegida ? (pestana || archivo ? "text-texto" : "text-primario") : "text-texto-suave hover:text-texto",

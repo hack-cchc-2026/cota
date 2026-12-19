@@ -689,12 +689,20 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
             setAbierto(true);
             marcarVistos(actual);
           }}
-          className={cx(boton("principal"), "fixed right-4 bottom-4 z-20 shadow-flota print:hidden xl:hidden")}
+          className={cx(
+            boton("principal"),
+            // En el teléfono va en la barra de arriba: abajo tapaba el final de la página y las barras de acción.
+            // Ahí va en suave, para no competir con la acción principal de cada pantalla.
+            "max-md:bg-primario-suave max-md:text-primario max-md:hover:bg-primario-suave",
+            "fixed right-4 bottom-4 z-20 shadow-flota max-md:top-1.5 max-md:right-3 max-md:bottom-auto max-md:shadow-none print:hidden xl:hidden",
+          )}
         >
           <MessageSquare size={18} strokeWidth={1.75} aria-hidden />
-          Chat de la obra
+          <span>
+            Chat<span className="max-md:sr-only"> de la obra</span>
+          </span>
           {sinVer.length > 0 && (
-            <span className="rounded-full bg-sobre-primario px-1.5 text-13 text-primario tabular-nums">{sinVer.length}</span>
+            <span className="rounded-full bg-sobre-primario px-1.5 text-13 text-primario tabular-nums max-md:bg-primario max-md:text-sobre-primario">{sinVer.length}</span>
           )}
         </button>
       )}

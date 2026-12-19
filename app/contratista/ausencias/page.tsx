@@ -1,4 +1,5 @@
 import { CalendarCheck, CalendarOff, PenLine } from "lucide-react";
+import { BotonDeEnvio } from "@/app/_ui/BotonDeEnvio";
 import { archivo, boton, enlace } from "@/app/_ui/estilos";
 import { momentoCorto } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
@@ -151,7 +152,7 @@ function Pendiente({ ausencia: a }: { ausencia: Ausencia }) {
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {a.estado === "por_enviar" && (
           <form action={enviarComprobante.bind(null, a.documentoId)}>
-            <button className={boton("principal")}>{esLicencia ? "Registrar la licencia" : "Firmar y enviárselo"}</button>
+            <BotonDeEnvio className={boton("principal")}>{esLicencia ? "Registrar la licencia" : "Firmar y enviárselo"}</BotonDeEnvio>
           </form>
         )}
         {!esLicencia && a.estado !== "objetada" && (

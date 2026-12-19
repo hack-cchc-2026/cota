@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { enviarDocumentos } from "@/app/contratista/cargar/acciones";
+import { BotonDeEnvio } from "@/app/_ui/BotonDeEnvio";
 import { Archivo } from "@/app/_ui/Archivo";
 import { Dialogo } from "@/app/_ui/Dialogo";
 import { boton } from "@/app/_ui/estilos";
@@ -115,7 +116,7 @@ export function Subir({
         <input type="hidden" name="envio" value={randomUUID()} />
         <FilasDeDocumentos pedidos={pedidos} />
         <div>
-          <button className={boton("principal", "grande")}>Enviar a revisión</button>
+          <BotonDeEnvio className={boton("principal", "grande")}>Enviar a revisión</BotonDeEnvio>
           <p className="mt-3 text-13 text-texto-suave">
             {FORMATOS} Con lo que subas, el agente revisa la carpeta completa de nuevo. El ingreso a la obra lo aprueba una persona
             de la constructora.

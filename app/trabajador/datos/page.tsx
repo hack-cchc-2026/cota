@@ -17,7 +17,7 @@ export default async function MisDatos({ searchParams }: PageProps<"/trabajador/
 
   return (
     <Marco sesion={sesion}>
-      <Link href="/trabajador" className={enlace}>
+      <Link href="/trabajador" className={`${enlace} inline-block py-2.5`}>
         Volver a mi carpeta
       </Link>
       <h1 className="mt-4 text-28 font-medium">Mis datos</h1>

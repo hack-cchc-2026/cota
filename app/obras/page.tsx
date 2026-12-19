@@ -81,10 +81,10 @@ export default async function Obras() {
                           </p>
                           <p className="mt-0.5 text-15 text-texto">{c.motivo}</p>
                           {c.motivos.length > 1 && (
-                            <ul className="mt-1 grid gap-0.5 text-13 text-texto-suave">
+                            <ul className="mt-1 grid text-15 text-texto-suave">
                               {c.motivos.slice(1).map((m) => (
                                 <li key={m.frase}>
-                                  <Link href={m.href} className={enlace}>
+                                  <Link href={m.href} className={cx(enlace, "inline-block py-1 max-md:py-2")}>
                                     {m.frase}
                                   </Link>
                                 </li>
