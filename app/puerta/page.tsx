@@ -12,7 +12,7 @@ export default async function Puerta() {
       <Encabezado
         volver={{ href: "/asistencia", nombre: "Asistencia" }}
         titulo="¿Puede entrar hoy?"
-        estado={`Escribe el RUT de quien está en la puerta. Hoy es ${hoyEnChile()}.`}
+        estado={`Escribe el RUT o el nombre de quien está en la puerta. Hoy es ${hoyEnChile()}.`}
       />
       <Consulta />
     </Marco>

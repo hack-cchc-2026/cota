@@ -13,7 +13,7 @@ export type Consulta = { rut: string; respuestas: RespuestaDeLaPuerta[] | null }
 export async function consultar(_anterior: Consulta, datos: FormData): Promise<Consulta> {
   const { quien } = await exigirUsuario("administrador_obra", "administrativo_obra");
   const escrito = datos.get("rut");
-  const rut = typeof escrito === "string" ? escrito.trim().slice(0, 20) : "";
+  const rut = typeof escrito === "string" ? escrito.trim().slice(0, 60) : "";
   if (!rut) return null;
   return { rut, respuestas: await consultarEntrada(alcance(quien), rut) };
 }

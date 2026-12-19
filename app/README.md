@@ -17,8 +17,8 @@ La web no llama al modelo. Cuando alguien sube algo, lo guarda y deja un evento 
 - `/administrador/contratista`: el administrador de obra suma un contratista a su obra
   (`agregarContratista`): la empresa por su RUT, la persona que entra por ella y un contrato
   marco vacío, listo para subirle el documento. En la demostración no se manda una invitación.
-- `/puerta` («¿Puede entrar hoy?», desde Asistencia): la constructora escribe un RUT y ve si esa
-  persona puede entrar hoy y, si no, por qué (`consultarEntrada`, en `lib/dia/puerta.ts`). El RUT
+- `/puerta` («¿Puede entrar hoy?», desde Asistencia): la constructora escribe un RUT o un nombre y ve si esa
+  persona puede entrar hoy y, si no, por qué (`consultarEntrada`, en `lib/dia/puerta.ts`). Lo escrito
   viaja en el cuerpo del pedido, no en la dirección.
 - `/api/salud`: dice si la web llega a la base y cuántos segundos lleva esperando la cola. No
   entrega datos de la obra.

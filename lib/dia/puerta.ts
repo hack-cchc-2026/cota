@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import type { Alcance } from "@/lib/permisos";
-import { fechaEnChile, formatearRut } from "@/lib/reglas";
+import { fechaEnChile, formatearRut, normalizar } from "@/lib/reglas";
 
 const comoIso = (fecha: Date | null) => fecha?.toISOString().slice(0, 10) ?? null;
 const vigente = (marco: { fechaInicio: Date | null; fechaTermino: Date | null }, dia: string) => {
@@ -41,17 +41,31 @@ export type RespuestaDeLaPuerta = {
 };
 
 /**
- * La pregunta de la puerta: ¿esta persona puede entrar hoy? Responde por cada obra donde está
- * cargada, dentro de lo que alcanza a ver quien pregunta. null si el RUT no es válido.
+ * La pregunta de la puerta: ¿esta persona puede entrar hoy? Se busca por RUT o por nombre, y
+ * responde por cada obra donde está cargada, dentro de lo que alcanza a ver quien pregunta.
+ * null si lo escrito no sirve para buscar: un RUT que no es válido o un nombre de menos de
+ * tres letras.
  */
-export async function consultarEntrada(ver: Alcance, rutEscrito: string, dia: string = fechaEnChile()): Promise<RespuestaDeLaPuerta[] | null> {
-  const rut = formatearRut(rutEscrito);
-  if (!rut) return null;
-  const asignaciones = await db.asignacion.findMany({
-    where: { AND: [ver.asignaciones, { trabajador: { rut } }] },
+export async function consultarEntrada(ver: Alcance, escrito: string, dia: string = fechaEnChile()): Promise<RespuestaDeLaPuerta[] | null> {
+  const pareceRut = /\d/.test(escrito);
+  const rut = pareceRut ? formatearRut(escrito) : null;
+  const palabras = pareceRut ? [] : normalizar(escrito).split(/\s+/).filter(Boolean);
+  if (pareceRut ? !rut : palabras.join("").length < 3) return null;
+
+  const enAlcance = await db.asignacion.findMany({
+    where: { AND: [ver.asignaciones, rut ? { trabajador: { rut } } : {}] },
     orderBy: { creadaEn: "desc" },
     include: { trabajador: { select: { nombre: true } }, contratoMarco: { include: { obra: true, contratista: true } } },
   });
+  // El nombre se compara sin tildes ni mayúsculas, y cada palabra escrita tiene que estar.
+  const asignaciones = rut
+    ? enAlcance
+    : enAlcance
+        .filter(({ trabajador }) => {
+          const nombre = normalizar(trabajador.nombre);
+          return palabras.every((palabra) => nombre.includes(palabra));
+        })
+        .slice(0, 20);
   return asignaciones.map((asignacion) => {
     const { contratoMarco } = asignacion;
     const motivo =

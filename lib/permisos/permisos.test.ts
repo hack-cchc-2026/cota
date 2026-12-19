@@ -198,6 +198,11 @@ test("la puerta y los vencimientos respetan el alcance de quien pregunta", async
   // Con el alcance de otro contratista, la misma pregunta no encuentra a nadie.
   assert.deepEqual(await consultarEntrada(alcance(maipo), "15.326.748-0"), []);
   assert.equal(await consultarEntrada(alcance(administrativo), "15.326.748-1"), null);
+  // Por nombre, sin tildes ni mayúsculas; con menos de tres letras no se busca.
+  const porNombre = (await consultarEntrada(alcance(administrativo), "fuentes carlos")) ?? [];
+  assert.deepEqual(porNombre.map(({ nombre }) => nombre), ["Carlos Fuentes Araya"]);
+  assert.deepEqual(await consultarEntrada(alcance(maipo), "fuentes carlos"), []);
+  assert.equal(await consultarEntrada(alcance(administrativo), "ca"), null);
 
   const porAndes = alcance({ tipo: "parte", rol: "mandante", empresaId: "andes", obraId: "torre-b" });
   const habilitados = await habilitadosDeLaObra(porAndes, "torre-b", "2026-12-01");
