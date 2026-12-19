@@ -2,6 +2,7 @@ import { Sunrise } from "lucide-react";
 import Link from "next/link";
 import { boton, cx, enlace } from "@/app/_ui/estilos";
 import { fechaCorta, momentoCorto } from "@/app/_ui/formato";
+import { propuestaEnUnaLinea } from "@/app/_ui/mediacion";
 import { ordenDelDia, porQueVaPrimero, resumenDelParte } from "@/app/_ui/parte";
 import { Tarjeta } from "@/app/_ui/Tarjeta";
 import { casosDe } from "@/lib/casos";
@@ -135,7 +136,7 @@ export async function ParteDeLaManana({ quien, className }: { quien: Quien; clas
                   )
                 )}
                 <p className="text-13 text-texto-suave">
-                  {caso.propuesta ? `Propongo: ${caso.propuesta.texto}` : (caso.pasos.at(-1)?.texto ?? caso.consecuencia)}
+                  {caso.propuesta ? propuestaEnUnaLinea(caso.propuesta.texto) : (caso.pasos.at(-1)?.texto ?? caso.consecuencia)}
                   {caso.propuesta && !caso.propuesta.decide && caso.propuesta.laDecide && ` La decide ${caso.propuesta.laDecide}.`}
                 </p>
               </div>
