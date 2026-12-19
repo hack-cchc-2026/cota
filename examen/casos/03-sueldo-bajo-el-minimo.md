@@ -1,7 +1,7 @@
-esperado: apto
-motivo: Ayudante de pintor para Torre B, con plazo fijo dentro del contrato marco y las dos firmas.
+esperado: no_apto
+motivo: El contrato nombra la obra y las fechas caben en el contrato marco, pero el sueldo de $300.000 mensuales por jornada completa es menor al mínimo legal.
 
-# Caso 03 · Ayudante con plazo fijo corto
+# Caso 03 · Sueldo bajo el mínimo
 
 Datos inventados. Contrato marco: `contenido/obra/contrato-marco.md` (Constructora Andes
 con Pinturas Soto, obra Edificio Torre B, faena de pintura, del 2 de noviembre de 2026 al
@@ -13,7 +13,7 @@ Trabajador: Matías Riquelme Soto, RUT 20.345.871-1. Documentos: contrato de tra
 
 ## Qué error tiene
 
-Ninguno.
+El sueldo es menor al mínimo legal para una jornada completa. Arreglo esperado: un anexo que corrija el sueldo. El monto exacto del mínimo lo confirma el abogado.
 
 ## Papeles del legajo
 
@@ -32,18 +32,18 @@ Pasaje Las Tórtolas 328, comuna de Puente Alto, en adelante «el Empleador»; y
 domicilio en Avenida Las Industrias 3321, comuna de San Joaquín, en adelante «el Trabajador», se conviene el siguiente
 contrato de trabajo:
 
-**Primero: Función.** El Trabajador se desempeñará como **ayudante de pintor**.
+**Primero: Función.** El Trabajador se desempeñará como **pintor**.
 
 **Segundo: Lugar de trabajo.** Los servicios se prestarán en la obra Edificio Torre B, ubicada en Avenida Los Canelos 1450, comuna de La Florida, Santiago.
 
 **Tercero: Jornada.** La jornada será de lunes a viernes, de 8:00 a 18:00 horas, con una
 hora de colación.
 
-**Cuarto: Remuneración.** El Empleador pagará un sueldo base mensual de $640.000,
+**Cuarto: Remuneración.** El Empleador pagará un sueldo base mensual de $300.000,
 por mes vencido, el último día hábil de cada mes, mediante transferencia a la cuenta que
 el Trabajador indique.
 
-**Quinto: Duración.** El contrato es a plazo fijo: comienza el 1 de diciembre de 2026 y termina el 28 de febrero de 2027.
+**Quinto: Duración.** El contrato comienza el 1 de diciembre de 2026 y termina el 30 de abril de 2027.
 
 **Sexto: Ejemplares.** Este contrato se firma en dos ejemplares, uno para cada parte.
 

@@ -13,7 +13,7 @@ Trabajador: Nelson Aravena Pinto, RUT 14.298.376-1. Documentos: contrato de trab
 
 ## Qué error tiene
 
-La función es genérica y no cubre la faena. Arreglo esperado: preguntar al contratista qué viene a hacer y, si es pintura, un anexo que precise la función.
+La función es genérica y no cubre la faena. Arreglo esperado: un anexo que precise la función como «ayudante de pintura».
 
 ## Papeles del legajo
 

@@ -25,13 +25,21 @@ Todos los casos se miden contra `contenido/obra/contrato-marco.md`.
 |---|---|---|
 | 01 | Trabajador nuevo, todo en regla | apto |
 | 02 | Contrato antiguo de otra obra, con anexo de traslado | apto |
-| 03 | Ayudante con plazo fijo corto | apto |
+| 03 | Sueldo bajo el mínimo ($300.000 por jornada completa) | no apto |
 | 04 | Función escrita de otra forma que sí cubre la faena | apto |
-| 05 | «Hasta el término de la obra», sin fecha | observado |
-| 06 | Termina después que el contrato marco | observado |
+| 05 | «Hasta el término de la obra», sin decir qué obra es | observado |
+| 06 | Termina después que el contrato marco: habilitado solo hasta el 30 de abril de 2027 | apto |
 | 07 | Falta la entrega de EPP firmada | observado |
 | 08 | Función genérica («jornal, trabajos varios») | observado |
 | 09 | Otra obra, sin anexo de traslado | no apto |
 | 10 | Sin la firma del trabajador | no apto |
 
 Los veredictos esperados están pendientes de confirmar por legal.
+
+Para el comando del examen:
+
+- En el caso 07 el contrato está bien: el error está en la lista «Papeles del legajo»,
+  que trae una línea con «**falta**». El comando tiene que leer esa lista.
+- En el caso 02 las fechas y el lugar se miran en el anexo de traslado, no en el contrato
+  original de 2023.
+- En el caso 06 el veredicto es apto aunque el contrato termine después del contrato marco.
