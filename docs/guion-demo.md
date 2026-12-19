@@ -86,9 +86,9 @@ Conviene tener dos ventanas: una con Rodrigo y otra, privada, con Luis Soto.
 
 **Datos para tener a mano**
 
-- Código de fiscalización de Edificio Torre B, leído en la página el 19 de diciembre a las
-  18:08: `7069-0D72-C0CC`. Cambia si alguien aprieta «Renovar el código»: antes de la demo
-  hay que leerlo de nuevo en la hoja.
+- Código de fiscalización de Edificio Torre B: se lee en la hoja «Código para la DT» justo
+  antes de la demo. No se escribe en este archivo: el repositorio es público y el código abre
+  la carpeta de la obra.
 - RUT de Pinturas Soto: `77.153.294-2`. RUT de Enfierradura Maipo: `77.264.518-K`.
 - Carpeta de ejemplo: `contenido/obra/carpeta-ejemplo.zip` (tres trabajadores, once
   archivos). Felipe Carvajal Mora `16.482.915-4`, Ignacio Salazar Peña `17.935.624-4`,
