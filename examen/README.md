@@ -21,7 +21,7 @@ pnpm examen desvinculacion   # la revisión antes de desvincular
 pnpm examen consulta     # preguntas acotadas sobre un caso o lo propio
 ```
 
-Necesita `ANTHROPIC_API_KEY` y `DATABASE_URL` en `.env`, con la base al día. Crea una obra de prueba, corre cada caso con el agente de verdad y borra lo que creó. Termina con error si algún caso falla.
+Necesita `ANTHROPIC_API_KEY` y `DATABASE_URL` en `.env`, con la base al día. Los eventos del examen se crean ya tomados para que un `pnpm worker` corriendo contra la misma base no se los lleve; aun así, las situaciones que prueban la cola dejan eventos pendientes a propósito: lo más seguro es detener el proceso de fondo mientras corre el examen. Crea una obra de prueba, corre cada caso con el agente de verdad y borra lo que creó. Termina con error si algún caso falla.
 
 Al agente le llegan solo los documentos del caso, como texto: el examen no mide la lectura de fotos ni de PDF. El caso dice qué papeles del legajo hay y si están firmados, pero no trae su texto; `casos.ts` arma uno mínimo.
 

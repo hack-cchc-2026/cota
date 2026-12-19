@@ -12,6 +12,7 @@ type Nota = (linea: string, bien?: boolean) => void
 async function preguntar(obra: Obra, de: object, texto: string, rol: 'mandante' | 'contratista', casoId: string | null = null) {
   const fila = await db.evento.create({
     data: {
+      estado: 'en_proceso',
       tipo: 'consulta',
       obraId: obra.id,
       porCuentaDeRol: rol,
