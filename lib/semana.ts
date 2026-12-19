@@ -78,7 +78,7 @@ export function lineaHonesta({ enOtrasManos, sinRespuesta }: NumerosDeLaSemana):
   }
   const masLargo = sinRespuesta.toSorted((a, b) => b.dias - a.dias)[0];
   if (masLargo) {
-    const hace = masLargo.dias === 1 ? "hace 1 día" : `hace ${masLargo.dias} días`;
+    const hace = masLargo.dias === 0 ? "desde hoy" : masLargo.dias === 1 ? "hace 1 día" : `hace ${masLargo.dias} días`;
     const responde = masLargo.quien === "usted" ? "usted no ha respondido" : `${masLargo.quien} no responde`;
     partes.push(`«${masLargo.titulo}» está pegado ${hace} porque ${responde}`);
   }
@@ -106,7 +106,9 @@ export function textoDelCodigo(obra: string, n: NumerosDeLaSemana, cambio: Compa
   const texto = `${frases.join(", ")}.${decisiones}${criterios}${contra}`;
   const pegado = n.sinRespuesta.toSorted((a, b) => b.dias - a.dias)[0];
   const destacado = pegado
-    ? `${pegado.titulo}: lleva ${plural(pegado.dias, "día", "días")} sin respuesta.`
+    ? pegado.dias === 0
+      ? `${pegado.titulo}: espera respuesta.`
+      : `${pegado.titulo}: lleva ${plural(pegado.dias, "día", "días")} sin respuesta.`
     : n.escalados > 0
       ? `Escalé ${plural(n.escalados, "cosa", "cosas")} que no pude resolver solo.`
       : `Cerré ${plural(n.casosCerrados, "caso", "casos")} esta semana.`;
@@ -162,7 +164,14 @@ export async function redactarSemana(
   cambio: Comparacion,
   redactar: Redactar,
 ): Promise<Redaccion & { redactadoPor: "modelo" | "codigo"; rechazadas: number[] }> {
-  const pedido = { obra, estaSemana: numeros, cambioContraLaSemanaAnterior: cambio };
+  // Los totales de las listas van contados: así el modelo no tiene que contarlos él.
+  const totales = {
+    casosEsperandoRespuesta: numeros.sinRespuesta.length,
+    casosEnOtrasManos: numeros.enOtrasManos.length,
+    veredictos: veredictosDe(numeros),
+    propuestasDecididas: numeros.propuestasAprobadas + numeros.propuestasRechazadas,
+  };
+  const pedido = { obra, estaSemana: numeros, totales, cambioContraLaSemanaAnterior: cambio };
   let correccion: string | null = null;
   let rechazadas: number[] = [];
   for (let intento = 0; intento < 2; intento++) {

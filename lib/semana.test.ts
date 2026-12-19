@@ -148,3 +148,17 @@ test("una semana sin nada hecho ni pendiente no tiene actividad", () => {
   assert.equal(sinActividad({ ...vacia, avisosEnviados: 1 }), false);
   assert.equal(sinActividad(semana), false);
 });
+
+test("el modelo puede decir cuántos casos esperan respuesta: ese total va en los datos", async () => {
+  const salida = await redactarSemana("Edificio Torre B", semana, null, async () => ({
+    destacado: "Hay 2 casos esperando respuesta.",
+    texto: "Revisé 42 documentos y dejé 8 veredictos.",
+  }));
+  assert.equal(salida.redactadoPor, "modelo");
+});
+
+test("lo que espera respuesta desde hoy no dice «0 días»", () => {
+  const n = { ...vacia, sinRespuesta: [{ titulo: "Falta el anexo", quien: "usted", dias: 0 }] };
+  assert.match(lineaHonesta(n), /está pegado desde hoy porque usted no ha respondido/);
+  assert.equal(textoDelCodigo("Edificio Torre B", n, null).destacado, "Falta el anexo: espera respuesta.");
+});
