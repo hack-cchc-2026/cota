@@ -77,7 +77,9 @@ function deMandante(empresaId: string, obra: Prisma.ObraWhereInput) {
     fichasDiarias: { contratoMarco },
     registrosDia: { obra },
     cierresMes: { asignacion: { contratoMarco } },
-    bitacora: { obra },
+    // Lo que el trabajador hizo con su solicitud y sus datos de contratación es entre él y su
+    // empleador: el mandante no ve esos datos, y tampoco el hecho.
+    bitacora: { obra, accion: { notIn: ["enviar_solicitud", "aceptar_consentimiento", "guardar_datos_de_contratacion"] } },
     // La solicitud, los consentimientos y los datos de previsión, salud y banco son entre
     // el trabajador y su empleador.
     solicitudes: NADA,

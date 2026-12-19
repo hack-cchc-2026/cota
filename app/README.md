@@ -175,7 +175,8 @@ Etapa 3: lo que pasa cada día en la obra contra los contratos.
 - La conexión con el sistema de asistencia de la obra: `conectarAsistencia(obraId, sí o no)`
   la prende o la apaga (`Obra.asistenciaConectadaEn`). Conectada, la obra recibe marcas en
   `POST /api/asistencia?obra=<id>` con la clave de la obra en `Authorization: Bearer`. La clave
-  sale de `SESSION_SECRET` (`claveDeAsistencia`), no se guarda. Las marcas quedan como una hoja
+  sale de `SESSION_SECRET` y del momento en que se conectó (`claveDeAsistencia`): no se guarda,
+  y desconectar y volver a conectar la cambia. Las marcas quedan como una hoja
   ya leída (`recibirMarcas`, en `lib/dia/marcas.ts`) y el agente las cruza igual que una foto.
   `simularMarcas(obraId, fecha)` hace de torniquete: no hay un equipo de verdad en la demo.
   Con la misma clave, `GET /api/asistencia?obra=<id>` le entrega al sistema de acceso quiénes

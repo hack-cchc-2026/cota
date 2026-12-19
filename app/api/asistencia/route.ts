@@ -11,7 +11,7 @@ async function obraDelPedido(pedido: Request) {
   const obraId = new URL(pedido.url).searchParams.get("obra") ?? "";
   const clave = pedido.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   const obra = obraId ? await db.obra.findUnique({ where: { id: obraId } }) : null;
-  return obra?.asistenciaConectadaEn && mismaClave(claveDeAsistencia(obra.id), clave) ? obra : null;
+  return obra?.asistenciaConectadaEn && mismaClave(claveDeAsistencia(obra.id, obra.asistenciaConectadaEn), clave) ? obra : null;
 }
 // La misma respuesta si la obra no existe, no está conectada o la clave es otra.
 const sinPermiso = () => responder(401, { error: "La clave no corresponde a una obra conectada." });

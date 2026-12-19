@@ -173,7 +173,7 @@ export default async function AsistenciaDelDia({ searchParams }: PageProps<"/asi
                         <p className="mt-2 text-texto-suave">Dirección donde pregunta quiénes pueden entrar hoy:</p>
                         <p className="break-all font-mono text-13">GET /api/asistencia?obra={obra.id}</p>
                         <p className="mt-2 text-texto-suave">Clave, en la cabecera Authorization: Bearer</p>
-                        <p className="break-all font-mono text-13">{claveDeAsistencia(obra.id)}</p>
+                        <p className="break-all font-mono text-13">{claveDeAsistencia(obra.id, dia.conectadaEn)}</p>
                       </details>
                       <div className="flex flex-wrap gap-2">
                         <form action={simularMarcas.bind(null, obra.id, fecha)}>
