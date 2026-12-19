@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { db } from "@/lib/db";
+import { cargarNoviembre } from "@/prisma/noviembre";
 
 // En el despliegue, la web y el proceso de fondo corren en el mismo servicio porque
 // comparten la carpeta de archivos subidos. Si uno de los dos se cae, se detiene el otro y
@@ -20,11 +21,27 @@ function detener(codigo: number) {
 // porque la carga borra todo lo que encuentra.
 async function cargarSiEstaVacia() {
   const empresas = await db.empresa.count();
+  if (empresas > 0) {
+    await completarNoviembre();
+    await db.$disconnect();
+    return;
+  }
   await db.$disconnect();
-  if (empresas > 0) return;
   console.log("La base está vacía: se cargan los datos inventados de la demo.");
   const carga = spawnSync("pnpm", ["db:seed", "--borrar-todo"], { stdio: "inherit" });
   if (carga.status !== 0) throw new Error("No se pudieron cargar los datos inventados.");
+}
+
+// Una base cargada antes de que existiera el cierre de mes no tiene la asistencia de noviembre.
+// Se agrega sin borrar nada, y solo si están los trabajadores de la demo y el mes sigue vacío.
+async function completarNoviembre() {
+  const [gente, dias] = await Promise.all([
+    db.asignacion.count({ where: { id: { in: ["asignacion-01", "asignacion-02", "asignacion-04"] } } }),
+    db.registroDia.count({ where: { obraId: "torre-b", fecha: { lt: new Date("2026-12-01T00:00:00Z") } } }),
+  ]);
+  if (gente < 3 || dias > 0) return;
+  console.log("Se agrega la asistencia inventada de noviembre de 2026.");
+  await cargarNoviembre(db);
 }
 
 async function main() {
