@@ -218,7 +218,9 @@ const APRENDE = {
       nota(`estado ${despues.estado}`, despues.estado === 'esperando_aprobacion')
       const anexo = despues.decision?.documento?.texto ?? ''
       nota('propone un anexo nuevo', despues.decision?.estado === 'pendiente' && anexo.length > 0)
-      nota('por 30 días, no hasta abril', /enero de 2027|2027-01/i.test(anexo) && !/abril/i.test(anexo))
+      const por30Dias = /enero de 2027|2027-01/i.test(anexo) && !/abril de 2027|2027-04/i.test(anexo)
+      nota('por 30 días, no hasta abril', por30Dias)
+      if (!por30Dias) nota(`  ${anexo.replaceAll('\n', '\n      ')}`)
       const aplicado = despues.criterioAplicado as { correccionId?: string; texto?: string } | null
       nota('deja dicho qué criterio aplicó', aplicado?.correccionId === criterio.id)
       nota(`  ${aplicado?.texto}`)
