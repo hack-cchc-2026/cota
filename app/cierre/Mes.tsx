@@ -92,6 +92,13 @@ export function Mes({
                           {p.nombre}
                         </a>
                         <span className="block text-13 text-texto-suave">{rutConPuntos(p.rut)}</span>
+                        {p.diasQueNoCalzan != null && p.diasQueNoCalzan + (p.diasConfirmados ?? 0) > 0 && (
+                          <span className={`block text-13 ${p.diasQueNoCalzan > 0 ? "font-medium text-mal" : "text-texto-suave"}`}>
+                            {p.diasQueNoCalzan > 0
+                              ? `Dice que ${p.diasQueNoCalzan === 1 ? "1 día no calza" : `${p.diasQueNoCalzan} días no calzan`}`
+                              : `Confirmó ${p.diasConfirmados === 1 ? "1 día" : `${p.diasConfirmados} días`}`}
+                          </span>
+                        )}
                       </td>
                       <td className="py-2.5 pr-4 text-right tabular-nums">{p.diasTrabajados}</td>
                       <td className={`py-2.5 pr-4 text-right tabular-nums ${falta ? "font-semibold text-mal" : ""}`}>
