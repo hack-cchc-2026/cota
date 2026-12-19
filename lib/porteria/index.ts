@@ -225,7 +225,7 @@ export async function registroDeHoy(quien: Usuario, obraId: string, ahora: Date 
   return filas.map((f) => ({
     id: f.id,
     hora: horaEnChile(f.creadaEn),
-    nombre: f.nombre ?? (f.rut ? "Sin registro" : "Sin identificar"),
+    nombre: f.nombre ?? (f.rut ? "RUT sin registro en la obra" : "No se supo quién era"),
     resultado: f.resultado as Resultado,
     motivo: f.motivo,
     entro: f.entro,
