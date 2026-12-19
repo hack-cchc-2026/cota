@@ -55,8 +55,9 @@ también lo dice. El chat real ya está en la página: la maqueta queda solo com
 ## Recorrido completo en la página desplegada
 
 Lo que se puede mostrar en vivo, en este orden, con los datos inventados de la demo.
-Página: `https://plataforma-production-3ab33b15.up.railway.app`. Se entra en `/entrar`,
-eligiendo a la persona de la lista, sin contraseña.
+Página: la dirección pública que tiene el equipo. No se escribe en este archivo: el repositorio
+es público y la entrada de demostración no pide contraseña. Se entra en `/entrar`, eligiendo a
+la persona de la lista.
 
 | Quién | Para qué se usa en la demo |
 |---|---|
