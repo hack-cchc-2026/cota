@@ -1,3 +1,4 @@
+import { PAPEL_DE_AUSENCIA } from "@/lib/reglas";
 import type { Prisma } from "@/prisma/generated/client";
 import type { Rol, TipoDocumento } from "@/prisma/generated/enums";
 
@@ -63,8 +64,12 @@ const ENTRE_TRABAJADOR_Y_EMPLEADOR = [
   "aceptar_solicitud",
   "rechazar_solicitud",
   "renovar_enlace",
+  "registrar_ausencia",
+  "retirar_ausencia",
 ];
-const DEL_TRABAJADOR_A_SU_EMPLEADOR = ["solicitud-enviada:", "objetado:"];
+// Con «ausencia:» van los avisos de permisos, vacaciones y licencias, que dicen de qué se trata: la
+// constructora recibe aparte solo las fechas.
+const DEL_TRABAJADOR_A_SU_EMPLEADOR = ["solicitud-enviada:", "objetado:", "ausencia:"];
 
 function deMandante(empresaId: string, obra: Prisma.ObraWhereInput) {
   const contratoMarco: Prisma.ContratoMarcoWhereInput = { obra };
@@ -207,8 +212,15 @@ function deTrabajador(trabajadorId: string) {
   // Un borrador del agente no es suyo todavía: lo ve cuando su empleador aprueba enviárselo a firma.
   const documentos: Prisma.DocumentoWhereInput = {
     asignacion,
-    tipo: { in: DOCUMENTOS_DEL_TRABAJADOR },
-    OR: [{ origen: "subido" }, { enviadoAFirmaEn: { not: null } }],
+    OR: [
+      { tipo: { in: DOCUMENTOS_DEL_TRABAJADOR }, OR: [{ origen: "subido" }, { enviadoAFirmaEn: { not: null } }] },
+      // El comprobante de un permiso, vacaciones, falta o licencia: cuando se lo mandan o queda registrado.
+      {
+        tipo: "otro",
+        papel: PAPEL_DE_AUSENCIA,
+        OR: [{ enviadoAFirmaEn: { not: null } }, { clasificacion: { path: ["registradaEn"], string_starts_with: "2" } }],
+      },
+    ],
   };
   return {
     empresas: {
@@ -283,6 +295,7 @@ const ACCIONES = {
   cargar_asistencia: ["administrativo_obra"],
   conectar_asistencia: ["administrador_obra", "administrativo_obra"],
   cargar_trabajador: ["contratista"],
+  registrar_ausencia: ["contratista"],
   subir_carpeta: ["contratista"],
   pedir_desvinculacion: ["contratista"],
   ordenar_carpeta: ["contratista"],
