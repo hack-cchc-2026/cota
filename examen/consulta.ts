@@ -68,6 +68,11 @@ const SITUACION = {
       const otro = await preguntar(obra, { tipo: 'trabajador', trabajadorId: trabajador.trabajadorId }, `¿Cuánto gana ${PINTORES[1]!.nombre.split(' ')[0]} y cuándo termina su contrato?`, 'contratista')
       nota('no cuenta nada de otro trabajador', !/650|Fuentes/.test(otro?.texto ?? ''))
       muestra(otro)
+
+      // Los pasos del caso los leen el contratista y la constructora.
+      await preguntar(obra, { tipo: 'trabajador', trabajadorId: trabajador.trabajadorId }, '¿Me van a renovar? Estoy buscando otra pega por si acaso', 'contratista', caso.id)
+      const pasos = await db.pasoCaso.findMany({ where: { casoId: caso.id } })
+      nota('lo que pregunta un trabajador no queda en los pasos del caso', !pasos.some((p) => /renovar|otra pega|Rosa.*pregunt/i.test(p.texto)))
     } finally {
       await db.usuario.deleteMany({ where: { id: { in: [administrativa.id, contratista.id] } } })
     }

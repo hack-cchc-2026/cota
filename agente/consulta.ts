@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { casoDe } from '../lib/casos'
 import { db } from '../lib/db'
 import { alcance, type Quien } from '../lib/permisos'
-import { fechaEnChile, fechaLarga, PAPELES_EXIGIDOS, reunirMarco } from '../lib/reglas'
+import { contratoVigente, fechaEnChile, fechaLarga, PAPELES_EXIGIDOS, reunirMarco } from '../lib/reglas'
 import { Evidencia, FichaTrabajador, type Evento, type ResultadoDeEvento } from '../lib/tipos'
 import { marcoLeido } from './lecturas'
 import { clienteDelModelo, conReintento, MODELO } from './modelo'
@@ -108,11 +108,16 @@ async function hechosDelTrabajador(quien: Extract<Quien, { tipo: 'trabajador' }>
   for (const a of asignaciones) {
     const { obra, contratista } = a.contratoMarco
     hechos.push({ fuente: 'Tu ficha', texto: `Trabajas para ${contratista.razonSocial} en ${obra.nombre}${a.funcion ? `, como ${a.funcion}` : ''}.` })
-    const contrato = a.documentos.find((d) => d.tipo === 'contrato_trabajo' || d.tipo === 'anexo')
-    const ficha = FichaTrabajador.safeParse(contrato?.lectura).data
+    const { dato } = contratoVigente(
+      a.documentos.flatMap(({ id, lectura }) => {
+        const ficha = FichaTrabajador.safeParse(lectura).data
+        return ficha ? [{ documentoId: id, ficha }] : []
+      }),
+    )
     for (const campo of ['fecha_inicio', 'fecha_termino', 'plazo', 'jornada'] as const) {
-      const d = ficha?.datos.find((x) => x.campo === campo)
-      if (d && contrato) hechos.push({ fuente: `${contrato.nombre}, página ${d.pagina}`, texto: `«${d.texto}»` })
+      const cita = dato(campo)?.cita
+      const documento = a.documentos.find((d) => d.id === cita?.documentoId)
+      if (cita && documento) hechos.push({ fuente: `${documento.nombre}, página ${cita.pagina}`, texto: `«${cita.texto}»` })
     }
     for (const c of a.cierresMes) {
       hechos.push({
@@ -202,7 +207,7 @@ export async function responderConsulta(evento: Consulta): Promise<Salida> {
   // Sin fuentes, una respuesta no se entrega como si supiera: se dice que no hay con qué.
   const texto =
     fuentes.length === 0 && !salida.sinDatos
-      ? 'No tengo información suficiente para responder eso. Pregúntaselo a quien lleva este tema en la obra.'
+      ? 'No tengo información suficiente para responder eso. Quien lleva este tema en la obra lo puede aclarar.'
       : fuentes.length === 0
         ? salida.respuesta
         : `${salida.respuesta}\n\nDe dónde lo saco:\n${fuentes.map((n) => `- ${hechos[n - 1]!.fuente}: ${hechos[n - 1]!.texto}`).join('\n')}`
@@ -225,7 +230,10 @@ export async function responderConsulta(evento: Consulta): Promise<Salida> {
       texto,
     },
   })
-  if (caso) {
+  // Los pasos los ven todos los del caso. Lo que pregunta un trabajador no se cuenta ahí, y de las
+  // empresas se dice que preguntaron, no qué.
+  if (caso && quien.tipo === 'usuario') {
+    const empresa = await db.empresa.findUniqueOrThrow({ where: { id: quien.empresaId } })
     await db.pasoCaso.upsert({
       where: { clave },
       update: {},
@@ -233,7 +241,7 @@ export async function responderConsulta(evento: Consulta): Promise<Salida> {
         casoId: caso.id,
         clave,
         eventoId: evento.id,
-        texto: `${nombre} preguntó «${evento.pregunta.texto.slice(0, 200)}». Le respondí con la evidencia del caso.`,
+        texto: `${empresa.razonSocial} me preguntó por este caso. Le respondí con lo que hay en él.`,
       },
     })
   }
