@@ -33,7 +33,7 @@ export async function carpetaDelTrabajador(ver: Alcance) {
       include: { obra: true },
     }),
     db.aviso.findMany({
-      where: ver.avisos,
+      where: { AND: [ver.avisos, { leidoEn: null }] },
       orderBy: { creadoEn: "desc" },
       take: 5,
       select: { id: true, asunto: true, texto: true, creadoEn: true },

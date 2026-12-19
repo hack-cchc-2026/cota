@@ -63,7 +63,8 @@ export async function reglasDelContrato(ver: Alcance, id: string) {
     /** El documento del que sale una cita cuando la regla no dice otro: el contrato más nuevo. */
     documentoId: ultimo?.id ?? null,
     leyendo: Boolean(ultimo && !ultimo.leidoEn && evento?.estado !== "fallido"),
-    noSePudoLeer: evento?.estado === "fallido" ? (evento.error ?? "El agente no pudo leer el contrato.") : null,
+    // El detalle técnico de la falla queda en la cola; a la pantalla solo llega que falló.
+    noSePudoLeer: evento?.estado === "fallido",
     reglas,
     confirmadoPorMandanteEn: marco.reglasConfirmadasPorMandanteEn,
     confirmadoPorContratistaEn: marco.reglasConfirmadasPorContratistaEn,

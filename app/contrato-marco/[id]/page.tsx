@@ -56,7 +56,8 @@ export default async function ReglasDelContratoMarco({ params, searchParams }: P
       )}
       {marco.noSePudoLeer && (
         <Aviso tono="mal" className="mt-7">
-          El agente no pudo leer el último contrato que se subió: {marco.noSePudoLeer}
+          El agente no pudo leer el último contrato que se subió. Sube el archivo de nuevo, o pide que lo intente otra vez desde
+          «Agente».
         </Aviso>
       )}
 

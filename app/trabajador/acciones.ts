@@ -1,6 +1,7 @@
 "use server";
 
 import { createHash } from "node:crypto";
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { abrir, borrar, guardar } from "@/lib/almacen";
@@ -421,4 +422,14 @@ export async function responderDia(registroId: string, respuesta: "confirmado" |
       }
     });
   });
+}
+
+/** El trabajador da por visto un aviso suyo: deja de aparecer arriba de su carpeta. */
+export async function avisoVisto(avisoId: string) {
+  const { quien } = await exigirTrabajador();
+  await db.aviso.updateMany({
+    where: { id: avisoId, paraTrabajadorId: quien.trabajadorId, leidoEn: null },
+    data: { leidoEn: new Date() },
+  });
+  revalidatePath("/trabajador");
 }

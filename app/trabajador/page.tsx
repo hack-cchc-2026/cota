@@ -1,4 +1,5 @@
 import { ChevronRight } from "lucide-react";
+import { boton } from "@/app/_ui/estilos";
 import { momentoCorto } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { enumerar } from "@/app/_ui/Pagina";
@@ -7,6 +8,7 @@ import { carpetaDelTrabajador, type CarpetaDelTrabajador } from "@/lib/carpeta";
 import { db } from "@/lib/db";
 import { alcance } from "@/lib/permisos";
 import { exigirTrabajador } from "@/lib/sesion";
+import { avisoVisto } from "./acciones";
 
 const cuantos = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}` : `${n} ${varios}`);
 
@@ -84,6 +86,9 @@ export default async function InicioDeTrabajador() {
                 <p className="text-13 text-texto-tenue">{momentoCorto(aviso.creadoEn)}</p>
                 <p className="font-medium">{aviso.asunto}</p>
                 <p className="text-15 text-texto-suave">{aviso.texto}</p>
+                <form action={avisoVisto.bind(null, aviso.id)} className="mt-1.5">
+                  <button className={boton("fantasma", "chico")}>Entendido</button>
+                </form>
               </li>
             ))}
           </ul>
