@@ -1,5 +1,6 @@
 import { Building2, ListChecks, Scale, TriangleAlert, UserCheck, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
+import { ParteDeLaManana } from "@/app/casos/Parte";
 import { db } from "@/lib/db";
 import { estadoDelDiaPorContrato } from "@/lib/dia";
 import { alcance } from "@/lib/permisos";
@@ -60,7 +61,9 @@ export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
         </div>
       ) : (
         <>
-          <div className="mt-6 grid gap-4 @2xl:grid-cols-2 @6xl:grid-cols-4">
+          <ParteDeLaManana quien={sesion.quien} className="mt-6" />
+
+          <div className="mt-6 grid gap-4 @2xl:grid-cols-2 @6xl:grid-cols-4 [section+&]:mt-4">
             <Indicador
               rotulo="Pueden entrar hoy"
               icono={UserCheck}

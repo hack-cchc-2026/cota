@@ -137,26 +137,28 @@ export function TarjetaDeCaso({
           {!caso.propuesta.decide && caso.propuesta.laDecide && (
             <p className="mt-2 text-15 text-texto-suave">La decide {caso.propuesta.laDecide}.</p>
           )}
-          <div className={cx("mt-3 flex flex-wrap items-start gap-x-3 gap-y-2", !caso.propuesta.decide && "hidden")}>
-            <form action={decidir?.aprobar}>
-              <button disabled={!decidir} className={boton("principal")}>
-                {caso.propuesta.aprobar}
-              </button>
-            </form>
-            <details className="group min-w-0">
-              <summary className={cx(boton("secundario"), "list-none [&::-webkit-details-marker]:hidden")}>Rechazar con motivo</summary>
-              <form action={decidir?.rechazar} className="mt-3 w-96 max-w-full">
-                <label className={rotulo}>
-                  Por qué no
-                  <textarea name="motivo" required minLength={10} rows={3} className={areaDeTexto} />
-                </label>
-                <p className="mt-1.5 text-13 text-texto-suave">Tu motivo queda como criterio de esta obra: el agente lo toma en cuenta la próxima vez.</p>
-                <button disabled={!decidir} className={cx(boton("secundario", "chico"), "mt-2")}>
-                  Rechazar la propuesta
+          {caso.propuesta.decide && (
+            <div className="mt-3 flex flex-wrap items-start gap-x-3 gap-y-2">
+              <form action={decidir?.aprobar}>
+                <button disabled={!decidir} className={boton("principal")}>
+                  {caso.propuesta.aprobar}
                 </button>
               </form>
-            </details>
-          </div>
+              <details className="group min-w-0">
+                <summary className={cx(boton("secundario"), "list-none [&::-webkit-details-marker]:hidden")}>Rechazar con motivo</summary>
+                <form action={decidir?.rechazar} className="mt-3 w-96 max-w-full">
+                  <label className={rotulo}>
+                    Por qué no
+                    <textarea name="motivo" required minLength={10} rows={3} className={areaDeTexto} />
+                  </label>
+                  <p className="mt-1.5 text-13 text-texto-suave">Tu motivo queda como criterio de esta obra: el agente lo toma en cuenta la próxima vez.</p>
+                  <button disabled={!decidir} className={cx(boton("secundario", "chico"), "mt-2")}>
+                    Rechazar la propuesta
+                  </button>
+                </form>
+              </details>
+            </div>
+          )}
           {caso.propuesta.decide && caso.propuesta.nota && <p className="mt-2 text-13 text-texto-suave">{caso.propuesta.nota}</p>}
         </div>
       )}

@@ -292,7 +292,15 @@ test("un caso lo ve la constructora, el contratista dueño y el trabajador solo 
     textoContratista: "para el contratista",
     evidencias: [],
   } as const;
-  await db.caso.create({ data: { ...comun, id: `${PRUEBA}-con`, clave: `${PRUEBA}-con`, textoTrabajador: "para el trabajador" } });
+  await db.caso.create({
+    data: {
+      ...comun,
+      id: `${PRUEBA}-con`,
+      clave: `${PRUEBA}-con`,
+      textoTrabajador: "para el trabajador",
+      pasos: { create: { texto: "Luis rechazó la propuesta: «motivo del empleador»", actor: "persona" } },
+    },
+  });
   await db.caso.create({ data: { ...comun, id: `${PRUEBA}-sin`, clave: `${PRUEBA}-sin` } });
   const deLaPrueba = async (quien: Quien) => (await casosDe(quien)).filter((caso) => caso.id.startsWith(PRUEBA));
 
@@ -305,4 +313,6 @@ test("un caso lo ve la constructora, el contratista dueño y el trabajador solo 
   assert.equal((await deLaPrueba(maipo)).length, 0);
   const paraCarlos = await deLaPrueba(carlos);
   assert.deepEqual(paraCarlos.map((caso) => [caso.id, caso.texto, caso.propuesta]), [[`${PRUEBA}-con`, "para el trabajador", null]]);
+  assert.deepEqual(paraCarlos[0]?.pasos, []);
+  assert.equal(paraSoto.find((caso) => caso.id === `${PRUEBA}-con`)?.pasos.length, 1);
 });

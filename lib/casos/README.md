@@ -9,8 +9,8 @@ el agente; aquí solo se leen.
   trae los que siguen sin cerrar, primero los que esperan aprobación.
 - `casoDe(quien, id)`: uno solo, o `null`.
 
-El trabajador ve un caso suyo solo si el agente le escribió un texto, y nunca la propuesta ni
-las evidencias.
+El trabajador ve un caso suyo solo si el agente le escribió un texto, y nunca la propuesta,
+las evidencias, ni los pasos (traen lo que pasó entre las empresas, como el motivo de un rechazo).
 
 ## Decidir la propuesta de un caso
 
