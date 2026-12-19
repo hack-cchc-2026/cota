@@ -25,6 +25,7 @@ pnpm install
 cp .env.example .env   # y completa DATABASE_URL con la línea que trae comentada
 pnpm db:up             # Postgres local en el puerto 5435
 pnpm db:push           # aplica el modelo de datos
+pnpm db:seed           # carga los datos inventados de la demo; borra lo que haya
 pnpm dev               # http://localhost:3000
 ```
 
