@@ -91,7 +91,7 @@ export function AvisosDePorteria() {
         >
           <span aria-hidden className={cx("absolute inset-y-0 left-0 w-[3px]", n.tipo === "entro" ? "bg-bien" : "bg-mal")} />
           <div className="min-w-0 flex-1">
-            <p className="text-15 leading-snug text-texto text-pretty">{n.titulo}</p>
+            <p className="text-15 font-medium leading-snug text-texto text-pretty">{n.titulo}</p>
             <p className="mt-0.5 text-13 text-texto-suave">{n.detalle}</p>
             <Link href={n.enlace} onClick={() => cerrar(n.id)} className={cx(enlace, "mt-1.5 inline-block text-15")}>
               {n.accion}
