@@ -37,21 +37,26 @@ Cosas que obra necesita y que no puede hacer sola. Cada una trae el texto para a
 
 **Agente**
 
-> 1. `pnpm examen` todavía no corre los casos. Los 10 están en `examen/casos/` con
->    `esperado:` y `motivo:` en las dos primeras líneas. Sin el comando no sabemos cuántos
->    acierta el agente para el Control 2.
-> 2. Faltan campos en `lib/tipos/`: `jornada` en el contrato del trabajador y
->    `horario_obra` en el contrato marco (cláusula octava). Sin ellos no se puede revisar
->    el caso 08.
-> 3. Faltan reglas en `lib/reglas/`: sueldo base contra el mínimo legal (caso 03),
->    jornada dentro del máximo legal y jornada dentro del horario de la obra (caso 08).
-> 4. La regla de fechas marca fuera de plazo dos casos que se esperan aptos: el 02
->    (contrato de 2023 con anexo de traslado: las fechas se miran en el anexo) y el 06
->    (termina después del contrato marco: apto, habilitado solo hasta el 30 de abril de 2027).
-> 5. Un contrato que no nombra ninguna obra (caso 05) se espera observado; hoy la regla de
->    lugar lo deja no apto.
-> 6. El caso 07 trae el error en la lista «Papeles del legajo» del archivo, no en el contrato.
-> 7. La tabla de oficios para `cubreFaena` está al final de `contenido/obra/faenas.md`.
+Ya resuelto por agente: `pnpm examen`, los campos `jornada`, `forma_pago` y `horario_obra`,
+y las reglas de traslado, término, sueldo, jornada y legajo.
+
+Falta, para que el lector del contrato marco llene toda la ficha que describe
+`agente/instrucciones/01-contrato-base.md`:
+
+> Agente: revisé `lib/tipos/documento.ts` contra la ficha del contrato marco de la
+> instrucción 01. Ya están partes, obra, dirección, faena, fechas, condiciones de pago y
+> horario de la obra. Faltan tres datos como campo propio en `CAMPOS_DE_MARCO`, cada uno
+> con su página y su cita:
+> 1. `alcance_faena`: qué incluye y qué no incluye la faena (cláusula segunda: empaste,
+>    sellado, pintura interior y exterior, barniz, retoques; «no forman parte otras
+>    faenas»). Sirve para juzgar si una función cubre la faena.
+> 2. `monto`: el precio del contrato (cláusula cuarta, $186.500.000 más IVA). No se
+>    compara con el sueldo de nadie: es para estados de pago y retenciones.
+> 3. `retenciones`: el 5 % de garantía, cuándo se devuelve y cuándo el mandante puede
+>    retener (cláusula quinta, números 5 y 6, y cláusula novena, número 4).
+> Además, dos cosas de comportamiento que pide la 01: que la ficha se lea una sola vez y
+> la confirme una persona antes de usarse, y que un anexo del contrato marco actualice la
+> ficha y vuelva a revisar solo a los trabajadores afectados. ¿Eso ya está o falta?
 
 **Legal**
 
