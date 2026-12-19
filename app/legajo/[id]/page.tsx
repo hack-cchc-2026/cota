@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CONSECUENCIA, consecuenciaDe, type Consecuencia } from "@/app/_ui/consecuencia";
+import { CONSECUENCIA, consecuenciaDe, REVISION_DETENIDA, type Consecuencia } from "@/app/_ui/consecuencia";
 import { Dialogo } from "@/app/_ui/Dialogo";
 import { cargarActividad } from "@/app/_ui/Actividad";
 import { areaDeTexto, boton, campo, cx, enlace, rotulo } from "@/app/_ui/estilos";
@@ -93,7 +93,12 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
   const version = `${asignacion.veredicto}-${asignacion.ingreso}-${asignacion.correcciones.length}`;
   // Arriba va lo que su estado significa para entrar a la obra; el veredicto es la razón.
   const estado = consecuenciaDe({ ...asignacion, enRevision, documentos: asignacion.documentos.filter(({ origen }) => origen === "subido") });
-  const consecuencia = CONSECUENCIA[estado];
+  // Si la última revisión falló, los documentos nuevos no los está leyendo nadie.
+  const detenida = enRevision && Boolean(revision?.noTermino);
+  const consecuencia = detenida ? REVISION_DETENIDA : CONSECUENCIA[estado];
+  const sinRevisar = asignacion.documentos
+    .filter(({ origen, creadoEn }) => origen !== "redactado" && (!asignacion.veredictoEn || creadoEn > asignacion.veredictoEn))
+    .reduce<Date | null>((ultimo, { creadoEn }) => (!ultimo || creadoEn > ultimo ? creadoEn : ultimo), null);
   const esContratista = quien.rol === "contratista";
   // Un documento citado por un problema lleva una marca en su ficha del visor.
   const observados = new Set(
@@ -207,7 +212,10 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
       )}
       {revision?.noTermino && (
         <Aviso tono="mal" className="mt-6">
-          <p>El agente no pudo terminar de revisar estos documentos. No hace falta subirlos otra vez.</p>
+          <p>
+            El agente no pudo terminar de revisar los documentos que se subieron
+            {sinRevisar ? ` el ${momentoCorto(sinRevisar)}` : ""}. Quedaron guardados: no hace falta subirlos otra vez.
+          </p>
           <form action={reintentarRevision.bind(null, asignacion.id)} className="mt-3">
             <button className={boton("secundario")}>Pedirle que revise de nuevo</button>
           </form>
@@ -258,7 +266,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
 
         {esContratista ? (
           <div className="grid min-w-0 content-start gap-4">
-            <ParaCorregir legajo={legajo} consecuencia={estado} enRevision={enRevision} cita={cita} elegido={elegido} />
+            <ParaCorregir legajo={legajo} consecuencia={estado} enRevision={enRevision} detenida={detenida} cita={cita} elegido={elegido} />
             {historiaDelLegajo}
             {enlacePersonal}
           </div>
@@ -268,7 +276,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
             className={cx(
               TARJETA,
               "relative before:absolute before:inset-y-0 before:left-0 before:w-[3px]",
-              puedeDecidir ? "before:bg-primario" : MARCA[estado],
+              puedeDecidir ? "before:bg-primario" : detenida ? "before:bg-mal" : MARCA[estado],
             )}
           >
             <h2 className="text-22 font-medium">

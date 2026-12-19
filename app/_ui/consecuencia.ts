@@ -123,3 +123,18 @@ export const EN_LA_BARRA: Consecuencia[] = ["en_obra", "por_aprobar", "en_revisi
 
 export const esConsecuencia = (clave: unknown): clave is Consecuencia =>
   typeof clave === "string" && clave in CONSECUENCIA;
+
+/**
+ * Hay documentos nuevos y la última revisión no terminó. No es «en revisión»: nadie los está
+ * leyendo hasta que alguien pida intentarlo de nuevo.
+ */
+export const REVISION_DETENIDA: Textos = {
+  nombre: "Revisión detenida",
+  titulo: "Revisión detenida",
+  punto: "bg-mal",
+  barra: "bg-mal",
+  sigue: (rol) =>
+    `El agente no terminó de revisar los documentos nuevos. Quedaron guardados: no hace falta subirlos otra vez.${
+      deContratista(rol) ? "" : " Se le puede pedir que lo intente de nuevo."
+    }`,
+};
