@@ -37,7 +37,7 @@ const vencenTres = (paraQuien: "contratista" | "constructora"): Caso => ({
   ],
   propuesta:
     paraQuien === "contratista"
-      ? { texto: "Enviar los tres anexos a firma hoy, para que estén firmados antes del 24.", aprobar: "Enviar los 3 anexos a firma" }
+      ? { texto: "Enviar los tres anexos a firma hoy, para que estén firmados antes del 24.", decide: true, aprobar: "Enviar los 3 anexos a firma" }
       : null,
   siNoRespondes:
     paraQuien === "contratista"
@@ -67,8 +67,8 @@ const sinFirma = (paraQuien: "contratista" | "constructora"): Caso => ({
   ],
   propuesta:
     paraQuien === "contratista"
-      ? { texto: "Subir el contrato de Sergio firmado por los dos. Con eso vuelvo a revisar su carpeta.", aprobar: "Subir el contrato firmado" }
-      : { texto: "Amonestar por escrito a Pinturas Soto, como dice la cláusula undécima del contrato marco.", aprobar: "Aprobar la amonestación" },
+      ? { texto: "Subir el contrato de Sergio firmado por los dos. Con eso vuelvo a revisar su carpeta.", decide: true, aprobar: "Subir el contrato firmado" }
+      : { texto: "Amonestar por escrito a Pinturas Soto, como dice la cláusula undécima del contrato marco.", decide: true, aprobar: "Aprobar la amonestación" },
   siNoRespondes:
     paraQuien === "contratista"
       ? "La constructora decide si te amonesta por escrito. Yo no aplico ninguna sanción."
@@ -87,7 +87,7 @@ const listoParaEntrar: Caso = {
     { cuando: dia("2026-12-18"), texto: "Leí su contrato y sus tres papeles de ingreso." },
     { cuando: dia("2026-12-18"), texto: "Crucé función, lugar, fechas y firmas contra el contrato marco. No encontré nada que corregir." },
   ],
-  propuesta: { texto: "Aprobar el ingreso de Diego Contreras a Edificio Torre B.", aprobar: "Aprobar el ingreso" },
+  propuesta: { texto: "Aprobar el ingreso de Diego Contreras a Edificio Torre B.", decide: true, aprobar: "Aprobar el ingreso" },
   siNoRespondes: "Te lo recuerdo mañana a las 9:00. El ingreso lo aprueba una persona, no yo.",
   documentos: [],
   reglaAplicada: "en esta obra «maestro pintor» cubre la faena de pintura.",

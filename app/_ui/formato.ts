@@ -72,6 +72,11 @@ const corta = new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "short",
 /** Para las columnas que guardan solo el día, sin hora. */
 export const fechaCorta = (fecha: Date | null) => (fecha ? corta.format(fecha) : "sin fecha");
 
+const diaYMes = new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "short", timeZone: "America/Santiago" });
+
+/** El día en que pasó algo, visto desde Chile y sin el año: para una línea de tiempo. */
+export const diaCorto = (momento: Date) => diaYMes.format(momento);
+
 /** «15326748-0» → «15.326.748-0». */
 export function rutConPuntos(rut: string | null): string {
   if (!rut) return "Sin RUT";
