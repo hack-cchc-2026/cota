@@ -35,6 +35,8 @@ export async function criteriosDeLaObra(ver: Alcance) {
     quien: c.usuario.nombre,
     estadoAnterior: c.estadoAnterior,
     estadoNuevo: c.estadoNuevo,
+    // De dónde salió el criterio: null si fue un veredicto corregido, el tipo de caso o «carpeta».
+    regla: c.regla,
     motivo: c.motivo,
     creadaEn: c.creadaEn,
     retiradaEn: c.retiradaEn,

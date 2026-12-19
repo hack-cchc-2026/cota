@@ -70,10 +70,13 @@ export async function recibirCarpeta(quien: Usuario, contratoMarcoId: string, da
   return carpetaId;
 }
 
-/** Las carpetas que puede ver quien mira, de la más nueva a la más antigua, con sus archivos. */
-export function carpetasDe(quien: Quien, filtro: { id?: string } = {}) {
+/**
+ * Las carpetas que puede ver quien mira, de la más nueva a la más antigua, con sus archivos.
+ * `fallo` dice que el agente no pudo ordenarla: el evento terminó mal y ya no se reintenta solo.
+ */
+export async function carpetasDe(quien: Quien, filtro: { id?: string } = {}) {
   const ver = alcance(quien);
-  return db.carpeta.findMany({
+  const carpetas = await db.carpeta.findMany({
     where: { AND: [ver.carpetas, filtro.id ? { id: filtro.id } : {}] },
     orderBy: { creadaEn: "desc" },
     take: 20,
@@ -96,5 +99,14 @@ export function carpetasDe(quien: Quien, filtro: { id?: string } = {}) {
       },
     },
   });
+  const eventos = await db.evento.findMany({
+    where: { id: { in: carpetas.flatMap(({ eventoId }) => (eventoId ? [eventoId] : [])) } },
+    select: { id: true, estado: true },
+  });
+  const fallidos = new Set(eventos.filter(({ estado }) => estado === "fallido" || estado === "tope_de_vueltas").map(({ id }) => id));
+  return carpetas.map((carpeta) => ({
+    ...carpeta,
+    fallo: carpeta.estado === "recibida" && carpeta.eventoId !== null && fallidos.has(carpeta.eventoId),
+  }));
 }
 export type CarpetaVista = Awaited<ReturnType<typeof carpetasDe>>[number];
