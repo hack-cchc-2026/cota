@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageSquare, ScanSearch, Send, X } from "lucide-react";
+import { FolderUp, MessageSquare, ScanSearch, Send, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -344,6 +344,12 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                   />
                 </label>
                 <div className="flex flex-wrap justify-end gap-2">
+                  {esContratista && (
+                    <Link href="/contratista/carpeta" onClick={() => setAbierto(false)} className={cx(boton("fantasma", "chico"), "mr-auto")}>
+                      <FolderUp size={14} strokeWidth={1.75} aria-hidden />
+                      Subir carpeta de trabajadores
+                    </Link>
+                  )}
                   <button
                     type="button"
                     disabled={enviando || !borrador.trim() || !agenteEncendido}

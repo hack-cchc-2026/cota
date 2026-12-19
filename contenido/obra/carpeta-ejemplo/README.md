@@ -1,0 +1,25 @@
+# Carpeta de ejemplo para la demo
+
+Dos trabajadores inventados de Pinturas Soto para Edificio Torre B, con una subcarpeta cada
+uno. Sirve para mostrar «Subir carpeta de trabajadores» desde el chat del contratista.
+
+| Trabajador | RUT | Qué trae | Qué debería decir el agente |
+|---|---|---|---|
+| Felipe Carvajal Mora | 16.482.915-4 | Contrato de trabajo y los tres papeles del legajo | apto |
+| Ignacio Salazar Peña | 17.935.624-4 | Contrato de trabajo, derecho a saber y reglamento interno | observado: falta la entrega de elementos de protección personal |
+
+El veredicto esperado es criterio de obra; lo confirma legal, como en `examen/casos/`.
+
+## Cómo usarla
+
+1. Entrar como Luis Soto Bravo (contratista) y, en el chat de la obra, tocar «Subir carpeta de
+   trabajadores». Lleva a «Cargar una carpeta».
+2. Elegir Edificio Torre B y soltar los siete archivos `.txt` de las dos subcarpetas. La
+   pantalla recibe archivos, no la carpeta entera ni un `.zip`: conviene tener los siete
+   juntos en una carpeta aparte antes de la demo. Cada archivo lleva el nombre del trabajador
+   para que no se pisen.
+3. El agente lee cada archivo, lo asigna a su trabajador por el nombre y el RUT que trae, y
+   muestra el resumen. Los dos son nuevos: propone crearlos.
+4. Al confirmar, corre la revisión de siempre y deja el aviso, que aparece en el chat.
+
+Todos los datos son inventados. Ningún archivo trae nacionalidad, salud ni antecedentes.
