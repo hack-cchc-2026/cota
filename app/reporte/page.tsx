@@ -5,6 +5,7 @@ import { cuantos, momentoCorto } from "@/app/_ui/formato";
 import { Imprimir } from "@/app/fiscalizacion/Imprimir";
 import { Luz } from "@/app/obras/Semaforo";
 import { nombreDelMes, pesos } from "@/lib/reglas";
+import { montosEnRiesgo, NOTA_DE_RIESGO } from "@/lib/riesgo";
 import { cuentaDelSemaforo, semaforoDe, type Medidas } from "@/lib/semaforo";
 import { exigirUsuario } from "@/lib/sesion";
 
@@ -29,7 +30,8 @@ function vencimientosDe({ vencidos, porVencer }: Medidas): string {
  */
 export default async function Reporte() {
   const sesion = await exigirUsuario("administrador_obra", "administrativo_obra");
-  const obras = await semaforoDe(sesion.quien);
+  const [obras, riesgos] = await Promise.all([semaforoDe(sesion.quien), montosEnRiesgo(sesion.quien)]);
+  const enRiesgo = Object.values(riesgos).reduce((total, riesgo) => total + riesgo.monto, 0);
   const contratistas = obras.flatMap((obra) => obra.contratistas);
   const periodo = contratistas[0]?.medidas.cierre.periodo;
   const cuenta = cuentaDelSemaforo(obras);
@@ -90,6 +92,11 @@ export default async function Reporte() {
               : `${cuantos(sinCierre.length, "contratista debe", "contratistas deben")} papeles del cierre del mes: ${sinCierre.map((c) => c.contratista).join(", ")}.`}
           </li>
           <li>{retenido > 0 ? `Hay ${pesos(retenido)} retenidos en estados de pago.` : "No hay plata retenida."}</li>
+          <li>
+            {enRiesgo > 0
+              ? `Monto en riesgo estimado: ${pesos(enRiesgo)}. ${NOTA_DE_RIESGO}`
+              : "Sin monto en riesgo estimado: no hay días trabajados sin cotizar registrados para ese mes."}
+          </li>
         </ul>
       </section>
 
@@ -114,6 +121,7 @@ export default async function Reporte() {
                     <th className="py-2 pr-3 font-medium">Cierre del mes</th>
                     <th className="py-2 pr-3 font-medium">Vencimientos</th>
                     <th className="py-2 pr-3 font-medium">Casos abiertos</th>
+                    <th className="py-2 pr-3 text-right font-medium">En riesgo (estimado)</th>
                     <th className="py-2 text-right font-medium">Retenido</th>
                   </tr>
                 </thead>
@@ -136,6 +144,9 @@ export default async function Reporte() {
                       <td className="py-2 pr-3 tabular-nums">
                         {medidas.casosEsperando + medidas.casosEscalados}
                         {medidas.casosEscalados > 0 && <span className="block text-texto-suave">{cuantos(medidas.casosEscalados, "escalado", "escalados")}</span>}
+                      </td>
+                      <td className="py-2 pr-3 text-right tabular-nums">
+                        {(riesgos[contratoMarcoId]?.monto ?? 0) > 0 ? pesos(riesgos[contratoMarcoId]!.monto) : "—"}
                       </td>
                       <td className="py-2 text-right tabular-nums">{medidas.montoRetenido > 0 ? pesos(medidas.montoRetenido) : "—"}</td>
                     </tr>

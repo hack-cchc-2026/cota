@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { encolar } from "@/lib/eventos";
 import { alcance, type Quien } from "@/lib/permisos";
+import { montosEnRiesgo } from "@/lib/riesgo";
 import { semaforoDe, type Color } from "@/lib/semaforo";
 
 type Usuario = Extract<Quien, { tipo: "usuario" }>;
@@ -229,4 +230,10 @@ export async function escribirEnElChat(quien: Usuario, autor: string, contratoMa
     );
     return mensaje;
   });
+}
+
+/** El monto en riesgo estimado de cada conversación, solo para la constructora. */
+export async function riesgosDelChat(quien: Usuario): Promise<Record<string, number>> {
+  const riesgos = await montosEnRiesgo(quien);
+  return Object.fromEntries(Object.entries(riesgos).flatMap(([contratoMarcoId, { monto }]) => (monto > 0 ? [[contratoMarcoId, monto]] : [])));
 }

@@ -1,0 +1,15 @@
+{
+  "nota": "Porcentajes para ESTIMAR cuánto podría tener que pagar la constructora por las cotizaciones impagas de un contratista. Son aproximados y están POR CONFIRMAR CON EL ABOGADO Y CON PREVIRED: cambian con la AFP de cada trabajador, el tipo de contrato y la mutual. Se pueden editar aquí sin tocar el código. No incluye sueldos, finiquitos, intereses, reajustes ni multas.",
+  "diasDelMes": 30,
+  "descuentosAlTrabajador": [
+    { "nombre": "AFP, cotización obligatoria", "porcentaje": 10.0, "porConfirmar": true },
+    { "nombre": "AFP, comisión (promedio aproximado)", "porcentaje": 1.3, "porConfirmar": true },
+    { "nombre": "Salud", "porcentaje": 7.0, "porConfirmar": true },
+    { "nombre": "Seguro de cesantía, parte del trabajador", "porcentaje": 0.6, "porConfirmar": true }
+  ],
+  "cargoDelEmpleador": [
+    { "nombre": "Seguro de cesantía, parte del empleador (contrato a plazo o por obra)", "porcentaje": 3.0, "porConfirmar": true },
+    { "nombre": "Seguro de invalidez y sobrevivencia", "porcentaje": 1.5, "porConfirmar": true },
+    { "nombre": "Seguro de accidentes del trabajo, tasa básica", "porcentaje": 0.93, "porConfirmar": true }
+  ]
+}
