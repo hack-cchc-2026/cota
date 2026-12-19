@@ -14,7 +14,7 @@ import { clienteDelModelo, conReintento, MODELO } from './modelo'
 
 type Consulta = Extract<Evento, { tipo: 'consulta' }>
 type Salida = Pick<ResultadoDeEvento, 'estado' | 'vueltas'>
-type Hecho = { fuente: string; texto: string }
+export type Hecho = { fuente: string; texto: string }
 
 const Respuesta = z.object({
   respuesta: z.string().describe('La respuesta, corta y directa'),
@@ -151,7 +151,7 @@ async function hechosDelTrabajador(quien: Extract<Quien, { tipo: 'trabajador' }>
 }
 
 /** Lo que pide la obra antes de hacer algo: el contrato marco, los papeles y los criterios. */
-async function hechosDeLaObra(quien: Extract<Quien, { tipo: 'usuario' }>, obraId: string): Promise<Hecho[]> {
+export async function hechosDeLaObra(quien: Extract<Quien, { tipo: 'usuario' }>, obraId: string): Promise<Hecho[]> {
   const ver = alcance(quien)
   const marcos = await db.contratoMarco.findMany({
     where: { AND: [ver.contratosMarco, { obraId }] },

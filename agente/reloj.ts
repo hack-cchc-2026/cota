@@ -23,6 +23,7 @@ import { evaluar, revisarLegajo } from './evaluar'
 import { marcoLeido } from './lecturas'
 import { plazosSinRespuesta } from './plazos'
 import { sonAntecedentes } from './resguardo'
+import { resumenesSemanales } from './semana'
 
 type Vencido = { evento: EventoNuevo; clave: string }
 
@@ -37,6 +38,7 @@ export async function plazosVencidos(ahora = new Date(), obraId?: string): Promi
     papelesPorVencer(ahora, obraId),
     cierresDeMes(ahora, obraId),
     partesDeLaManana(ahora, obraId),
+    resumenesSemanales(ahora, obraId),
   ])
   const todos = listas.flat()
   const yaEstan = await db.evento.findMany({
