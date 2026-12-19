@@ -74,3 +74,32 @@ test("un número de serie de Excel se escribe como fecha, hora o las dos", () =>
   assert.equal(fechaDeExcel(0.75), "18:00");
   assert.equal(fechaDeExcel(46371.5), "2026-12-15 12:00");
 });
+
+// Archivos armados para dejar pegado a quien los lea: tienen que resolverse al tiro.
+const rapido = (leer: () => string | null) => {
+  const inicio = performance.now();
+  const texto = leer();
+  assert.ok(performance.now() - inicio < 1500, "la lectura tarda demasiado");
+  return texto;
+};
+const enHoja = (filas: string) => zip({ "xl/worksheets/sheet1.xml": `<worksheet><sheetData>${filas}</sheetData></worksheet>` });
+
+test("una celda en una columna imposible se ignora, sin rellenar hasta ella", () => {
+  const planilla = enHoja(`<row><c r="A1" t="inlineStr"><is><t>RUT</t></is></c><c r="ZZZZZZ1"><v>1</v></c><c r="XFD1"><v>2</v></c></row>`);
+  assert.equal(rapido(() => textoDeExcel(planilla)), "RUT");
+});
+
+test("miles de aperturas sin cierre no hacen recorrer el archivo una vez por cada una", () => {
+  assert.equal(rapido(() => textoDeExcel(enHoja("<row>".repeat(200_000)))), null);
+  assert.equal(rapido(() => textoDeExcel(enHoja(`<row>${"<c><v>".repeat(200_000)}</row>`))), null);
+  assert.equal(rapido(() => textoDeExcel(enHoja(`<row><c ${'r="'.repeat(100_000)}></c></row>`))), null);
+});
+
+test("un texto compartido enorme repetido en cada celda no multiplica la salida", () => {
+  const planilla = zip({
+    "xl/sharedStrings.xml": `<sst><si><t>${"x".repeat(1_000_000)}</t></si></sst>`,
+    "xl/worksheets/sheet1.xml": `<worksheet><sheetData>${`<row>${'<c t="s"><v>0</v></c>'.repeat(50)}</row>`.repeat(2000)}</sheetData></worksheet>`,
+  });
+  const texto = rapido(() => textoDeExcel(planilla)) ?? "";
+  assert.ok(texto.length > 0 && texto.length < 3 * 1024 * 1024);
+});
