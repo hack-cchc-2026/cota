@@ -49,7 +49,7 @@ problemas no molesta a nadie.
 | Entró alguien no habilitado | Avisa de inmediato con nombre y hora. Pide regularizar o retirarlo | Administrador de obra y contratista | El mismo día |
 | Entró con contrato vencido | Igual que el anterior. Trae redactado el anexo de prórroga | Administrador de obra y contratista | El mismo día |
 | Marcó asistencia fuera del horario de la obra, más allá de los 30 minutos de tolerancia y sin autorización | Avisa con nombre y hora: a esa hora nadie lo supervisa | Administrador de obra | El mismo día |
-| A un trabajador le vence el examen de altura física o el permiso de trabajo | Avisa **30 días antes** y otra vez 7 días antes. Si vence sin renovar, el trabajador deja de estar habilitado para esa faena desde ese día | Contratista; el día del vencimiento, también administrador de obra | Antes del vencimiento |
+| A un trabajador le vence el examen de altura física o el permiso de trabajo | Avisa **30, 15, 7 y 1 día antes**. Si vence sin renovar, el trabajador deja de estar habilitado para esa faena desde ese día | Contratista; el día del vencimiento, también administrador de obra | Antes del vencimiento |
 | Alguien trabaja en altura con el examen vencido | Avisa de inmediato | Administrador de obra, prevencionista y contratista | El mismo día |
 | Está en la ficha y no en la asistencia (o al revés) | Pregunta al contratista cuál es la correcta | Contratista | Recordatorio a las 24 horas; a las 48, al administrador de obra |
 | Trabajó en otra faena | Observa y pregunta si es un cambio de un día o permanente. Si es permanente, redacta el anexo | Contratista | Recordatorio a las 24 horas; a las 48, al administrador de obra |

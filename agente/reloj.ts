@@ -108,7 +108,7 @@ async function delDia(ahora: Date, obraId?: string): Promise<Vencido[]> {
   return vencidos
 }
 
-/** El examen de altura o el permiso de quien ya trabaja en la obra: 30 días antes, 7 y al vencer. */
+/** El examen de altura o el permiso de quien ya trabaja en la obra: 30, 15, 7 y 1 día antes, y al vencer. */
 async function papelesPorVencer(ahora: Date, obraId?: string): Promise<Vencido[]> {
   const hoy = fechaEnChile(ahora)
   const asignaciones = await db.asignacion.findMany({

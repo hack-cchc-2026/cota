@@ -26,3 +26,48 @@ para no detener el trabajo. Cada una dice qué se eligió y por qué, para poder
 - **La carpeta de ejemplo no se subió a la página de la demo.** Crearía tres trabajadores
   reales en la obra de la demo y gastaría saldo del modelo. Los veredictos anotados en su
   README son los esperados, no los observados.
+
+## Cruce de la nómina contra el F30-1
+
+- **Ya existía y no se tocó.** El cierre de mes del agente deja una observación por cada
+  persona que trabajó en el mes y no aparece en el F30-1, con su nombre, y se la avisa al
+  contratista y a la constructora. El semáforo se pone rojo cuando falta el F30-1 con el
+  plazo vencido o hay días trabajados sin cotizar.
+
+## Contratista sin F30-1 del mes anterior
+
+- **Queda como aviso, no como bloqueo.** Dejar sin habilitar a toda la gente de un
+  contratista por un papel de la empresa es una decisión con consecuencias que el agente no
+  debe tomar solo, y la regla legal no está confirmada. Hoy el semáforo lo pone en rojo, con
+  el consejo «No pagues el estado de pago hasta que lo entregue», y el agente propone la
+  retención para que la decida una persona.
+
+## Monto en riesgo
+
+- **Es una estimación y así se dice en pantalla.** Suma las cotizaciones de los días
+  trabajados y no cotizados del mes que se cierra: sueldo mensual dividido en 30, por los días
+  sin cotizar, por la suma de los porcentajes. No incluye sueldos impagos, finiquitos,
+  intereses ni multas.
+- **Los porcentajes están en `contenido/obra/monto-en-riesgo.json`,** todos marcados «por
+  confirmar con el abogado y Previred». Son aproximados y se editan sin tocar el código.
+- **Solo lo ve la constructora, y solo el total por contratista.** El sueldo de cada persona
+  se usa para sumar y no sale del servidor. El contratista no ve este monto.
+- **No se metió dentro del cálculo del semáforo.** Va como una línea aparte debajo de cada
+  contratista, para no cambiar los colores ni las pruebas del semáforo a horas de la demo.
+
+## Vencimientos
+
+- **Se agregaron avisos a 15 y a 1 día, sin quitar los de 30 y 7.** Se pidió 15, 7 y 1; el
+  de 30 ya existía y las instrucciones de obra lo nombran, así que se dejó.
+- **Los avisos automáticos siguen cubriendo el examen de altura y el permiso de trabajo.** El
+  contrato a plazo y el término de la obra se ven en la pantalla «Vencimientos» y en el
+  semáforo, pero el agente no manda un aviso propio por ellos: sería una conducta nueva del
+  agente sin poder correr el examen.
+
+## Casos 11, 12 y 13
+
+- **No se movieron al examen.** Siguen en `examen/casos/propuestos/`. Moverlos rompe la carga
+  de datos de la demo (no tienen receta en `prisma/seed.ts`) y el agente todavía no tiene las
+  reglas de permiso de trabajo, edad mínima y examen de altura por faena. Tampoco se pudo
+  correr `pnpm examen`: pide la clave del modelo y una base de datos que este computador no
+  tiene.
