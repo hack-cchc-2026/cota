@@ -19,6 +19,8 @@ marcaron **asistencia** y los que el contratista declaró en su **ficha**.
 - ¿Entró alguien con el contrato vencido o con el legajo observado?
 - ¿Alguien de la ficha no aparece en la asistencia, o al revés?
 - ¿Alguien trabajó en una faena distinta a la de su contrato?
+- ¿Alguien marcó entrada o salida fuera del horario de la obra sin autorización escrita
+  del administrador de obra?
 - ¿Algún habilitado lleva dos días sin venir? (pasa a `09-ausencias-y-termino.md`)
 
 Si la asistencia viene en foto del libro y un nombre o una hora no se lee, lo marca como
@@ -35,6 +37,7 @@ problemas no molesta a nadie.
 |---|---|---|---|
 | Entró alguien no habilitado | Avisa de inmediato con nombre y hora. Pide regularizar o retirarlo | Administrador de obra y contratista | El mismo día |
 | Entró con contrato vencido | Igual que el anterior. Trae redactado el anexo de prórroga | Administrador de obra y contratista | El mismo día |
+| Marcó asistencia fuera del horario de la obra, sin autorización | Avisa con nombre y hora: a esa hora nadie lo supervisa | Administrador de obra | El mismo día |
 | Está en la ficha y no en la asistencia (o al revés) | Pregunta al contratista cuál es la correcta | Contratista | Recordatorio a las 24 horas; a las 48, al administrador de obra |
 | Trabajó en otra faena | Observa y pregunta si es un cambio de un día o permanente. Si es permanente, redacta el anexo | Contratista | Recordatorio a las 24 horas; a las 48, al administrador de obra |
 | A las 9:00 no hay asistencia | Se la recuerda a quien la carga | Administrativo de obra | Hasta las 10:00. Pasada esa hora, aviso al administrador de obra |
@@ -56,6 +59,8 @@ Al contratista:
 > de la obra.
 
 ## [POR CONFIRMAR CON EL ABOGADO]
+
+- Las horas extra: cuándo se pueden hacer, cómo se pactan por escrito y sus límites.
 
 - Si la foto del libro de asistencia sirve como registro, o solo el libro mismo y el
   sistema biométrico.
