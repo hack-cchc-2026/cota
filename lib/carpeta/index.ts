@@ -14,7 +14,7 @@ const DIAS_A_LA_VISTA = 45;
  */
 export async function carpetaDelTrabajador(ver: Alcance) {
   const desde = new Date(Date.now() - DIAS_A_LA_VISTA * 24 * 60 * 60 * 1000);
-  const [trabajador, asignaciones, consentimientos, documentos, registros] = await Promise.all([
+  const [trabajador, asignaciones, consentimientos, documentos, registros, avisos] = await Promise.all([
     db.trabajador.findFirst({ where: ver.trabajadores, include: { contratista: true } }),
     db.asignacion.findMany({
       where: ver.asignaciones,
@@ -31,6 +31,12 @@ export async function carpetaDelTrabajador(ver: Alcance) {
       where: { AND: [ver.registrosDia, { fecha: { gte: desde }, OR: [{ enFicha: true }, { enAsistencia: true }] }] },
       orderBy: { fecha: "desc" },
       include: { obra: true },
+    }),
+    db.aviso.findMany({
+      where: ver.avisos,
+      orderBy: { creadoEn: "desc" },
+      take: 5,
+      select: { id: true, asunto: true, texto: true, creadoEn: true },
     }),
   ]);
   if (!trabajador) return null;
@@ -102,6 +108,8 @@ export async function carpetaDelTrabajador(ver: Alcance) {
       numeroCuenta: contratacion.numeroCuenta,
     },
     aceptado,
+    /** Lo último que le avisaron: que tiene algo por firmar, qué pasó con su solicitud. */
+    avisos,
     faltanDatos,
     papeles,
     porFirmar: papeles.filter((p) => p.esperaSuFirma),

@@ -1,4 +1,5 @@
 import { ChevronRight } from "lucide-react";
+import { momentoCorto } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { enumerar } from "@/app/_ui/Pagina";
 import Link from "next/link";
@@ -69,6 +70,21 @@ export default async function InicioDeTrabajador() {
         {empleador ? `Trabajas para ${empleador.razonSocial}` : "Todavía no tienes un empleador asignado"}
         {obras.length > 0 && ` en ${enumerar(obras.map((obra) => obra.nombre))}`}.
       </p>
+
+      {carpeta && carpeta.avisos.length > 0 && (
+        <section className="mt-6 rounded-bloque bg-hundido px-4 py-3.5">
+          <h2 className="text-15 font-medium">Lo último que te avisaron</h2>
+          <ul className="mt-1.5">
+            {carpeta.avisos.slice(0, 3).map((aviso) => (
+              <li key={aviso.id} className="border-b border-borde py-2 last:border-b-0">
+                <p className="text-13 text-texto-tenue">{momentoCorto(aviso.creadoEn)}</p>
+                <p className="font-medium">{aviso.asunto}</p>
+                <p className="text-15 text-texto-suave">{aviso.texto}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {carpeta && (
         <ul className="mt-7 border-t border-borde">
