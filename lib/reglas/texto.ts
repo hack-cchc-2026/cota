@@ -23,3 +23,17 @@ export function citaExiste(textoLeido: string, cita: string): boolean {
   const buscada = sinEspacios(cita)
   return buscada !== '' && sinEspacios(textoLeido).includes(buscada)
 }
+
+/**
+ * Si el texto copia un trozo del otro: cinco palabras seguidas iguales. Sirve para que el motivo
+ * de un rechazo, que lee solo quien lo escribió, no termine en el texto de la otra parte.
+ */
+export function copiaUnTrozo(texto: string, de: string, palabras = 5): boolean {
+  const suyas = enPalabras(de).trim().split(' ').filter(Boolean)
+  const donde = enPalabras(texto)
+  if (suyas.length < palabras) return suyas.length > 0 && donde.includes(enPalabras(de))
+  for (let i = 0; i + palabras <= suyas.length; i++) {
+    if (donde.includes(` ${suyas.slice(i, i + palabras).join(' ')} `)) return true
+  }
+  return false
+}

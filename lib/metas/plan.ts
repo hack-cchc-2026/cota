@@ -260,3 +260,18 @@ export function quePasaHoy(
   }
   return "nada";
 }
+
+/**
+ * Cuando una persona está en dos metas activas, su caso lo lleva la meta más próxima: si no,
+ * le llegan dos casos por lo mismo. Devuelve, por cada persona, la meta que la sigue.
+ */
+export function metaQueSigue(
+  metas: { id: string; fecha: string; creadoEn: Date; asignaciones: string[] }[],
+): Map<string, string> {
+  const orden = [...metas].sort(
+    (a, b) => a.fecha.localeCompare(b.fecha) || a.creadoEn.getTime() - b.creadoEn.getTime(),
+  );
+  const quien = new Map<string, string>();
+  for (const meta of orden) for (const id of meta.asignaciones) if (!quien.has(id)) quien.set(id, meta.id);
+  return quien;
+}

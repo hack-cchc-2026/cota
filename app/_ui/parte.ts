@@ -39,3 +39,46 @@ export function resumenDelParte(cuenta: CuentaDelParte): string {
   ].filter(Boolean);
   return `Hoy hay ${total === 1 ? "una cosa" : `${total} cosas`}${cuenta.obra ? ` en ${cuenta.obra}` : ""}: ${partes.join("; ")}.`;
 }
+
+/** Lo que se mira de un caso para ponerlo en su lugar del día. */
+export type ParaOrdenar = { plazo: Date | null; escalado: boolean; decide: boolean };
+
+const sinPlazo = Number.POSITIVE_INFINITY;
+const peso = ({ escalado, decide }: ParaOrdenar) => (escalado ? 0 : decide ? 1 : 2);
+
+/**
+ * El día ordenado por consecuencia: primero lo que vence antes. Con el mismo plazo, lo que ya
+ * se escaló, después lo que espera a quien lee, y al final lo que el agente sigue solo.
+ */
+export function ordenDelDia<T extends ParaOrdenar>(casos: T[]): T[] {
+  return [...casos].sort(
+    (a, b) => Math.sign((a.plazo?.getTime() ?? sinPlazo) - (b.plazo?.getTime() ?? sinPlazo)) || peso(a) - peso(b),
+  );
+}
+
+/** Por qué el primer caso va primero, en la voz del agente. Con un solo caso no hace falta decirlo. */
+export function porQueVaPrimero(primero: ParaOrdenar, cuantos: number, fecha: (plazo: Date) => string): string | null {
+  if (cuantos < 2) return null;
+  if (primero.plazo) return `Va primero porque es lo que vence antes: el ${fecha(primero.plazo)}.`;
+  if (primero.escalado) return "Va primero porque ya se escaló.";
+  if (primero.decide) return "Va primero porque espera tu decisión.";
+  return null;
+}
+
+/**
+ * Un texto que enumera «1) … 2) … 3) …» se lee mejor como lista: lo que va antes, los puntos
+ * y lo que va después. Devuelve null si el texto no enumera.
+ */
+export function enPuntos(texto: string): { antes: string; puntos: string[]; despues: string } | null {
+  const numeros = [...texto.matchAll(/(?<!\S)(\d{1,2})\)\s/g)].map(([, numero]) => Number(numero));
+  if (numeros.length < 2 || numeros.some((numero, i) => numero !== i + 1)) return null;
+  const [antes, ...puntos] = texto.split(/\s*(?<!\S)\d{1,2}\)\s+/);
+  const ultimo = puntos.pop()!;
+  // El último punto termina en su primera frase; lo demás es el cierre del texto.
+  const corte = ultimo.search(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡«])/);
+  return {
+    antes: antes!.trim(),
+    puntos: [...puntos, corte === -1 ? ultimo : ultimo.slice(0, corte)].map((punto) => punto.trim()),
+    despues: corte === -1 ? "" : ultimo.slice(corte).trim(),
+  };
+}

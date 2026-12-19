@@ -3,7 +3,7 @@ import { enviarDocumentos } from "@/app/contratista/cargar/acciones";
 import { Archivo } from "@/app/_ui/Archivo";
 import { Dialogo } from "@/app/_ui/Dialogo";
 import { boton } from "@/app/_ui/estilos";
-import { FORMATOS_ACEPTADOS } from "@/lib/documentos";
+import { codigoDePapel, FORMATOS_ACEPTADOS } from "@/lib/documentos";
 import { contieneFrase, PAPELES_EXIGIDOS } from "@/lib/reglas";
 import type { Documento } from "@/prisma/generated/client";
 
@@ -16,7 +16,11 @@ export function documentosPedidos(documentos: Documento[], asignacionId: string 
   const papeles = PAPELES_EXIGIDOS.map((papel, indice) => ({
     ...papel,
     indice,
-    esta: subidos.some(({ tipo, nombre }) => tipo === "papel_legajo" && papel.formas.some((forma) => contieneFrase(nombre, forma))),
+    // Un papel cargado a mano se reconoce por su nombre; uno que ordenó el agente desde una carpeta, por su código.
+    esta: subidos.some(
+      ({ tipo, nombre, papel: codigo }) =>
+        tipo === "papel_legajo" && (codigo === codigoDePapel(papel.nombre) || papel.formas.some((forma) => contieneFrase(nombre, forma))),
+    ),
   }));
   return {
     hayContrato,

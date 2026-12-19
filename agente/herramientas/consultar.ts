@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { db } from '../../lib/db'
 import { REGLA_DE_LA_EMPRESA } from '../../lib/reglas'
-import { buscarAsignacion, ErrorDeHerramienta } from '../contexto'
+import { buscarAsignacion, ErrorDeHerramienta, type Contexto } from '../contexto'
 import { evaluar } from '../evaluar'
 import { fichaDeTrabajador, reglasDelMarco } from '../lecturas'
 import { esDelArchivo } from '../modelo'
@@ -70,7 +70,7 @@ export const legajoDelTrabajador = definir({
 export const correccionesDeLaObra = definir({
   nombre: 'correcciones_de_la_obra',
   descripcion:
-    'Devuelve los veredictos que una persona cambió antes en esta obra y por qué, las propuestas que rechazó y las reglas que la constructora pidió respetar siempre. Es el criterio de la obra: tenlo en cuenta en tus juicios y di cuándo lo aplicaste.',
+    'Devuelve los veredictos que una persona cambió antes en esta obra y por qué, las propuestas que rechazó y las reglas que la constructora pidió respetar siempre. Es el criterio de la obra: tenlo en cuenta en tus juicios y di cuándo lo aplicaste. El motivo de una propuesta rechazada lo lee solo el lado que lo escribió (loLeeSolo): aplícalo, pero no lo cites ni lo cuentes en el texto de la otra parte.',
   entrada: z.object({}),
   async ejecutar(_, { marco }) {
     // Solo las de este contratista: un motivo puede nombrar a trabajadores de otro.
@@ -86,17 +86,21 @@ export const correccionesDeLaObra = definir({
           { asignacionId: null, casoId: null, regla: REGLA_DE_LA_EMPRESA },
         ],
       },
-      include: { caso: { select: { tipo: true } } },
+      include: { caso: { select: { tipo: true } }, usuario: { select: { rol: true } } },
       orderBy: { creadaEn: 'desc' },
       take: 30,
     })
-    return correcciones.map(({ id, creadaEn, estadoAnterior, estadoNuevo, regla, caso, motivo }) => ({
+    return correcciones.map(({ id, creadaEn, estadoAnterior, estadoNuevo, regla, caso, motivo, usuario }) => ({
       correccionId: id,
       fecha: creadaEn.toISOString().slice(0, 10),
       ...(regla === REGLA_DE_LA_EMPRESA && !caso
         ? { reglaDeLaEmpresa: true }
         : caso
-          ? { propuestaRechazadaEnUnCasoDe: caso.tipo, regla }
+          ? {
+              propuestaRechazadaEnUnCasoDe: caso.tipo,
+              regla,
+              loLeeSolo: usuario.rol === 'contratista' ? ('el contratista' as const) : ('la constructora' as const),
+            }
           : { estadoAnterior, estadoNuevo }),
       motivo,
     }))
@@ -111,3 +115,15 @@ export const aplicarReglas = definir({
   ejecutar: async ({ asignacionId }, contexto) =>
     (await evaluar(contexto, asignacionId)).resultado,
 })
+
+/**
+ * Los motivos de las propuestas rechazadas en casos de este contrato marco, con el lado que los
+ * escribió. Solo ese lado los lee: el código revisa que no terminen en el texto de la otra parte.
+ */
+export async function motivosDeUnLado(marco: Contexto['marco']) {
+  const filas = await db.correccion.findMany({
+    where: { obraId: marco.obraId, casoId: { not: null }, caso: { contratoMarcoId: marco.id } },
+    select: { motivo: true, usuario: { select: { rol: true } } },
+  })
+  return filas.map((f) => ({ motivo: f.motivo, lado: f.usuario.rol === 'contratista' ? ('contratista' as const) : ('mandante' as const) }))
+}
