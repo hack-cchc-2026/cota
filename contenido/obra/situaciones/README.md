@@ -18,5 +18,6 @@ Todos usan el contrato marco de `contenido/obra/contrato-marco.md` y los trabaja
 | `04-accidente.md` | Dos días sin asistir por un accidente del trabajo | 09 |
 | `05-despido-sin-comprobante.md` | Despido informado, sin comprobante de la carta | 09, 10 |
 | `06-contratista-no-responde.md` | Falta un papel para entrar hoy y el contratista no contesta | 11 |
+| `07-certificado-de-antecedentes.md` | Alguien sube o pide un certificado de antecedentes | 00 |
 
 **Área dueña:** obra. Todos los datos son inventados.
