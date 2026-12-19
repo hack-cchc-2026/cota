@@ -1,113 +1,211 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { rutConPuntos } from "@/app/_ui/formato";
+import type { CSSProperties } from "react";
+import { cx } from "@/app/_ui/estilos";
+import { conMayuscula, cuantos, rutConPuntos } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
-import { Veredicto } from "@/app/_ui/Veredicto";
-import { expedienteDeObra, type EstadoDePapel } from "@/lib/expediente";
+import { Cifras, Encabezado, enumerar, Resumen, Vacio } from "@/app/_ui/Pagina";
+import { Pildoras } from "@/app/_ui/Pildoras";
+import { Estado, Veredicto } from "@/app/_ui/Veredicto";
+import { expedienteDeObra, type EstadoDePapel, type Fila } from "@/lib/expediente";
 import { alcance } from "@/lib/permisos";
-import { exigirUsuario, inicioDe } from "@/lib/sesion";
+import { exigirUsuario } from "@/lib/sesion";
 
-const ESTADO: Record<EstadoDePapel, { nombre: string; color: string }> = {
-  al_dia: { nombre: "Al día", color: "text-emerald-800" },
-  falta: { nombre: "Falta", color: "text-red-800" },
-  sin_firma: { nombre: "Sin firma", color: "text-red-800" },
-  con_observacion: { nombre: "Con observación", color: "text-amber-800" },
-  en_revision: { nombre: "En revisión", color: "text-sky-800" },
+// Lo que está al día se calla; lo que falta se ve hueco, porque el papel no está.
+const ESTADO: Record<EstadoDePapel, { nombre: string; punto: string; suave?: boolean }> = {
+  al_dia: { nombre: "Al día", punto: "bg-bien", suave: true },
+  falta: { nombre: "Falta", punto: "border-[1.5px] border-mal" },
+  sin_firma: { nombre: "Sin firma", punto: "bg-mal" },
+  con_observacion: { nombre: "Con observación", punto: "bg-ojo" },
+  en_revision: { nombre: "En revisión", punto: "border-[1.5px] border-texto-tenue border-r-transparent", suave: true },
 };
 
-export default async function ExpedienteDeObra({ params }: PageProps<"/expediente/[id]">) {
+const FILTROS = [
+  { clave: "pendientes", nombre: "Con pendientes", pasa: (fila: Fila) => fila.pendientes > 0 },
+  { clave: "al_dia", nombre: "Al día", pasa: (fila: Fila) => fila.pendientes === 0 },
+] as const;
+
+const REJILLA = "grid gap-x-5 @4xl:grid-cols-[minmax(0,1.5fr)_7.5rem_repeat(var(--columnas),minmax(0,1fr))]";
+
+export default async function ExpedienteDeObra({ params, searchParams }: PageProps<"/expediente/[id]">) {
   const sesion = await exigirUsuario("administrador_obra", "administrativo_obra");
   const { id } = await params;
+  const { ver } = await searchParams;
   const expediente = await expedienteDeObra(alcance(sesion.quien), id);
   if (!expediente) notFound();
   const { obra, columnas, grupos, resumen } = expediente;
-  const pendientes = columnas.filter(({ clave }) => resumen.pendientesPorColumna[clave]! > 0);
+
+  const filtro = FILTROS.find(({ clave }) => clave === ver);
+  const todas = grupos.flatMap(({ filas }) => filas);
+  const celdas = todas.flatMap((fila) => Object.values(fila.celdas));
+  const celdasEn = (estado: EstadoDePapel) => celdas.filter((celda) => celda.estado === estado).length;
+  const pendientes = celdas.length - celdasEn("al_dia");
+  const incompletos = todas.filter((fila) =>
+    Object.values(fila.celdas).some(({ estado }) => estado === "falta" || estado === "sin_firma"),
+  );
+  const masAtrasada = columnas
+    .map((columna) => ({ ...columna, cuenta: resumen.pendientesPorColumna[columna.clave] ?? 0 }))
+    .sort((a, b) => b.cuenta - a.cuenta)[0];
+
+  const frases = [
+    incompletos.length > 0 &&
+      `A ${enumerar(incompletos.map(({ trabajador }) => trabajador.nombre))} ${incompletos.length === 1 ? "le" : "les"} falta al menos un documento o una firma.`,
+    masAtrasada &&
+      masAtrasada.cuenta > 1 &&
+      `«${masAtrasada.nombre}» es lo más atrasado: pendiente en ${masAtrasada.cuenta} de ${cuantos(resumen.trabajadores, "trabajador", "trabajadores")}.`,
+    celdasEn("con_observacion") > 0 &&
+      `${cuantos(celdasEn("con_observacion"), "documento tiene", "documentos tienen")} una observación abierta del agente.`,
+    celdasEn("en_revision") > 0 &&
+      `${cuantos(celdasEn("en_revision"), "documento espera", "documentos esperan")} la revisión del agente.`,
+  ].filter((frase): frase is string => Boolean(frase));
+
+  const estilo = { "--columnas": columnas.length } as CSSProperties;
 
   return (
     <Marco sesion={sesion}>
-      <Link href={inicioDe(sesion)} className="text-sm text-stone-600 hover:underline">
-        ← Volver
-      </Link>
-      <h1 className="mt-3 text-2xl font-semibold tracking-tight">Expediente de {obra.nombre}</h1>
-      <p className="mt-1 text-stone-600">
-        {resumen.trabajadores === 0
-          ? "Todavía no hay trabajadores cargados en esta obra."
-          : `${resumen.alDia} de ${resumen.trabajadores} trabajadores tienen sus documentos al día.`}
-      </p>
-      {pendientes.length > 0 && (
-        <ul className="mt-3 text-sm text-stone-700">
-          {pendientes.map(({ clave, nombre }) => (
-            <li key={clave}>
-              {nombre}: pendiente en {resumen.pendientesPorColumna[clave]} de {resumen.trabajadores}
-            </li>
-          ))}
-        </ul>
-      )}
+      <Encabezado
+        titulo={`Expediente de ${obra.nombre}`}
+        estado={
+          resumen.trabajadores === 0
+            ? "Todavía no hay trabajadores cargados en esta obra."
+            : resumen.conPendientes === 0
+              ? `${cuantos(resumen.trabajadores, "trabajador tiene", "trabajadores tienen")} todos sus documentos al día.`
+              : `${resumen.alDia} de ${cuantos(resumen.trabajadores, "trabajador tiene", "trabajadores tienen")} sus documentos al día. Cada estado abre su documento en el legajo.`
+        }
+      />
 
-      {grupos.map((grupo) => (
-        <section key={grupo.contratoMarcoId} className="mt-8">
-          <h2 className="font-semibold">{grupo.contratista}</h2>
-          <p className="text-sm text-stone-600">
-            {grupo.faena ?? "Faena sin leer"}. {grupo.resumen.alDia} de {grupo.resumen.trabajadores} al día.
-          </p>
-          {grupo.filas.length === 0 ? (
-            <p className="mt-2 text-sm text-stone-600">Este contratista todavía no carga trabajadores.</p>
-          ) : (
-            <div className="mt-2 overflow-x-auto rounded-lg border border-stone-200 bg-white">
-              <table className="w-full min-w-[56rem] text-left text-sm">
-                <thead className="text-xs text-stone-500">
-                  <tr>
-                    <th className="px-4 py-2 font-medium">Trabajador</th>
-                    <th className="px-4 py-2 font-medium">Veredicto</th>
-                    {columnas.map(({ clave, nombre }) => (
-                      <th key={clave} className="px-4 py-2 font-medium">
-                        {nombre}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stone-100">
-                  {grupo.filas.map((fila) => (
-                    <tr key={fila.asignacionId} className="align-top">
-                      <td className="px-4 py-3">
-                        <Link href={`/legajo/${fila.asignacionId}`} className="font-medium hover:underline">
-                          {fila.trabajador.nombre}
-                        </Link>
-                        <p className="text-xs text-stone-500">
-                          {rutConPuntos(fila.trabajador.rut)}
-                          {fila.funcion && `, ${fila.funcion}`}
-                        </p>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Veredicto estado={fila.veredicto} enRevision={fila.enRevision} />
-                      </td>
-                      {columnas.map(({ clave }) => {
-                        const celda = fila.celdas[clave]!;
-                        const { nombre, color } = ESTADO[celda.estado];
-                        return (
-                          <td key={clave} className="px-4 py-3">
-                            {celda.documentoId ? (
-                              <Link
-                                href={`/legajo/${fila.asignacionId}?doc=${celda.documentoId}`}
-                                className={`${color} underline`}
-                              >
-                                {nombre}
-                              </Link>
-                            ) : (
-                              <span className={color}>{nombre}</span>
+      {resumen.trabajadores === 0 ? (
+        <div className="mt-7">
+          <Vacio>Aquí aparece cada trabajador con los documentos que se le piden: cuáles están al día y cuáles faltan.</Vacio>
+        </div>
+      ) : (
+        <>
+          <Resumen frases={frases} className="mt-7" />
+          <Cifras
+            className="mt-7"
+            cifras={[
+              { rotulo: "Trabajadores", valor: resumen.trabajadores },
+              { rotulo: "Al día", valor: resumen.alDia },
+              { rotulo: "Con pendientes", valor: resumen.conPendientes },
+              {
+                rotulo: "Documentos pendientes",
+                valor: pendientes,
+                detalle: `de ${celdas.length} que se piden`,
+              },
+            ]}
+          />
+
+          <div className="mt-7">
+            <Pildoras
+              rotulo="Filtrar el expediente"
+              activa={filtro?.clave ?? "todos"}
+              opciones={[
+                { clave: "todos", href: `/expediente/${obra.id}`, nombre: "Todos", cuenta: todas.length },
+                ...FILTROS.map(({ clave, nombre, pasa }) => ({
+                  clave,
+                  href: `/expediente/${obra.id}?ver=${clave}`,
+                  nombre,
+                  cuenta: todas.filter(pasa).length,
+                })),
+              ]}
+            />
+          </div>
+
+          <div className="mt-8 space-y-10">
+            {grupos.map((grupo) => {
+              const filas = filtro ? grupo.filas.filter(filtro.pasa) : grupo.filas;
+              const titulo = `grupo-${grupo.contratoMarcoId}`;
+              return (
+                <section key={grupo.contratoMarcoId} aria-labelledby={titulo}>
+                  <h2 id={titulo} className="text-19 font-medium">
+                    {grupo.contratista}
+                  </h2>
+                  <p className="mt-0.5 text-15 text-texto-suave">
+                    {grupo.faena ? conMayuscula(grupo.faena) : "Faena sin leer todavía"}.{" "}
+                    {grupo.resumen.trabajadores === 0
+                      ? "Todavía no carga trabajadores."
+                      : `${grupo.resumen.alDia} de ${grupo.resumen.trabajadores} al día.`}
+                  </p>
+
+                  {filas.length === 0 ? (
+                    grupo.filas.length > 0 && (
+                      <p className="mt-4 border-t border-borde pt-4 text-15 text-texto-suave">
+                        Ningún trabajador de este contratista está en «{filtro?.nombre}».
+                      </p>
+                    )
+                  ) : (
+                    <div className="mt-4" role="table" aria-labelledby={titulo} style={estilo}>
+                      <div role="row" className={cx(REJILLA, "hidden border-b border-borde pb-2 text-13 text-texto-tenue @4xl:grid")}>
+                        <span role="columnheader">Trabajador</span>
+                        <span role="columnheader">Veredicto</span>
+                        {columnas.map(({ clave, nombre }) => (
+                          <span key={clave} role="columnheader" className="text-pretty">
+                            {nombre}
+                          </span>
+                        ))}
+                      </div>
+                      {filas.map((fila) => (
+                        <div key={fila.asignacionId} role="row" className={cx(REJILLA, "items-start gap-y-2 border-b border-borde py-3.5 last:border-b-0")}>
+                          <div role="cell" className="min-w-0">
+                            <Link href={`/legajo/${fila.asignacionId}`} className="font-medium hover:underline hover:underline-offset-3">
+                              {fila.trabajador.nombre}
+                            </Link>
+                            <p className="text-13 text-texto-tenue tabular-nums">
+                              {rutConPuntos(fila.trabajador.rut)}
+                              {fila.funcion && `, ${fila.funcion}`}
+                            </p>
+                            {fila.otros.length > 0 && (
+                              <p className="mt-1 text-13 text-texto-suave">
+                                Además tiene {cuantos(fila.otros.length, "documento más", "documentos más")} en su carpeta.
+                              </p>
                             )}
-                            {celda.detalle && <p className="mt-1 max-w-56 text-xs text-stone-500">{celda.detalle}</p>}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-      ))}
+                          </div>
+                          <div role="cell" className="@max-4xl:mb-1">
+                            <Veredicto estado={fila.veredicto} enRevision={fila.enRevision} />
+                          </div>
+                          {columnas.map(({ clave, nombre }) => {
+                            const celda = fila.celdas[clave]!;
+                            const estado = ESTADO[celda.estado];
+                            const marca = (
+                              <Estado punto={estado.punto} className={estado.suave ? "text-texto-suave" : undefined}>
+                                {estado.nombre}
+                              </Estado>
+                            );
+                            return (
+                              <div key={clave} role="cell" className="flex items-baseline justify-between gap-4 @4xl:block">
+                                <span className="text-texto-suave @4xl:hidden">{nombre}</span>
+                                <div className="min-w-0 text-right @4xl:text-left">
+                                  {celda.documentoId ? (
+                                    <Link
+                                      href={`/legajo/${fila.asignacionId}?doc=${celda.documentoId}`}
+                                      className={cx(
+                                        "inline-flex min-h-6 underline-offset-4 hover:underline hover:decoration-texto",
+                                        // Lo que está al día no pide ser abierto; lo pendiente sí.
+                                        !estado.suave && "underline decoration-borde-fuerte",
+                                      )}
+                                    >
+                                      {marca}
+                                    </Link>
+                                  ) : (
+                                    marca
+                                  )}
+                                  {celda.detalle && (
+                                    <p className="mt-0.5 line-clamp-3 text-13 text-texto-suave @max-4xl:hidden">{celda.detalle}</p>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        </>
+      )}
     </Marco>
   );
 }
