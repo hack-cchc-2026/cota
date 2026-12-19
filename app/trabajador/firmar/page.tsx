@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { boton, enlace } from "@/app/_ui/estilos";
+import { areaDeTexto, boton, enlace, rotulo } from "@/app/_ui/estilos";
 import { momentoCorto } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso } from "@/app/_ui/Pagina";
 import { carpetaDelTrabajador, mensajeDeFalla } from "@/lib/carpeta";
 import { alcance } from "@/lib/permisos";
 import { exigirTrabajador } from "@/lib/sesion";
-import { firmar } from "../acciones";
+import { firmar, objetarDocumento } from "../acciones";
 
 export default async function Firmar({ searchParams }: PageProps<"/trabajador/firmar">) {
   const sesion = await exigirTrabajador();
@@ -60,6 +60,16 @@ export default async function Firmar({ searchParams }: PageProps<"/trabajador/fi
                   </form>
                 )}
               </div>
+              <details className="mt-3">
+                <summary className={`cursor-pointer ${enlace}`}>No estoy de acuerdo con este documento</summary>
+                <form action={objetarDocumento.bind(null, papel.documentoId)} className="mt-2">
+                  <label className={rotulo}>
+                    Cuéntale a tu empleador qué no está bien
+                    <textarea name="comentario" required minLength={5} rows={3} className={areaDeTexto} />
+                  </label>
+                  <button className={`${boton("secundario")} mt-2`}>Avisarle sin firmar</button>
+                </form>
+              </details>
             </li>
           ))}
         </ul>

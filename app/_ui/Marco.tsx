@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { salir } from "@/app/entrar/acciones";
+import { avisosPorLeer } from "@/lib/avisos";
 import type { Sesion } from "@/lib/sesion";
 import type { Rol } from "@/prisma/generated/enums";
 import { boton } from "./estilos";
@@ -61,12 +62,16 @@ export async function Marco({ sesion, children }: { sesion: Sesion; children: Re
     );
   }
 
-  const plegado = (await cookies()).get("menu")?.value === "plegado";
+  const [almacen, porLeer] = await Promise.all([cookies(), avisosPorLeer(sesion.quien)]);
+  const plegado = almacen.get("menu")?.value === "plegado";
   const { rol } = sesion.quien;
+  const destinos = DESTINOS[rol].map((destino) =>
+    destino.href === "/alertas" && porLeer > 0 ? { ...destino, nombre: `${destino.nombre} (${porLeer})` } : destino,
+  );
   return (
     <div className="min-h-dvh md:flex">
       <Menu
-        destinos={DESTINOS[rol]}
+        destinos={destinos}
         nombre={sesion.nombre}
         rol={NOMBRE_DE_ROL[rol]}
         empresa={"empresa" in sesion ? sesion.empresa : ""}

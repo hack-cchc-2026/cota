@@ -10,6 +10,7 @@ import { encolar } from "@/lib/eventos";
 import { alcance } from "@/lib/permisos";
 import { formatearRut } from "@/lib/reglas";
 import { exigirTrabajador } from "@/lib/sesion";
+import type { Prisma } from "@/prisma/generated/client";
 import type { TipoConsentimiento } from "@/prisma/generated/enums";
 
 const texto = (datos: FormData, campo: string) => {
@@ -38,6 +39,31 @@ async function evidencia() {
     direccion: cabeceras.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
     navegador: cabeceras.get("user-agent"),
   };
+}
+
+/**
+ * Le deja un aviso a su empleador sobre algo que hizo el trabajador. Con la misma clave no se
+ * repite: si vuelve a pasar, se actualiza y queda otra vez por leer.
+ */
+async function avisarAlEmpleador(
+  tx: Prisma.TransactionClient,
+  asignacion: { id: string; contratoMarcoId: string; contratoMarco: { obraId: string; contratistaId: string } },
+  aviso: { asunto: string; texto: string; clave: string },
+) {
+  const datos = {
+    tipo: "aviso" as const,
+    obraId: asignacion.contratoMarco.obraId,
+    contratoMarcoId: asignacion.contratoMarcoId,
+    asignacionId: asignacion.id,
+    paraEmpresaId: asignacion.contratoMarco.contratistaId,
+    asunto: aviso.asunto,
+    texto: aviso.texto,
+  };
+  await tx.aviso.upsert({
+    where: { clave: aviso.clave },
+    update: { asunto: datos.asunto, texto: datos.texto, leidoEn: null },
+    create: { ...datos, clave: aviso.clave },
+  });
 }
 
 /** La obra donde anotar algo del trabajador en la bitácora: la de su primera asignación. */
@@ -128,6 +154,11 @@ export async function guardarDatos(datos: FormData) {
         await tx.solicitud.update({
           where: { id: asignacion.solicitud.id },
           data: { estado: "enviada", enviadaEn: new Date() },
+        });
+        await avisarAlEmpleador(tx, asignacion, {
+          asunto: `${trabajador.nombre} mandó su solicitud`,
+          texto: `${trabajador.nombre} completó sus datos desde el enlace que le pasaste. Revisa su solicitud y respóndela en «Cargar trabajador».`,
+          clave: `solicitud-enviada:${asignacion.solicitud.id}`,
         });
       }
       if (asignacion) {
@@ -265,6 +296,13 @@ export async function firmar(documentoId: string) {
           entrada: { documentoId: documento.id, simulada: true },
         },
       });
+      await avisarAlEmpleador(tx, asignacion, {
+        asunto: `${nombre} firmó «${documento.nombre}»`,
+        texto: firmado
+          ? `${nombre} firmó «${documento.nombre}» desde su carpeta. Con las dos firmas, el documento pasó a su legajo y el agente lo está revisando de nuevo.`
+          : `${nombre} firmó «${documento.nombre}» desde su carpeta.`,
+        clave: `firmado:${documento.id}`,
+      });
       if (!firmado) return;
       await tx.documento.update({ where: { id: documento.id }, data: firmado });
       await tx.asignacion.updateMany({
@@ -283,6 +321,46 @@ export async function firmar(documentoId: string) {
 }
 
 const COMENTARIO_MINIMO = 5;
+
+/**
+ * El trabajador no está de acuerdo con un documento que le mandaron a firmar. No lo firma: le
+ * deja a su empleador por qué, y el documento sigue pendiente hasta que se converse.
+ */
+export async function objetarDocumento(documentoId: string, datos: FormData) {
+  const { quien } = await exigirTrabajador();
+  await conRechazo("/trabajador/firmar", async () => {
+    const { trabajadorId } = quien;
+    const documento = await db.documento.findFirst({
+      where: { AND: [{ id: documentoId, enviadoAFirmaEn: { not: null } }, alcance(quien).documentos] },
+      include: { firmas: true, asignacion: { include: { contratoMarco: true } } },
+    });
+    if (!documento?.asignacion) throw new RechazoDeLaCarpeta("no_existe");
+    if (documento.firmas.some((f) => f.firmante === "trabajador")) throw new RechazoDeLaCarpeta("ya_firmado");
+    const comentario = texto(datos, "comentario").slice(0, 500);
+    if (comentario.length < COMENTARIO_MINIMO) throw new RechazoDeLaCarpeta("falta_comentario");
+
+    const { nombre } = await db.trabajador.findUniqueOrThrow({ where: { id: trabajadorId } });
+    const { asignacion } = documento;
+    await db.$transaction(async (tx) => {
+      await avisarAlEmpleador(tx, asignacion, {
+        asunto: `${nombre} no está de acuerdo con «${documento.nombre}»`,
+        texto: `${nombre} leyó «${documento.nombre}» y no lo firmó.\n\nLo que dice: «${comentario}»`,
+        clave: `objetado:${documento.id}`,
+      });
+      await tx.bitacora.create({
+        data: {
+          obraId: asignacion.contratoMarco.obraId,
+          actor: "trabajador",
+          trabajadorId,
+          accion: "objetar_documento",
+          contratoMarcoId: asignacion.contratoMarcoId,
+          asignacionId: asignacion.id,
+          entrada: { documentoId: documento.id },
+        },
+      });
+    });
+  });
+}
 
 /**
  * El trabajador dice si un día que le registraron es cierto. Un «no calza» lleva su versión

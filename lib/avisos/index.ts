@@ -31,4 +31,9 @@ export async function avisosDeMiEmpresa(quien: Extract<Quien, { tipo: "usuario" 
   }));
   return { porLeer: filas.filter((a) => !a.leidoEn), leidos: filas.filter((a) => a.leidoEn) };
 }
+/** Cuántos avisos tiene por leer la empresa de quien mira. */
+export function avisosPorLeer(quien: Extract<Quien, { tipo: "usuario" }>): Promise<number> {
+  return db.aviso.count({ where: { AND: [alcance(quien).avisos, { paraEmpresaId: quien.empresaId, leidoEn: null }] } });
+}
+
 export type AvisoDeMiEmpresa = Awaited<ReturnType<typeof avisosDeMiEmpresa>>["porLeer"][number];
