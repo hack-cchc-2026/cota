@@ -73,7 +73,7 @@ export const sesionActual = cache(async (): Promise<Sesion | null> => {
 export function inicioDe(sesion: Sesion | null): string {
   if (!sesion) return "/entrar";
   if (sesion.quien.tipo === "trabajador") return "/trabajador";
-  return { administrador_obra: "/administrador", administrativo_obra: "/administrativo", contratista: "/contratista" }[
+  return { administrador_obra: "/administrador", administrativo_obra: "/administrativo", contratista: "/contratista", portero: "/porteria" }[
     sesion.quien.rol
   ];
 }

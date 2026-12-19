@@ -10,7 +10,7 @@ import { sesionActual } from "@/lib/sesion";
 export async function GET(_pedido: Request, { params }: RouteContext<"/expediente/[id]/informe">) {
   const sesion = await sesionActual();
   const noExiste = new Response("No existe o no lo puedes ver.", { status: 404 });
-  if (sesion?.quien.tipo !== "usuario" || sesion.quien.rol === "contratista") return noExiste;
+  if (sesion?.quien.tipo !== "usuario" || sesion.quien.rol === "contratista" || sesion.quien.rol === "portero") return noExiste;
   const { id } = await params;
   const expediente = await expedienteDeObra(alcance(sesion.quien), id);
   if (!expediente) return noExiste;
