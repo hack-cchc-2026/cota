@@ -18,7 +18,7 @@ const ESTADO = { pendiente: "Sin decidir", aprobada: "Aprobada", rechazada: "Rec
 export async function GET(pedido: Request) {
   const noExiste = new Response("No existe o no lo puedes ver.", { status: 404 });
   const sesion = await sesionActual();
-  if (sesion?.quien.tipo !== "usuario" || sesion.quien.rol === "contratista") return noExiste;
+  if (sesion?.quien.tipo !== "usuario" || sesion.quien.rol === "contratista" || sesion.quien.rol === "portero") return noExiste;
   const consulta = new URL(pedido.url).searchParams;
   const periodo = periodoPedido(consulta.get("periodo"));
   const cierre = await cierreDelMes(alcance(sesion.quien), periodo, consulta.get("contrato") || undefined, true);

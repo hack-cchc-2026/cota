@@ -42,6 +42,8 @@ enum Rol {
   administrador_obra
   administrativo_obra
   contratista
+  // De la constructora, puesto en una obra: solo pregunta si alguien puede entrar.
+  portero
 }
 
 model Usuario {
@@ -945,4 +947,36 @@ model ResumenSemanal {
   creadoEn      DateTime @default(now())
 
   @@index([paraEmpresaId, obraId, creadoEn])
+}
+
+// ───────── Portería: quién preguntó por quién en la puerta de la obra ─────────
+
+// Cada pregunta del portero, con lo que se le respondió. Una pregunta autorizada es además la
+// entrada del día de esa persona: una fuente de asistencia que no depende del contratista.
+// Los ids van sin relación para no tocar las tablas de otros.
+model ConsultaPorteria {
+  id            String   @id @default(cuid())
+  obraId        String
+  usuarioId     String
+  // El día en Chile, para cruzar después con la ficha diaria.
+  fecha         DateTime @db.Date
+  // Lo que se dijo o se escribió, tal cual, y si llegó por «voz» o «escrito».
+  pregunta      String
+  via           String
+  // autorizado, no_autorizado, no_encontrado o ambiguo.
+  resultado     String
+  // La frase general que oyó el portero, sin datos personales.
+  motivo        String
+  // Lo que respondió la voz, completo.
+  respuesta     String
+  rut           String?
+  nombre        String?
+  asignacionId  String?
+  contratistaId String?
+  // Solo cuando entró: es su entrada del día.
+  entro         Boolean  @default(false)
+  creadaEn      DateTime @default(now())
+
+  @@index([obraId, fecha])
+  @@index([asignacionId])
 }

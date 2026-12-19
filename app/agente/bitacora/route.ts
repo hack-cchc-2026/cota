@@ -20,7 +20,7 @@ const momento = new Intl.DateTimeFormat("es-CL", {
 // cada persona y cuándo. Solo la constructora, y queda anotado quién la bajó.
 export async function GET() {
   const sesion = await sesionActual();
-  if (sesion?.quien.tipo !== "usuario" || sesion.quien.rol === "contratista") {
+  if (sesion?.quien.tipo !== "usuario" || sesion.quien.rol === "contratista" || sesion.quien.rol === "portero") {
     return new Response("No existe o no lo puedes ver.", { status: 404 });
   }
   const ver = alcance(sesion.quien);

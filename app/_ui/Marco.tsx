@@ -46,6 +46,7 @@ const DESTINOS: Record<Rol, Destino[]> = {
     { href: "/alertas", nombre: "Avisos", icono: "alerta" },
     { href: "/semana", nombre: "La semana del agente", icono: "semana" },
   ],
+  portero: [{ href: "/porteria", nombre: "Portería", icono: "dia" }],
 };
 
 /**

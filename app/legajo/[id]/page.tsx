@@ -37,7 +37,7 @@ import { estaEnRevision } from "@/lib/revision";
 // Una ausencia que la descripción del hallazgo ya nombra no se repite debajo.
 const yaDicho = (descripcion: string, falta: string) => descripcion.toLowerCase().includes(falta.toLowerCase());
 
-const INICIO = { administrador_obra: "Trabajadores", administrativo_obra: "Trabajadores", contratista: "Mi gente" } as const;
+const INICIO = { administrador_obra: "Trabajadores", administrativo_obra: "Trabajadores", contratista: "Mi gente", portero: "Trabajadores" } as const;
 
 // Las pestañas del visor: primero lo del trabajador, al final el contrato marco con que se cruza.
 const ORDEN_DE_PESTANA: Record<string, number> = { contrato_trabajo: 0, anexo: 1, papel_legajo: 2, contrato_marco: 5 };

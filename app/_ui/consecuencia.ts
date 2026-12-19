@@ -115,6 +115,7 @@ export const ORDEN: Record<Rol, Consecuencia[]> = {
   administrador_obra: ["no_entra", "falta", "por_aprobar", "en_revision", "sin_documentos", "rechazado", "en_obra"],
   administrativo_obra: ["por_aprobar", "no_entra", "falta", "en_revision", "sin_documentos", "rechazado", "en_obra"],
   contratista: ["no_entra", "falta", "sin_documentos", "en_revision", "por_aprobar", "rechazado", "en_obra"],
+  portero: ["no_entra", "en_obra", "por_aprobar", "en_revision", "falta", "sin_documentos", "rechazado"],
 };
 
 // De listo a pendiente a sin nada: el orden en que se lee la barra de la obra.
