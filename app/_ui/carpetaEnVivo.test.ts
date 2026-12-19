@@ -7,6 +7,7 @@ const BASE: Cuenta = { leyendo: false, leidos: 12, archivos: 12, personas: 3, nu
 test("mientras lee, cuenta archivos y personas", () => {
   assert.equal(resumenDeCarpeta({ ...BASE, leyendo: true, leidos: 0, personas: 0 }), "Leí 0 de 12 archivos.");
   assert.equal(resumenDeCarpeta({ ...BASE, leyendo: true, leidos: 5, personas: 2 }), "Leí 5 de 12 archivos. Van 2 trabajadores.");
+  assert.equal(resumenDeCarpeta({ ...BASE, leyendo: true, leidos: 2, personas: 1 }), "Leí 2 de 12 archivos. Va 1 trabajador.");
 });
 
 test("todos nuevos: pide agregarlos, sin el «0 quedan listas»", () => {

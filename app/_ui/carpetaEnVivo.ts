@@ -20,7 +20,7 @@ const n = (cuantos: number, uno: string, varios: string) => `${cuantos} ${cuanto
 export function resumenDeCarpeta(c: Cuenta): string {
   const personas = n(c.personas, "trabajador", "trabajadores");
   if (c.leyendo) {
-    const van = c.personas > 0 ? ` Van ${personas}.` : "";
+    const van = c.personas > 0 ? ` ${c.personas === 1 ? "Va" : "Van"} ${personas}.` : "";
     return `Leí ${c.leidos} de ${n(c.archivos, "archivo", "archivos")}.${van}`;
   }
   if (c.personas === 0) return `Leí ${n(c.archivos, "archivo", "archivos")} y no encontré a nadie de tu gente.`;

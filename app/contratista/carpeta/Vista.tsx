@@ -13,7 +13,7 @@ import { criteriosDeLaObra } from "@/lib/correcciones";
 import { db } from "@/lib/db";
 import { codigoDePapel } from "@/lib/documentos";
 import { alcance, type Quien } from "@/lib/permisos";
-import { formatearRut, PAPELES_EXIGIDOS, PAPELES_SEGUN_EL_CASO } from "@/lib/reglas";
+import { formatearRut, normalizar, PAPELES_EXIGIDOS, PAPELES_SEGUN_EL_CASO } from "@/lib/reglas";
 import { esFecha, fechaEnChile, fechaLarga } from "@/lib/reglas/fechas";
 import { estaEnRevision } from "@/lib/revision";
 import { ResultadoDeCarpeta } from "@/lib/tipos/carpeta";
@@ -151,12 +151,22 @@ export async function EnVivo({ carpeta, quien }: { carpeta: CarpetaVista; quien:
     porClave.set(clave, persona);
   }
 
+  // Los criterios que salieron de corregir esta carpeta: el motivo empieza con el nombre del archivo.
+  const guardados = criterios.vigentes.filter(
+    ({ regla, motivo, creadaEn }) =>
+      regla === "carpeta" && creadaEn >= carpeta.creadaEn && archivos.some(({ archivo }) => motivo.startsWith(`«${archivo.nombre}»`)),
+  );
   const hoy = fechaEnChile();
   const personas = [...porClave.values()].map((persona) => {
     const { asignacion, suyos } = persona;
     if (leyendo) return { ...persona, fase: "leyendo" as const };
     if (!asignacion) return { ...persona, fase: "nuevo" as const };
-    if (estaEnRevision(asignacion) || !asignacion.veredicto) return { ...persona, fase: "revisando" as const, asignacion };
+    // Un archivo que la persona le asignó después del último veredicto: la revisión nueva viene en camino.
+    const reasignado = guardados.some(
+      ({ motivo, creadaEn }) =>
+        (!asignacion.veredictoEn || creadaEn > asignacion.veredictoEn) && suyos.some(({ archivo }) => motivo.startsWith(`«${archivo.nombre}»`)),
+    );
+    if (reasignado || estaEnRevision(asignacion) || !asignacion.veredicto) return { ...persona, fase: "revisando" as const, asignacion };
     const pedidos = documentosPedidos(asignacion.documentos, asignacion.id);
     const segunElAgente = resultado?.trabajadores.find(({ asignacionId }) => asignacionId === asignacion.id);
     const exigidos = ["contrato_trabajo", ...PAPELES_EXIGIDOS.map(({ nombre }) => codigoDePapel(nombre))];
@@ -215,20 +225,20 @@ export async function EnVivo({ carpeta, quien }: { carpeta: CarpetaVista; quien:
   });
   // Cinco minutos sin terminar es más de lo que tarda una carpeta: se dice, en vez de girar para siempre.
   const demora = leyendo && Date.now() - carpeta.creadaEn.getTime() > 5 * 60_000;
-  // Los criterios que salieron de corregir esta carpeta: el motivo empieza con el nombre del archivo.
-  const guardados = criterios.vigentes.filter(
-    ({ regla, motivo, creadaEn }) =>
-      regla === "carpeta" && creadaEn >= carpeta.creadaEn && archivos.some(({ archivo }) => motivo.startsWith(`«${archivo.nombre}»`)),
-  );
 
-  const cambiar = (archivo: Archivo, rotuloDelBoton: string) => (
+  // Si el nombre del archivo o lo que leyó el agente nombra a alguien de la lista, se propone esa persona.
+  const sugerido = (archivo: Archivo, cita: string) =>
+    archivo.asignacionId
+      ? ""
+      : (asignaciones.find(({ trabajador }) => normalizar(`${archivo.nombre} ${cita}`).includes(normalizar(trabajador.nombre)))?.id ?? "");
+  const cambiar = (archivo: Archivo, rotuloDelBoton: string, cita = "") => (
     <form
       action={mover.bind(null, carpeta.id, archivo.id)}
       className="mb-3 grid gap-x-3 gap-y-2 rounded-fila bg-hundido p-3 @xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] @xl:items-end"
     >
       <label className={rotulo}>
         Es de
-        <select name="asignacionId" defaultValue="" className={campo}>
+        <select name="asignacionId" defaultValue={sugerido(archivo, cita)} className={campo}>
           {asignaciones
             .filter(({ id }) => id !== archivo.asignacionId)
             .map(({ id, trabajador }) => (
@@ -471,7 +481,7 @@ export async function EnVivo({ carpeta, quien }: { carpeta: CarpetaVista; quien:
           </h2>
           <p className="text-15 text-texto-suave">Dime de quién es cada uno. Si no es de nadie de esta obra, déjalo como está.</p>
           <ul className="mt-2 border-t border-borde">
-            {sinDueno.map(({ archivo, queEs, motivo }) => {
+            {sinDueno.map(({ archivo, queEs, motivo, cita }) => {
               const porQue = motivo || resultado?.sinAsignar.find(({ documentoId }) => documentoId === archivo.id)?.motivo || "";
               return (
                 <li key={archivo.id} className="border-b border-borde last:border-b-0">
@@ -488,7 +498,7 @@ export async function EnVivo({ carpeta, quien }: { carpeta: CarpetaVista; quien:
                       <span className={cx(enlace, "text-13 group-open:hidden")}>Decir de quién es</span>
                       <span className="hidden text-13 text-texto-suave group-open:inline">Cerrar</span>
                     </summary>
-                    {cambiar(archivo, "Asignar")}
+                    {cambiar(archivo, "Asignar", cita?.texto)}
                   </details>
                 </li>
               );
