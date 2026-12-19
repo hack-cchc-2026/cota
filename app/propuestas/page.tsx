@@ -3,11 +3,12 @@ import { Dialogo } from "@/app/_ui/Dialogo";
 import { areaDeTexto, boton, cx, enlace, rotulo } from "@/app/_ui/estilos";
 import { cuantos, momentoCorto } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
-import { Aviso, Encabezado, Vacio } from "@/app/_ui/Pagina";
+import { Aviso, Encabezado } from "@/app/_ui/Pagina";
+import { Tarjeta } from "@/app/_ui/Tarjeta";
 import { Estado } from "@/app/_ui/Veredicto";
 import { db } from "@/lib/db";
 import { alcance, puede } from "@/lib/permisos";
-import { pesos } from "@/lib/reglas";
+import { nombreDelMes, pesos } from "@/lib/reglas";
 import { exigirUsuario } from "@/lib/sesion";
 import type { TipoPropuesta } from "@/prisma/generated/enums";
 import { decidirSancion } from "./acciones";
@@ -23,6 +24,13 @@ const TIPO: Record<Sancion, { nombre: string; varias: string; la: string }> = {
 };
 
 const VOLVER = "/propuestas";
+const TARJETA = "rounded-bloque border border-borde bg-superficie";
+
+// El mes que cierra una retención viene en el evento que la originó.
+const periodoDe = (evento: { datos: unknown } | null): string | null => {
+  const periodo = (evento?.datos as { periodo?: unknown } | null)?.periodo;
+  return typeof periodo === "string" && /^\d{4}-\d{2}$/.test(periodo) ? periodo : null;
+};
 
 /** El agente escribe el fundamento y, cuando hay monto, un bloque «Cálculo:» aparte. */
 function Fundamento({ texto }: { texto: string }) {
@@ -57,6 +65,7 @@ export default async function Sanciones({ searchParams }: PageProps<"/propuestas
         contratoMarco: { include: { contratista: true } },
         asignacion: { include: { trabajador: true } },
         decididaPor: { select: { nombre: true } },
+        evento: { select: { datos: true } },
       },
     }),
     db.contratoMarco.findMany({ where: ver.contratosMarco, orderBy: { creadoEn: "asc" }, include: { contratista: true } }),
@@ -82,13 +91,25 @@ export default async function Sanciones({ searchParams }: PageProps<"/propuestas
     </>
   );
 
+  const aprobadas = propuestas.filter(({ estado }) => estado === "aprobada");
+  const enPlata = aprobadas.reduce((total, { monto }) => total + (monto ?? 0), 0);
+  // Lo que acumula el contratista, de menos a más grave.
+  const escalera = [
+    { nombre: "Avisos del agente", cuantas: avisos.length, monto: 0 },
+    ...SANCIONES.map((tipo) => {
+      const deEste = aprobadas.filter((p) => p.tipo === tipo);
+      return { nombre: TIPO[tipo].varias, cuantas: deEste.length, monto: deEste.reduce((total, p) => total + (p.monto ?? 0), 0) };
+    }),
+  ];
+  const masGrave = escalera.findLastIndex(({ cuantas }) => cuantas > 0);
+
   return (
-    <Marco sesion={sesion}>
+    <Marco sesion={sesion} lienzo>
       <Encabezado
         titulo="Sanciones"
         estado={
           esContratista
-            ? "Las sanciones que la constructora aprobó para tus contratos, con su fundamento."
+            ? "Lo que la constructora aprobó para tus contratos. El agente las propone con su fundamento; las decide una persona."
             : `El agente las propone con su fundamento y su cálculo. ${
                 decide ? "Tú decides: nada se aplica solo." : "Las decide el administrador de obra: nada se aplica solo."
               }`
@@ -96,26 +117,86 @@ export default async function Sanciones({ searchParams }: PageProps<"/propuestas
       />
 
       {mensaje && (
-        <Aviso tono="mal" className="mt-7">
+        <Aviso tono="mal" className="mt-6">
           {mensaje}
         </Aviso>
       )}
 
+      {esContratista && (
+        <>
+          <section
+            className={cx(
+              TARJETA,
+              "relative mt-6 overflow-hidden px-5 py-4 before:absolute before:inset-y-0 before:left-0 before:w-[3px]",
+              aprobadas.length > 0 ? "before:bg-mal" : "before:bg-bien",
+            )}
+          >
+            <h2 className="flex items-baseline gap-2.5 text-22 font-medium text-balance">
+              <span aria-hidden className={cx("size-2.5 shrink-0 -translate-y-0.5 rounded-full", aprobadas.length > 0 ? "bg-mal" : "bg-bien")} />
+              {aprobadas.length === 0
+                ? "No tienes sanciones"
+                : enPlata > 0
+                  ? `Tienes ${pesos(enPlata)} en sanciones aprobadas`
+                  : `Tienes ${cuantos(aprobadas.length, "sanción aprobada", "sanciones aprobadas")}`}
+            </h2>
+            <p className="mt-1 max-w-[80ch] text-texto-suave">
+              {aprobadas.length === 0
+                ? "Si la constructora aprueba una, aparece aquí con su fundamento y con lo que hay que corregir."
+                : "Cada una dice por qué se aprobó y qué papel la originó. La plataforma no descuenta nada: eso lo hace la constructora en el estado de pago."}
+            </p>
+          </section>
+
+          <section aria-label="Lo que acumulas" className={cx(TARJETA, "@container mt-4 overflow-hidden")}>
+            <ol className="grid grid-cols-2 gap-px bg-borde @3xl:grid-cols-4">
+              {escalera.map(({ nombre, cuantas, monto }, indice) => (
+                <li
+                  key={nombre}
+                  className={cx(
+"bg-superficie px-5 py-4", cuantas === 0 && "text-texto-tenue"
+                  )}
+                >
+                  <p className="flex items-center gap-2 text-13 text-texto-suave">
+                    <span
+                      aria-hidden
+                      className={cx(
+                        "size-2 rounded-full",
+                        cuantas === 0 ? "border-[1.5px] border-borde-fuerte" : indice === masGrave && indice > 0 ? "bg-mal" : "bg-ojo",
+                      )}
+                    />
+                    {nombre}
+                  </p>
+                  <p className="mt-1 text-22 font-medium tabular-nums">
+                    {cuantas}
+                    {monto > 0 && <span className="ml-2 text-15 font-normal text-texto-suave">{pesos(monto)}</span>}
+                  </p>
+                </li>
+              ))}
+            </ol>
+            <p className="border-t border-borde px-5 py-2.5 text-13 text-texto-suave">
+              De menos a más grave. Los avisos del agente no son sanciones: son lo que conviene corregir antes de llegar a una.
+            </p>
+          </section>
+        </>
+      )}
+
       {!esContratista && (
-        <section className="mt-8">
-          <h2 className="flex items-baseline gap-2.5 text-19 font-medium">
+        <section className="mt-6">
+          <h2 className="flex items-baseline gap-2.5 text-16 font-medium">
             Esperan una decisión
-            {pendientes.length > 0 && <span className="text-15 font-normal text-texto-tenue tabular-nums">{pendientes.length}</span>}
+            {pendientes.length > 0 && <span className="text-13 font-normal text-texto-tenue tabular-nums">{pendientes.length}</span>}
           </h2>
           {pendientes.length === 0 ? (
-            <p className="mt-1 text-texto-suave">Ninguna. Cuando el agente proponga una sanción, aparece aquí.</p>
+            <p className={cx(TARJETA, "mt-3 px-5 py-4 text-texto-suave")}>Ninguna. Cuando el agente proponga una sanción, aparece aquí.</p>
           ) : (
             <ul className="mt-3 space-y-4">
               {pendientes.map((p) => {
                 const { la } = TIPO[p.tipo as Sancion];
                 const aQuien = p.contratoMarco?.contratista.razonSocial ?? "el contratista";
                 return (
-                  <li key={p.id} className="rounded-bloque border border-borde-fuerte p-5">
+                  <li
+                    key={p.id}
+                    className={cx(TARJETA, "relative overflow-hidden p-5 before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-ojo")}
+                  >
                     <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-2">
                       <div className="min-w-0">
                         <h3 className="text-19 font-medium">{titulo(p)}</h3>
@@ -165,57 +246,75 @@ export default async function Sanciones({ searchParams }: PageProps<"/propuestas
         </section>
       )}
 
-      <section className="mt-10">
-        <h2 className="text-19 font-medium">{esContratista ? "Aprobadas" : "Ya decididas"}</h2>
-        {decididas.length === 0 ? (
-          esContratista ? (
-            <div className="mt-3">
-              <Vacio>No tienes sanciones. Si la constructora aprueba una, aparece aquí con su fundamento.</Vacio>
-            </div>
+      <div className="mt-4">
+        <Tarjeta id="decididas" titulo={esContratista ? "Aprobadas" : "Ya decididas"} cuenta={decididas.length}>
+          {decididas.length === 0 ? (
+            <p className="pb-3 text-texto-suave">
+              {esContratista ? "Ninguna. Si la constructora aprueba una, aparece aquí con su fundamento." : "Todavía no se ha decidido ninguna."}
+            </p>
           ) : (
-            <p className="mt-1 text-texto-suave">Todavía no se ha decidido ninguna.</p>
-          )
-        ) : (
-          <ul className="mt-2 border-y border-borde">
-            {decididas.map((p) => (
-              <li key={p.id} className="border-b border-borde py-4 last:border-b-0">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
-                  <h3 className="font-medium">
-                    {titulo(p)}
-                    {p.monto != null && <span className="ml-3 tabular-nums">{pesos(p.monto)}</span>}
-                  </h3>
-                  <Estado punto={p.estado === "aprobada" ? "bg-mal" : "border-[1.5px] border-texto-tenue"}>
-                    {p.estado === "aprobada" ? "Aprobada" : "Rechazada"}
-                  </Estado>
-                </div>
-                <p className="mt-0.5 text-15 text-texto-suave">
-                  {origen(p)}{" "}
-                  {p.decididaEn &&
-                    `${p.estado === "aprobada" ? "La aprobó" : "La rechazó"} ${p.decididaPor?.nombre ?? "la constructora"} el ${momentoCorto(p.decididaEn)}.`}
-                  {p.estado === "rechazada" && p.motivoDecision ? ` «${p.motivoDecision}»` : ""}
-                </p>
-                <details className="group mt-2">
-                  <summary className={cx(enlace, "inline-flex min-h-10 cursor-pointer list-none items-center text-15 [&::-webkit-details-marker]:hidden")}>
-                    <span className="group-open:hidden">Ver el fundamento</span>
-                    <span className="hidden group-open:inline">Ocultar el fundamento</span>
-                  </summary>
-                  <div className="mt-1 text-15">
-                    <Fundamento texto={p.fundamento} />
-                  </div>
-                </details>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+            <ul>
+              {decididas.map((p) => {
+                const periodo = p.tipo === "retencion" ? periodoDe(p.evento) : null;
+                return (
+                  <li key={p.id} className="border-b border-borde py-4 last:border-b-0">
+                    <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-1">
+                      <div className="min-w-0">
+                        <h3 className="flex flex-wrap items-center gap-x-3 gap-y-1 font-medium">
+                          {titulo(p)}
+                          {esContratista ? (
+                            <span className="inline-flex h-6 items-center rounded-full bg-mal px-2.5 text-13 font-medium text-white">Aprobada</span>
+                          ) : (
+                            <Estado punto={p.estado === "aprobada" ? "bg-mal" : "border-[1.5px] border-texto-tenue"}>
+                              {p.estado === "aprobada" ? "Aprobada" : "Rechazada"}
+                            </Estado>
+                          )}
+                        </h3>
+                        <p className="mt-0.5 max-w-[72ch] text-15 text-texto-suave">
+                          {origen(p)}{" "}
+                          {p.decididaEn &&
+                            `${p.estado === "aprobada" ? "La aprobó" : "La rechazó"} ${p.decididaPor?.nombre ?? "la constructora"} el ${momentoCorto(p.decididaEn)}.`}
+                          {p.estado === "rechazada" && p.motivoDecision ? ` «${p.motivoDecision}»` : ""}
+                        </p>
+                      </div>
+                      {p.monto != null && <p className="text-22 font-medium tabular-nums">{pesos(p.monto)}</p>}
+                    </div>
+                    {esContratista && periodo && (
+                      <div className="mt-3 flex max-w-[72ch] flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-fila bg-primario-suave px-4 py-3">
+                        <p>
+                          <span className="block text-13 font-medium text-primario">Cómo se corrige</span>
+                          Entrega los papeles corregidos de {nombreDelMes(periodo)}: el agente vuelve a cruzar el mes.
+                        </p>
+                        <Link href={`/contratista/cierre?periodo=${periodo}`} className={boton("principal", "chico")}>
+                          Ir al cierre de {nombreDelMes(periodo).split(" ")[0]}
+                        </Link>
+                      </div>
+                    )}
+                    <details className="group mt-2">
+                      <summary className={cx(enlace, "inline-flex min-h-10 cursor-pointer list-none items-center text-15 [&::-webkit-details-marker]:hidden")}>
+                        <span className="group-open:hidden">Ver el fundamento</span>
+                        <span className="hidden group-open:inline">Ocultar el fundamento</span>
+                      </summary>
+                      <div className="mt-1 text-15">
+                        <Fundamento texto={p.fundamento} />
+                      </div>
+                    </details>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Tarjeta>
+      </div>
 
       {!esContratista && contratos.length > 0 && (
-        <section className="@container mt-10">
-          <h2 className="text-19 font-medium">Por contratista</h2>
-          <p className="mt-0.5 max-w-[72ch] text-15 text-texto-suave">
-            Lo que acumula cada uno, de menos a más grave. Sirve para decidir; la plataforma no aplica ningún paso sola.
-          </p>
-          <div role="table" className="mt-3 border-y border-borde">
+        <div className="mt-4">
+          <Tarjeta
+            id="por-contratista"
+            titulo="Por contratista"
+            detalle="Lo que acumula cada uno, de menos a más grave. Sirve para decidir; la plataforma no aplica ningún paso sola."
+          >
+          <div role="table">
             {contratos.map((contrato) => {
               const suyas = propuestas.filter((p) => p.contratoMarcoId === contrato.id && p.estado !== "rechazada");
               const enviados = avisos.filter(({ paraEmpresaId }) => paraEmpresaId === contrato.contratistaId).length;
@@ -249,7 +348,8 @@ export default async function Sanciones({ searchParams }: PageProps<"/propuestas
               );
             })}
           </div>
-        </section>
+          </Tarjeta>
+        </div>
       )}
     </Marco>
   );
