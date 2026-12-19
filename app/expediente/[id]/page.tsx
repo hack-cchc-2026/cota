@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
-import { cx } from "@/app/_ui/estilos";
+import { boton, cx } from "@/app/_ui/estilos";
 import { conMayuscula, cuantos, rutConPuntos } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { Encabezado, enumerar, Resumen, Vacio, Vistas } from "@/app/_ui/Pagina";
@@ -73,6 +73,11 @@ export default async function ExpedienteDeObra({ params, searchParams }: PagePro
         }
       >
         <Vistas activa="documento" />
+        {resumen.trabajadores > 0 && (
+          <a href={`/expediente/${obra.id}/informe`} className={boton("secundario")}>
+            Descargar el informe
+          </a>
+        )}
       </Encabezado>
 
       {resumen.trabajadores === 0 ? (
