@@ -1,11 +1,12 @@
 esperado: observado
-motivo: «Jornal, trabajos varios» no permite saber si el trabajador viene a la faena de pintura del contrato marco.
+motivo: «Jornal, trabajos varios» no permite saber si viene a la faena de pintura, y la jornada incluye el sábado hasta las 18:00, fuera del horario de la obra y sin autorización.
 
-# Caso 08 · Función genérica que no dice qué viene a hacer
+# Caso 08 · Función genérica y jornada fuera del horario de la obra
 
 Datos inventados. Contrato marco: `contenido/obra/contrato-marco.md` (Constructora Andes
 con Pinturas Soto, obra Edificio Torre B, faena de pintura, del 2 de noviembre de 2026 al
-30 de abril de 2027).
+30 de abril de 2027; horario de la obra: lunes a jueves de 8:00 a 17:30 y viernes de 8:00 a
+16:00).
 
 ## Qué sube el contratista
 
@@ -13,7 +14,7 @@ Trabajador: Nelson Aravena Pinto, RUT 14.298.376-1. Documentos: contrato de trab
 
 ## Qué error tiene
 
-La función es genérica y no cubre la faena. Arreglo esperado: un anexo que precise la función como «ayudante de pintura».
+Dos problemas. La función es genérica y no cubre la faena. Y la jornada incluye el sábado de 9:00 a 18:00: el contrato marco solo permite trabajar el sábado con autorización escrita del administrador de obra. Arreglo esperado: un anexo que precise la función como «ayudante de pintura» y ajuste la jornada al horario de la obra, o la autorización escrita del administrador de obra.
 
 ## Papeles del legajo
 
@@ -36,12 +37,12 @@ contrato de trabajo:
 
 **Segundo: Lugar de trabajo.** Los servicios se prestarán en la obra Edificio Torre B, ubicada en Avenida Los Canelos 1450, comuna de La Florida, Santiago.
 
-**Tercero: Jornada.** La jornada será de lunes a viernes, de 8:00 a 18:00 horas, con una
-hora de colación.
+**Tercero: Jornada.** La jornada será de martes a jueves de 8:00 a 17:30 horas, viernes de 8:00 a 16:00 horas y sábado de 9:00 a 18:00 horas, con una hora de
+colación no imputable a la jornada.
 
-**Cuarto: Remuneración.** El Empleador pagará un sueldo base mensual de $620.000,
-por mes vencido, el último día hábil de cada mes, mediante transferencia a la cuenta que
-el Trabajador indique.
+**Cuarto: Remuneración.** El Empleador pagará un sueldo base mensual de $620.000.
+La remuneración se paga por mes vencido, el último día hábil de cada mes, mediante
+transferencia a la cuenta que el Trabajador indique.
 
 **Quinto: Duración.** El contrato comienza el 23 de noviembre de 2026 y termina el 30 de abril de 2027.
 
