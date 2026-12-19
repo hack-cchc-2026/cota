@@ -29,10 +29,14 @@ dejan un evento con `lib/eventos.ts`. El formato se reconoce por el contenido de
 Los archivos subidos no tienen dirección pública. Salen solo por `/documentos/<id>`, que
 los entrega a quien tiene ese documento en su alcance.
 
-## La bandeja y el legajo
+## El inicio, el legajo y el agente
 
-- `/administrativo`: la bandeja de ingresos. Cada trabajador llega con su veredicto y se
-  agrupa según lo que falta: por aprobar, con observaciones, en revisión o ya decidido.
+- `/administrador`, `/administrativo` y `/contratista`: la misma lista de trabajadores,
+  agrupada por lo que su estado significa para entrar a la obra. Cada fila dice qué falta y
+  qué arreglo hay. La constructora ve arriba lo último que hizo el agente; el contratista,
+  los avisos que el agente le escribió.
+- `/agente`: todo lo que hizo el agente y lo que decidió cada persona, sacado de la
+  bitácora. Solo para la constructora.
 - `/legajo/<asignación>`: el legajo de un trabajador, para los tres roles con cuenta. A un
   lado el documento y al otro lo que leyó el agente. Al elegir una cita, su texto queda
   marcado en el documento; lo elegido viaja en la dirección (`?doc=` y `?cita=`).
@@ -44,7 +48,8 @@ que el agente lee después como criterio. El contratista ve lo mismo sin poder d
 
 ## El expediente del mandante
 
-- `/expediente`: lleva al expediente de la obra (si hay más de una, las lista).
+- `/expediente`: lleva al expediente de la obra (si hay más de una, las lista). Se llega
+  desde el inicio con «Por documento»; no tiene entrada propia en el menú.
 - `/expediente/<obra>`: por cada contratista, sus trabajadores y, por trabajador, cómo está
   cada documento pedido: al día, falta, sin firma, con observación o en revisión.
 
@@ -67,9 +72,18 @@ proyecto.
   agrega ahí. El trabajador ve una columna para teléfono, sin menú.
 - **El orden de toda pantalla** (`Pagina.tsx`): `Encabezado` con el título, una frase que
   dice cómo está lo que se mira y las acciones a la derecha, con una sola acción principal;
-  `Resumen`, frases que salen de reglas sobre los datos y solo aparecen si algo espera una
-  decisión; `Cifras`, una franja y no tarjetas; `Pildoras` para filtrar, con el filtro en
-  la dirección; y después el trabajo. `Vacio` cuando no hay nada todavía.
+  `Pildoras` para filtrar, con el filtro en la dirección; y después el trabajo. `Vacio`
+  cuando no hay nada todavía. `Resumen` y `Cifras` se usan solo donde dicen algo que la
+  lista no dice: lo mismo no se cuenta dos veces en una pantalla.
+- **La gente se ordena por consecuencia** (`consecuencia.ts`, `Gente.tsx`): «No pueden
+  entrar», «Les falta algo para entrar», «Listos para entrar». Cada grupo dice qué sigue y
+  a quién le toca; cada fila, qué falta y qué arreglo hay. Es la misma lista para los tres
+  roles: cambia qué grupo va primero. El expediente es otra vista de esa lista (`Vistas`),
+  no una sección del menú.
+- **El agente a la vista** (`Actividad.tsx`): la bitácora se cuenta en frases. Las filas
+  de una misma vuelta del agente se juntan en un hecho con su resumen y sus pasos. El
+  inicio muestra lo último y `/agente` lo muestra todo. El contratista no ve la bitácora:
+  ve los avisos que el agente le escribió.
 - **Estados:** un punto y la palabra (`Estado`, `Veredicto`), sin etiquetas de color.
 - **Botones y campos:** las clases de `estilos.ts` (`boton`, `enlace`, `campo`, `rotulo`,
   `archivo`). Los diálogos son `Dialogo`; lo que se confirma o se explica va ahí.
