@@ -33,7 +33,7 @@ export type CasoNuevo = {
 export function estadoInicial(caso: Pick<CasoNuevo, 'propuesta'>): EstadoCaso {
   if (!caso.propuesta || caso.propuesta.accion === 'no_hacer_nada') return 'abierto'
   const { accion } = caso.propuesta
-  return ['enviar_a_firma', 'confirmar_acuerdo', 'aceptar_contrapropuesta'].includes(accion) ? 'esperando_aprobacion' : 'esperando_respuesta'
+  return ['enviar_a_firma', 'confirmar_acuerdo', 'aceptar_contrapropuesta', 'suspender_ingreso', 'levantar_suspension'].includes(accion) ? 'esperando_aprobacion' : 'esperando_respuesta'
 }
 
 /** Guarda o actualiza el caso y sus pasos. Un evento reintentado no repite pasos. */
@@ -169,4 +169,23 @@ export async function avisarDelCaso(
     avisados.push(trabajador.nombre.split(' ')[0] ?? trabajador.nombre)
   }
   return avisados
+}
+
+/**
+ * A quién se le recuerda un caso que espera: a la constructora si la propuesta es suya o si lo que
+ * falta es aprobar un ingreso; si no, al contratista.
+ */
+export function quienResponde(caso: {
+  estado: string
+  tipo: string
+  propuesta: unknown
+  siguientePaso: string | null
+  asignacion?: { ingreso: string; veredicto: string | null } | null
+}): 'mandante' | 'contratista' {
+  const decide = (caso.propuesta as { decide?: string } | null)?.decide
+  if (caso.estado === 'esperando_aprobacion' && decide === 'mandante') return 'mandante'
+  // Papeles en regla y el ingreso sin aprobar: lo que falta es de la constructora.
+  if (caso.asignacion?.ingreso === 'pendiente' && caso.asignacion.veredicto === 'apto') return 'mandante'
+  if (caso.tipo === 'ingreso_impedido' && caso.siguientePaso?.startsWith('Recordatorio al administrativo')) return 'mandante'
+  return 'contratista'
 }

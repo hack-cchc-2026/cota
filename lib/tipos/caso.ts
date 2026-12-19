@@ -26,6 +26,11 @@ export const TipoCaso = z.enum([
   'acuerdo',
   /** Alguien llegó a la portería y no pudo entrar. Se cierra cuando entra. */
   'ingreso_impedido',
+  /**
+   * Alguien trabajó en la obra sin estar habilitado: el agente propone suspender su ingreso hasta
+   * que se regularice. Se cierra cuando se levanta la suspensión.
+   */
+  'suspension_de_ingreso',
 ])
 export type TipoCaso = z.infer<typeof TipoCaso>
 
@@ -58,6 +63,10 @@ export const AccionPropuesta = z.enum([
    * la versión nueva ya redactada; al aceptarla vuelve a quien firma.
    */
   'aceptar_contrapropuesta',
+  /** Que la portería no deje entrar a un trabajador hasta que se regularice. Lo decide la constructora. */
+  'suspender_ingreso',
+  /** Levantar una suspensión del ingreso: el agente comprobó que se regularizó. */
+  'levantar_suspension',
 ])
 export type AccionPropuesta = z.infer<typeof AccionPropuesta>
 

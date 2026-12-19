@@ -7,6 +7,7 @@ import { conMayuscula, cuantos, fechaCorta, hoyEnChile, momentoCorto, nombreDeRe
 import { marcarAvisoLeido } from "@/app/avisos/acciones";
 import { ParteDeLaManana } from "@/app/casos/Parte";
 import { cargarGente, contarPor, type Persona } from "@/app/_ui/Gente";
+import { CuentaDeCasos } from "@/app/_ui/CuentaDeCasos";
 import { Marco } from "@/app/_ui/Marco";
 import { Encabezado, enumerar, Vacio } from "@/app/_ui/Pagina";
 import { alertasDe } from "@/app/_ui/Tablero";
@@ -137,7 +138,9 @@ export default async function InicioDeContratista() {
         {cargar(false)}
       </Encabezado>
 
-      <div className="mt-6 grid gap-4 @2xl:grid-cols-2 @6xl:grid-cols-4">
+      <CuentaDeCasos quien={sesion.quien} className="mt-6" />
+
+      <div className="mt-4 grid gap-4 @2xl:grid-cols-2 @6xl:grid-cols-4">
         <Indicador rotulo="Pueden entrar hoy" icono={UserCheck} valor={String(cuenta("en_obra"))} sufijo={`de ${cuantos(gente.length, "trabajador", "trabajadores")}`}>
           <Barra cuenta={cuenta} className="h-2" />
         </Indicador>

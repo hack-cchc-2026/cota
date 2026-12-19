@@ -106,3 +106,7 @@ No le afecta, y calla:
 - Si retirar un mensaje con un dato de salud basta para cumplir con el cuidado de datos
   sensibles, o si hay que avisar de otra forma a quien lo escribió y a la persona nombrada.
 - Cuánto tiempo se guarda la conversación y quién puede pedir una copia.
+
+## Cuándo se despierta (cambio de agente, 19 de diciembre)
+
+Para no gastar el saldo del evento, el agente del chat queda apagado salvo que el despliegue tenga `AGENTE_EN_EL_CHAT=1`. Encendido, responde siempre que lo nombran («@agente» o «agente»). De lo demás, solo lee los mensajes que pasan un filtro de código (`lib/reglas/chat.ts`): un pedido con plazo («necesito el F30-1 antes del viernes») o una palabra que puede ser un dato de salud, para poder retirarlo. Un saludo, una coordinación o un pedido sin plazo no llegan al modelo. Responder y leer usan el modelo de los lectores, el más barato. Lo que el agente dice y cómo lo dice no cambió.

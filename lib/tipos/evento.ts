@@ -107,6 +107,8 @@ export const Evento = z.discriminatedUnion('tipo', [
     /** Lo deja el reloj a las 8:00 de cada día de trabajo, o una persona que pide el parte ya. */
     tipo: z.literal('parte_de_la_manana'),
     fecha,
+    /** Lo deja «Adelantar un día» en la demo: solo recuerda y escala, con texto de plantilla y sin el modelo. */
+    soloSeguimiento: z.boolean().optional(),
   }),
   z.object({
     ...comun,

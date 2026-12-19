@@ -47,7 +47,7 @@ const PREGUNTAS = [
  */
 export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esContratista: boolean }) {
   const ruta = usePathname();
-  const [{ conversaciones, mensajes }, setChat] = useState(inicial);
+  const [{ conversaciones, mensajes, agenteEncendido }, setChat] = useState(inicial);
   const [abierto, setAbierto] = useState(false);
   const [elegida, setElegida] = useState(TODAS);
   const [sinVer, setSinVer] = useState<string[]>([]);
@@ -165,10 +165,11 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
   }
   const sinRespuesta = visibles.filter((m) => m.alAgente && !m.respondido);
   const reciente = (m: MensajeDelChat) => Date.now() - Date.parse(m.creadoEn) < ESPERA_DEL_AGENTE_MS;
-  const esperandoAlAgente = sinRespuesta.some(reciente);
+  const esperandoAlAgente = agenteEncendido && sinRespuesta.some(reciente);
   // Solo por la última pregunta: una vieja sin respuesta no deja el aviso pegado para siempre.
   const ultima = visibles.findLast((m) => m.alAgente);
   const agenteNoRespondio =
+    agenteEncendido &&
     !esperandoAlAgente && ultima != null && !ultima.respondido && ultima.esMio && Date.now() - Date.parse(ultima.creadoEn) < 15 * 60_000;
 
   return (
@@ -312,7 +313,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                 }}
                 className="grid gap-2"
               >
-                <div className="flex flex-wrap gap-1.5">
+                <div className={cx("flex flex-wrap gap-1.5", !agenteEncendido && "hidden")}>
                   {PREGUNTAS.map((pregunta) => (
                     <button
                       key={pregunta}
@@ -338,12 +339,18 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                     }}
                     rows={2}
                     maxLength={LARGO_MAXIMO}
-                    placeholder={`${esContratista ? "Escríbele a la constructora" : "Escríbele al contratista"}, o al agente con @agente`}
+                    placeholder={`${esContratista ? "Escríbele a la constructora" : "Escríbele al contratista"}${agenteEncendido ? ", o al agente con @agente" : ""}`}
                     className="block w-full resize-none rounded-fila border border-borde-fuerte bg-superficie px-2.5 py-2 text-15 text-texto placeholder:text-texto-tenue"
                   />
                 </label>
                 <div className="flex flex-wrap justify-end gap-2">
-                  <button type="button" disabled={enviando || !borrador.trim()} onClick={() => mandar(true)} className={boton("secundario", "chico")}>
+                  <button
+                    type="button"
+                    disabled={enviando || !borrador.trim() || !agenteEncendido}
+                    title={agenteEncendido ? undefined : "El agente del chat está apagado en este despliegue"}
+                    onClick={() => mandar(true)}
+                    className={boton("secundario", "chico")}
+                  >
                     <ScanSearch size={14} strokeWidth={1.75} aria-hidden />
                     Preguntar al agente
                   </button>

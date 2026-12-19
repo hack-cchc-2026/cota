@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { RECIBIDO } from "@/lib/porteria/frases";
 import { claveDeAudio } from "@/lib/porteria/guion";
 import type { FilaDePorteria, RespuestaDePorteria } from "@/lib/porteria";
+import type { Comunicado } from "@/lib/porteria/comunicados";
 import { cx } from "@/app/_ui/estilos";
 import { preguntarDicho, preguntarEscrito } from "./acciones";
 import {
@@ -121,7 +122,8 @@ export function Radio({
   }, []);
 
   const decir = useCallback(
-    async (r: RespuestaDePorteria) => {
+    // `voz`: de dónde sale el audio cuando no es la respuesta de una consulta.
+    async (r: RespuestaDePorteria, voz?: string) => {
       const mio = ++turno.current;
       setEstado("hablando");
       vibrar(r.resultado === "autorizado" ? 80 : r.resultado === "no_encontrado" || r.resultado === "ambiguo" ? [40, 60, 40] : [120, 80, 120]);
@@ -135,13 +137,66 @@ export function Radio({
         return audio && mio === turno.current ? sonarComoRadio(audio) : false;
       };
       // La voz se pide en vivo: empieza a sonar con el primer trozo que llega.
-      const delServidor = async () => (vozDelServidor ? sonarEnVivo(`/porteria/voz/${r.id}`, antes) : false);
+      const delServidor = async () => (vozDelServidor ? sonarEnVivo(voz ?? `/porteria/voz/${r.id}`, antes) : false);
       const sono = demo ? (await delGuion()) || (await delServidor()) : (await delServidor()) || (await delGuion());
       if (!sono && mio === turno.current) await hablarConElNavegador(r.respuesta);
       if (mio === turno.current) setEstado("listo");
     },
     [demo, vozDelServidor],
   );
+
+  // Lo que control dice sin que le pregunten: se suspendió o se levantó el ingreso de alguien.
+  // Se pide cada pocos segundos y suena apenas la radio está en espera, sin cortar una consulta.
+  const estadoActual = useRef(estado);
+  estadoActual.current = estado;
+  useEffect(() => {
+    const clave = `porteria:comunicados-desde:${obraId}`;
+    let desde = Number(localStorage.getItem(clave)) || Date.now();
+    const pendientes: Comunicado[] = [];
+    let pidiendo = false;
+    const revisar = async () => {
+      if (!pidiendo && document.visibilityState === "visible") {
+        pidiendo = true;
+        try {
+          const r = await fetch(`/porteria/comunicados?obra=${encodeURIComponent(obraId)}&desde=${desde}`, { cache: "no-store" });
+          if (r.ok) {
+            const datos = (await r.json()) as { ahora: number; comunicados: Comunicado[] };
+            pendientes.push(...datos.comunicados);
+            desde = datos.ahora;
+            localStorage.setItem(clave, String(desde));
+          }
+        } catch {
+          // Sin conexión: se vuelve a intentar en la próxima vuelta.
+        } finally {
+          pidiendo = false;
+        }
+      }
+      if (estadoActual.current !== "listo") return;
+      const c = pendientes.shift();
+      if (!c) return;
+      const r: RespuestaDePorteria = {
+        id: c.id,
+        resultado: c.tipo === "suspendido" ? "no_autorizado" : "autorizado",
+        respuesta: c.texto,
+        titulo: c.nombre,
+        motivo: c.motivo,
+        hora: c.hora,
+      };
+      setOido(null);
+      setAviso(null);
+      setRespuesta(r);
+      void pitido();
+      await decir(r, `/porteria/voz/comunicado/${encodeURIComponent(c.id)}`);
+    };
+    void revisar();
+    const reloj = setInterval(() => void revisar(), 5000);
+    const alVolver = () => void revisar();
+    document.addEventListener("visibilitychange", alVolver);
+    return () => {
+      clearInterval(reloj);
+      document.removeEventListener("visibilitychange", alVolver);
+    };
+  }, [obraId, decir]);
 
   const recibir = useCallback(
     async (r: RespuestaDePorteria | null, nuevoRegistro: FilaDePorteria[]) => {

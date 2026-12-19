@@ -67,7 +67,9 @@ export type Conversacion = Awaited<ReturnType<typeof conversacionesDe>>[number];
  */
 export async function chatDe(quien: Usuario) {
   const conversaciones = await conversacionesDe(quien);
-  if (conversaciones.length === 0) return { conversaciones, mensajes: [] as MensajeDelChat[] };
+  // El agente del chat se enciende en el despliegue (agente/chat.ts): la pantalla lo dice.
+  const agenteEncendido = process.env["AGENTE_EN_EL_CHAT"] === "1";
+  if (conversaciones.length === 0) return { conversaciones, mensajes: [] as MensajeDelChat[], agenteEncendido };
   const [avisos, escritos] = await Promise.all([
     db.aviso.findMany({
       where: { AND: [alcance(quien).avisos, { paraEmpresaId: { not: null } }] },
@@ -138,7 +140,7 @@ export async function chatDe(quien: Usuario) {
   // El agente le avisa el mismo hecho a las dos partes. El contratista ve solo su copia; la
   // constructora vería las dos, así que de cada par se queda con la que es para ella.
   const mias = new Set(mensajes.filter((m) => m.esAviso && m.esParaMi).map(mismoHecho));
-  return { conversaciones, mensajes: mensajes.filter((m) => !m.esAviso || m.esParaMi || !mias.has(mismoHecho(m))) };
+  return { conversaciones, mensajes: mensajes.filter((m) => !m.esAviso || m.esParaMi || !mias.has(mismoHecho(m))), agenteEncendido };
 }
 export type ChatDeLaObra = Awaited<ReturnType<typeof chatDe>>;
 

@@ -1,5 +1,6 @@
 import type { Caso } from "@/app/_ui/Caso";
 import { fechaCorta } from "@/app/_ui/formato";
+import { recorridoDe } from "@/app/_ui/recorrido";
 import { textoDe } from "@/app/legajo/[id]/datos";
 import type { CasoVisto } from "@/lib/casos";
 import { db } from "@/lib/db";
@@ -13,6 +14,8 @@ const APROBAR: Record<AccionPropuesta, string> = {
   no_hacer_nada: "De acuerdo",
   confirmar_acuerdo: "Confirmar el acuerdo",
   aceptar_contrapropuesta: "Aceptar",
+  suspender_ingreso: "Suspender el ingreso",
+  levantar_suspension: "Levantar la suspensión",
 };
 
 // El color y la palabra del caso salen de en qué está: solo lo escalado va en rojo.
@@ -20,6 +23,10 @@ function selloDe(caso: CasoVisto): Pick<Caso, "tono" | "sello"> {
   if (caso.estado === "cerrado") return { tono: "bien", sello: "Cerrado" };
   if (caso.estado === "escalado") return { tono: "mal", sello: "Escalado" };
   if (caso.estado === "esperando_aprobacion") return { tono: "ojo", sello: caso.puedeDecidir ? "Espera tu aprobación" : "Espera una aprobación" };
+  // Aprobado el envío a firma, el caso sigue abierto hasta que el agente compruebe la firma.
+  if (caso.estado === "esperando_respuesta" && caso.propuesta?.accion === "enviar_a_firma") return { tono: "ojo", sello: "Esperando firma" };
+  // Suspendido el ingreso, el caso sigue hasta que el trabajador esté en regla y se levante.
+  if (caso.estado === "esperando_respuesta" && caso.propuesta?.accion === "suspender_ingreso") return { tono: "mal", sello: "Ingreso suspendido" };
   if (caso.estado === "esperando_respuesta") return { tono: "ojo", sello: "Espera una respuesta" };
   return { tono: "ojo", sello: "En marcha" };
 }
@@ -40,13 +47,16 @@ export async function aTarjeta(caso: CasoVisto, ver?: Alcance): Promise<Caso> {
   // propuesta ya no espera a nadie, y el agente prepara otra.
   const propuesta = caso.estado === "abierto" && !sinBoton ? null : caso.propuesta;
   const rechazada = caso.propuesta !== null && propuesta === null;
+  const pasos = caso.pasos.map((paso) => ({ cuando: paso.en, texto: paso.texto, dePersona: paso.actor === "persona", clave: paso.clave }));
   return {
     id: caso.id,
     titulo: caso.titulo,
     detalle: caso.texto || caso.quePasa,
     ...selloDe(caso),
     consecuencia: caso.consecuencia,
-    pasos: caso.pasos.map((paso) => ({ cuando: paso.en, texto: paso.texto, dePersona: paso.actor === "persona" })),
+    pasos,
+    recorrido: recorridoDe({ estado: caso.estado, abiertoEn: caso.abiertoEn, cerradoEn: caso.cerradoEn, pasos }),
+    cerrado: caso.estado === "cerrado",
     propuesta: propuesta
       ? {
           texto: propuesta.resumen,
@@ -66,7 +76,11 @@ export async function aTarjeta(caso: CasoVisto, ver?: Alcance): Promise<Caso> {
       : null,
     siNoRespondes: rechazada
       ? "Vuelvo a proponer tomando en cuenta lo que se respondió."
-      : [caso.siguientePaso ?? "Sigo el caso hasta que se cierre.", caso.plazo ? `Plazo: ${fechaCorta(caso.plazo)}.` : ""]
+      : [
+          // El texto puede llegar sin punto final; sin él, el plazo queda pegado a la frase.
+          (caso.siguientePaso ?? "Sigo el caso hasta que se cierre.").replace(/([^.!?])\s*$/, "$1."),
+          caso.plazo ? `Plazo: ${fechaCorta(caso.plazo)}.` : "",
+        ]
           .filter(Boolean)
           .join(" "),
     documentos: documento && propuesta ? [{ id: documento.id, nombre: documento.nombre, texto: await textoDe(documento) }] : [],
