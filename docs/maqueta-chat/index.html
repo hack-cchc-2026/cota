@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chat técnico · Torre B · Pinturas Soto (maqueta)</title>
+<title>Torre B · Constructora Andes (maqueta)</title>
+<link id="icono" rel="icon" href="data:,">
 <style>
   :root {
     --fondo: #eef1f4;
@@ -21,6 +22,7 @@
     --urgente-fondo: #fde7e5;
     --directo: #6b4ea0;
     --directo-fondo: #f1ecf9;
+    --verde: #2e7d4f;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -39,26 +41,97 @@
       --urgente-fondo: #45201d;
       --directo: #c3acf0;
       --directo-fondo: #2c2440;
+      --verde: #7fd0a0;
     }
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
   body {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
     background: var(--fondo);
     color: var(--texto);
     font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
-  .app {
-    max-width: 520px;
-    height: 100%;
-    margin: 0 auto;
+
+  /* Franja de la demo: no es parte de la página de la obra */
+  .demo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 16px;
+    background: var(--accion-fondo);
+    border-bottom: 1px solid var(--linea);
+    font-size: .8rem;
+  }
+  .demo .simulado { flex: 1 1 260px; margin: 0; color: var(--accion); }
+  .demo label { display: flex; align-items: center; gap: 6px; color: var(--suave); }
+  .demo select {
+    font: inherit;
+    color: var(--texto);
+    background: var(--panel);
+    border: 1px solid var(--linea);
+    border-radius: 8px;
+    padding: 6px 8px;
+    max-width: 100%;
+  }
+  .paso { color: var(--suave); white-space: nowrap; }
+  button {
+    font: inherit;
+    font-weight: 600;
+    border-radius: 10px;
+    padding: 8px 14px;
+    border: 1px solid var(--marca);
+    background: transparent;
+    color: var(--marca);
+    cursor: pointer;
+  }
+  #siguiente { background: var(--marca); color: var(--panel); }
+  button:disabled { opacity: .45; cursor: default; }
+  button:focus-visible, select:focus-visible { outline: 3px solid var(--accion); outline-offset: 2px; }
+
+  .pagina {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 420px;
+  }
+
+  /* La página de la obra, simplificada */
+  .obra { overflow-y: auto; padding: 20px 24px 80px; }
+  .obra h1 { margin: 0; font-size: 1.3rem; }
+  .sub { color: var(--suave); font-size: .85rem; }
+  .obra h2 { margin: 24px 0 10px; font-size: 1rem; }
+  .tarjeta {
+    background: var(--panel);
+    border: 1px solid var(--linea);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .fila { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .luz { width: 12px; height: 12px; border-radius: 50%; background: var(--accion); flex: none; }
+  .fila b { flex: 1 1 160px; }
+  .cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-top: 12px; }
+  .cifra { border: 1px solid var(--linea); border-radius: 10px; padding: 10px 12px; }
+  .cifra b { display: block; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+  .cifra span { font-size: .8rem; color: var(--suave); }
+  .ayuda { margin-top: 20px; font-size: .85rem; color: var(--suave); }
+
+  /* El chat, siempre abierto al lado de la página */
+  .chat {
     display: flex;
     flex-direction: column;
+    min-height: 0;
     background: var(--panel);
+    border-left: 1px solid var(--linea);
   }
-  header { padding: 12px 16px 10px; border-bottom: 1px solid var(--linea); }
-  h1 { margin: 0; font-size: 1.05rem; }
-  .sub { color: var(--suave); font-size: .85rem; }
+  .chat header { padding: 12px 16px 10px; border-bottom: 1px solid var(--linea); }
+  .titulo { display: flex; align-items: center; gap: 8px; }
+  .titulo h2 { flex: 1; margin: 0; font-size: 1.05rem; }
+  #cerrar { display: none; padding: 6px 10px; font-size: .8rem; }
   .gente { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .gente span {
     font-size: .75rem;
@@ -69,40 +142,8 @@
     white-space: nowrap;
   }
   .gente b { color: var(--texto); font-weight: 600; }
-  .simulado {
-    margin: 0;
-    padding: 6px 16px;
-    font-size: .78rem;
-    background: var(--accion-fondo);
-    color: var(--accion);
-    border-bottom: 1px solid var(--linea);
-  }
-  .vista {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 16px;
-    font-size: .82rem;
-    color: var(--suave);
-    border-bottom: 1px solid var(--linea);
-  }
-  .vista select {
-    flex: 1;
-    min-width: 0;
-    font: inherit;
-    color: var(--texto);
-    background: var(--panel);
-    border: 1px solid var(--linea);
-    border-radius: 8px;
-    padding: 6px 8px;
-  }
-  main { flex: 1; overflow-y: auto; padding: 14px 16px 8px; }
-  .momento {
-    margin: 14px 0 10px;
-    text-align: center;
-    font-size: .78rem;
-    color: var(--suave);
-  }
+  #chat { flex: 1; overflow-y: auto; padding: 14px 16px 8px; }
+  .momento { margin: 14px 0 10px; text-align: center; font-size: .78rem; color: var(--suave); }
   .momento b { display: block; color: var(--texto); font-size: .9rem; }
   .msg {
     max-width: 88%;
@@ -137,19 +178,8 @@
   .tipo.accion { color: var(--accion); border: 1px solid var(--accion); }
   .tipo.urgente { color: var(--urgente); border: 1px solid var(--urgente); }
   .msg p { margin: 0; }
-  .link {
-    display: inline-block;
-    margin-top: 6px;
-    font-size: .85rem;
-    color: var(--marca);
-    text-decoration: underline;
-  }
-  .oculto {
-    margin: 0 0 10px;
-    font-size: .78rem;
-    color: var(--suave);
-    font-style: italic;
-  }
+  .link { display: inline-block; margin-top: 6px; font-size: .85rem; color: var(--marca); text-decoration: underline; }
+  .oculto { margin: 0 0 10px; font-size: .78rem; color: var(--suave); font-style: italic; }
   .nota {
     margin: 4px 0 12px;
     padding: 8px 10px;
@@ -157,42 +187,45 @@
     font-size: .82rem;
     color: var(--suave);
   }
-  footer {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--linea);
+
+  #abrir { display: none; }
+  .globo {
+    display: inline-block;
+    min-width: 1.5em;
+    margin-left: 6px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--urgente);
+    color: var(--panel);
+    font-size: .8rem;
+    text-align: center;
   }
-  .paso { flex: 1; font-size: .82rem; color: var(--suave); }
-  button {
-    font: inherit;
-    font-weight: 600;
-    border-radius: 10px;
-    padding: 10px 16px;
-    border: 1px solid var(--marca);
-    cursor: pointer;
+  .globo:empty { display: none; }
+
+  /* En teléfono el chat ocupa la pantalla y se puede bajar para ver la obra */
+  @media (max-width: 899px) {
+    .pagina { grid-template-columns: minmax(0, 1fr); }
+    .obra { padding: 16px 16px 90px; }
+    .chat { position: absolute; inset: 0; border-left: 0; }
+    .pagina.cerrado .chat { display: none; }
+    #cerrar { display: block; }
+    .pagina.cerrado #abrir {
+      display: block;
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      padding: 12px 16px;
+      background: var(--marca);
+      color: var(--panel);
+    }
   }
-  #siguiente { background: var(--marca); color: var(--panel); }
-  #reiniciar { background: transparent; color: var(--marca); }
-  button:disabled { opacity: .45; cursor: default; }
-  button:focus-visible, select:focus-visible { outline: 3px solid var(--accion); outline-offset: 2px; }
 </style>
 </head>
 <body>
-<div class="app">
-  <header>
-    <h1>Torre B · Pinturas Soto</h1>
-    <div class="sub">Chat técnico de la obra · Constructora Andes</div>
-    <div class="gente" aria-label="Participantes">
-      <span><b>Luis Soto</b> · contratista</span>
-      <span><b>Marcela Pizarro</b> · administrativo de obra</span>
-      <span><b>Rodrigo Ibáñez</b> · administrador de obra</span>
-      <span><b>Agente</b> · administra el chat</span>
-    </div>
-  </header>
+<div class="demo">
   <p class="simulado">Maqueta para la demo: mensajes simulados y datos inventados. No está conectada a la plataforma.</p>
-  <label class="vista">Ver como
+  <label>Ver como
     <select id="vista">
       <option value="todo">Todo (grupal y directos)</option>
       <option value="contratista">Luis Soto, contratista</option>
@@ -200,12 +233,52 @@
       <option value="administrador">Rodrigo Ibáñez, administrador</option>
     </select>
   </label>
-  <main id="chat" aria-live="polite"></main>
-  <footer>
-    <span class="paso" id="paso"></span>
-    <button id="reiniciar" type="button">Reiniciar</button>
-    <button id="siguiente" type="button">Siguiente</button>
-  </footer>
+  <span class="paso" id="paso"></span>
+  <button id="reiniciar" type="button">Reiniciar</button>
+  <button id="espera" type="button" title="El mensaje llega en 5 segundos: cambie de pestaña para ver la alerta">Llega en 5 s</button>
+  <button id="siguiente" type="button">Siguiente</button>
+</div>
+
+<div class="pagina" id="pagina">
+  <section class="obra">
+    <h1>Edificio Torre B</h1>
+    <div class="sub">Constructora Andes · Avenida Los Canelos 1450, La Florida</div>
+
+    <h2>Contratistas en la obra</h2>
+    <div class="tarjeta">
+      <div class="fila">
+        <span class="luz" aria-hidden="true"></span>
+        <b>Pinturas Soto</b>
+        <span class="sub">Pintura interior y exterior · con observaciones</span>
+      </div>
+      <div class="cifras">
+        <div class="cifra"><b>5</b><span>habilitados</span></div>
+        <div class="cifra"><b>2</b><span>observados</span></div>
+        <div class="cifra"><b>1</b><span>alerta abierta</span></div>
+      </div>
+    </div>
+
+    <p class="ayuda">El chat de la obra queda siempre abierto al lado de esta página. Cuando llega un mensaje y usted está en otra pestaña, la pestaña muestra cuántos mensajes nuevos hay. Para probarlo: toque «Llega en 5 s» y cambie de pestaña.</p>
+  </section>
+
+  <aside class="chat" aria-label="Chat de la obra">
+    <header>
+      <div class="titulo">
+        <h2>Torre B · Pinturas Soto</h2>
+        <button id="cerrar" type="button">Ver la obra</button>
+      </div>
+      <div class="sub">Chat técnico de la obra</div>
+      <div class="gente" aria-label="Participantes">
+        <span><b>Luis Soto</b> · contratista</span>
+        <span><b>Marcela Pizarro</b> · administrativo de obra</span>
+        <span><b>Rodrigo Ibáñez</b> · administrador de obra</span>
+        <span><b>Agente</b> · administra el chat</span>
+      </div>
+    </header>
+    <div id="chat" aria-live="polite"></div>
+  </aside>
+
+  <button id="abrir" type="button">Abrir el chat<span class="globo" id="globo"></span></button>
 </div>
 
 <script>
@@ -272,11 +345,20 @@
   ];
 
   const TIPOS = { informativo: "Informativo", accion: "Acción requerida", urgente: "Urgente" };
+  const TITULO = document.title;
+  const ESPERA_MS = 5000;
+  const pagina = document.getElementById("pagina");
   const chat = document.getElementById("chat");
   const paso = document.getElementById("paso");
   const siguiente = document.getElementById("siguiente");
+  const espera = document.getElementById("espera");
   const vista = document.getElementById("vista");
+  const globo = document.getElementById("globo");
+  const icono = document.getElementById("icono");
+  const angosto = window.matchMedia("(max-width: 899px)");
   let mostrados = 0;
+  let nuevos = 0;
+  let reloj = null;
 
   function crear(etiqueta, clase, texto) {
     const nodo = document.createElement(etiqueta);
@@ -285,11 +367,13 @@
     return nodo;
   }
 
+  function loVe(m) {
+    return m.ven === "todos" || vista.value === "todo" || m.ven.includes(vista.value);
+  }
+
   function burbuja(m) {
     const directo = m.ven !== "todos";
-    if (directo && vista.value !== "todo" && !m.ven.includes(vista.value)) {
-      return crear("p", "oculto", "Mensaje directo que esta persona no ve.");
-    }
+    if (!loVe(m)) return crear("p", "oculto", "Mensaje directo que esta persona no ve.");
     const caja = crear("div", "msg" + (m.persona ? " persona" : "") + (directo ? " directo" : "") + (m.tipo === "urgente" ? " urgente" : ""));
     const cab = crear("div", "cab");
     cab.append(crear("b", "", m.de));
@@ -314,12 +398,70 @@
       chat.append(crear("p", "nota", "Toque «Siguiente» para ver el primer momento. Son cuatro."));
     }
     paso.textContent = "Momento " + mostrados + " de " + MOMENTOS.length;
-    siguiente.disabled = mostrados === MOMENTOS.length;
+    const fin = mostrados === MOMENTOS.length;
+    siguiente.disabled = fin || reloj !== null;
+    espera.disabled = fin || reloj !== null;
     chat.scrollTop = chat.scrollHeight;
   }
 
-  siguiente.addEventListener("click", () => { mostrados += 1; pintar(); });
-  document.getElementById("reiniciar").addEventListener("click", () => { mostrados = 0; pintar(); });
+  // El chat está a la vista si la pestaña está al frente y, en teléfono, si no lo bajaron.
+  function chatALaVista() {
+    return !document.hidden && !(angosto.matches && pagina.classList.contains("cerrado"));
+  }
+
+  function iconoConPunto() {
+    const lienzo = document.createElement("canvas");
+    lienzo.width = lienzo.height = 32;
+    const c = lienzo.getContext("2d");
+    c.fillStyle = "#b3261e";
+    c.beginPath();
+    c.arc(16, 16, 14, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = "#ffffff";
+    c.font = "bold 20px system-ui, sans-serif";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(nuevos > 9 ? "9+" : String(nuevos), 16, 17);
+    return lienzo.toDataURL("image/png");
+  }
+
+  function avisar() {
+    if (chatALaVista()) nuevos = 0;
+    document.title = nuevos ? "(" + nuevos + ") " + (nuevos === 1 ? "Mensaje nuevo" : "Mensajes nuevos") + " · Torre B" : TITULO;
+    icono.href = nuevos ? iconoConPunto() : "data:,";
+    globo.textContent = nuevos ? String(nuevos) : "";
+  }
+
+  function avanzar() {
+    if (mostrados === MOMENTOS.length) return;
+    const llegan = MOMENTOS[mostrados].mensajes.filter(loVe).length;
+    mostrados += 1;
+    if (!chatALaVista()) nuevos += llegan;
+    pintar();
+    avisar();
+  }
+
+  siguiente.addEventListener("click", avanzar);
+  espera.addEventListener("click", () => {
+    reloj = setTimeout(() => { reloj = null; avanzar(); }, ESPERA_MS);
+    pintar();
+  });
+  document.getElementById("reiniciar").addEventListener("click", () => {
+    clearTimeout(reloj);
+    reloj = null;
+    mostrados = 0;
+    nuevos = 0;
+    pintar();
+    avisar();
+  });
+  document.getElementById("cerrar").addEventListener("click", () => { pagina.classList.add("cerrado"); });
+  document.getElementById("abrir").addEventListener("click", () => {
+    pagina.classList.remove("cerrado");
+    chat.scrollTop = chat.scrollHeight;
+    avisar();
+  });
+  document.addEventListener("visibilitychange", avisar);
+  angosto.addEventListener("change", avisar);
   vista.addEventListener("change", pintar);
   pintar();
 </script>

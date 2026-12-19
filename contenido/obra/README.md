@@ -52,6 +52,11 @@ Lo que falta, por área:
 
 - **Pantalla:** una vista de chat por contratista y obra, con sus cuatro participantes.
   Hoy los avisos se ven en otras pantallas, no como conversación.
+- **Siempre abierto:** el chat queda abierto al lado de la página de la obra, sin tener
+  que ir a buscarlo. En teléfono ocupa la pantalla y se puede bajar para ver la obra.
+- **Alerta en la pestaña:** cuando llega un mensaje y la persona está en otra pestaña, el
+  título de la pestaña y su ícono muestran cuántos mensajes nuevos hay. Se borra al
+  volver. La maqueta muestra las dos cosas.
 - **Destino:** un aviso va hoy a una empresa o a un trabajador. Falta dirigirlo a una
   persona o a un rol (administrativo, administrador).
 - **Tipo de mensaje:** falta informativo, acción requerida y urgente. `TipoAviso` dice en

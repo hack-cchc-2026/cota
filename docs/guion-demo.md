@@ -45,6 +45,10 @@ Se abre con doble clic en cualquier navegador, sin instalar nada y sin internet.
 «Siguiente» avanza por los cuatro momentos, en este mismo orden. Con «Ver como» se muestra
 que el contratista no ve los mensajes directos al administrador ni al administrativo.
 
+La maqueta muestra el chat siempre abierto al lado de la página de la obra. Para mostrar
+la alerta de mensajes nuevos: se toca «Llega en 5 s», se cambia a otra pestaña y se
+espera; la pestaña de la obra pasa a decir «(3) Mensajes nuevos» con un punto rojo.
+
 Al mostrarla se dice en voz alta que es una maqueta con mensajes simulados; la pantalla
 también lo dice. El CLAUDE.md pone el chat como lo primero que se sacrifica.
 
