@@ -46,6 +46,7 @@ export function Personas({ personas }: { personas: PersonaDelDia[] }) {
       {enOrden.map((persona) => {
         // El agente a veces repite en palabras lo que el cruce ya dice: eso no se muestra dos veces.
         const observaciones = persona.observaciones.filter(({ regla }) => regla !== persona.estado);
+        const reclamo = persona.confirmacion === "no_calza" ? persona.comentarioDelTrabajador : null;
         return (
           <div
             key={persona.registroId ?? persona.asignacionId}
@@ -99,6 +100,11 @@ export function Personas({ personas }: { personas: PersonaDelDia[] }) {
                   </li>
                 ))}
               </ul>
+            )}
+            {reclamo && (
+              <p className="mt-1 max-w-[72ch] text-texto @3xl:col-span-3 @3xl:col-start-2">
+                El trabajador dice que este día no calza: «{reclamo}»
+              </p>
             )}
           </div>
         );
