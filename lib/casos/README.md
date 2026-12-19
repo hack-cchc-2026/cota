@@ -34,3 +34,11 @@ desvincula a nadie: el agente devuelve un caso con los riesgos, lo que falta y l
 redactada, y nada se envía sin que una persona lo apruebe. `causalesDeDesvinculacion()` trae
 las causales del selector desde `contenido/legal/desvinculacion.json`, que sigue por confirmar
 por legal. La pantalla usa `pedirDesvinculacion` de `app/casos/acciones.ts`.
+
+## Mediar entre las partes
+
+- `rechazarPropuesta` acepta una contrapropuesta. El motivo del rechazo lo lee solo el lado de
+  quien rechaza; la contrapropuesta va para la otra parte.
+- `observarCaso`: la constructora deja una observación que el contratista lee dentro del caso.
+- Las dos dejan el evento `mediacion`, para que el agente arme la propuesta nueva o le diga al
+  contratista qué hacer. `PasoCaso.soloPara` decide qué lado lee cada paso, y `casosDe` lo filtra.

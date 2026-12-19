@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { db } from "@/lib/db";
 import type { Quien } from "@/lib/permisos";
-import { aprobarPropuesta, rechazarPropuesta, RechazoDeCaso } from "./decidir";
+import { aprobarPropuesta, observarCaso, rechazarPropuesta, RechazoDeCaso } from "./decidir";
+import { casoDe } from "./index";
 
 // Necesita la base con los datos inventados (`pnpm db:seed`).
 type Usuario = Extract<Quien, { tipo: "usuario" }>;
@@ -15,6 +16,7 @@ const PRUEBA = "prueba-decidir";
 async function limpiar() {
   await db.bitacora.deleteMany({ where: { entrada: { path: ["casoId"], string_starts_with: PRUEBA } } });
   await db.bitacora.deleteMany({ where: { entrada: { path: ["documentoId"], string_starts_with: PRUEBA } } });
+  await db.evento.deleteMany({ where: { tipo: "mediacion", datos: { path: ["casoId"], string_starts_with: PRUEBA } } });
   await db.correccion.deleteMany({ where: { casoId: { startsWith: PRUEBA } } });
   await db.caso.deleteMany({ where: { id: { startsWith: PRUEBA } } });
   await db.propuesta.deleteMany({ where: { id: { startsWith: PRUEBA } } });
@@ -92,7 +94,7 @@ test("rechazar pide motivo, lo deja como criterio de la obra y reabre el caso", 
   const caso = await db.caso.findUniqueOrThrow({ where: { id }, include: { pasos: true, decision: true, criterios: true } });
   assert.equal(caso.estado, "abierto");
   assert.equal(caso.decision?.estado, "rechazada");
-  assert.equal(caso.pasos.length, 1);
+  assert.equal(caso.pasos.length, 2);
   assert.equal(caso.criterios.length, 1);
   assert.equal(caso.criterios[0].regla, "contrato_por_vencer");
   assert.equal((await db.documento.findUniqueOrThrow({ where: { id } })).enviadoAFirmaEn, null);
@@ -118,4 +120,29 @@ test("pedir la revisión de una desvinculación deja un solo evento y no toca al
   assert.equal((await db.asignacion.findUniqueOrThrow({ where: { id: "asignacion-04" } })).ingreso, "aprobado");
   await db.evento.deleteMany({ where: { id: evento!.id } });
   await db.bitacora.deleteMany({ where: { accion: "pedir_desvinculacion", asignacionId: "asignacion-04" } });
+});
+
+test("al mediar, cada parte lee solo su texto y el agente recibe lo que va para la otra", async () => {
+  const id = await casoConBorrador("mediar");
+  const motivo = "No nos alcanza la caja para prorrogar cuatro meses.";
+  const contrapropuesta = "Prorrogar solo 30 días, hasta terminar el piso 4.";
+  await rechazarPropuesta(soto, "Luis Soto", id, motivo, contrapropuesta);
+  await assert.rejects(observarCaso(soto, "Luis Soto", id, "Una observación del contratista."), falla("no_existe"));
+  await assert.rejects(observarCaso(administrativo, "Ana", id, "no"), falla("falta_observacion"));
+  await observarCaso(administrativo, "Ana Rojas", id, "El anexo tiene que traer la fecha de término escrita.");
+
+  const textos = async (quien: Usuario) => ((await casoDe(quien, id))?.pasos ?? []).map(({ texto }) => texto).join("\n");
+  const [suyo, delOtro] = [await textos(soto), await textos(administrativo)];
+  assert.ok(suyo.includes(motivo));
+  assert.ok(suyo.includes(contrapropuesta));
+  assert.ok(!delOtro.includes(motivo));
+  assert.ok(delOtro.includes(contrapropuesta));
+  assert.ok(suyo.includes("fecha de término escrita") && delOtro.includes("fecha de término escrita"));
+
+  const eventos = await db.evento.findMany({
+    where: { tipo: "mediacion", datos: { path: ["casoId"], equals: id } },
+    orderBy: { creadoEn: "asc" },
+  });
+  assert.deepEqual(eventos.map(({ porCuentaDeRol }) => porCuentaDeRol), ["contratista", "mandante"]);
+  assert.ok(!JSON.stringify(eventos[0].datos).includes(motivo));
 });

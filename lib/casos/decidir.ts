@@ -1,6 +1,7 @@
 import { avisarAcuerdoConfirmado } from "@/agente/acuerdos";
 import { enviarBorradorAFirma, tieneEspacios } from "@/lib/borradores";
 import { db } from "@/lib/db";
+import { encolar } from "@/lib/eventos";
 import { alcance, puede, type Quien } from "@/lib/permisos";
 import { PropuestaDelCaso } from "@/lib/tipos/caso";
 import type { FallaDeCaso } from "./fallas";
@@ -15,6 +16,8 @@ export class RechazoDeCaso extends Error {
 
 type Usuario = Extract<Quien, { tipo: "usuario" }>;
 
+const ladoDe = (quien: Usuario) => (quien.rol === "contratista" ? ("contratista" as const) : ("mandante" as const));
+
 /** El caso, si quien llama lo ve, espera una decisión y esa decisión es de su lado. */
 async function porDecidir(quien: Usuario, casoId: string) {
   if (!puede(quien, "decidir_caso")) throw new RechazoDeCaso("no_existe");
@@ -25,8 +28,7 @@ async function porDecidir(quien: Usuario, casoId: string) {
   if (!caso) throw new RechazoDeCaso("no_existe");
   const propuesta = PropuestaDelCaso.safeParse(caso.propuesta);
   if (caso.estado !== "esperando_aprobacion" || !propuesta.success) throw new RechazoDeCaso("ya_decidido");
-  const lado = quien.rol === "contratista" ? "contratista" : "mandante";
-  if (propuesta.data.decide !== lado) throw new RechazoDeCaso("no_te_toca");
+  if (propuesta.data.decide !== ladoDe(quien)) throw new RechazoDeCaso("no_te_toca");
   return { caso, propuesta: propuesta.data };
 }
 
@@ -105,12 +107,25 @@ export async function aprobarPropuesta(quien: Usuario, nombre: string, casoId: s
  * Una persona rechaza lo que el agente propone y escribe por qué. El motivo queda como
  * criterio de la obra, que el agente lee en sus próximas revisiones, y el caso vuelve a
  * quedar abierto para que el agente proponga otra cosa.
+ *
+ * El motivo lo lee solo el lado de quien rechaza. Si además escribe una contrapropuesta, esa sí
+ * va para la otra parte: el agente la convierte en una propuesta nueva que decide el otro lado.
  */
-export async function rechazarPropuesta(quien: Usuario, nombre: string, casoId: string, escrito: unknown) {
+export async function rechazarPropuesta(
+  quien: Usuario,
+  nombre: string,
+  casoId: string,
+  escrito: unknown,
+  propone: unknown = null,
+) {
   {
     const { caso } = await porDecidir(quien, casoId);
     const motivo = typeof escrito === "string" ? escrito.trim().slice(0, 500) : "";
     if (motivo.length < MOTIVO_MINIMO) throw new RechazoDeCaso("falta_motivo");
+    const contrapropuesta = typeof propone === "string" ? propone.trim().slice(0, 500) : "";
+    if (contrapropuesta && contrapropuesta.length < MOTIVO_MINIMO) throw new RechazoDeCaso("falta_motivo");
+    const lado = ladoDe(quien);
+    const otro = lado === "mandante" ? "contratista" : "mandante";
     const ahora = new Date();
     await db.$transaction(async (tx) => {
       const { count } = await tx.caso.updateMany({
@@ -127,9 +142,35 @@ export async function rechazarPropuesta(quien: Usuario, nombre: string, casoId: 
       await tx.correccion.create({
         data: { obraId: caso.obraId, usuarioId: quien.usuarioId, casoId: caso.id, regla: caso.tipo, motivo },
       });
-      await tx.pasoCaso.create({
-        data: { casoId: caso.id, actor: "persona", usuarioId: quien.usuarioId, texto: `${nombre} rechazó la propuesta: «${motivo}»` },
+      await tx.pasoCaso.createMany({
+        data: [
+          { casoId: caso.id, actor: "persona", usuarioId: quien.usuarioId, soloPara: lado,
+            texto: contrapropuesta
+              ? `${nombre} rechazó la propuesta: «${motivo}» Propuso a la otra parte: «${contrapropuesta}»`
+              : `${nombre} rechazó la propuesta: «${motivo}»`,
+          },
+          {
+            casoId: caso.id,
+            actor: "persona",
+            usuarioId: quien.usuarioId,
+            soloPara: otro,
+            texto: contrapropuesta
+              ? `${nombre} no aceptó la propuesta y propone otra cosa: «${contrapropuesta}»`
+              : `${nombre} no aceptó la propuesta.`,
+          },
+        ],
       });
+      if (contrapropuesta) {
+        await encolar(tx, {
+          tipo: "mediacion",
+          obraId: caso.obraId,
+          porCuentaDe: { rol: lado, empresaId: quien.empresaId },
+          casoId: caso.id,
+          de: lado,
+          clase: "contrapropuesta",
+          texto: contrapropuesta,
+        });
+      }
       await tx.bitacora.create({
         data: {
           obraId: caso.obraId,
@@ -138,9 +179,47 @@ export async function rechazarPropuesta(quien: Usuario, nombre: string, casoId: 
           accion: "rechazar_caso",
           contratoMarcoId: caso.contratoMarcoId,
           asignacionId: caso.asignacionId,
-          entrada: { casoId: caso.id, tipo: caso.tipo, motivo },
+          entrada: { casoId: caso.id, tipo: caso.tipo, motivo, ...(contrapropuesta ? { contrapropuesta } : {}) },
         },
       });
     });
   }
+}
+
+/**
+ * La constructora deja una observación para el contratista dentro de un caso. Queda como paso
+ * que leen los dos, y el agente le dice al contratista qué tiene que hacer con ella.
+ */
+export async function observarCaso(quien: Usuario, nombre: string, casoId: string, escrito: unknown) {
+  if (!puede(quien, "observar_caso")) throw new RechazoDeCaso("no_existe");
+  const caso = await db.caso.findFirst({ where: { AND: [{ id: casoId }, alcance(quien).casos] } });
+  if (!caso) throw new RechazoDeCaso("no_existe");
+  if (caso.estado === "cerrado") throw new RechazoDeCaso("caso_cerrado");
+  const texto = typeof escrito === "string" ? escrito.trim().slice(0, 500) : "";
+  if (texto.length < MOTIVO_MINIMO) throw new RechazoDeCaso("falta_observacion");
+  await db.$transaction(async (tx) => {
+    await tx.pasoCaso.create({
+      data: { casoId: caso.id, actor: "persona", usuarioId: quien.usuarioId, texto: `${nombre}, de la constructora, observó: «${texto}»` },
+    });
+    await encolar(tx, {
+      tipo: "mediacion",
+      obraId: caso.obraId,
+      porCuentaDe: { rol: "mandante", empresaId: quien.empresaId },
+      casoId: caso.id,
+      de: "mandante",
+      clase: "observacion",
+      texto,
+    });
+    await tx.bitacora.create({
+      data: {
+        obraId: caso.obraId,
+        actor: "persona",
+        usuarioId: quien.usuarioId,
+        accion: "observar_caso",
+        contratoMarcoId: caso.contratoMarcoId,
+        asignacionId: caso.asignacionId,
+        entrada: { casoId: caso.id, tipo: caso.tipo, texto },
+      },
+    });
+  });
 }

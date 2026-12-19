@@ -110,6 +110,8 @@ async function atender(evento: Evento): Promise<Salida> {
       return revisarPedidoDeDesvinculacion(evento)
     case 'consulta':
       return responderConsulta(evento)
+    case 'mediacion':
+      throw new Error('El agente todavía no media entre las partes.')
     case 'revision_de_meta':
       return perseguirMeta(evento)
     case 'mensaje_al_agente':
