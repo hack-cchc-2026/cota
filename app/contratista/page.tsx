@@ -1,24 +1,19 @@
 import Link from "next/link";
-import { cargarContratosYGente, contarGente, ContratosYGente } from "@/app/_ui/ContratosYGente";
 import { boton } from "@/app/_ui/estilos";
-import { Marco } from "@/app/_ui/Marco";
-import { Cifras, Encabezado, enumerar, Resumen, Vacio } from "@/app/_ui/Pagina";
 import { cuantos } from "@/app/_ui/formato";
+import { AvisosDelAgente, cargarGente, contarPor, Contratos, Gente } from "@/app/_ui/Gente";
+import { Marco } from "@/app/_ui/Marco";
+import { Encabezado, enumerar, Vacio } from "@/app/_ui/Pagina";
 import { alcance } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
 
-export default async function InicioDeContratista() {
+export default async function InicioDeContratista({ searchParams }: PageProps<"/contratista">) {
   const sesion = await exigirUsuario("contratista");
-  const contratos = await cargarContratosYGente(alcance(sesion.quien));
-  const { gente, obras, aptos, observados, noAptos, enRevision, sinDocumentos, adentro } = contarGente(contratos);
+  const [{ ver }, { contratos, gente, avisos }] = await Promise.all([searchParams, cargarGente(alcance(sesion.quien))]);
 
-  const porCorregir = [...noAptos, ...observados];
-  const frases = [
-    porCorregir.length > 0 &&
-      `${enumerar(porCorregir.map(({ trabajador }) => trabajador.nombre))} ${porCorregir.length === 1 ? "tiene" : "tienen"} algo que corregir. Abre cada uno: el arreglo ya viene redactado.`,
-    sinDocumentos.length > 0 &&
-      `${enumerar(sinDocumentos.map(({ trabajador }) => trabajador.nombre))} todavía no ${sinDocumentos.length === 1 ? "tiene" : "tienen"} documentos cargados.`,
-  ].filter((frase): frase is string => Boolean(frase));
+  const cuenta = contarPor(gente);
+  const obras = [...new Set(contratos.map(({ obra }) => obra.nombre))];
+  const porCorregir = cuenta("no_entra") + cuenta("falta");
 
   const cargar = (
     <Link href="/contratista/cargar" className={boton("principal")}>
@@ -34,10 +29,8 @@ export default async function InicioDeContratista() {
           gente.length === 0
             ? "Todavía no cargas trabajadores."
             : `${cuantos(gente.length, "trabajador", "trabajadores")} en ${enumerar(obras)}. ${
-                adentro.length === 0
-                  ? "Ninguno puede entrar a la obra todavía."
-                  : `${cuantos(adentro.length, "ya puede", "ya pueden")} entrar a la obra.`
-              }`
+                cuenta("en_obra") === 0 ? "Ninguno puede" : cuantos(cuenta("en_obra"), "puede", "pueden")
+              } entrar hoy${porCorregir > 0 ? ` y ${cuantos(porCorregir, "tiene", "tienen")} algo que te toca corregir` : ""}.`
         }
       >
         {gente.length > 0 && cargar}
@@ -47,27 +40,20 @@ export default async function InicioDeContratista() {
         <div className="mt-7">
           <Vacio>Aquí aparecen tus contratos marco y tus trabajadores cuando la constructora te agregue a una obra.</Vacio>
         </div>
-      ) : gente.length === 0 ? (
-        <div className="mt-7">
-          <Vacio accion={cargar}>
-            Aquí aparece tu gente con el estado de cada uno. Carga el primer trabajador con su contrato y sus papeles.
-          </Vacio>
-        </div>
       ) : (
         <>
-          <Resumen frases={frases} className="mt-7" />
-          <Cifras
-            className="mt-7"
-            cifras={[
-              { rotulo: "Pueden entrar", valor: adentro.length },
-              { rotulo: "Aptos por aprobar", valor: aptos.filter(({ ingreso }) => ingreso === "pendiente").length },
-              { rotulo: "Por corregir", valor: porCorregir.length },
-              { rotulo: "En revisión", valor: enRevision.length },
-            ]}
-          />
-          <div className="mt-10">
-            <ContratosYGente contratos={contratos} rol={sesion.quien.rol} />
-          </div>
+          <AvisosDelAgente avisos={avisos} className="mt-7" />
+          {gente.length === 0 ? (
+            <div className="mt-7">
+              <Vacio accion={cargar}>
+                Aquí aparece tu gente, con lo que le falta a cada uno para entrar. Carga el primer trabajador con su
+                contrato y sus papeles.
+              </Vacio>
+            </div>
+          ) : (
+            <Gente gente={gente} rol="contratista" base="/contratista" ver={ver} className="mt-7" />
+          )}
+          <Contratos contratos={contratos} gente={gente} avisos={avisos} rol="contratista" className="mt-12" />
         </>
       )}
     </Marco>

@@ -18,11 +18,30 @@ export const NOMBRE_DE_INGRESO: Record<EstadoIngreso, string> = {
   rechazado: "Rechazado",
 };
 
-/** Los lectores copian la faena y la función como vienen en el contrato, muchas veces en minúscula. */
 /** «1 trabajador», «3 trabajadores». */
 export const cuantos = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
+/** Los lectores copian la faena y la función como vienen en el contrato, muchas veces en minúscula. */
 export const conMayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
+
+const sinPunto = (frase: string) => frase.trim().replace(/\.$/, "");
+
+/**
+ * Varias frases que empiezan igual se dicen una sola vez: «Falta en el legajo: A» y «Falta en
+ * el legajo: B» quedan «Falta en el legajo: A y B». Si no empiezan igual, se dice la primera
+ * y cuántas más hay.
+ */
+export function juntar(frases: string[]): string {
+  const limpias = frases.map(sinPunto).filter(Boolean);
+  if (limpias.length <= 1) return limpias[0] ? `${limpias[0]}.` : "";
+  const palabras = limpias.map((frase) => frase.split(" "));
+  const primera = palabras[0]!;
+  let comunes = 0;
+  while (palabras.every((lista) => lista.length > comunes + 1 && lista[comunes] === primera[comunes])) comunes += 1;
+  if (comunes < 2) return `${limpias[0]}. Y ${limpias.length - 1} más.`;
+  const colas = palabras.map((lista) => lista.slice(comunes).join(" "));
+  return `${primera.slice(0, comunes).join(" ")} ${colas.slice(0, -1).join(", ")} y ${colas.at(-1)}.`;
+}
 
 const corta = new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 

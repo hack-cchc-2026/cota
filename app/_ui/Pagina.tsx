@@ -30,7 +30,7 @@ export function Encabezado({
         </Link>
       )}
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1 basis-72">
           <h1 className="text-28 font-medium text-balance">{titulo}</h1>
           {estado && <p className="mt-1.5 max-w-[72ch] text-16 text-texto-suave">{estado}</p>}
         </div>
@@ -108,6 +108,34 @@ export function Cifras({ cifras, className }: { cifras: Cifra[]; className?: str
         </div>
       ))}
     </dl>
+  );
+}
+
+/**
+ * Dos formas de ver a la misma gente: por lo que significa su estado o documento por documento.
+ * Va en el encabezado, del lado de las acciones.
+ */
+export function Vistas({ activa, porEstado }: { activa: "estado" | "documento"; porEstado: string }) {
+  const vistas = [
+    { clave: "estado", href: porEstado, nombre: "Por estado" },
+    { clave: "documento", href: "/expediente", nombre: "Por documento" },
+  ] as const;
+  return (
+    <nav aria-label="Forma de ver a los trabajadores" className="flex rounded-full bg-hundido p-0.5">
+      {vistas.map((vista) => (
+        <Link
+          key={vista.clave}
+          href={vista.href}
+          aria-current={vista.clave === activa ? "page" : undefined}
+          className={cx(
+            "flex h-10 items-center rounded-full px-4 text-15 whitespace-nowrap transition-colors duration-150",
+            vista.clave === activa ? "bg-superficie font-medium text-texto" : "text-texto-suave hover:text-texto",
+          )}
+        >
+          {vista.nombre}
+        </Link>
+      ))}
+    </nav>
   );
 }
 

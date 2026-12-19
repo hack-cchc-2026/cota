@@ -4,12 +4,12 @@ import type { CSSProperties } from "react";
 import { cx } from "@/app/_ui/estilos";
 import { conMayuscula, cuantos, rutConPuntos } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
-import { Cifras, Encabezado, enumerar, Resumen, Vacio } from "@/app/_ui/Pagina";
+import { Encabezado, enumerar, Resumen, Vacio, Vistas } from "@/app/_ui/Pagina";
 import { Pildoras } from "@/app/_ui/Pildoras";
 import { Estado, Veredicto } from "@/app/_ui/Veredicto";
 import { expedienteDeObra, type EstadoDePapel, type Fila } from "@/lib/expediente";
 import { alcance } from "@/lib/permisos";
-import { exigirUsuario } from "@/lib/sesion";
+import { exigirUsuario, inicioDe } from "@/lib/sesion";
 
 // Lo que está al día se calla; lo que falta se ve hueco, porque el papel no está.
 const ESTADO: Record<EstadoDePapel, { nombre: string; punto: string; suave?: boolean }> = {
@@ -39,7 +39,6 @@ export default async function ExpedienteDeObra({ params, searchParams }: PagePro
   const todas = grupos.flatMap(({ filas }) => filas);
   const celdas = todas.flatMap((fila) => Object.values(fila.celdas));
   const celdasEn = (estado: EstadoDePapel) => celdas.filter((celda) => celda.estado === estado).length;
-  const pendientes = celdas.length - celdasEn("al_dia");
   const incompletos = todas.filter((fila) =>
     Object.values(fila.celdas).some(({ estado }) => estado === "falta" || estado === "sin_firma"),
   );
@@ -64,7 +63,7 @@ export default async function ExpedienteDeObra({ params, searchParams }: PagePro
   return (
     <Marco sesion={sesion}>
       <Encabezado
-        titulo={`Expediente de ${obra.nombre}`}
+        titulo={obra.nombre}
         estado={
           resumen.trabajadores === 0
             ? "Todavía no hay trabajadores cargados en esta obra."
@@ -72,7 +71,9 @@ export default async function ExpedienteDeObra({ params, searchParams }: PagePro
               ? `${cuantos(resumen.trabajadores, "trabajador tiene", "trabajadores tienen")} todos sus documentos al día.`
               : `${resumen.alDia} de ${cuantos(resumen.trabajadores, "trabajador tiene", "trabajadores tienen")} sus documentos al día. Cada estado abre su documento en el legajo.`
         }
-      />
+      >
+        <Vistas activa="documento" porEstado={inicioDe(sesion)} />
+      </Encabezado>
 
       {resumen.trabajadores === 0 ? (
         <div className="mt-7">
@@ -81,20 +82,6 @@ export default async function ExpedienteDeObra({ params, searchParams }: PagePro
       ) : (
         <>
           <Resumen frases={frases} className="mt-7" />
-          <Cifras
-            className="mt-7"
-            cifras={[
-              { rotulo: "Trabajadores", valor: resumen.trabajadores },
-              { rotulo: "Al día", valor: resumen.alDia },
-              { rotulo: "Con pendientes", valor: resumen.conPendientes },
-              {
-                rotulo: "Documentos pendientes",
-                valor: pendientes,
-                detalle: `de ${celdas.length} que se piden`,
-              },
-            ]}
-          />
-
           <div className="mt-7">
             <Pildoras
               rotulo="Filtrar el expediente"
