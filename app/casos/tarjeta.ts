@@ -22,6 +22,9 @@ function selloDe(caso: CasoVisto): Pick<Caso, "tono" | "sello"> {
   return { tono: "ojo", sello: "En marcha" };
 }
 
+// Hay propuestas que no se aprueban con un botón: el agente recomienda resolver algo antes o no hacer nada.
+const SIN_BOTON: AccionPropuesta[] = ["resolver_antes", "no_hacer_nada"];
+
 /** Un caso guardado, puesto en la forma de la tarjeta. El borrador que propone se lee con el alcance de quien mira. */
 export async function aTarjeta(caso: CasoVisto, ver: Alcance): Promise<Caso> {
   const documentoId = caso.propuesta?.documentoId ?? null;
@@ -38,8 +41,12 @@ export async function aTarjeta(caso: CasoVisto, ver: Alcance): Promise<Caso> {
       ? {
           texto: caso.propuesta.resumen,
           aprobar: APROBAR[caso.propuesta.accion],
-          decide: caso.puedeDecidir,
-          laDecide: caso.propuesta.decide === "contratista" ? (caso.contratista ?? "el contratista") : "la constructora",
+          decide: caso.puedeDecidir && !SIN_BOTON.includes(caso.propuesta.accion),
+          laDecide: SIN_BOTON.includes(caso.propuesta.accion)
+            ? undefined
+            : caso.propuesta.decide === "contratista"
+              ? (caso.contratista ?? "el contratista")
+              : "la constructora",
           nota: caso.propuesta.accion === "enviar_a_firma" ? "En esta demostración la firma es simulada." : undefined,
         }
       : null,

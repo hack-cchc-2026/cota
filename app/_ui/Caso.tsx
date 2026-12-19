@@ -22,7 +22,7 @@ export type Caso = {
   propuesta: {
     texto: string;
     aprobar: string;
-    /** Si le toca decidirla a quien mira. Cuando no, se dice quién la decide. */
+    /** Si le toca decidirla a quien mira. Cuando no, se dice quién la decide, si alguien la decide. */
     decide: boolean;
     laDecide?: string;
     /** Algo que conviene saber antes de aprobar: por ejemplo, que la firma es simulada. */
@@ -134,8 +134,8 @@ export function TarjetaDeCaso({
               </Link>
             </p>
           )}
-          {!caso.propuesta.decide && (
-            <p className="mt-2 text-15 text-texto-suave">La decide {caso.propuesta.laDecide ?? "otra persona"}.</p>
+          {!caso.propuesta.decide && caso.propuesta.laDecide && (
+            <p className="mt-2 text-15 text-texto-suave">La decide {caso.propuesta.laDecide}.</p>
           )}
           <div className={cx("mt-3 flex flex-wrap items-start gap-x-3 gap-y-2", !caso.propuesta.decide && "hidden")}>
             <form action={decidir?.aprobar}>
