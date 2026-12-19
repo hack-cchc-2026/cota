@@ -140,3 +140,18 @@ Etapa 3: lo que pasa cada día en la obra contra los contratos.
 - `estadoDelDiaPorContrato(ver, fecha?)` en `lib/dia`: por contrato marco, si la ficha está
   cerrada y si ya se subió la asistencia. `seEspera` es falso cuando nadie tiene ingreso aprobado.
 
+## El cierre de mes
+
+- `/contratista/cierre?contrato=&periodo=AAAA-MM`: el contratista entrega el certificado F30-1 y
+  las planillas. Acción `enviarCierre` en `app/contratista/cierre/acciones.ts`, con los campos
+  `contratoMarcoId`, `periodo` y un archivo por papel (`f30`, `cotizaciones`, `pagos`). Solo
+  guarda los archivos y deja el evento `cierre_de_mes_recibido`; el cruce lo hace el agente.
+- `/cierre?contrato=&periodo=`: lo mismo visto por la constructora, con la retención que
+  propuso el agente. El administrador de obra la decide con `decidirSancion`.
+- Los datos salen de `cierreDelMes(ver, periodo, contratoMarcoId?)` en `lib/mes`: papeles,
+  días trabajados, cotizados y pagados por trabajador, lo que no calza y las retenciones del mes.
+  El contratista ve una retención recién cuando alguien la aprobó.
+- `app/cierre/Mes.tsx` y `Periodo.tsx` son las piezas que comparten las dos páginas.
+- La carga de datos trae la asistencia de noviembre de 2026 (`prisma/noviembre.ts`), que es
+  contra lo que se cruzan las planillas.
+
