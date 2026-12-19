@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
 
-export const MODELO = 'claude-opus-5-5'
+export const MODELO = 'claude-sonnet-5-5'
 
 let cliente: Anthropic | undefined
 
