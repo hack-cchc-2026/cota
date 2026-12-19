@@ -20,6 +20,7 @@ export const FALLAS = {
   falta_nombre: "Escribe el nombre completo del trabajador.",
   rut_invalido: "El RUT no es válido. Revisa el número y el dígito verificador.",
   no_existe: "Eso no existe o no lo puedes ver.",
+  ya_invitado: "Ya tienes a alguien con ese nombre esperando su enlace. Revisa la lista.",
 } as const;
 export type Falla = keyof typeof FALLAS;
 

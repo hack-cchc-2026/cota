@@ -116,3 +116,60 @@ async function guardar(
     });
   });
 }
+
+/**
+ * El contratista invita a un trabajador nuevo por enlace: solo su nombre y, si lo tiene, su
+ * teléfono. El trabajador completa lo demás desde su teléfono, sin crear una cuenta.
+ */
+export async function invitarTrabajador(datos: FormData) {
+  const { quien } = await exigirUsuario("contratista");
+  const texto = (campo: string) => {
+    const valor = datos.get(campo);
+    return typeof valor === "string" ? valor.trim() : "";
+  };
+  let invitado: string;
+  try {
+    if (!puede(quien, "cargar_trabajador")) throw new Rechazo("no_existe");
+    const ver = alcance(quien);
+    const marco = await db.contratoMarco.findFirst({ where: { AND: [{ id: texto("contratoMarcoId") }, ver.contratosMarco] } });
+    if (!marco) throw new Rechazo("no_existe");
+    const nombre = texto("nombre").slice(0, 120);
+    if (nombre.split(/\s+/).length < 2) throw new Rechazo("falta_nombre");
+    const repetido = await db.trabajador.findFirst({
+      where: { contratistaId: marco.contratistaId, rut: null, nombre: { equals: nombre, mode: "insensitive" } },
+    });
+    if (repetido) throw new Rechazo("ya_invitado");
+
+    const trabajadorId = randomUUID();
+    const asignacion = await db.$transaction(async (tx) => {
+      await tx.trabajador.create({
+        data: {
+          id: trabajadorId,
+          contratistaId: marco.contratistaId,
+          nombre,
+          telefono: texto("telefono").slice(0, 30) || null,
+          enlace: codigoDeEnlace(trabajadorId),
+        },
+      });
+      const creada = await tx.asignacion.create({
+        data: { trabajadorId, contratoMarcoId: marco.id, solicitud: { create: {} } },
+      });
+      await tx.bitacora.create({
+        data: {
+          obraId: marco.obraId,
+          actor: "persona",
+          usuarioId: quien.usuarioId,
+          accion: "invitar_trabajador",
+          contratoMarcoId: marco.id,
+          asignacionId: creada.id,
+        },
+      });
+      return creada;
+    });
+    invitado = asignacion.id;
+  } catch (error) {
+    if (!(error instanceof Rechazo)) throw error;
+    redirect(`/contratista/cargar?falla=${error.falla}`);
+  }
+  redirect(`/contratista/cargar?invitado=${invitado}`);
+}

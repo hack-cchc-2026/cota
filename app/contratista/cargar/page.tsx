@@ -9,14 +9,14 @@ import { FALLAS, FORMATOS_ACEPTADOS, type Falla } from "@/lib/documentos";
 import { alcance } from "@/lib/permisos";
 import { PAPELES_EXIGIDOS } from "@/lib/reglas";
 import { exigirUsuario } from "@/lib/sesion";
-import { enviarDocumentos } from "./acciones";
+import { enviarDocumentos, invitarTrabajador } from "./acciones";
 
 const opcional = <span className="font-normal text-texto-tenue"> (si tiene)</span>;
 
 export default async function CargarTrabajador({ searchParams }: PageProps<"/contratista/cargar">) {
   const sesion = await exigirUsuario("contratista");
   const ver = alcance(sesion.quien);
-  const { asignacion: asignacionId, falla } = await searchParams;
+  const { asignacion: asignacionId, falla, invitado } = await searchParams;
 
   const asignacion =
     typeof asignacionId === "string"
@@ -32,6 +32,14 @@ export default async function CargarTrabajador({ searchParams }: PageProps<"/con
     include: { obra: true },
   });
   const mensaje = typeof falla === "string" && falla in FALLAS ? FALLAS[falla as Falla] : null;
+  // Los invitados por enlace que todavía no mandan sus datos, con su enlace para volver a pasárselo.
+  const invitados = asignacion
+    ? []
+    : await db.asignacion.findMany({
+        where: { AND: [ver.asignaciones, { solicitud: { estado: "invitada" } }] },
+        orderBy: { creadaEn: "desc" },
+        include: { trabajador: true },
+      });
   const faena = (contrato: { faena: string | null }) => (contrato.faena ? conMayuscula(contrato.faena) : "Faena sin leer todavía");
 
   return (
@@ -118,6 +126,59 @@ export default async function CargarTrabajador({ searchParams }: PageProps<"/con
             El ingreso a la obra lo aprueba una persona de la constructora, no el agente.
           </p>
         </form>
+      )}
+
+      {!asignacion && contratos.length > 0 && (
+        <section className="mt-12 max-w-xl border-t border-borde pt-7">
+          <h2 className="text-19 font-medium">O invítalo por enlace</h2>
+          <p className="mt-1 max-w-[72ch] text-texto-suave">
+            Si todavía no tienes sus papeles, anota su nombre. Se crea un enlace personal para que complete sus datos y
+            firme desde su teléfono, sin crear una cuenta. Si no tiene teléfono, abre tú el enlace con él presente.
+          </p>
+          <form action={invitarTrabajador} className="mt-5 space-y-5">
+            {contratos.length > 1 ? (
+              <label className={rotulo}>
+                Contrato marco
+                <select name="contratoMarcoId" className={campo} required>
+                  {contratos.map((contrato) => (
+                    <option key={contrato.id} value={contrato.id}>
+                      {contrato.obra.nombre}, {faena(contrato)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <input type="hidden" name="contratoMarcoId" value={contratos[0]!.id} />
+            )}
+            <label className={rotulo}>
+              Nombre completo
+              <input name="nombre" required maxLength={120} className={campo} />
+            </label>
+            <label className={rotulo}>
+              Teléfono{opcional}
+              <input name="telefono" type="tel" maxLength={30} className={campo} />
+            </label>
+            <button className={boton("secundario")}>Crear su enlace</button>
+          </form>
+
+          {invitados.length > 0 && (
+            <>
+              <h3 className="mt-8 font-medium">Invitados que todavía no responden</h3>
+              <ul className="mt-2 border-t border-borde">
+                {invitados.map(({ id, trabajador }) => (
+                  <li key={id} className="border-b border-borde py-3">
+                    <p className={id === invitado ? "font-medium" : undefined}>{trabajador.nombre}</p>
+                    <p className="break-all text-15 text-texto-suave">Su enlace: /t/{trabajador.enlace}</p>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-13 text-texto-suave">
+                En esta demostración el enlace no se manda por mensaje: cópialo después de la dirección de la plataforma y
+                pásaselo tú.
+              </p>
+            </>
+          )}
+        </section>
       )}
     </Marco>
   );

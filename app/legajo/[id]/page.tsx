@@ -21,7 +21,7 @@ import { Estado as Punto, Veredicto } from "@/app/_ui/Veredicto";
 import { alcance, puede } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
 import { Estado } from "@/lib/tipos";
-import { corregirVeredicto, decidirIngreso } from "./acciones";
+import { corregirVeredicto, decidirIngreso, enviarAFirma } from "./acciones";
 import { cargarLegajo, fichaDe } from "./datos";
 import { FALLAS, type Falla } from "./fallas";
 import { Visor } from "./Visor";
@@ -288,6 +288,17 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
             </section>
           )}
 
+          {elegido?.origen === "redactado" && !elegido.enviadoAFirmaEn && puede(quien, "enviar_a_firma") && (
+            <form action={enviarAFirma.bind(null, asignacion.id, elegido.id)} className="border-t border-borde pt-4">
+              <h2 className={titulo}>Enviar este borrador a firma</h2>
+              <p className="mt-1 max-w-[72ch] text-15 text-texto-suave">
+                Si estás de acuerdo con el texto, envíalo: firmas tú como empleador y al trabajador le aparece en su
+                carpeta. Después ya no se cambia. La firma es simulada en esta demostración.
+              </p>
+              <button className={cx(boton("principal"), "mt-3")}>Enviar a firma</button>
+            </form>
+          )}
+
           {elegido && (
             <details open={leyendoDato} className="group border-t border-borde pt-4">
               <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
@@ -339,9 +350,11 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
                 </>
               ) : (
                 <p className="mt-2 text-texto-suave">
-                  {elegido.origen === "redactado"
-                    ? "Es un borrador redactado por el agente. Falta firmarlo."
-                    : "El agente todavía no lo ha leído."}
+                  {elegido.origen !== "redactado"
+                    ? "El agente todavía no lo ha leído."
+                    : elegido.enviadoAFirmaEn
+                      ? "Lo redactó el agente y ya se envió a firma al trabajador."
+                      : "Es un borrador redactado por el agente. Falta firmarlo."}
                 </p>
               )}
             </details>
