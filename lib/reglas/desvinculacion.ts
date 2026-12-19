@@ -52,7 +52,7 @@ export function tipoDeContrato(plazo: string | undefined, fechaTermino: string |
   return null
 }
 
-export type Pendiente = { periodo: string; descripcion: string }
+export type CotizacionPendiente = { periodo: string; descripcion: string }
 
 export type EntradaDeDesvinculacion = {
   reglas: ReglasDeDesvinculacion
@@ -63,7 +63,7 @@ export type EntradaDeDesvinculacion = {
   contratoHasta: string | null
   faenaHasta: string | null
   /** null: no hay cierres de mes con qué comprobarlo. */
-  cotizacionesPendientes: Pendiente[] | null
+  cotizacionesPendientes: CotizacionPendiente[] | null
   /** null: la plataforma no tiene ese dato y hay que preguntarlo. */
   licenciaMedica: boolean | null
   fuero: boolean | null
