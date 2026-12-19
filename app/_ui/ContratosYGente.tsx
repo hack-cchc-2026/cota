@@ -3,8 +3,9 @@ import { db } from "@/lib/db";
 import type { Alcance } from "@/lib/permisos";
 import type { Rol } from "@/prisma/generated/enums";
 import { boton, cx, enlace } from "./estilos";
-import { conMayuscula, estaEnRevision, fechaCorta, NOMBRE_DE_INGRESO, rutConPuntos } from "./formato";
+import { conMayuscula, fechaCorta, NOMBRE_DE_INGRESO, rutConPuntos } from "./formato";
 import { Estado, Veredicto } from "./Veredicto";
+import { estaEnRevision } from "@/lib/revision";
 
 /**
  * Los contratos marco y los trabajadores que alcanza a ver quien mira. Es la misma consulta

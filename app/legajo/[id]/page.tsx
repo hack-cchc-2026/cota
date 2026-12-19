@@ -4,7 +4,6 @@ import { Dialogo } from "@/app/_ui/Dialogo";
 import { areaDeTexto, boton, campo, cx, enlace, rotulo } from "@/app/_ui/estilos";
 import {
   conMayuscula,
-  estaEnRevision,
   fechaCorta,
   momentoCorto,
   NOMBRE_DE_INGRESO,
@@ -24,6 +23,7 @@ import { corregirVeredicto, decidirIngreso } from "./acciones";
 import { cargarLegajo, fichaDe } from "./datos";
 import { FALLAS, type Falla } from "./fallas";
 import { Visor } from "./Visor";
+import { estaEnRevision } from "@/lib/revision";
 
 const ARREGLO = {
   anexo: "un anexo",

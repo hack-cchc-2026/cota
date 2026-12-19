@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cx } from "@/app/_ui/estilos";
-import { conMayuscula, estaEnRevision, NOMBRE_DE_INGRESO, rutConPuntos } from "@/app/_ui/formato";
+import { conMayuscula, NOMBRE_DE_INGRESO, rutConPuntos } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { Cifras, Encabezado, enumerar, Resumen, Vacio } from "@/app/_ui/Pagina";
 import { Pildoras } from "@/app/_ui/Pildoras";
@@ -8,6 +8,7 @@ import { Veredicto } from "@/app/_ui/Veredicto";
 import { db } from "@/lib/db";
 import { alcance } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
+import { estaEnRevision } from "@/lib/revision";
 
 // En el orden en que el administrativo los necesita: primero lo que espera su decisión.
 const GRUPOS = [
