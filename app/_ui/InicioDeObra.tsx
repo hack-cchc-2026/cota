@@ -1,10 +1,10 @@
 import { Building2, ListChecks, Scale, TriangleAlert, UserCheck, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
 import { ParteDeLaManana } from "@/app/casos/Parte";
-import { SemaforoDeContratistas } from "@/app/obras/Semaforo";
 import { db } from "@/lib/db";
 import { estadoDelDiaPorContrato } from "@/lib/dia";
 import { alcance } from "@/lib/permisos";
+import { cuentaDelSemaforo, semaforoDe } from "@/lib/semaforo";
 import type { SesionDeUsuario } from "@/lib/sesion";
 import { cargarActividad, UltimoDelAgente } from "./Actividad";
 import { Barra } from "./Barra";
@@ -18,21 +18,27 @@ import { alertasDe } from "./Tablero";
 import { Indicador, Tarjeta } from "./Tarjeta";
 
 /**
- * El inicio de las dos personas de la constructora, en el orden de lo que le importa al mandante:
- * primero el semáforo de contratistas y lo que está en riesgo (pagos, retenciones, revisión y
- * fiscalización); después el parte del agente, lo que espera una decisión y cada contrato.
+ * El inicio de las dos personas de la constructora. Primero la vista general de sus contratistas:
+ * cuántos pueden entrar, qué espera una aprobación, quién está detenido y cómo va cada contrato.
+ * Después el semáforo y lo que está en riesgo, el parte del agente y lo que necesita atención.
  */
 export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
   const { rol } = sesion.quien;
   const miAlcance = alcance(sesion.quien);
-  const [{ contratos, gente, avisos }, hechos, dia, sanciones] = await Promise.all([
+  const [{ contratos, gente, avisos }, hechos, dia, sanciones, semaforo] = await Promise.all([
     cargarGente(miAlcance),
     cargarActividad(miAlcance, 150),
     estadoDelDiaPorContrato(miAlcance),
     db.propuesta.count({
       where: { AND: [miAlcance.propuestas, { estado: "pendiente", tipo: { in: ["amonestacion", "multa", "retencion"] } }] },
     }),
+    semaforoDe(sesion.quien),
   ]);
+  const luces = new Map(
+    semaforo.flatMap(({ contratistas }) =>
+      contratistas.map((c) => [c.contratoMarcoId, { color: c.color, motivo: c.motivo, href: c.motivos[0]?.href }] as const),
+    ),
+  );
   const obras = [...new Set(contratos.map(({ obra }) => obra.nombre))];
   const cuenta = contarPor(gente);
   const detenidos = cuenta("no_entra") + cuenta("falta");
@@ -63,14 +69,7 @@ export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
         </div>
       ) : (
         <>
-          <div className="mt-6 grid items-start gap-4 @5xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-            <SemaforoDeContratistas quien={sesion.quien} />
-            <EnRiesgo quien={sesion.quien} contratos={contratos} gente={gente} />
-          </div>
-
-          <ParteDeLaManana quien={sesion.quien} className="mt-4" />
-
-          <div className="mt-4 grid gap-4 @2xl:grid-cols-2 @6xl:grid-cols-4">
+          <div className="mt-6 grid gap-4 @2xl:grid-cols-2 @6xl:grid-cols-4">
             <Indicador
               rotulo="Pueden entrar hoy"
               icono={UserCheck}
@@ -131,6 +130,26 @@ export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
             </Indicador>
           </div>
 
+          <Tarjeta
+            id="contratos"
+            titulo="Contratistas"
+            icono={Building2}
+            cuenta={contratos.length}
+            detalle={`${cuentaDelSemaforo(semaforo).frase} Primero lo que hay que resolver.`}
+            accion={
+              <Link href="/obras" className="inline-flex h-8 shrink-0 items-center rounded-full px-2 text-13 text-texto-suave hover:text-texto">
+                Ver todas las obras
+              </Link>
+            }
+            className="mt-4"
+          >
+            <Contratos contratos={contratos} gente={gente} avisos={avisos} rol={rol} semaforo={luces} />
+          </Tarjeta>
+
+          <EnRiesgo quien={sesion.quien} contratos={contratos} gente={gente} className="mt-4" />
+
+          <ParteDeLaManana quien={sesion.quien} className="mt-4" />
+
           <div className="mt-4 grid items-start gap-4 @5xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
             <Tarjeta id="alertas" titulo="Necesita atención" icono={ListChecks} cuenta={alertas.length}>
               {alertas.length === 0 ? (
@@ -161,17 +180,6 @@ export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
             </Tarjeta>
             <UltimoDelAgente hechos={hechos} />
           </div>
-
-          <Tarjeta
-            id="contratos"
-            titulo="Por contratista"
-            icono={Building2}
-            cuenta={contratos.length}
-            detalle="Cada contrato marco fija las reglas con que el agente revisa a su gente: obra, faena, plazo y condiciones."
-            className="mt-4"
-          >
-            <Contratos contratos={contratos} gente={gente} avisos={avisos} rol={rol} />
-          </Tarjeta>
         </>
       )}
     </Marco>

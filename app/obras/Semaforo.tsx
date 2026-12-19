@@ -1,8 +1,5 @@
-import Link from "next/link";
-import { boton, cx } from "@/app/_ui/estilos";
-import { Tarjeta } from "@/app/_ui/Tarjeta";
-import type { Quien } from "@/lib/permisos";
-import { cuentaDelSemaforo, semaforoDe, type Color, type ObraConSemaforo } from "@/lib/semaforo";
+import { cx } from "@/app/_ui/estilos";
+import type { Color, ObraConSemaforo } from "@/lib/semaforo";
 
 export const COLOR: Record<Color, { punto: string; nombre: string; suave: string }> = {
   rojo: { punto: "bg-mal", nombre: "Rojo", suave: "bg-mal-suave" },
@@ -36,60 +33,4 @@ export function Luz({ color }: { color: Color }) {
   );
 }
 
-/**
- * El semáforo de contratistas para la entrada: cada contratista con su color, el motivo más grave
- * y un botón para resolverlo, del peor al mejor. `obraId` lo deja en una sola obra.
- */
-export async function SemaforoDeContratistas({
-  quien,
-  obraId,
-  className,
-}: {
-  quien: Extract<Quien, { tipo: "usuario" }>;
-  obraId?: string;
-  className?: string;
-}) {
-  const obras = (await semaforoDe(quien)).filter((o) => !obraId || o.id === obraId);
-  const varias = obras.length > 1;
-  const filas = obras
-    .flatMap((obra) => obra.contratistas.map((c) => ({ ...c, obra: obra.nombre })))
-    .toSorted((a, b) => ORDEN[b.color] - ORDEN[a.color]);
-  const cuenta = cuentaDelSemaforo(obras);
-  return (
-    <Tarjeta
-      id="semaforo"
-      titulo="Contratistas"
-      cuenta={filas.length}
-      detalle={cuenta.frase}
-      className={className}
-      accion={
-        <Link href="/obras" className="inline-flex h-8 shrink-0 items-center rounded-full px-2 text-13 text-texto-suave hover:text-texto">
-          {varias ? "Ver todas las obras" : "Ver el semáforo"}
-        </Link>
-      }
-    >
-      <ul>
-        {filas.map((c) => (
-          <li key={c.contratoMarcoId} className="grid gap-2 border-b border-borde py-3 last:border-b-0 @2xl:grid-cols-[6.5rem_minmax(0,1fr)_auto] @2xl:items-start">
-            <Luz color={c.color} />
-            <div className="min-w-0">
-              <p className="font-medium">
-                {c.contratista}
-                {varias && <span className="font-normal text-texto-suave">, {c.obra}</span>}
-              </p>
-              <p className="mt-0.5 text-15 text-texto-suave">{c.motivo}</p>
-            </div>
-            {c.motivos[0] && (
-              <Link href={c.motivos[0].href} className={cx(boton(c.color === "rojo" ? "principal" : "secundario", "chico"), "justify-self-start")}>
-                Resolver
-              </Link>
-            )}
-          </li>
-        ))}
-      </ul>
-    </Tarjeta>
-  );
-}
-
-const ORDEN: Record<Color, number> = { rojo: 2, amarillo: 1, verde: 0 };
 export type { ObraConSemaforo };
