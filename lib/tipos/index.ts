@@ -1,3 +1,4 @@
+export * from './caso'
 export * from './asistencia'
 export * from './documento'
 export * from './evento'

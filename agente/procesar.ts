@@ -92,6 +92,10 @@ async function atender(evento: Evento): Promise<Salida> {
       }
       throw new Error(`El agente todavía no atiende el plazo ${plazo} de este evento.`)
     }
+    case 'parte_de_la_manana':
+    case 'revision_de_desvinculacion':
+    case 'consulta':
+      throw new Error(`El agente todavía no atiende ${evento.tipo}.`)
   }
 }
 
