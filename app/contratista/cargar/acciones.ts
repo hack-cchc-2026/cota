@@ -87,6 +87,11 @@ async function guardar(
       const llave = { trabajadorId: trabajador.id, contratoMarcoId: marco.id };
       destino = (await tx.asignacion.upsert({ where: { trabajadorId_contratoMarcoId: llave }, update: {}, create: llave })).id;
     }
+    // Con documentos nuevos, un ingreso rechazado vuelve a quedar por decidir.
+    await tx.asignacion.updateMany({
+      where: { id: destino, ingreso: "rechazado" },
+      data: { ingreso: "pendiente", ingresoDecididoEn: null },
+    });
     const documentos = subidos.map(({ id }) => ({ documentoId: id, asignacionId: destino }));
     await tx.documento.createMany({
       data: subidos.map((subido) => ({ ...subido, obraId: marco.obraId, asignacionId: destino, subidoPorId: quien.usuarioId })),
