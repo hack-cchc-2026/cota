@@ -1,9 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { estaEnRevision } from "@/app/_ui/formato";
 import { db } from "@/lib/db";
 import { alcance, puede, type Quien } from "@/lib/permisos";
+import { estaEnRevision } from "@/lib/revision";
 import { exigirUsuario } from "@/lib/sesion";
 import { Estado } from "@/lib/tipos";
 import type { Falla } from "./fallas";

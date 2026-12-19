@@ -41,3 +41,12 @@ En el legajo, el administrativo aprueba o rechaza el ingreso (solo se aprueba a 
 con veredicto apto) y cualquiera de la constructora puede corregir el veredicto
 escribiendo por qué. Esa corrección se guarda en `Correccion`, ligada a la obra, y es lo
 que el agente lee después como criterio. El contratista ve lo mismo sin poder decidir.
+
+## El expediente del mandante
+
+- `/expediente`: lleva al expediente de la obra (si hay más de una, las lista).
+- `/expediente/<obra>`: por cada contratista, sus trabajadores y, por trabajador, cómo está
+  cada documento pedido: al día, falta, sin firma, con observación o en revisión.
+
+Los datos salen de `expedienteDeObra(ver, obraId)` en `lib/expediente/`, ya filtrados por
+alcance. Las columnas son el contrato de trabajo y los papeles de `PAPELES_EXIGIDOS`.
