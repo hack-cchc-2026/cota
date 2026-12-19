@@ -36,6 +36,8 @@ type Textos = {
   /** Del grupo: «No pueden entrar». */
   titulo: string;
   punto: string;
+  /** El relleno de su tramo en la barra de la obra. */
+  barra: string;
   /** Qué sigue y a quién le toca, dicho para quien mira. */
   sigue: (rol: Rol, varios: boolean) => string;
 };
@@ -47,6 +49,7 @@ export const CONSECUENCIA: Record<Consecuencia, Textos> = {
     nombre: "No puede entrar",
     titulo: "No pueden entrar",
     punto: "bg-mal",
+    barra: "bg-mal",
     sigue: (rol, varios) =>
       `${varios ? "Tienen" : "Tiene"} un problema que impide el ingreso. ${
         deContratista(rol) ? "Te toca corregirlo: el arreglo ya viene preparado." : "Le toca corregirlo al contratista."
@@ -56,6 +59,7 @@ export const CONSECUENCIA: Record<Consecuencia, Textos> = {
     nombre: "Le falta algo para entrar",
     titulo: "Les falta algo para entrar",
     punto: "bg-ojo",
+    barra: "bg-ojo",
     sigue: (rol, varios) =>
       `No ${varios ? "entran" : "entra"} hasta que ${deContratista(rol) ? "completes" : "el contratista complete"} lo que falta.`,
   },
@@ -63,6 +67,7 @@ export const CONSECUENCIA: Record<Consecuencia, Textos> = {
     nombre: "Listo para entrar",
     titulo: "Listos para entrar",
     punto: "border-[1.5px] border-bien",
+    barra: "bg-bien/45",
     sigue: (rol, varios) =>
       `${varios ? "Tienen" : "Tiene"} todo en regla. ${
         rol === "administrativo_obra"
@@ -76,12 +81,14 @@ export const CONSECUENCIA: Record<Consecuencia, Textos> = {
     nombre: "En revisión",
     titulo: "En revisión",
     punto: "border-[1.5px] border-texto-tenue border-r-transparent",
+    barra: "bg-texto-tenue",
     sigue: () => "El agente está leyendo los documentos. El resultado aparece aquí cuando termine.",
   },
   sin_documentos: {
     nombre: "Sin documentos",
     titulo: "Sin documentos",
     punto: "border-[1.5px] border-borde-fuerte",
+    barra: "bg-borde-fuerte",
     sigue: (rol) =>
       deContratista(rol)
         ? "Todavía no cargas su contrato ni sus papeles."
@@ -91,12 +98,14 @@ export const CONSECUENCIA: Record<Consecuencia, Textos> = {
     nombre: "Puede entrar",
     titulo: "Pueden entrar",
     punto: "bg-bien",
+    barra: "bg-bien",
     sigue: (_rol, varios) => `${varios ? "Tienen" : "Tiene"} el ingreso aprobado.`,
   },
   rechazado: {
     nombre: "Ingreso rechazado",
     titulo: "Ingreso rechazado",
     punto: "border-[1.5px] border-mal",
+    barra: "bg-mal/40",
     sigue: () => "Una persona de la constructora rechazó el ingreso.",
   },
 };
@@ -107,6 +116,9 @@ export const ORDEN: Record<Rol, Consecuencia[]> = {
   administrativo_obra: ["por_aprobar", "no_entra", "falta", "en_revision", "sin_documentos", "rechazado", "en_obra"],
   contratista: ["no_entra", "falta", "sin_documentos", "en_revision", "por_aprobar", "rechazado", "en_obra"],
 };
+
+// De listo a pendiente a sin nada: el orden en que se lee la barra de la obra.
+export const EN_LA_BARRA: Consecuencia[] = ["en_obra", "por_aprobar", "en_revision", "falta", "no_entra", "rechazado", "sin_documentos"];
 
 export const esConsecuencia = (clave: unknown): clave is Consecuencia =>
   typeof clave === "string" && clave in CONSECUENCIA;

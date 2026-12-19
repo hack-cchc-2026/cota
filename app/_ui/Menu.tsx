@@ -2,16 +2,17 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import { Tooltip } from "@base-ui/react/tooltip";
-import { LogOut, Menu as IconoMenu, PanelLeftClose, PanelLeftOpen, ScanSearch, UserPlus, Users, X } from "lucide-react";
+import { LayoutDashboard, LogOut, Menu as IconoMenu, PanelLeftClose, PanelLeftOpen, ScanSearch, UserPlus, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { cx } from "./estilos";
 import { Marca } from "./Marca";
 
-const ICONOS = { gente: Users, agente: ScanSearch, cargar: UserPlus } as const;
+const ICONOS = { inicio: LayoutDashboard, gente: Users, agente: ScanSearch, cargar: UserPlus } as const;
 
-export type Destino = { href: string; nombre: string; icono: keyof typeof ICONOS };
+/** `tambien`: otras direcciones que cuentan como estar en este destino. */
+export type Destino = { href: string; nombre: string; icono: keyof typeof ICONOS; tambien?: string[] };
 
 type Props = {
   destinos: Destino[];
@@ -24,10 +25,12 @@ type Props = {
 
 const TRAZO = 1.75;
 
-/** El destino activo es el más específico que calza con la dirección; en un legajo o en el expediente, el inicio. */
+/** El destino activo es el más específico que calza con la dirección. */
 function activoEn(destinos: Destino[], ruta: string) {
-  const calzan = destinos.filter(({ href }) => ruta === href || ruta.startsWith(`${href}/`));
-  return (calzan.sort((a, b) => b.href.length - a.href.length)[0] ?? destinos[0])?.href;
+  const calza = (base: string) => ruta === base || ruta.startsWith(`${base}/`);
+  const largo = ({ href, tambien = [] }: Destino) => Math.max(0, ...[href, ...tambien].filter(calza).map((base) => base.length));
+  const mejor = destinos.toSorted((a, b) => largo(b) - largo(a))[0];
+  return (mejor && largo(mejor) > 0 ? mejor : destinos[0])?.href;
 }
 
 export function Menu({ destinos, nombre, rol, empresa, plegadoAlEntrar, salir }: Props) {

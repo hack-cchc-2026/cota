@@ -115,9 +115,9 @@ export function Cifras({ cifras, className }: { cifras: Cifra[]; className?: str
  * Dos formas de ver a la misma gente: por lo que significa su estado o documento por documento.
  * Va en el encabezado, del lado de las acciones.
  */
-export function Vistas({ activa, porEstado }: { activa: "estado" | "documento"; porEstado: string }) {
+export function Vistas({ activa }: { activa: "estado" | "documento" }) {
   const vistas = [
-    { clave: "estado", href: porEstado, nombre: "Por estado" },
+    { clave: "estado", href: "/trabajadores", nombre: "Por estado" },
     { clave: "documento", href: "/expediente", nombre: "Por documento" },
   ] as const;
   return (

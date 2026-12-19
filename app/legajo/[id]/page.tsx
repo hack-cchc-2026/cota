@@ -19,7 +19,7 @@ import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado, Vacio } from "@/app/_ui/Pagina";
 import { Estado as Punto, Veredicto } from "@/app/_ui/Veredicto";
 import { alcance, puede } from "@/lib/permisos";
-import { exigirUsuario, inicioDe } from "@/lib/sesion";
+import { exigirUsuario } from "@/lib/sesion";
 import { Estado } from "@/lib/tipos";
 import { corregirVeredicto, decidirIngreso } from "./acciones";
 import { cargarLegajo, fichaDe } from "./datos";
@@ -85,7 +85,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
   return (
     <Marco sesion={sesion}>
       <Encabezado
-        volver={{ href: inicioDe(sesion), nombre: INICIO[quien.rol] }}
+        volver={{ href: "/trabajadores", nombre: INICIO[quien.rol] }}
         titulo={trabajador.nombre}
         estado={`${contratoMarco.contratista.razonSocial} en ${contratoMarco.obra.nombre}. ${asignacion.funcion ? conMayuscula(asignacion.funcion) : "Función sin leer"}. RUT ${rutConPuntos(trabajador.rut)}.`}
       >

@@ -9,7 +9,7 @@ import { Pildoras } from "@/app/_ui/Pildoras";
 import { Estado, Veredicto } from "@/app/_ui/Veredicto";
 import { expedienteDeObra, type EstadoDePapel, type Fila } from "@/lib/expediente";
 import { alcance } from "@/lib/permisos";
-import { exigirUsuario, inicioDe } from "@/lib/sesion";
+import { exigirUsuario } from "@/lib/sesion";
 
 // Lo que está al día se calla; lo que falta se ve hueco, porque el papel no está.
 const ESTADO: Record<EstadoDePapel, { nombre: string; punto: string; suave?: boolean }> = {
@@ -72,7 +72,7 @@ export default async function ExpedienteDeObra({ params, searchParams }: PagePro
               : `${resumen.alDia} de ${cuantos(resumen.trabajadores, "trabajador tiene", "trabajadores tienen")} sus documentos al día. Cada estado abre su documento en el legajo.`
         }
       >
-        <Vistas activa="documento" porEstado={inicioDe(sesion)} />
+        <Vistas activa="documento" />
       </Encabezado>
 
       {resumen.trabajadores === 0 ? (

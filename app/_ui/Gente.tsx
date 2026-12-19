@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import type { Alcance } from "@/lib/permisos";
 import { estaEnRevision } from "@/lib/revision";
 import type { Rol } from "@/prisma/generated/enums";
+import { Barra } from "./Barra";
 import { CONSECUENCIA, consecuenciaDe, esConsecuencia, ORDEN, type Consecuencia } from "./consecuencia";
 import { boton, cx, enlace } from "./estilos";
 import { conMayuscula, cuantos, fechaCorta, juntar, momentoCorto, nombreDeRegla } from "./formato";
@@ -290,9 +291,13 @@ export function Gente({
   );
 }
 
-const CONTRATOS = "grid gap-x-6 @3xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.5fr)_auto]";
+// La última columna tiene ancho fijo: cada fila es su propia rejilla y con «auto» las barras no quedarían alineadas.
+const CONTRATOS = "grid gap-x-8 @3xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.6fr)_minmax(0,0.9fr)_13rem]";
 
-/** Los contratos marco: de ahí salen las reglas con que el agente revisa a cada trabajador. */
+/**
+ * Cómo va cada contratista (o cada obra, para el contratista): su gente en una barra, sus
+ * reglas y cuántas veces le ha escrito el agente.
+ */
 export function Contratos({
   contratos,
   gente,
@@ -304,10 +309,10 @@ export function Contratos({
   return (
     <section aria-labelledby="contratos" className={className}>
       <h2 id="contratos" className="text-19 font-medium">
-        {esContratista ? "Mis contratos marco" : "Contratos marco"}
+        {esContratista ? "Por obra" : "Por contratista"}
       </h2>
       <p className="mt-0.5 max-w-[72ch] text-15 text-texto-suave">
-        De cada contrato salen las reglas con que el agente revisa a los trabajadores: obra, faena, plazo y condiciones.
+        Cada contrato marco fija las reglas con que el agente revisa a su gente: obra, faena, plazo y condiciones.
       </p>
       <div className="mt-3 border-t border-borde" role="table" aria-labelledby="contratos">
         {contratos.map((contrato) => {
@@ -318,7 +323,7 @@ export function Contratos({
           const confirmadas = contrato.reglasConfirmadasPorMandanteEn && contrato.reglasConfirmadasPorContratistaEn;
           const leyendo = contrato.documentos[0] && !contrato.documentos[0].leidoEn;
           return (
-            <div key={contrato.id} role="row" className={cx(CONTRATOS, "items-start gap-y-1.5 border-b border-borde py-3.5 last:border-b-0")}>
+            <div key={contrato.id} role="row" className={cx(CONTRATOS, "items-start gap-y-2.5 border-b border-borde py-4 last:border-b-0")}>
               <div role="cell" className="min-w-0">
                 <p className="font-medium">{esContratista ? contrato.obra.nombre : contrato.contratista.razonSocial}</p>
                 <p className="text-13 text-texto-tenue">
@@ -327,6 +332,21 @@ export function Contratos({
                     ? `, del ${fechaCorta(contrato.fechaInicio)} al ${fechaCorta(contrato.fechaTermino)}`
                     : ", plazo sin leer todavía"}
                 </p>
+              </div>
+              <div role="cell" className="min-w-0">
+                {suya.length > 0 && <Barra cuenta={cuenta} className="mb-2 h-2 max-w-md" />}
+                <p className="text-15 text-texto-suave">
+                {suya.length === 0
+                  ? esContratista
+                    ? "Todavía no cargas trabajadores."
+                    : "Todavía no carga trabajadores."
+                  : `${cuantos(suya.length, "trabajador", "trabajadores")}: ${
+                      cuenta("en_obra") === 0 ? "ninguno puede" : cuantos(cuenta("en_obra"), "puede", "pueden")
+                    } entrar${
+                      sinEntrar > 0 ? ` y ${cuantos(sinEntrar, "tiene", "tienen")} algo por corregir` : ""
+                    }.`}
+                {!esContratista && enviados > 0 && ` El agente le ha enviado ${cuantos(enviados, "aviso", "avisos")}.`}
+              </p>
               </div>
               <p role="cell">
                 {leyendo ? (
@@ -341,19 +361,7 @@ export function Contratos({
                   <Estado punto="bg-ojo">Reglas sin confirmar</Estado>
                 )}
               </p>
-              <p role="cell" className="text-texto-suave">
-                {suya.length === 0
-                  ? esContratista
-                    ? "Todavía no cargas trabajadores."
-                    : "Todavía no carga trabajadores."
-                  : `${cuantos(suya.length, "trabajador", "trabajadores")}: ${
-                      cuenta("en_obra") === 0 ? "ninguno puede" : cuantos(cuenta("en_obra"), "puede", "pueden")
-                    } entrar${
-                      sinEntrar > 0 ? ` y ${cuantos(sinEntrar, "tiene", "tienen")} algo por corregir` : ""
-                    }.`}
-                {!esContratista && enviados > 0 && ` El agente le ha enviado ${cuantos(enviados, "aviso", "avisos")}.`}
-              </p>
-              <div role="cell">
+              <div role="cell" className="@3xl:justify-self-end">
                 {rol === "administrador_obra" && (
                   <Link className={boton("secundario", "chico")} href={`/administrador/contrato-marco/${contrato.id}`}>
                     {contrato.documentos.length > 0 ? "Subir otro contrato marco" : "Subir contrato marco"}

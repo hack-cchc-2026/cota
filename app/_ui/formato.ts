@@ -64,6 +64,11 @@ const conHora = new Intl.DateTimeFormat("es-CL", {
   timeZone: "America/Santiago",
 });
 
+const diaLargo = new Intl.DateTimeFormat("es-CL", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Santiago" });
+
+/** «sábado 19 de diciembre»: el día de hoy en Chile, no el del servidor. */
+export const hoyEnChile = () => diaLargo.format(new Date()).replace(",", "");
+
 /** Un momento, en la hora de Chile. */
 export const momentoCorto = (momento: Date) => conHora.format(momento);
 
