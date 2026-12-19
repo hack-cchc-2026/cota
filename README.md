@@ -45,5 +45,6 @@ Corre en Railway:
   `ALMACEN_DIR`, `SESSION_SECRET`, `ANTHROPIC_API_KEY`, `RAILPACK_START_CMD`
   (`pnpm produccion`) y `RAILPACK_NODE_VERSION` (`22`). Los valores viven solo en Railway.
 
-Los datos inventados se cargan una vez, desde dentro del servicio, con
-`pnpm db:seed --borrar-todo`. Ese comando borra todo lo que haya en la base.
+Cuando el servicio arranca con la base vacía, carga solo los datos inventados de la demo.
+Para volver a cargarlos después hay que correr `pnpm db:seed --borrar-todo` desde dentro
+del servicio: la base no acepta conexiones desde fuera. Ese comando borra todo lo que haya.
