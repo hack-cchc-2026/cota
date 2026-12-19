@@ -368,9 +368,34 @@ export function aplicarReglasFijas(entrada: Entrada): ResultadoDeReglas {
     const enAltura = funcion && esEnAltura(`${funcion.valor} ${funcion.cita.texto}`)
     const [altura, permiso] = PAPELES_SEGUN_EL_CASO
     if (enAltura) exigir(altura, 'La función es en altura', [funcion.cita])
+    else avisarVencido(altura)
     if (documentos.some(({ ficha }) => ficha.exigePermiso)) {
       exigir(permiso, 'Tiene que acreditar que puede trabajar', [])
     }
+  }
+
+  // Aunque la función no lo exija, un examen que llegó vencido no se deja pasar callado: los
+  // papeles del legajo pueden hablar de andamios aunque el contrato diga interiores.
+  function avisarVencido({ tipo, nombre }: PapelSegunElCaso) {
+    const elegido = elegirAcreditacion(
+      entrada.otros.flatMap(({ documentoId, ficha: { acredita } }) =>
+        acredita ? [{ documentoId, acredita }] : [],
+      ),
+      tipo,
+    )
+    if (!elegido || !esFecha(elegido.acredita.hasta) || elegido.acredita.hasta >= entrada.hoy) return
+    const { documentoId, acredita } = elegido
+    const papel = nombre.replace(' vigente', '').toLowerCase()
+    const cita: Evidencia = acredita.texto
+      ? { clase: 'cita', documentoId, pagina: acredita.pagina, texto: acredita.texto }
+      : { clase: 'ausencia', documentoId, falta: 'Fecha de vigencia' }
+    observar(
+      tipo,
+      'observado',
+      `Trae un ${papel} que venció el ${acredita.hasta.split('-').reverse().join('-')}. Su función no dice que sea en altura; si va a trabajar en altura, necesita uno vigente.`,
+      [cita],
+      { tipo: 'pedir_documento', resumen: `Pedir el ${papel} vigente, o aclarar que no trabajará en altura.` },
+    )
   }
 
   function exigir({ tipo, nombre, formas }: PapelSegunElCaso, motivo: string, citas: Cita[]) {
