@@ -1,0 +1,29 @@
+# dependencias y compilados
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# claves y entorno: nunca se suben
+.env
+.env.*
+!.env.example
+
+# archivos subidos en local (PDF y fotos de prueba)
+uploads/
+almacen/
+
+# sistema y editores
+.DS_Store
+*.log
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# configuración local de cada computador
+.claude/settings.local.json
+.claude/worktrees/
+.claude/launch.json
