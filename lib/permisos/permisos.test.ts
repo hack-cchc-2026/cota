@@ -59,6 +59,7 @@ before(async () => {
 });
 
 async function limpiar() {
+  await db.caso.deleteMany({ where: { id: { startsWith: PRUEBA } } });
   await db.bitacora.deleteMany({ where: { id: PRUEBA } });
   await db.aviso.deleteMany({ where: { id: { in: [PRUEBA, `${PRUEBA}-objetado`] } } });
   await db.datosContratacion.deleteMany({ where: { id: PRUEBA } });
@@ -273,4 +274,35 @@ test("cada rol puede hacer solo lo suyo", () => {
   assert.ok(puede(administrador, "retirar_criterio"));
   assert.ok(!puede(administrativo, "retirar_criterio") && !puede(soto, "retirar_criterio"));
   assert.ok(!puede({ tipo: "parte", rol: "mandante", empresaId: "andes", obraId: "torre-b" }, "aprobar_ingreso"));
+});
+
+test("un caso lo ve la constructora, el contratista dueño y el trabajador solo si trae texto para él", async () => {
+  const { casosDe } = await import("@/lib/casos");
+  const comun = {
+    tipo: "contrato_por_vencer",
+    estado: "esperando_aprobacion",
+    obraId: "torre-b",
+    contratoMarcoId: "marco-pintura",
+    asignacionId: "asignacion-01",
+    titulo: "Prueba",
+    quePasa: "Prueba",
+    consecuencia: "Prueba",
+    propuesta: { accion: "enviar_a_firma", resumen: "Prueba", decide: "contratista", documentoId: null },
+    textoAdministrativo: "para la constructora",
+    textoContratista: "para el contratista",
+    evidencias: [],
+  } as const;
+  await db.caso.create({ data: { ...comun, id: `${PRUEBA}-con`, clave: `${PRUEBA}-con`, textoTrabajador: "para el trabajador" } });
+  await db.caso.create({ data: { ...comun, id: `${PRUEBA}-sin`, clave: `${PRUEBA}-sin` } });
+  const deLaPrueba = async (quien: Quien) => (await casosDe(quien)).filter((caso) => caso.id.startsWith(PRUEBA));
+
+  const paraLaConstructora = await deLaPrueba(administrativo);
+  assert.equal(paraLaConstructora.length, 2);
+  assert.ok(paraLaConstructora.every((caso) => caso.texto === "para la constructora" && !caso.puedeDecidir));
+  const paraSoto = await deLaPrueba(soto);
+  assert.equal(paraSoto.length, 2);
+  assert.ok(paraSoto.every((caso) => caso.texto === "para el contratista" && caso.puedeDecidir));
+  assert.equal((await deLaPrueba(maipo)).length, 0);
+  const paraCarlos = await deLaPrueba(carlos);
+  assert.deepEqual(paraCarlos.map((caso) => [caso.id, caso.texto, caso.propuesta]), [[`${PRUEBA}-con`, "para el trabajador", null]]);
 });

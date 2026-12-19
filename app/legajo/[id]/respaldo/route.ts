@@ -131,7 +131,7 @@ export async function GET(_pedido: Request, { params }: RouteContext<"/legajo/[i
       cuando(correccion.creadaEn),
       correccion.usuario.nombre,
       correccion.estadoAnterior ? NOMBRE_DE_VEREDICTO[correccion.estadoAnterior] : "",
-      NOMBRE_DE_VEREDICTO[correccion.estadoNuevo],
+      correccion.estadoNuevo ? NOMBRE_DE_VEREDICTO[correccion.estadoNuevo] : "",
       correccion.motivo,
     ]),
     [],
