@@ -9,8 +9,9 @@ import {
   ReglasDeDesvinculacion,
   revisarDesvinculacion,
   tipoDeContrato,
+  type RevisionDeDesvinculacion,
 } from '../lib/reglas'
-import { Evidencia, FichaTrabajador, type Evento, type ResultadoDeEvento } from '../lib/tipos'
+import { Evidencia, FichaTrabajador, type AccionPropuesta, type Evento, type ResultadoDeEvento } from '../lib/tipos'
 import { anotar, correrBucle } from './bucle'
 import { abrirContexto, buscarAsignacion } from './contexto'
 import { correccionesDeLaObra } from './herramientas/consultar'
@@ -28,6 +29,15 @@ const REGLAS_DE_COTIZACION = ['sin_cotizar', 'dias_sin_cotizar']
 function reglas(): ReglasDeDesvinculacion {
   const archivo = path.join(process.cwd(), 'contenido', 'legal', 'desvinculacion.json')
   return ReglasDeDesvinculacion.parse(JSON.parse(readFileSync(archivo, 'utf8')))
+}
+
+/**
+ * Con un impedimento, la carta queda redactada pero no se propone firmarla. Si solo falta confirmar
+ * lo que la plataforma no puede ver, se propone: el contratista lo confirma antes de aprobarla.
+ */
+function accionesPosibles({ conclusion, riesgos }: RevisionDeDesvinculacion): AccionPropuesta[] {
+  if (conclusion === 'frenar') return ['resolver_antes']
+  return riesgos.length > 0 ? ['enviar_a_firma', 'resolver_antes'] : ['enviar_a_firma']
 }
 
 /**
@@ -95,8 +105,7 @@ export async function revisarPedidoDeDesvinculacion(evento: Pedido): Promise<Sal
         : [{ clase: 'ausencia', documentoId: null, falta: 'Contrato de trabajo leído' }],
     contratoDelTrabajador: contrato,
     borrador: 'carta',
-    // Con un impedimento, la carta queda redactada pero no se propone firmarla.
-    acciones: revision.conclusion === 'frenar' ? ['resolver_antes'] : ['enviar_a_firma', 'resolver_antes'],
+    acciones: accionesPosibles(revision),
     alTrabajador: false,
   }
   const estado = registrarSituaciones(contexto, hoy, new Map([[clave, situacion]]))
