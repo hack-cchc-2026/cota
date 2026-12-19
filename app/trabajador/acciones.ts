@@ -3,9 +3,10 @@
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { abrir } from "@/lib/almacen";
+import { abrir, guardar } from "@/lib/almacen";
 import { RechazoDeLaCarpeta, TIPOS_DE_CONSENTIMIENTO, VERSION_DE_TEXTOS } from "@/lib/carpeta";
 import { db } from "@/lib/db";
+import { encolar } from "@/lib/eventos";
 import { alcance } from "@/lib/permisos";
 import { formatearRut } from "@/lib/reglas";
 import { exigirTrabajador } from "@/lib/sesion";
@@ -26,6 +27,9 @@ async function conRechazo(vuelta: string, cambio: () => Promise<void>): Promise<
   }
   redirect(vuelta);
 }
+
+const dia = (momento: Date) =>
+  new Intl.DateTimeFormat("es-CL", { dateStyle: "long", timeStyle: "short", timeZone: "America/Santiago" }).format(momento);
 
 /** Desde dónde se hizo: queda junto a cada aceptación y cada firma. */
 async function evidencia() {
@@ -153,7 +157,7 @@ export async function firmar(documentoId: string) {
     const { trabajadorId } = quien;
     const documento = await db.documento.findFirst({
       where: { AND: [{ id: documentoId, enviadoAFirmaEn: { not: null } }, alcance(quien).documentos] },
-      include: { firmas: true, asignacion: { include: { contratoMarco: true } } },
+      include: { firmas: true, asignacion: { include: { contratoMarco: { include: { contratista: true } } } } },
     });
     if (!documento?.asignacion) throw new RechazoDeLaCarpeta("no_existe");
     if (documento.firmas.some((f) => f.firmante === "trabajador")) throw new RechazoDeLaCarpeta("ya_firmado");
@@ -161,8 +165,35 @@ export async function firmar(documentoId: string) {
     if (!acepto) throw new RechazoDeLaCarpeta("falta_aceptar");
 
     const contenido = documento.ruta ? await abrir(documento.ruta) : Buffer.from(documento.texto ?? "", "utf8");
-    const { email } = await db.trabajador.findUniqueOrThrow({ where: { id: trabajadorId } });
+    const { email, nombre, rut } = await db.trabajador.findUniqueOrThrow({ where: { id: trabajadorId } });
     const { asignacion } = documento;
+    const marco = asignacion.contratoMarco;
+
+    // Un borrador del agente con las dos firmas deja de ser borrador: pasa al legajo con su
+    // constancia de firma y el agente revisa de nuevo al trabajador. El texto no cambia.
+    const empleador = documento.firmas.find((f) => f.firmante === "empleador");
+    const completo = documento.origen === "redactado" && documento.texto && empleador;
+    const firmado = completo
+      ? {
+          origen: "subido" as const,
+          mime: "text/plain",
+          ruta: await guardar(
+            documento.id,
+            Buffer.from(
+              [
+                documento.texto,
+                "",
+                "Constancia de firma (simulada en esta demostración)",
+                `Firma del empleador: ${marco.contratista.razonSocial}, firmado el ${dia(empleador.firmadaEn)}.`,
+                `Firma del trabajador: ${nombre}${rut ? `, RUT ${rut}` : ""}, firmado el ${dia(new Date())}.`,
+              ].join("\n"),
+              "utf8",
+            ),
+            { mime: "text/plain", extension: "txt" },
+          ),
+        }
+      : null;
+
     await db.$transaction(async (tx) => {
       await tx.firmaElectronica.create({
         data: {
@@ -186,6 +217,19 @@ export async function firmar(documentoId: string) {
           asignacionId: asignacion.id,
           entrada: { documentoId: documento.id, simulada: true },
         },
+      });
+      if (!firmado) return;
+      await tx.documento.update({ where: { id: documento.id }, data: firmado });
+      await tx.asignacion.updateMany({
+        where: { id: asignacion.id, ingreso: "rechazado" },
+        data: { ingreso: "pendiente", ingresoDecididoEn: null },
+      });
+      await encolar(tx, {
+        tipo: "documentos_recibidos",
+        obraId: marco.obraId,
+        porCuentaDe: { rol: "contratista", empresaId: marco.contratistaId },
+        contratoMarcoId: marco.id,
+        documentos: [{ documentoId: documento.id, asignacionId: asignacion.id }],
       });
     });
   });

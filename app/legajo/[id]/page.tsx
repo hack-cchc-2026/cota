@@ -21,9 +21,9 @@ import { Estado as Punto, Veredicto } from "@/app/_ui/Veredicto";
 import { alcance, puede } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
 import { Estado } from "@/lib/tipos";
-import { corregirVeredicto, decidirIngreso, enviarAFirma } from "./acciones";
+import { completarBorrador, corregirVeredicto, decidirIngreso, enviarAFirma } from "./acciones";
 import { cargarLegajo, fichaDe } from "./datos";
-import { FALLAS, type Falla } from "./fallas";
+import { FALLAS, tieneEspacios, type Falla } from "./fallas";
 import { Visor } from "./Visor";
 import { estaEnRevision } from "@/lib/revision";
 
@@ -288,15 +288,34 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
             </section>
           )}
 
-          {elegido?.origen === "redactado" && !elegido.enviadoAFirmaEn && puede(quien, "enviar_a_firma") && (
-            <form action={enviarAFirma.bind(null, asignacion.id, elegido.id)} className="border-t border-borde pt-4">
-              <h2 className={titulo}>Enviar este borrador a firma</h2>
+          {elegido?.origen === "redactado" && !elegido.enviadoAFirmaEn && elegido.texto && puede(quien, "enviar_a_firma") && (
+            <div className="border-t border-borde pt-4">
+              <h2 className={titulo}>Completar y enviar a firma</h2>
               <p className="mt-1 max-w-[72ch] text-15 text-texto-suave">
-                Si estás de acuerdo con el texto, envíalo: firmas tú como empleador y al trabajador le aparece en su
-                carpeta. Después ya no se cambia. La firma es simulada en esta demostración.
+                {tieneEspacios(elegido.texto)
+                  ? "El agente dejó en blanco lo que no sabe y no lo inventa: llena las líneas, guarda y después envíalo a firma."
+                  : "Si estás de acuerdo con el texto, envíalo: firmas tú como empleador y al trabajador le aparece en su carpeta. Después ya no se cambia. La firma es simulada en esta demostración."}
               </p>
-              <button className={cx(boton("principal"), "mt-3")}>Enviar a firma</button>
-            </form>
+              <details open={tieneEspacios(elegido.texto)} className="mt-3">
+                <summary className={cx(enlace, "cursor-pointer")}>Cambiar el texto del borrador</summary>
+                <form action={completarBorrador.bind(null, asignacion.id, elegido.id)} className="mt-2">
+                  <textarea
+                    name="texto"
+                    required
+                    rows={16}
+                    defaultValue={elegido.texto}
+                    aria-label="Texto del borrador"
+                    className={cx(areaDeTexto, "font-mono text-13")}
+                  />
+                  <button className={cx(boton("secundario"), "mt-2")}>Guardar el texto</button>
+                </form>
+              </details>
+              {!tieneEspacios(elegido.texto) && (
+                <form action={enviarAFirma.bind(null, asignacion.id, elegido.id)} className="mt-3">
+                  <button className={boton("principal")}>Enviar a firma</button>
+                </form>
+              )}
+            </div>
           )}
 
           {elegido && (

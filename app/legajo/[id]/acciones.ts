@@ -7,7 +7,7 @@ import { alcance, puede, type Quien } from "@/lib/permisos";
 import { estaEnRevision } from "@/lib/revision";
 import { exigirUsuario } from "@/lib/sesion";
 import { Estado } from "@/lib/tipos";
-import type { Falla } from "./fallas";
+import { tieneEspacios, type Falla } from "./fallas";
 
 const MOTIVO_MINIMO = 15;
 
@@ -159,6 +159,45 @@ export async function corregirVeredicto(asignacionId: string, datos: FormData) {
   });
 }
 
+const TEXTO_MINIMO = 200;
+
+/**
+ * El contratista completa un borrador del agente antes de enviarlo a firma: el agente deja en
+ * blanco lo que no sabe (el sueldo, una fecha, quién representa a la empresa) y no lo inventa.
+ * Solo se cambia mientras nadie lo ha firmado.
+ */
+export async function completarBorrador(asignacionId: string, documentoId: string, datos: FormData) {
+  const { quien } = await exigirUsuario("contratista");
+  await conRechazo(asignacionId, async () => {
+    if (!puede(quien, "enviar_a_firma")) throw new Rechazo("no_se_puede");
+    const asignacion = await buscar(quien, asignacionId);
+    const valor = datos.get("texto");
+    const texto = typeof valor === "string" ? valor.replaceAll("\r\n", "\n").trim() : "";
+    if (texto.length < TEXTO_MINIMO) throw new Rechazo("texto_corto");
+    const { count } = await db.documento.updateMany({
+      where: {
+        AND: [
+          { id: documentoId, asignacionId: asignacion.id, origen: "redactado", enviadoAFirmaEn: null, firmas: { none: {} } },
+          alcance(quien).documentos,
+        ],
+      },
+      data: { texto },
+    });
+    if (count === 0) throw new Rechazo("no_es_borrador");
+    await db.bitacora.create({
+      data: {
+        obraId: asignacion.contratoMarco.obraId,
+        actor: "persona",
+        usuarioId: quien.usuarioId,
+        accion: "completar_borrador",
+        contratoMarcoId: asignacion.contratoMarcoId,
+        asignacionId: asignacion.id,
+        entrada: { documentoId, quedanEspacios: tieneEspacios(texto) },
+      },
+    });
+  });
+}
+
 /**
  * El contratista aprueba enviar a firma un borrador que redactó el agente (un anexo, por
  * ejemplo). Desde ahí el documento ya no se cambia, firma el empleador y el trabajador lo ve
@@ -175,6 +214,7 @@ export async function enviarAFirma(asignacionId: string, documentoId: string) {
     if (!documento || documento.origen !== "redactado" || documento.enviadoAFirmaEn || !documento.texto) {
       throw new Rechazo("no_es_borrador");
     }
+    if (tieneEspacios(documento.texto)) throw new Rechazo("faltan_espacios");
     await db.$transaction(async (tx) => {
       const { count } = await tx.documento.updateMany({
         where: { id: documento.id, enviadoAFirmaEn: null },
