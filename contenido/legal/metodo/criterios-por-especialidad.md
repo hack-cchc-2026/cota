@@ -47,9 +47,10 @@ para citar.
 
 ## 3. Datos personales
 
-- **Régimen según la fecha.** La reforma de datos personales tenía vigencia plena fijada para
-  el 1 de diciembre de 2026. Hoy es 19 de diciembre de 2026: **verifica en LeyChile si rige o
-  se postergó, qué dice el régimen transitorio y qué pasa con su reglamento**. Nunca presentes
+- **Régimen según la fecha.** La Ley 21.719 rige desde el 15 de octubre de 2027 (Ley 21.855,
+  DO 23 de noviembre de 2026; la fecha original era el 1 de diciembre de 2026). Hasta entonces
+  rige la Ley 19.628 en su texto antiguo. **Verifica en LeyChile si la fecha cambió, qué dice el
+  régimen transitorio y qué pasa con su reglamento**. Nunca presentes
   como exigible lo que todavía no lo es, ni al revés. Dilo en cada ficha de datos.
 - **Fuente chilena primero.** Los estándares extranjeros (GDPR y otros) solo complementan, y
   se rotulan como tales. Distingue siempre: obligación legal, recomendación, buena práctica

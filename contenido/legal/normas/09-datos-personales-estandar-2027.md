@@ -9,7 +9,7 @@ Todo este archivo es propuesta para revisión de una persona abogada. Ninguna fi
 
 ## Cómo se lee este documento
 
-**La Ley 21.719 no rige hoy.** La Ley 21.855 (DO 23 de noviembre de 2026) fijó su vigencia el **15 de octubre de 2027**. Hasta el 14 de octubre de 2027 rige la Ley 19.628 en su texto antiguo, y la Agencia no puede sancionar antes. Por orden del abogado, la plataforma NAZCA se diseña contra el estándar de 2027, porque el mercado ya está subiendo su nivel. Por eso cada tema separa dos columnas:
+**La Ley 21.719 no rige hoy.** La Ley 21.855 (DO 23 de noviembre de 2026) fijó su vigencia el **15 de octubre de 2027**. Hasta el 14 de octubre de 2027 rige la Ley 19.628 en su texto antiguo, y la Agencia no puede sancionar antes. Por orden del abogado, la plataforma se diseña contra el estándar de 2027, porque el mercado ya está subiendo su nivel. Por eso cada tema separa dos columnas:
 
 - **Exigible hoy**: lo que ya obliga (Ley 19.628 texto antiguo, Código del Trabajo, criterio de la Dirección del Trabajo).
 - **Estándar de diseño desde 2027-10-15**: lo que obligará la Ley 21.719. Es buena práctica y preparación, **no se presenta a nadie como obligación vigente**.
@@ -317,7 +317,7 @@ El contratista es responsable de los datos de sus trabajadores; la constructora,
 |---|---|---|
 | Contratista | Responsable | Solicitud, contrato, remuneración, jornada, cotizaciones de sus trabajadores |
 | Constructora (mandante) | Responsable | Datos que trata para verificar el cumplimiento y el control de acceso a la obra |
-| Plataforma NAZCA | Encargada (de cada responsable) | Lectura, cruce, bitácora y almacenamiento por encargo |
+| La plataforma | Encargada (de cada responsable) | Lectura, cruce, bitácora y almacenamiento por encargo |
 | Proveedor del modelo | Subencargado, en el extranjero | Procesamiento de documentos enviados por la API |
 
 ## Excepciones y zonas grises

@@ -205,6 +205,7 @@ Se obtuvo con `grep -rn "POR CONFIRMAR"` sobre `agente` y `contenido/obra`. Ning
 - [[06-firma-electronica-y-prueba]] (FIR1 a FIR5)
 - [[07-datos-personales]]
 - [[09-datos-personales-estandar-2027]] (lo exigible hoy frente al estándar de diseño desde 2027-10-15; manda sobre la ficha 07 en diseño) (DAT1 a DAT6)
+- [[2026-12-19-desvinculacion-y-prorroga]] (revisión de la desvinculación y de los anexos de prórroga que entraron a main; corrige `desvinculacion.json` y pide cambios de código)
 - [[documentos-derecho-de-informacion]] (la lista corta de qué papeles se necesitan para el derecho de información, en tres niveles; vale sobre la comparativa si se contradicen)
 - [[comparativa-informacion-retencion]] (lo estrictamente necesario para el derecho de información y retención, dato por dato, frente a lo que hoy pide y muestra la plataforma)
 - [[08-contrato-marco-y-alcance-de-la-plataforma]] (PLA1 a PLA4)
