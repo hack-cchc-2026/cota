@@ -5,6 +5,7 @@ import { conMayuscula, cuantos, haceDias, juntar, momentoCorto, nombreDeRegla, r
 import { contarPor, type Persona } from "@/app/_ui/Gente";
 import { Pildoras } from "@/app/_ui/Pildoras";
 import { Iniciales, Pildora } from "@/app/_ui/Tarjeta";
+import type { Rol } from "@/prisma/generated/enums";
 
 const BASE = "/trabajadores";
 const REJILLA = "@4xl:grid-cols-[minmax(0,1.2fr)_9.5rem_minmax(0,2fr)_10rem]";
@@ -16,6 +17,8 @@ const MARCA: Partial<Record<Consecuencia, string>> = {
   no_entra: "before:bg-mal",
   falta: "before:bg-ojo",
 };
+// Para quien aprueba ingresos, lo que espera su decisión también va marcado.
+const POR_DECIDIR = "before:bg-primario";
 
 /** Una falta por regla: su nombre y lo que falla en una frase. */
 function faltasDe({ hallazgos, trabajador }: Persona) {
@@ -55,8 +58,15 @@ function situacion(persona: Persona): string {
 }
 
 /** La única acción de la fila: la que acerca a esa persona a entrar. */
-function accionDe(persona: Persona): { nombre: string; href: string } {
+function accionDe(persona: Persona, rol: Rol): { nombre: string; href: string } {
   const carpeta = `/legajo/${persona.id}`;
+  if (rol !== "contratista") {
+    if (persona.consecuencia === "por_aprobar") {
+      return { nombre: rol === "administrativo_obra" ? "Revisar y aprobar" : "Ver su legajo", href: carpeta };
+    }
+    const detenido = persona.consecuencia === "no_entra" || persona.consecuencia === "falta";
+    return { nombre: detenido ? "Ver qué falla" : "Abrir su legajo", href: carpeta };
+  }
   if (persona.consecuencia === "sin_documentos") {
     return { nombre: "Cargar documentos", href: `/contratista/cargar?asignacion=${persona.id}` };
   }
@@ -67,18 +77,22 @@ function accionDe(persona: Persona): { nombre: string; href: string } {
   return { nombre: "Abrir su carpeta", href: carpeta };
 }
 
-function Fila({ persona }: { persona: Persona }) {
+function Fila({ persona, rol }: { persona: Persona; rol: Rol }) {
   const { consecuencia } = persona;
+  const esContratista = rol === "contratista";
   const detenido = consecuencia === "no_entra" || consecuencia === "falta";
+  const teToca = esContratista ? detenido || consecuencia === "sin_documentos" : rol === "administrativo_obra" && consecuencia === "por_aprobar";
   const faltas = detenido ? faltasDe(persona) : [];
   const tiempo = detenido ? haceCuanto(persona) : null;
-  const accion = accionDe(persona);
+  const accion = accionDe(persona, rol);
+  const funcion = persona.funcion ? conMayuscula(persona.funcion) : "Función sin leer";
+  const aviso = persona.avisos[0];
   return (
     <li
       className={cx(
         "relative grid items-start gap-x-5 gap-y-2.5 border-b border-borde px-5 py-3.5 last:border-b-0",
         "before:absolute before:inset-y-0 before:left-0 before:w-[3px]",
-        MARCA[consecuencia],
+        MARCA[consecuencia] ?? (teToca && !esContratista ? POR_DECIDIR : undefined),
         REJILLA,
       )}
     >
@@ -87,7 +101,7 @@ function Fila({ persona }: { persona: Persona }) {
         <span className="min-w-0">
           <span className="block truncate font-medium group-hover:text-primario">{persona.trabajador.nombre}</span>
           <span className="block truncate text-13 text-texto-tenue">
-            {persona.funcion ? conMayuscula(persona.funcion) : "Función sin leer"}
+            {esContratista ? funcion : `${persona.contratista}, ${funcion.toLowerCase()}`}
           </span>
         </span>
       </Link>
@@ -121,11 +135,16 @@ function Fila({ persona }: { persona: Persona }) {
         ) : (
           <p className="line-clamp-2 text-texto-suave">{detenido ? persona.veredictoRazon : situacion(persona)}</p>
         )}
+        {!esContratista && detenido && (
+          <p className="mt-2 text-13 text-texto-tenue">
+            {aviso ? `Le toca al contratista. El agente le avisó el ${momentoCorto(aviso.creadoEn)}.` : "Le toca corregirlo al contratista."}
+          </p>
+        )}
       </div>
 
       <Link
         href={accion.href}
-        className={cx(boton(detenido || consecuencia === "sin_documentos" ? "secundario" : "fantasma"), "w-full @4xl:w-auto")}
+        className={cx(boton(teToca ? "secundario" : "fantasma"), "w-full @4xl:w-auto")}
       >
         {accion.nombre}
       </Link>
@@ -133,10 +152,10 @@ function Fila({ persona }: { persona: Persona }) {
   );
 }
 
-/** La gente del contratista en una sola lista: arriba quien está detenido, lo más antiguo primero. */
-export function MiGente({ gente, ver }: { gente: Persona[]; ver: unknown }) {
+/** Los trabajadores en una sola lista: arriba lo que le toca a quien mira, lo más antiguo primero. */
+export function Lista({ gente, rol, ver }: { gente: Persona[]; rol: Rol; ver: unknown }) {
   const cuenta = contarPor(gente);
-  const conGente = ORDEN.contratista.filter((consecuencia) => cuenta(consecuencia) > 0);
+  const conGente = ORDEN[rol].filter((consecuencia) => cuenta(consecuencia) > 0);
   const activa = esConsecuencia(ver) && conGente.includes(ver) ? ver : "todos";
   const orden = (persona: Persona) => conGente.indexOf(persona.consecuencia);
   const visibles = gente
@@ -169,7 +188,7 @@ export function MiGente({ gente, ver }: { gente: Persona[]; ver: unknown }) {
         </div>
         <ul>
           {visibles.map((persona) => (
-            <Fila key={persona.id} persona={persona} />
+            <Fila key={persona.id} persona={persona} rol={rol} />
           ))}
         </ul>
       </section>
