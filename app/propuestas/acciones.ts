@@ -1,0 +1,76 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { db } from "@/lib/db";
+import { alcance, puede } from "@/lib/permisos";
+import { exigirUsuario } from "@/lib/sesion";
+import type { TipoPropuesta } from "@/prisma/generated/enums";
+import type { Falla } from "./fallas";
+
+const SANCIONES: TipoPropuesta[] = ["amonestacion", "multa", "retencion"];
+const MOTIVO_MINIMO = 15;
+const BITACORA = { aprobada: "aprobar_sancion", rechazada: "rechazar_sancion" } as const;
+
+/** A dónde vuelve la persona: la dirección que manda el formulario, si es de la plataforma. */
+function volverA(datos: FormData): string {
+  const volver = datos.get("volver");
+  return typeof volver === "string" && /^\/(?!\/)/.test(volver) ? volver : "/administrador";
+}
+
+/**
+ * El administrador de obra aprueba o rechaza una amonestación, una multa o una retención que
+ * propuso el agente. La decisión queda en la propuesta, con quién la tomó y por qué, y en la
+ * bitácora. El contratista ve la propuesta recién cuando queda aprobada.
+ */
+export async function decidirSancion(propuestaId: string, decision: "aprobada" | "rechazada", datos: FormData) {
+  const { quien } = await exigirUsuario("administrador_obra");
+  const destino = volverA(datos);
+  const falla = await guardar(quien, propuestaId, decision, datos);
+  if (falla) redirect(`${destino}${destino.includes("?") ? "&" : "?"}falla=${falla}`);
+  redirect(destino);
+}
+
+async function guardar(
+  quien: Awaited<ReturnType<typeof exigirUsuario>>["quien"],
+  propuestaId: string,
+  decision: "aprobada" | "rechazada",
+  datos: FormData,
+): Promise<Falla | null> {
+  if (!puede(quien, "decidir_sancion")) return "no_se_puede";
+  const propuesta = await db.propuesta.findFirst({
+    where: {
+      AND: [{ id: propuestaId, tipo: { in: SANCIONES }, estado: "pendiente" }, alcance(quien).propuestas],
+    },
+  });
+  if (!propuesta) return "no_se_puede";
+  const escrito = datos.get("motivo");
+  const motivo = typeof escrito === "string" ? escrito.trim() : "";
+  if (decision === "rechazada" && motivo.length < MOTIVO_MINIMO) return "falta_motivo";
+
+  // Solo se decide una propuesta que sigue pendiente: si otra persona se adelantó, no se pisa.
+  const decididas = await db.$transaction(async (tx) => {
+    const { count } = await tx.propuesta.updateMany({
+      where: { id: propuesta.id, estado: "pendiente" },
+      data: { estado: decision, decididaPorId: quien.usuarioId, decididaEn: new Date(), motivoDecision: motivo || null },
+    });
+    if (count === 0) return 0;
+    await tx.bitacora.create({
+      data: {
+        obraId: propuesta.obraId,
+        actor: "persona",
+        usuarioId: quien.usuarioId,
+        accion: BITACORA[decision],
+        contratoMarcoId: propuesta.contratoMarcoId,
+        asignacionId: propuesta.asignacionId,
+        entrada: {
+          propuestaId: propuesta.id,
+          tipo: propuesta.tipo,
+          monto: propuesta.monto,
+          ...(motivo ? { motivo } : {}),
+        },
+      },
+    });
+    return count;
+  });
+  return decididas === 0 ? "no_se_puede" : null;
+}
