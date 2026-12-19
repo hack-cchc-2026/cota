@@ -73,3 +73,17 @@ export async function recuperarAbandonados(): Promise<number> {
   const { count } = await db.evento.updateMany({ where: abandonado, data: { estado: "pendiente" } });
   return count;
 }
+
+/**
+ * Al arrancar el servicio desplegado, donde corre un solo proceso de fondo: todo lo que figura
+ * «en proceso» es de la corrida anterior, que ya no existe. Vuelve a la cola de inmediato, sin
+ * esperar el plazo de abandono. En local no se usa: puede haber otro proceso atendiendo.
+ */
+export async function recuperarTrasReinicio(): Promise<number> {
+  await db.evento.updateMany({
+    where: { estado: "en_proceso", intentos: { gte: INTENTOS } },
+    data: { estado: "fallido", error: "El proceso de fondo se detuvo cada vez que tomó este evento.", terminadoEn: new Date() },
+  });
+  const { count } = await db.evento.updateMany({ where: { estado: "en_proceso" }, data: { estado: "pendiente" } });
+  return count;
+}
