@@ -9,7 +9,7 @@ import { mensajeDeFalla } from "@/lib/casos/fallas";
 import { db } from "@/lib/db";
 import { alcance, puede } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
-import { aprobarCaso, pedirParte, rechazarCaso } from "./acciones";
+import { aprobarCaso, observar, pedirParte, rechazarCaso } from "./acciones";
 import { LoQueHaceSolo, OfertasDelAgente } from "./Autonomia";
 import { casosDeEjemplo } from "./ejemplos";
 import { aTarjeta } from "./tarjeta";
@@ -35,6 +35,9 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
   const documento = abierto?.documentos.find(({ id }) => id === consulta.doc) ?? null;
   const porResponder = casos.filter(({ propuesta }) => propuesta?.decide).length;
   const mensaje = mensajeDeFalla(consulta.falla);
+  // El servidor vuelve a comprobar este permiso al recibir la observación.
+  const puedeObservar = !deEjemplo && puede(sesion.quien, "observar_caso");
+  const contratistaDe = new Map(guardados.map(({ id, contratista }) => [id, contratista]));
   const ver = (caso: string, doc?: string) => `/casos?caso=${caso}${doc ? `&doc=${doc}` : ""}`;
 
   return (
@@ -90,6 +93,11 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
                   verDocumento={(doc) => ver(caso.id, doc)}
                   // Los casos de ejemplo no existen en la base: sus botones quedan apagados.
                   decidir={deEjemplo ? undefined : { aprobar: aprobarCaso.bind(null, caso.id), rechazar: rechazarCaso.bind(null, caso.id) }}
+                  observar={
+                    puedeObservar
+                      ? { enviar: observar.bind(null, caso.id), para: contratistaDe.get(caso.id) ?? "el contratista" }
+                      : undefined
+                  }
                 />
               ) : (
                 <FilaDeCaso key={caso.id} caso={caso} href={ver(caso.id)} />

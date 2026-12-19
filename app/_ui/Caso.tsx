@@ -17,8 +17,11 @@ export type Caso = {
   tono: "mal" | "ojo" | "bien";
   sello: string;
   consecuencia: string;
-  /** Lo que el agente ya hizo, del más antiguo al más nuevo, en primera persona. */
-  pasos: { cuando: Date; texto: string }[];
+  /**
+   * Lo que pasó en el caso, del más antiguo al más nuevo. Lo del agente va en primera persona;
+   * lo que respondió una persona se marca para que se lea el ida y vuelta.
+   */
+  pasos: { cuando: Date; texto: string; dePersona?: boolean }[];
   /** Lo que propone y espera una decisión. Sin propuesta, el caso no le pide nada a quien mira. */
   propuesta: {
     texto: string;
@@ -26,6 +29,8 @@ export type Caso = {
     /** Si le toca decidirla a quien mira. Cuando no, se dice quién la decide, si alguien la decide. */
     decide: boolean;
     laDecide?: string;
+    /** A quién le llega lo que proponga en cambio quien rechaza. */
+    otraParte?: string;
     /** Algo que conviene saber antes de aprobar: por ejemplo, que la firma es simulada. */
     nota?: string;
   } | null;
@@ -48,6 +53,18 @@ const parte = "text-13 font-medium text-texto-suave";
 function Sello({ caso }: { caso: Caso }) {
   return (
     <span className={cx("inline-flex h-6 items-center rounded-full px-2.5 text-13 font-medium whitespace-nowrap", SELLO[caso.tono])}>{caso.sello}</span>
+  );
+}
+
+/** Lo que respondió una persona: quién y qué hizo, y debajo sus palabras, apartadas con una línea. */
+function DePersona({ texto }: { texto: string }) {
+  const [, quien, dicho] = texto.match(/^(.*?):\s*«(.*)»\s*$/s) ?? [];
+  if (!quien || !dicho) return <span className="text-15 font-medium">{texto}</span>;
+  return (
+    <span className="text-15">
+      <span className="font-medium">{quien}</span>
+      <span className="mt-1 block border-l-2 border-borde-fuerte pl-2.5 text-texto-suave">{dicho}</span>
+    </span>
   );
 }
 
@@ -79,14 +96,19 @@ export function TarjetaDeCaso({
   caso,
   verDocumento,
   decidir,
+  observar,
 }: {
   caso: Caso;
   /** La dirección que abre al lado un documento redactado, por su id. */
   verDocumento: (documentoId: string) => string;
   decidir?: { aprobar: (datos: FormData) => Promise<void>; rechazar: (datos: FormData) => Promise<void> };
+  /** Solo la constructora: dejarle una observación al contratista dentro del caso. */
+  observar?: { enviar: (datos: FormData) => Promise<void>; para: string };
 }) {
   const [primero] = caso.documentos;
   const puntos = enPuntos(caso.detalle);
+  const huboRespuestas = caso.pasos.some(({ dePersona }) => dePersona);
+  const otraParte = caso.propuesta?.otraParte ?? "la otra parte";
   return (
     <article aria-labelledby={`caso-${caso.id}`} className={cx(TARJETA, BARRA[caso.tono], "@container")}>
       <header className="px-5 pt-4">
@@ -117,12 +139,12 @@ export function TarjetaDeCaso({
           <p className="mt-1 max-w-[60ch]">{caso.consecuencia}</p>
         </div>
         <div>
-          <h3 className={parte}>Qué hice ya</h3>
+          <h3 className={parte}>{huboRespuestas ? "Qué ha pasado" : "Qué hice ya"}</h3>
           <ol className="mt-1">
             {caso.pasos.map((paso, indice) => (
               <li key={indice} className="grid grid-cols-[4.25rem_minmax(0,1fr)] gap-x-3 border-b border-borde py-1.5 last:border-b-0">
                 <span className="text-13 leading-6 text-texto-tenue tabular-nums">{diaCorto(paso.cuando)}</span>
-                <span className="text-15">{paso.texto}</span>
+                {paso.dePersona ? <DePersona texto={paso.texto} /> : <span className="text-15">{paso.texto}</span>}
               </li>
             ))}
           </ol>
@@ -161,14 +183,23 @@ export function TarjetaDeCaso({
                 </button>
               </form>
               <details className="group min-w-0">
-                <summary className={cx(boton("secundario"), "list-none [&::-webkit-details-marker]:hidden")}>Rechazar con motivo</summary>
-                <form action={decidir?.rechazar} className="mt-3 w-96 max-w-full">
+                <summary className={cx(boton("secundario"), "list-none [&::-webkit-details-marker]:hidden")}>Rechazar o proponer otra cosa</summary>
+                <form action={decidir?.rechazar} className="mt-3 w-[28rem] max-w-full">
                   <label className={rotulo}>
                     Por qué no
-                    <textarea name="motivo" required minLength={10} rows={3} className={areaDeTexto} />
+                    <textarea name="motivo" required minLength={10} maxLength={500} rows={2} className={areaDeTexto} />
                   </label>
-                  <p className="mt-1.5 text-13 text-texto-suave">Tu motivo queda como criterio de esta obra: el agente lo toma en cuenta la próxima vez.</p>
-                  <button disabled={!decidir} className={cx(boton("secundario", "chico"), "mt-2")}>
+                  <p className="mt-1.5 text-13 text-texto-suave">
+                    Lo lee solo tu lado. Queda como criterio de esta obra: lo tomo en cuenta la próxima vez.
+                  </p>
+                  <label className={cx(rotulo, "mt-3")}>
+                    Qué propones en cambio <span className="font-normal text-texto-tenue">(si quieres)</span>
+                    <textarea name="contrapropuesta" minLength={10} maxLength={500} rows={2} className={areaDeTexto} />
+                  </label>
+                  <p className="mt-1.5 text-13 text-texto-suave">
+                    Esto sí le llega a {otraParte}: lo reviso y se lo propongo con mi opinión.
+                  </p>
+                  <button disabled={!decidir} className={cx(boton("secundario", "chico"), "mt-2.5")}>
                     Rechazar la propuesta
                   </button>
                 </form>
@@ -177,6 +208,24 @@ export function TarjetaDeCaso({
           )}
           {caso.propuesta.decide && caso.propuesta.nota && <p className="mt-2 text-13 text-texto-suave">{caso.propuesta.nota}</p>}
         </div>
+      )}
+
+      {observar && (
+        <details className="mx-5 mt-3">
+          <summary className={cx(boton("secundario", "chico"), "list-none [&::-webkit-details-marker]:hidden")}>
+            Dejar una observación a {observar.para}
+          </summary>
+          <form action={observar.enviar} className="mt-3 w-[28rem] max-w-full">
+            <label className={rotulo}>
+              Observación
+              <textarea name="observacion" required minLength={10} maxLength={500} rows={2} className={areaDeTexto} />
+            </label>
+            <p className="mt-1.5 text-13 text-texto-suave">
+              La lee {observar.para} dentro de este caso, y yo le digo qué tiene que hacer con ella.
+            </p>
+            <button className={cx(boton("secundario", "chico"), "mt-2.5")}>Enviar la observación</button>
+          </form>
+        </details>
       )}
 
       <p className="mt-4 border-t border-borde px-5 py-3 text-15 text-texto-suave">
