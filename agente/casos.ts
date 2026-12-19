@@ -33,7 +33,7 @@ export type CasoNuevo = {
 export function estadoInicial(caso: Pick<CasoNuevo, 'propuesta'>): EstadoCaso {
   if (!caso.propuesta || caso.propuesta.accion === 'no_hacer_nada') return 'abierto'
   const { accion } = caso.propuesta
-  return accion === 'enviar_a_firma' || accion === 'confirmar_acuerdo' ? 'esperando_aprobacion' : 'esperando_respuesta'
+  return ['enviar_a_firma', 'confirmar_acuerdo', 'aceptar_contrapropuesta'].includes(accion) ? 'esperando_aprobacion' : 'esperando_respuesta'
 }
 
 /** Guarda o actualiza el caso y sus pasos. Un evento reintentado no repite pasos. */
@@ -145,7 +145,11 @@ export async function avisarDelCaso(
     })
     avisados.push(marco.contratista.razonSocial)
   }
-  if (para.includes('trabajador') && textos.trabajador && caso.asignacionId) {
+  const yaSabe =
+    para.includes('trabajador') &&
+    (await db.aviso.count({ where: { clave: { startsWith: `caso:${caso.id}:` }, paraTrabajadorId: { not: null } } })) > 0
+  // Al trabajador se le cuenta una vez por caso: una propuesta rehecha o un reintento no le llegan de nuevo.
+  if (para.includes('trabajador') && textos.trabajador && caso.asignacionId && !yaSabe) {
     const { trabajador } = await db.asignacion.findUniqueOrThrow({
       where: { id: caso.asignacionId },
       include: { trabajador: true },

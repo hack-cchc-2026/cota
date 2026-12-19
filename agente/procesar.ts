@@ -27,6 +27,7 @@ import { fichaDeAsistencia } from './lecturas'
 import { afectados, recibirMarco } from './marco'
 import { cerrarMes, explicarCalculo, pedidosAnteriores, recibirPapeles } from './mes'
 import { ordenarCarpeta } from './carpeta'
+import { mediar } from './mediar'
 import { responderConsulta } from './consulta'
 import { revisarPedidoDeDesvinculacion } from './desvinculacion'
 import { perseguirMeta } from './meta'
@@ -127,8 +128,10 @@ async function atender(evento: Evento): Promise<Salida> {
       return revisarPedidoDeDesvinculacion(evento)
     case 'consulta':
       return responderConsulta(evento)
+    case 'retencion_regularizada':
+      throw new Error('El agente todavía no propone liberar retenciones.')
     case 'mediacion':
-      throw new Error('El agente todavía no media entre las partes.')
+      return mediar(evento)
     case 'revision_de_meta':
       return perseguirMeta(evento)
     case 'mensaje_al_agente':

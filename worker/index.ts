@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { setTimeout as esperar } from "node:timers/promises";
 import { procesarEvento } from "@/agente/procesar";
+import { avisarSiSeRegularizo } from "@/lib/mes/regularizar";
 import { plazosVencidos } from "@/agente/reloj";
 import { metasPorRevisar } from "@/agente/reloj-metas";
 import { db } from "@/lib/db";
@@ -31,6 +32,7 @@ async function trabajar() {
       }
       decir(`toma    ${fila.tipo} ${fila.id} (intento ${fila.intentos})`);
       const estado = await atender(fila, procesarEvento);
+      if (estado === "terminado" && (await avisarSiSeRegularizo(fila)) > 0) decir(`regularizado  ${fila.id}: queda pedida la liberación de la retención`);
       decir(`${estado === "pendiente" ? "reintenta" : estado}  ${fila.tipo} ${fila.id}`);
     } catch (error) {
       console.error("No se pudo tomar o anotar un evento:", error);

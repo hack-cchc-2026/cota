@@ -73,7 +73,9 @@ export const abrirCaso = definir({
     siNadieResponde: z
       .object({
         fechaLimite: z.iso.date(),
-        siguientePaso: z.string().describe('En primera persona: «Le recuerdo a Pinturas Soto»'),
+        siguientePaso: z
+          .string()
+          .describe('Qué pasa ese día, sin hablarle a nadie: lo leen la constructora y el contratista. «Recordatorio a Pinturas Soto», «Aviso al administrador de obra»'),
       })
       .nullable(),
     textos: z.object({
@@ -198,7 +200,7 @@ export const darSeguimiento = definir({
       where: { id: casoId },
       data:
         paso === 'recordar'
-          ? { plazo: new Date(`${nuevaFechaLimite}T00:00:00Z`), siguientePaso: 'Le aviso al administrador de obra' }
+          ? { plazo: new Date(`${nuevaFechaLimite}T00:00:00Z`), siguientePaso: 'Aviso al administrador de obra' }
           : { estado: 'escalado', plazo: null, siguientePaso: null },
     })
     // Un paso por clase: así se sabe si ya se recordó, y un reintento no lo repite.
