@@ -23,6 +23,8 @@ export type ReglaDelMes = (typeof REGLAS_DEL_MES)[number]
 /** Los papeles de un mes se entregan hasta el día 10 del siguiente. */
 export const DIA_LIMITE = 10
 
+type Persona = { nombre: string; rut: string }
+
 /** Alguien que marcó asistencia en el mes. */
 export type Trabajado = {
   /** null si no está asignado a este contrato marco. */
@@ -38,6 +40,8 @@ export type MesACruzar = {
   contratista: { nombre: string; rut: string }
   obra: string
   trabajados: Trabajado[]
+  /** Quienes no vinieron en todo el mes y lo tienen justificado: que estén cotizados no extraña. */
+  ausentes?: Persona[]
   papeles: { documentoId: string; ficha: FichaMensual }[]
 }
 
@@ -201,7 +205,10 @@ export function cruzarMes(mes: MesACruzar): {
     )
   }
 
-  if (mes.trabajados.length === 0) {
+  const estabaAusente = (fila: Fila) => (mes.ausentes ?? []).some((p) => esLaFila(fila, p))
+  // Si toda su gente estaba con ausencia justificada, no falta ninguna hoja.
+  const nadieTeniaQueVenir = cotizadas.length > 0 && cotizadas.every(estabaAusente)
+  if (mes.trabajados.length === 0 && !nadieTeniaQueVenir) {
     observar(
       'sin_asistencia',
       `No hay asistencia cargada de ${deQueMes} para este contratista: no hay con qué comparar las planillas.`,
@@ -271,7 +278,7 @@ export function cruzarMes(mes: MesACruzar): {
     for (const fila of cotizadas) {
       const clave = formatearRut(fila.rut) ?? normalizar(fila.nombre)
       if (fila.ilegibles.length > 0 || yaDichos.has(clave)) continue
-      if (mes.trabajados.some((p) => esLaFila(fila, p))) continue
+      if (mes.trabajados.some((p) => esLaFila(fila, p)) || estabaAusente(fila)) continue
       yaDichos.add(clave)
       observar(
         'cotizado_sin_asistencia',
@@ -365,7 +372,7 @@ function mismoNombre(a: string, b: string): boolean {
 }
 
 /** Por RUT. Si la planilla no lo trae, por nombre. */
-function esLaFila(fila: FilaMensual, { nombre, rut }: Trabajado): boolean {
+function esLaFila(fila: FilaMensual, { nombre, rut }: Persona): boolean {
   const leido = formatearRut(fila.rut)
   const suyo = formatearRut(rut)
   if (leido && suyo) return leido === suyo

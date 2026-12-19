@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import type { Contexto } from '../agente/contexto'
+import { cerrarMes } from '../agente/mes'
 import { eventoDesdeFila, procesarEvento } from '../agente/procesar'
 import { plazosVencidos } from '../agente/reloj'
 import { db } from '../lib/db'
@@ -125,8 +127,53 @@ async function recorrer(obra: Obra, nota: (linea: string, bien?: boolean) => voi
   const fin = await dar(obra, en('23', '09:00'))
   nota('al terminar la licencia le recuerda al contratista y no le escribe al trabajador', fin.length === 1 && fin[0]!.paraEmpresaId === obra.contratista.id)
   mostrar(fin)
+  await db.registroDia.create({ data: { obraId: obra.id, asignacionId: ana.id, rut: '11111111-1', nombre: 'Ana Rivas Lagos', fecha: new Date('2026-11-10T00:00:00Z'), enFicha: false, enAsistencia: true } })
+  await cerrarNoviembre(obra, nota, { nombre: 'Carlos Fuentes Muñoz', rut: '12345678-5' }, async () => {
+    const tardia = await registrar(carlos.id, 'Carlos Fuentes Muñoz', { clase: 'licencia', desde: '2026-11-02', hasta: '2026-11-30', folio: '3-7654321', dias: 20, registradaEn: en('23', '10:00').toISOString() }, en('23', '10:00'), null)
+    await dar(obra, en('23', '10:01'), [acordada(tardia.id, carlos.id, '2026-12-23')])
+  })
+
   const bitacora = await db.bitacora.findMany({ where: { AND: [laConstructora.bitacora, { obraId: obra.id }] } })
   nota('la bitácora que lee la constructora no dice de qué se trata', !/vacaciones|licencia|folio/i.test(JSON.stringify(bitacora)))
+}
+
+/** Una licencia de todo noviembre que recién se registra cuando el mes ya se cruzó. */
+async function cerrarNoviembre(
+  obra: Obra,
+  nota: (linea: string, bien?: boolean) => void,
+  ausente: { nombre: string; rut: string },
+  registrarLicencia: () => Promise<unknown>,
+) {
+  const texto = `${ausente.nombre} 30`
+  const ficha = {
+    clase: 'planilla_cotizaciones',
+    periodo: '2026-11',
+    empresa: obra.contratista.razonSocial,
+    empresaRut: obra.contratista.rut,
+    obra: '',
+    encabezado: { pagina: 1, texto: 'Noviembre de 2026' },
+    deudas: [],
+    filas: [{ ...ausente, dias: '30', monto: '270000', ilegibles: [], pagina: 1, texto }],
+  }
+  const { id: planilla } = await db.documento.create({
+    data: { obraId: obra.id, contratoMarcoId: obra.marcoId, tipo: 'planilla_cotizaciones', nombre: 'Planilla', fecha: new Date('2026-11-01T00:00:00Z'), leidoEn: new Date(), lectura: ficha },
+  })
+  const marco = await db.contratoMarco.findUniqueOrThrow({ where: { id: obra.marcoId }, include: { obra: true, contratista: true } })
+  const cruzar = async (vez: number) => {
+    const { id } = await encolar(
+      db,
+      { tipo: 'cierre_de_mes_recibido', obraId: obra.id, porCuentaDe: { rol: 'contratista', empresaId: obra.contratista.id }, contratoMarcoId: obra.marcoId, periodo: '2026-11', documentos: [planilla] },
+      `examen-mes:${obra.id}:${vez}`,
+    )
+    const fila = await db.evento.update({ where: { id }, data: { estado: 'terminado' } })
+    const contexto = { evento: eventoDesdeFila(fila), marco, porAvisar: new Set() } as unknown as Contexto
+    return (await cerrarMes(contexto, '2026-11', '2026-12-23')).hallazgos.map((h) => h.regla)
+  }
+  const abiertos = () => db.hallazgo.count({ where: { obraId: obra.id, regla: 'cotizado_sin_asistencia', estado: 'abierto' } })
+  nota('cotizado y sin marcar en todo noviembre: se pregunta', (await cruzar(1)).includes('cotizado_sin_asistencia') && (await abiertos()) === 1)
+  await registrarLicencia()
+  nota('llega la licencia de ese mes y la pregunta se cierra sola', (await abiertos()) === 0)
+  nota('al volver a cruzar el mes no se pregunta de nuevo', !(await cruzar(2)).includes('cotizado_sin_asistencia'))
 }
 
 export async function correrAusencias(almacen: string): Promise<boolean> {
