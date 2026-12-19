@@ -63,7 +63,13 @@ export function leerContratoMarco(archivo: Archivo): Promise<FichaContratoMarco>
   return leer(
     archivo,
     FichaContratoMarco,
-    'Llena la ficha de este contrato entre la constructora (mandante) y el contratista.',
+    `Llena la ficha de este contrato entre la constructora (mandante) y el contratista.
+
+- alcance_faena es qué incluye y qué no incluye la faena. incluye_precio es si el contratista pone materiales o solo mano de obra, y qué aporta la constructora.
+- entrega_terreno es la fecha de entrega. monto es el precio neto y modalidad, si es a suma alzada, por precios unitarios u otra.
+- documentos_estado_pago son los que se exigen para pagar y hasta qué día se entregan. retenciones incluye el porcentaje, cómo se devuelve y cuándo se puede retener un pago.
+- multas es por qué se aplican y de cuánto son. termino_anticipado son las causales.
+- condiciones_pago, alcance_faena, incluye_precio, documentos_estado_pago, retenciones, multas y termino_anticipado pueden estar en varias cláusulas: anota una fila por cada una, con su cita. Los demás campos van una sola vez.`,
   )
 }
 

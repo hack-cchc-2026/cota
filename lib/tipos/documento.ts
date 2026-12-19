@@ -37,6 +37,16 @@ export const CAMPOS_DE_MARCO = [
   'fecha_termino',
   'condiciones_pago',
   'horario_obra',
+  'alcance_faena',
+  'incluye_precio',
+  'entrega_terreno',
+  'monto',
+  'modalidad',
+  'anticipo',
+  'documentos_estado_pago',
+  'retenciones',
+  'multas',
+  'termino_anticipado',
 ] as const
 
 export const FIRMANTES = ['trabajador', 'empleador', 'mandante', 'contratista', 'otro'] as const
