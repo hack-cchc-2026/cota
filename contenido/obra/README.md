@@ -24,6 +24,13 @@ Todos los datos son inventados.
 Los contratos de los trabajadores están en `examen/casos/` y el comportamiento del agente
 en `agente/instrucciones/`.
 
+## Cuidado al editar
+
+`pnpm db:seed` lee `contrato-marco.md` y los archivos de `examen/casos/` y cita frases
+textuales. Si se cambia la redacción de una cláusula del contrato marco o el formato de un
+caso (las líneas `esperado:`, `Trabajador:`, la lista de papeles, «La jornada será de…»,
+«sueldo base mensual de…»), hay que avisar a plataforma.
+
 ## Pendiente de otras áreas
 
 Cosas que obra necesita y que no puede hacer sola. Cada una trae el texto para avisar.
