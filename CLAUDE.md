@@ -9,6 +9,31 @@ vieja, proponle a la persona cambiar este archivo: no la ignores en silencio.
 
 ---
 
+## Al abrir una sesión, haz esto primero
+
+Antes de responder cualquier pedido, la sesión hace estos cinco pasos, en orden y sin que
+se lo pidan:
+
+1. **Lee este archivo completo.**
+2. **Averigua a quién ayudas.** Mira si existe el archivo `.area` en la raíz del
+   repositorio. Trae una sola palabra: `plataforma`, `agente`, `legal` u `obra`.
+   Si no existe, pregunta una sola vez («¿plataforma, agente, legal u obra?») y créalo con
+   la respuesta. Ese archivo es de cada computador y no se sube: está en `.gitignore`.
+3. **Mira qué hicieron los demás.**
+   ```bash
+   git fetch origin
+   git log origin/main --format='%h %an: %s' -20
+   ```
+4. **Mira en qué va tu área.** Abre la lista de tu área en la sección 17 y compárala con
+   lo que ya existe en tus carpetas. Lo que ya está hecho no se rehace.
+5. **Dile a la persona en tres líneas dónde está parada:** qué está hecho, qué falta, y
+   cuál es la siguiente tarea de la lista. Después sigue con lo que ella pida.
+
+Si la persona pide algo que no es de su área, se hace igual, con las condiciones de la
+sección 4.
+
+---
+
 ## 1. Regla número uno: nada dice que lo escribió una IA
 
 Es la regla más importante del repositorio y no tiene excepciones.
@@ -124,8 +149,8 @@ decide sobre una carpeta, no quién tiene permiso de escribir código.
 | **legal** | El abogado | `contenido/legal/`, los textos legales de la aplicación, los veredictos esperados del examen | `legal/` |
 | **obra** | El constructor | `contenido/obra/`, `agente/instrucciones/`, los casos del examen, el guion de la demo | `obra/` |
 
-**Si no sabes a cuál de los cuatro estás ayudando, pregúntalo una sola vez al empezar**
-(«¿plataforma, agente, legal u obra?») y trabaja con las reglas de esa área.
+**La sesión sabe a quién ayuda por el archivo `.area`** (ver «Al abrir una sesión»). Si no
+existe, lo pregunta una sola vez y lo crea.
 
 ### Cualquiera puede programar en cualquier parte, con tres condiciones
 
@@ -640,3 +665,105 @@ pantalla va como propuesta o no va.
 | **Evento** | Lo que despierta al agente |
 | **Bitácora** | El registro de todo lo que el agente hizo y quién aprobó |
 | **Faena** | El trabajo contratado (pintura, enfierradura, moldaje) |
+
+---
+
+## 17. Por dónde empieza cada área
+
+Lista ordenada de cada área. Se avanza de arriba hacia abajo. Cuando una tarea queda
+integrada en `main`, la siguiente sesión la ve en las carpetas y sigue con la que viene.
+
+**Punto de partida (sábado 19, madrugada):** el repositorio tiene esta guía y las carpetas
+vacías. No hay nada construido.
+
+### Plataforma
+
+No depende de nadie. **Su primera tarea desbloquea a todos los demás.**
+
+1. **La base del proyecto:** Next.js con App Router, TypeScript estricto, Tailwind y
+   Prisma, con los comandos de la sección 8. Se integra apenas compila y se avisa al grupo.
+2. **El modelo de datos:** empresa, usuario, obra, contrato marco, trabajador, asignación,
+   documento, hallazgo, ficha diaria, registro del día, propuesta, evento y bitácora.
+3. **Datos inventados** de la demo (sección 12) con `pnpm db:seed`.
+4. **Entrada por rol:** un usuario de prueba por cada rol y el enlace personal del
+   trabajador. Junto con eso, `lib/permisos/`.
+5. **Subida de archivos y cola de eventos:** al subir un documento se guarda y se crea un
+   evento. El proceso de fondo lo toma y llama a una sola función del agente.
+6. **Bandeja del administrativo y legajo del trabajador,** con el documento a un lado y la
+   cita al otro. Mientras el agente no esté, se arma con datos falsos.
+7. **Expediente del mandante.**
+8. Después, en orden: ficha del día, carpeta del trabajador, cierre de mes.
+
+### Agente
+
+Las tareas 1 a 3 no necesitan la base del proyecto: son archivos sueltos.
+
+1. **Los tipos compartidos** en `lib/tipos/`: la ficha que devuelve un lector, los tipos de
+   evento, el hallazgo y el veredicto. Se avisa a plataforma apenas estén.
+2. **El lector de un contrato:** recibe un PDF o una foto y devuelve la ficha con la cita
+   de cada dato. Se prueba con un caso de `examen/casos/`.
+3. **Las reglas fijas** en `lib/reglas/`, cada una con su prueba: normalizar texto, RUT,
+   fechas dentro del plazo, lugar igual a la obra, firmas, papeles faltantes,
+   equivalencias de faenas.
+4. **El bucle con herramientas** y sus candados (sección 10.6).
+5. **El examen:** `pnpm examen` corre todos los casos y dice cuántos acierta.
+6. **La función que llama el proceso de fondo:** recibe un evento y corre el agente.
+7. Después, en orden: avisos y anexos redactados, cruce de la asistencia del día, cierre
+   de mes y propuesta de retención.
+
+Necesita de **obra** los casos del examen y las instrucciones; de **legal**, las reglas de
+cruce. Mientras no lleguen, trabaja con un caso inventado propio y lo reemplaza después.
+
+### Obra
+
+No depende de la base del proyecto: puede empezar de inmediato.
+
+1. **El contrato marco inventado** en `contenido/obra/contrato-marco.md`: obra, faena,
+   plazo, condiciones de pago y las cláusulas que un administrador de obra pondría.
+2. **Los 10 casos del examen** en `examen/casos/`, un archivo por contrato
+   (`01-nombre.md`, `02-nombre.md`…). Cada uno trae el texto del contrato del trabajador,
+   qué error tiene y qué veredicto debería dar el agente. Reparto propuesto, para que
+   aparezca cada tipo de problema:
+   - cinco contratos correctos;
+   - uno con la función escrita de otra forma, pero que sí cubre la faena;
+   - uno que dice «hasta el término de la obra», sin fecha;
+   - uno con una función genérica que no cubre la faena;
+   - uno de otra obra, sin anexo de traslado;
+   - uno sin la firma del trabajador.
+3. **El vocabulario de faenas** en `contenido/obra/faenas.md`: qué oficios cubren qué
+   faena, con sus variantes habladas.
+4. **Las instrucciones del agente** en `agente/instrucciones/`, un archivo por situación:
+   llega un lote de contratos, llega la ficha del día, llega la asistencia, un contratista
+   no responde (cuándo se le recuerda, cuándo se escala y a quién).
+5. **El libro de asistencia y la ficha diaria de ejemplo** en `contenido/obra/`.
+6. Después: probar la aplicación desplegada como contratista y como administrativo, y el
+   guion de la demo en `docs/`.
+
+Cada caso del examen empieza con estas líneas, para que el comando del examen las pueda
+leer (agente puede ajustar el formato y avisa si lo hace):
+
+```
+esperado: apto | observado | no_apto
+motivo: una frase con la razón
+```
+
+### Legal
+
+No depende de la base del proyecto: puede empezar de inmediato.
+
+1. **La lista del legajo** en `contenido/legal/legajo.md`: cada papel, si es obligatorio o
+   condicional, quién lo firma y qué se revisa en él.
+2. **Las reglas de cruce** en `contenido/legal/reglas-de-cruce.md`, entre 10 y 15. Cada una
+   dice qué se compara entre el contrato marco y el contrato del trabajador, cuándo queda
+   observado y cuándo no apto, y su fundamento.
+3. **Las plantillas** en `contenido/legal/`: contrato de trabajo y anexo de traslado a la
+   obra.
+4. **Confirmar el veredicto esperado** de cada caso de `examen/casos/`.
+5. **Las dudas abiertas** de la sección 15, respondidas en `contenido/legal/dudas.md`.
+   Cuando una queda confirmada, se avisa al grupo para que el código la pueda afirmar.
+6. **Los textos de consentimiento y de privacidad** que ve el trabajador.
+7. Después: revisar uno por uno los veredictos que da el agente, y la parte legal del
+   pitch en `docs/`.
+
+Legal y obra también pueden escribir las reglas en `lib/reglas/` a partir de sus propios
+textos, avisando a agente.

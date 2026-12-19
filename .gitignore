@@ -27,3 +27,6 @@ almacen/
 .claude/settings.local.json
 .claude/worktrees/
 .claude/launch.json
+
+# área de cada computador (ver CLAUDE.md, «Al abrir una sesión»)
+.area
