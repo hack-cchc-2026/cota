@@ -1,4 +1,5 @@
-import { ChevronRight } from "lucide-react";
+import { Check, ChevronRight, FileText } from "lucide-react";
+import { boton, cx } from "@/app/_ui/estilos";
 import { Marco } from "@/app/_ui/Marco";
 import { enumerar } from "@/app/_ui/Pagina";
 import Link from "next/link";
@@ -52,6 +53,46 @@ const PASOS: { href: string; nombre: string; pendiente: CarpetaDelTrabajador["pe
   },
 ];
 
+type Pendiente = CarpetaDelTrabajador["pendientes"][number];
+
+// Lo que le toca hacer ahora, dicho como una sola cosa y con su botón.
+const AHORA: Record<Pendiente, { titulo: (c: CarpetaDelTrabajador) => string; detalle: string; boton: string }> = {
+  privacidad: {
+    titulo: () => "Antes de empezar, lee cómo se usan tus datos",
+    detalle: "Son dos textos cortos. Los aceptas por separado.",
+    boton: "Leer y aceptar",
+  },
+  datos: {
+    titulo: () => "Faltan tus datos",
+    detalle: "Tu RUT y cómo avisarte. Con eso tu empleador recibe tu solicitud.",
+    boton: "Completar mis datos",
+  },
+  contratacion: {
+    titulo: () => "Faltan los datos para tu contrato",
+    detalle: "Tu previsión, tu salud y dónde te pagan. Se piden recién ahora, para hacer tu contrato.",
+    boton: "Completar los datos",
+  },
+  firmar: {
+    titulo: (c) => `Tienes ${cuantos(c.porFirmar.length, "documento", "documentos")} por firmar`,
+    detalle: "Léelo completo antes de firmar. Te queda una copia aquí.",
+    boton: "Leer y firmar",
+  },
+  dias: {
+    titulo: (c) => `${cuantos(c.diasPorResponder.length, "día espera", "días esperan")} que digas si está bien`,
+    detalle: "Revisa los días que te registraron. Si uno no calza, lo dices ahí mismo.",
+    boton: "Revisar mis días",
+  },
+};
+
+// Solo lo que de verdad se completa una vez lleva visto bueno; firmar y los días van y vienen.
+const HECHO: Partial<Record<Pendiente, (c: CarpetaDelTrabajador) => boolean>> = {
+  privacidad: (c) => Boolean(c.aceptado.privacidad),
+  datos: (c) => !c.faltanDatos,
+  contratacion: (c) => Boolean(c.contratacion),
+};
+
+const TARJETA = "relative overflow-hidden rounded-bloque border border-borde before:absolute before:inset-y-0 before:left-0 before:w-[3px]";
+
 export default async function InicioDeTrabajador() {
   const sesion = await exigirTrabajador();
   const ver = alcance(sesion.quien);
@@ -62,6 +103,8 @@ export default async function InicioDeTrabajador() {
     db.documento.findMany({ where: ver.documentos, orderBy: { creadoEn: "asc" } }),
   ]);
 
+  const siguiente = carpeta ? PASOS.find(({ pendiente }) => carpeta.pendientes.includes(pendiente)) : undefined;
+
   return (
     <Marco sesion={sesion}>
       <h1 className="text-28 font-medium">Hola, {sesion.nombre.split(" ")[0]}</h1>
@@ -70,26 +113,60 @@ export default async function InicioDeTrabajador() {
         {obras.length > 0 && ` en ${enumerar(obras.map((obra) => obra.nombre))}`}.
       </p>
 
+      {carpeta && siguiente && (
+        <section aria-labelledby="ahora" className={cx(TARJETA, "mt-6 px-5 py-4 before:bg-ojo")}>
+          <p className="text-13 font-medium text-texto-suave">
+            Te falta {cuantos(carpeta.pendientes.length, "cosa", "cosas")}. Empieza por esta:
+          </p>
+          <h2 id="ahora" className="mt-1 text-19 font-medium text-pretty">
+            {AHORA[siguiente.pendiente].titulo(carpeta)}
+          </h2>
+          <p className="mt-1 text-15 text-texto-suave">{AHORA[siguiente.pendiente].detalle}</p>
+          <Link href={siguiente.href} className={cx(boton("principal", "grande"), "mt-4 w-full")}>
+            {AHORA[siguiente.pendiente].boton}
+          </Link>
+        </section>
+      )}
+      {carpeta && !siguiente && (
+        <section className={cx(TARJETA, "mt-6 px-5 py-4 before:bg-bien")}>
+          <h2 className="text-19 font-medium">Estás al día</h2>
+          <p className="mt-1 text-15 text-texto-suave">No tienes nada pendiente. Si llega un documento o un día por revisar, aparece aquí.</p>
+        </section>
+      )}
+
       {carpeta && (
-        <ul className="mt-7 border-t border-borde">
-          {PASOS.map(({ href, nombre, pendiente, detalle }) => (
-            <li key={href} className="border-b border-borde">
-              <Link
-                href={href}
-                className="-mx-2 flex min-h-14 items-center justify-between gap-4 rounded-fila px-2 py-3 text-16 transition-colors duration-150 hover:bg-realce focus-visible:-outline-offset-2"
-              >
-                <span>
-                  {nombre}
-                  <span className="block text-15 text-texto-suave">{detalle(carpeta)}</span>
-                </span>
-                {carpeta.pendientes.includes(pendiente) ? (
-                  <span className="shrink-0 rounded-full bg-ojo/15 px-2.5 py-0.5 text-13 font-medium">Pendiente</span>
-                ) : (
-                  <ChevronRight size={20} strokeWidth={1.75} aria-hidden className="shrink-0 text-texto-tenue" />
-                )}
-              </Link>
-            </li>
-          ))}
+        <ul className="mt-6 border-t border-borde">
+          {PASOS.map(({ href, nombre, pendiente, detalle }) => {
+            const falta = carpeta.pendientes.includes(pendiente);
+            const hecho = !falta && (HECHO[pendiente]?.(carpeta) ?? false);
+            return (
+              <li key={href} className="border-b border-borde">
+                <Link
+                  href={href}
+                  className="-mx-2 flex min-h-14 items-center gap-3 rounded-fila px-2 py-3 text-16 transition-colors duration-150 hover:bg-realce focus-visible:-outline-offset-2"
+                >
+                  <span
+                    aria-hidden
+                    className={cx(
+                      "flex size-6 shrink-0 items-center justify-center rounded-full",
+                      falta ? "border-[1.5px] border-ojo" : hecho ? "bg-bien-suave text-bien" : "border-[1.5px] border-borde-fuerte",
+                    )}
+                  >
+                    {hecho && <Check size={14} strokeWidth={2.5} />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className={cx(falta && "font-medium")}>{nombre}</span>
+                    <span className="block text-15 text-texto-suave">{detalle(carpeta)}</span>
+                  </span>
+                  {falta ? (
+                    <span className="shrink-0 rounded-full bg-ojo-suave px-2.5 py-0.5 text-13 font-medium">Pendiente</span>
+                  ) : (
+                    <ChevronRight size={20} strokeWidth={1.75} aria-hidden className="shrink-0 text-texto-tenue" />
+                  )}
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       )}
 
@@ -110,9 +187,10 @@ export default async function InicioDeTrabajador() {
                 <a
                   href={`/documentos/${documento.id}`}
                   target="_blank"
-                  className="-mx-2 flex min-h-14 items-center justify-between gap-4 rounded-fila px-2 py-3 text-16 transition-colors duration-150 hover:bg-realce focus-visible:-outline-offset-2"
+                  className="-mx-2 flex min-h-14 items-center gap-3 rounded-fila px-2 py-3 text-16 transition-colors duration-150 hover:bg-realce focus-visible:-outline-offset-2"
                 >
-                  {documento.nombre}
+                  <FileText size={20} strokeWidth={1.75} aria-hidden className="shrink-0 text-texto-tenue" />
+                  <span className="min-w-0 flex-1">{documento.nombre}</span>
                   <ChevronRight size={20} strokeWidth={1.75} aria-hidden className="shrink-0 text-texto-tenue" />
                 </a>
               </li>
