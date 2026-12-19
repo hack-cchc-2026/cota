@@ -24,3 +24,12 @@ export async function conReintento<T>(llamar: () => Promise<T>, intentos = 3): P
     }
   }
 }
+
+// Sin saldo, la API responde con el mismo código que un archivo malo; sin clave, ni siquiera sale.
+const ES_DE_LA_CUENTA = /credit balance|authentication|api ?key/i
+
+/** Si falla la API, falla el evento y se reintenta. Un archivo malo hay que pedirlo de nuevo. */
+export function esDelArchivo(error: unknown): boolean {
+  if (error instanceof Error && ES_DE_LA_CUENTA.test(error.message)) return false
+  return !(error instanceof Anthropic.APIError) || error instanceof Anthropic.BadRequestError
+}
