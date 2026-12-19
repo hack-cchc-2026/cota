@@ -1,0 +1,248 @@
+import { db } from '../lib/db'
+import {
+  cruzarMes,
+  fechaEnChile,
+  limiteDelMes,
+  mesAnterior,
+  pesos,
+  type HallazgoDelMes,
+  type ReglaDelMes,
+  type Retencion,
+} from '../lib/reglas'
+import type { Evento as FilaDeEvento } from '../prisma/generated/client'
+import { alcanceDe, type Contexto } from './contexto'
+import { fichaMensual } from './lecturas'
+
+const TIPOS_DEL_CIERRE = ['planilla_cotizaciones', 'planilla_pago', 'otro'] as const
+
+// A quién se le avisa cada problema, según agente/instrucciones/08-control-mensual.md. Que falte un
+// papel se le recuerda al contratista; al mandante, recién cuando vence el plazo.
+const AVISAR: Record<ReglaDelMes, ('contratista' | 'mandante')[]> = {
+  falta_f30_1: ['contratista'],
+  falta_planilla: ['contratista'],
+  papel_no_corresponde: ['contratista'],
+  sin_asistencia: ['mandante'],
+  sin_cotizar: ['contratista', 'mandante'],
+  dias_sin_cotizar: ['contratista', 'mandante'],
+  dias_sin_pagar: ['contratista', 'mandante'],
+  falta_en_f30_1: ['contratista', 'mandante'],
+  cotizado_sin_asistencia: ['contratista'],
+  declara_deuda: ['mandante'],
+  fila_no_se_lee: ['contratista'],
+}
+
+const primerDia = (periodo: string) => new Date(`${periodo}-01T00:00:00Z`)
+
+/** De qué mes trata un evento del cierre, o null si es de otra cosa. */
+function periodoDe(evento: Pick<FilaDeEvento, 'tipo' | 'datos'> | null): string | null {
+  const datos = evento?.datos as { periodo?: string; fecha?: string; plazo?: string } | undefined
+  if (evento?.tipo === 'cierre_de_mes_recibido') return datos?.periodo ?? null
+  if (evento?.tipo === 'plazo_vencido' && datos?.plazo === 'cierre_de_mes' && datos.fecha) {
+    return mesAnterior(datos.fecha)
+  }
+  return null
+}
+
+/** Deja en el mes los papeles que llegaron. Un id ajeno no aparece y el evento falla. */
+export async function recibirPapeles({ evento, marco }: Contexto, ids: string[], periodo: string) {
+  const unicos = [...new Set(ids)]
+  const { count } = await db.documento.updateMany({
+    where: {
+      AND: [
+        {
+          id: { in: unicos },
+          contratoMarcoId: marco.id,
+          asignacionId: null,
+          tipo: { in: [...TIPOS_DEL_CIERRE] },
+        },
+        alcanceDe(evento).documentos,
+      ],
+    },
+    data: { fecha: primerDia(periodo) },
+  })
+  if (count !== unicos.length) {
+    throw new Error('El evento trae papeles que no son del cierre de este contrato marco.')
+  }
+}
+
+/** Días en que cada persona de este contratista marcó asistencia en el mes. */
+async function diasTrabajados({ marco }: Contexto, periodo: string) {
+  const desde = primerDia(periodo)
+  const hasta = new Date(Date.UTC(desde.getUTCFullYear(), desde.getUTCMonth() + 1, 1))
+  const registros = await db.registroDia.findMany({
+    where: {
+      obraId: marco.obraId,
+      fecha: { gte: desde, lt: hasta },
+      enAsistencia: true,
+      OR: [
+        { asignacion: { contratoMarcoId: marco.id } },
+        // Alguien sin asignación también trabajó, si la ficha o el libro dicen con quién vino.
+        {
+          asignacionId: null,
+          OR: [
+            { fichaDiaria: { contratoMarcoId: marco.id } },
+            { asistenciaDocumento: { contratoMarcoId: marco.id } },
+          ],
+        },
+      ],
+    },
+    orderBy: { nombre: 'asc' },
+  })
+  const porPersona = new Map<
+    string,
+    { asignacionId: string | null; nombre: string; rut: string; dias: number }
+  >()
+  for (const { asignacionId, nombre, rut } of registros) {
+    const persona = porPersona.get(rut) ?? { asignacionId, nombre, rut, dias: 0 }
+    persona.dias++
+    persona.asignacionId ??= asignacionId
+    porPersona.set(rut, persona)
+  }
+  return [...porPersona.values()]
+}
+
+async function evaluarMes(contexto: Contexto, periodo: string) {
+  const { marco } = contexto
+  const documentos = await db.documento.findMany({
+    where: {
+      contratoMarcoId: marco.id,
+      asignacionId: null,
+      tipo: { in: [...TIPOS_DEL_CIERRE] },
+      fecha: primerDia(periodo),
+    },
+    orderBy: { creadoEn: 'asc' },
+  })
+  const [papeles, trabajados] = await Promise.all([
+    Promise.all(documentos.map(async (d) => ({ documentoId: d.id, ficha: await fichaMensual(d) }))),
+    diasTrabajados(contexto, periodo),
+  ])
+  return cruzarMes({
+    periodo,
+    contratista: { nombre: marco.contratista.razonSocial, rut: marco.contratista.rut },
+    obra: marco.obra.nombre,
+    trabajados,
+    papeles,
+  })
+}
+
+/**
+ * Cruza el mes y lo guarda: los días de cada trabajador, los hallazgos que aparecen y los que se
+ * aclararon. Si venció el plazo y algo sigue sin calzar, deja pedida la propuesta de retención.
+ */
+export async function cerrarMes(contexto: Contexto, periodo: string, hoy: string) {
+  const { evento, marco } = contexto
+  const { cierres, hallazgos, retencion } = await evaluarMes(contexto, periodo)
+
+  for (const { asignacionId, dias, diasCotizados, diasPagados, montoPagado } of cierres) {
+    if (!asignacionId) continue
+    const valores = { diasTrabajados: dias, diasCotizados, diasPagados, montoPagado }
+    await db.cierreMes.upsert({
+      where: { asignacionId_periodo: { asignacionId, periodo } },
+      update: valores,
+      create: { ...valores, asignacionId, periodo },
+    })
+  }
+  await guardar(contexto, periodo, hallazgos)
+
+  const porPlazo = evento.tipo === 'plazo_vencido'
+  const vencido = porPlazo || hoy > limiteDelMes(periodo)
+  for (const { regla } of hallazgos) {
+    // Al vencer el plazo, quien tiene que decidir es el mandante.
+    if (!porPlazo) AVISAR[regla].forEach((quien) => contexto.porAvisar.add(quien))
+  }
+
+  const anteriores = (
+    await db.propuesta.findMany({
+      where: { contratoMarcoId: marco.id, tipo: 'retencion' },
+      include: { evento: true },
+    })
+  ).filter((p) => periodoDe(p.evento) === periodo)
+  const pendiente = anteriores.find((p) => p.estado === 'pendiente') ?? null
+  // Lo que una persona ya decidió sobre este mes no se vuelve a proponer.
+  const decidida = anteriores.some((p) => p.estado !== 'pendiente')
+  // Si ya está propuesta por otro evento, el plazo no la vuelve a avisar.
+  const yaAvisada = porPlazo && pendiente !== null && pendiente.eventoId !== evento.id
+  if (vencido && retencion && !decidida && !yaAvisada) {
+    contexto.retencion = { ...retencion, propuestaId: pendiente?.id ?? null }
+    contexto.porAvisar.add('mandante')
+  }
+  return { cierres, hallazgos, vencido, pendiente: pendiente !== null }
+}
+
+async function guardar({ evento, marco }: Contexto, periodo: string, hallazgos: HallazgoDelMes[]) {
+  // Si el evento se reintenta, sus hallazgos se hacen de nuevo.
+  await db.hallazgo.deleteMany({
+    where: { contratoMarcoId: marco.id, cruce: 'practica_pago', eventoId: evento.id },
+  })
+  const abiertos = (
+    await db.hallazgo.findMany({
+      where: { contratoMarcoId: marco.id, cruce: 'practica_pago', estado: 'abierto' },
+      include: { evento: true },
+    })
+  ).filter((h) => periodoDe(h.evento) === periodo)
+
+  const clave = (h: { regla: string; descripcion: string }) => `${h.regla}:${h.descripcion}`
+  const actuales = new Set(hallazgos.map(clave))
+  const conocidos = new Set(abiertos.map(clave))
+  const cierres = await db.cierreMes.findMany({
+    where: { periodo, asignacion: { contratoMarcoId: marco.id } },
+  })
+  await db.$transaction([
+    db.hallazgo.updateMany({
+      where: { id: { in: abiertos.filter((h) => !actuales.has(clave(h))).map((h) => h.id) } },
+      data: { estado: 'resuelto', resueltoEn: new Date() },
+    }),
+    ...hallazgos
+      .filter((h) => !conocidos.has(clave(h)))
+      .map(({ arreglo, ...hallazgo }) =>
+        db.hallazgo.create({
+          data: {
+            ...hallazgo,
+            cruce: 'practica_pago',
+            obraId: marco.obraId,
+            contratoMarcoId: marco.id,
+            cierreMesId: cierres.find((c) => c.asignacionId === hallazgo.asignacionId)?.id,
+            eventoId: evento.id,
+            arregloTipo: arreglo?.tipo,
+            arregloResumen: arreglo?.resumen,
+          },
+        }),
+      ),
+  ])
+}
+
+/** Cuándo se le escribió al contratista por este mes, en eventos anteriores. */
+export async function pedidosAnteriores({ evento, marco }: Contexto, periodo: string) {
+  const avisos = await db.aviso.findMany({
+    where: {
+      contratoMarcoId: marco.id,
+      paraEmpresaId: marco.contratistaId,
+      eventoId: { not: evento.id },
+    },
+    include: { evento: true },
+    orderBy: { creadoEn: 'asc' },
+  })
+  return avisos.flatMap((a) =>
+    a.evento && periodoDe(a.evento) === periodo
+      ? [{ fecha: fechaEnChile(a.evento.creadoEn), texto: a.texto }]
+      : [],
+  )
+}
+
+/** El cálculo lo escribe el código, para que nunca lo haga el modelo. */
+export function explicarCalculo({ monto, detalle }: Retencion): string {
+  if (detalle.length === 0) return 'Sin monto: faltan los papeles con qué calcularlo.'
+  const lineas = detalle.map(({ nombre, dias, valorDiario, estimado }) => {
+    const faltan = `${nombre}: ${dias} ${dias === 1 ? 'día' : 'días'} sin cotizar`
+    if (valorDiario === null) return faltan
+    const origen = estimado
+      ? 'promedio diario de la planilla, es una estimación'
+      : 'su propio valor diario en la planilla'
+    return `${faltan} × ${pesos(valorDiario)} (${origen}) = ${pesos(dias * valorDiario)}`
+  })
+  const total =
+    monto === null
+      ? 'Sin monto: la planilla no trae los valores con qué calcularlo.'
+      : `Total: ${pesos(monto)}. Es una referencia para decidir, no lo que se le debe a cada trabajador.`
+  return [...lineas, total].join('\n')
+}

@@ -1,7 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import type { z } from 'zod'
-import { FichaAsistencia, FichaContratoMarco, FichaTrabajador } from '../lib/tipos'
+import { FichaAsistencia, FichaContratoMarco, FichaMensual, FichaTrabajador } from '../lib/tipos'
 import { clienteDelModelo, conReintento, MODELO } from './modelo'
 
 export type Archivo = { contenido: Buffer; mime: string }
@@ -79,5 +79,14 @@ export function leerAsistencia(archivo: Archivo): Promise<FichaAsistencia> {
     archivo,
     FichaAsistencia,
     'Anota la asistencia de esta hoja, una fila por persona. Si un nombre, un RUT o una hora no se lee con seguridad, anótalo en ilegibles: no lo adivines. No anotes diagnósticos ni motivos de salud.',
+  )
+}
+
+/** Papel del cierre de mes: certificado F30-1, planilla de cotizaciones o de pago. */
+export function leerMensual(archivo: Archivo): Promise<FichaMensual> {
+  return leer(
+    archivo,
+    FichaMensual,
+    'Llena la ficha de este papel del cierre de mes. Copia los días y los montos tal como están: no los calcules ni los completes. Si un nombre, un RUT, los días o un monto no se leen con seguridad, anótalo en ilegibles.',
   )
 }

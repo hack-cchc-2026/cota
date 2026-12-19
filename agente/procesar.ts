@@ -1,12 +1,18 @@
 import { db } from '../lib/db'
-import { fechaEnChile, fechaLarga } from '../lib/reglas'
-import { Evento, type ProcesarEvento, type ResultadoDeEvento } from '../lib/tipos'
+import { fechaEnChile, fechaLarga, limiteDelMes, mesAnterior, nombreDelMes } from '../lib/reglas'
+import {
+  Evento,
+  FichaContratoMarco,
+  type ProcesarEvento,
+  type ResultadoDeEvento,
+} from '../lib/tipos'
 import type { Evento as FilaDeEvento } from '../prisma/generated/client'
 import { anotar, correrBucle } from './bucle'
-import { abrirContexto, alcanceDe } from './contexto'
+import { abrirContexto, alcanceDe, type Contexto } from './contexto'
 import { comoFecha, cruzarYGuardar, registrarMarcas, repartoDelDia } from './dia'
-import { HERRAMIENTAS, HERRAMIENTAS_DEL_DIA } from './herramientas'
+import { HERRAMIENTAS, HERRAMIENTAS_DEL_DIA, HERRAMIENTAS_DEL_MES } from './herramientas'
 import { fichaDeAsistencia, reglasDelMarco } from './lecturas'
+import { cerrarMes, explicarCalculo, pedidosAnteriores, recibirPapeles } from './mes'
 import { sistema } from './sistema'
 
 type EventoDe<T extends Evento['tipo']> = Extract<Evento, { tipo: T }>
@@ -44,8 +50,18 @@ async function atender(evento: Evento): Promise<Salida> {
       return revisarAsistencia(evento)
     case 'ficha_diaria_recibida':
       return revisarFicha(evento)
-    default:
-      throw new Error(`El agente todavía no atiende eventos de tipo ${evento.tipo}.`)
+    case 'cierre_de_mes_recibido': {
+      const contexto = await abrirContexto(evento, evento.contratoMarcoId)
+      await recibirPapeles(contexto, evento.documentos, evento.periodo)
+      return revisarMes(contexto, evento.periodo)
+    }
+    case 'plazo_vencido': {
+      if (evento.plazo !== 'cierre_de_mes' || !evento.contratoMarcoId) {
+        throw new Error(`El agente todavía no atiende el plazo ${evento.plazo} de este evento.`)
+      }
+      const contexto = await abrirContexto(evento, evento.contratoMarcoId)
+      return revisarMes(contexto, mesAnterior(evento.fecha))
+    }
   }
 }
 
@@ -194,6 +210,88 @@ async function cruzarMarco(
         return `Falta juzgar: ${[...contexto.pendientesDelDia.keys()].join(', ')}.`
       }
       return faltan.length > 0 ? `Falta avisar a: ${faltan.join(', ')}.` : null
+    },
+  })
+}
+
+async function revisarMes(contexto: Contexto, periodo: string): Promise<Salida> {
+  const { evento, marco } = contexto
+  // Manda el día en que llegó el evento: si se atiende tarde, el contratista no pierde su plazo.
+  const hoy = fechaEnChile(new Date(evento.creadoEn))
+  const mes = nombreDelMes(periodo)
+  const { cierres, hallazgos, vencido, pendiente } = await cerrarMes(contexto, periodo, hoy)
+  await anotar(contexto, 'cruzar_mes', { periodo }, { cierres, hallazgos, retencion: contexto.retencion })
+
+  if (hallazgos.length === 0) {
+    // Al vencer el plazo no se repite lo que ya se dijo cuando llegaron los papeles.
+    if (evento.tipo !== 'plazo_vencido') await avisarMesCuadrado(contexto, mes, cierres.length, pendiente)
+    return { estado: 'terminado', vueltas: 0 }
+  }
+  if (contexto.porAvisar.size === 0) return { estado: 'terminado', vueltas: 0 }
+
+  const { retencion } = contexto
+  return correrBucle({
+    contexto,
+    herramientas: HERRAMIENTAS_DEL_MES,
+    sistema: sistema(),
+    pedido: JSON.stringify({
+      evento:
+        evento.tipo === 'plazo_vencido'
+          ? 'Venció el plazo para entregar los papeles del mes'
+          : 'Llegaron papeles del cierre de mes',
+      mes,
+      hoy,
+      plazoDelContratista: limiteDelMes(periodo),
+      plazoVencido: vencido,
+      pedidosAnterioresAlContratista: await pedidosAnteriores(contexto, periodo),
+      obra: marco.obra.nombre,
+      contratista: marco.contratista.razonSocial,
+      hallazgos: hallazgos.map(({ regla, descripcion, arreglo }) => ({
+        regla,
+        descripcion,
+        arreglo: arreglo?.resumen ?? null,
+      })),
+      retencionPorProponer: retencion && {
+        monto: retencion.monto,
+        calculo: explicarCalculo(retencion),
+        loQueDiceElContrato: FichaContratoMarco.safeParse(marco.reglas)
+          .data?.datos
+          .filter((d) => d.campo === 'retenciones')
+          .map((d) => d.texto),
+      },
+      avisarA: [...contexto.porAvisar],
+    }),
+    loQueFalta: () => {
+      if (retencion && !contexto.retencionPropuesta) return 'Falta proponer la retención.'
+      const faltan = [...contexto.porAvisar].filter((quien) => !contexto.avisados.has(quien))
+      return faltan.length > 0 ? `Falta avisar a: ${faltan.join(', ')}.` : null
+    },
+  })
+}
+
+async function avisarMesCuadrado(
+  { evento, marco }: Contexto,
+  mes: string,
+  personas: number,
+  hayRetencionPendiente: boolean,
+) {
+  const clave = `${evento.id}:mes-cuadrado`
+  const gente = personas === 1 ? 'La persona que marcó' : `Las ${personas} personas que marcaron`
+  const texto = `${marco.contratista.razonSocial} entregó el F30-1 y las planillas de ${mes} de ${marco.obra.nombre}. ${gente} asistencia ${personas === 1 ? 'aparece' : 'aparecen'} con sus días cotizados.`
+  await db.aviso.upsert({
+    where: { clave },
+    update: {},
+    create: {
+      clave,
+      tipo: 'aviso',
+      obraId: marco.obraId,
+      contratoMarcoId: marco.id,
+      eventoId: evento.id,
+      paraEmpresaId: marco.obra.mandanteId,
+      asunto: `El cierre de ${mes} cuadra`,
+      texto: hayRetencionPendiente
+        ? `${texto}\n\nHay una propuesta de retención de ese mes sin decidir. La diferencia que la motivó ya no aparece en los papeles nuevos.`
+        : texto,
     },
   })
 }

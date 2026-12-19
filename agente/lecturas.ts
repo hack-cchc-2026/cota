@@ -2,10 +2,22 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { db } from '../lib/db'
 import { esFecha } from '../lib/reglas'
-import { FichaAsistencia, FichaContratoMarco, FichaTrabajador, type CampoDeMarco } from '../lib/tipos'
+import {
+  FichaAsistencia,
+  FichaContratoMarco,
+  FichaMensual,
+  FichaTrabajador,
+  type CampoDeMarco,
+} from '../lib/tipos'
 import type { Documento } from '../prisma/generated/client'
 import type { Contexto } from './contexto'
-import { leerAsistencia, leerContratoMarco, leerDeTrabajador, type Archivo } from './lector'
+import {
+  leerAsistencia,
+  leerContratoMarco,
+  leerDeTrabajador,
+  leerMensual,
+  type Archivo,
+} from './lector'
 
 async function abrirArchivo(documento: Documento): Promise<Archivo> {
   if (!documento.ruta || !documento.mime) throw new Error('El documento no tiene archivo.')
@@ -27,6 +39,16 @@ export async function fichaDeTrabajador(documento: Documento): Promise<FichaTrab
 export async function fichaDeAsistencia(documento: Documento): Promise<FichaAsistencia> {
   if (documento.lectura) return FichaAsistencia.parse(documento.lectura)
   const ficha = await leerAsistencia(await abrirArchivo(documento))
+  await db.documento.update({
+    where: { id: documento.id },
+    data: { lectura: ficha, leidoEn: new Date() },
+  })
+  return ficha
+}
+
+export async function fichaMensual(documento: Documento): Promise<FichaMensual> {
+  if (documento.lectura) return FichaMensual.parse(documento.lectura)
+  const ficha = await leerMensual(await abrirArchivo(documento))
   await db.documento.update({
     where: { id: documento.id },
     data: { lectura: ficha, leidoEn: new Date() },

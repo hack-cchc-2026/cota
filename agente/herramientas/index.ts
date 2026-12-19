@@ -9,6 +9,7 @@ import {
 } from './consultar'
 import { registrarCruce } from './cruce'
 import { proponerIngreso } from './proponer'
+import { proponerRetencion } from './retener'
 
 export const HERRAMIENTAS = [
   leerDocumentos,
@@ -31,3 +32,5 @@ export const HERRAMIENTAS_DEL_DIA = [
   enviarAviso,
   escalar,
 ]
+
+export const HERRAMIENTAS_DEL_MES = [enviarAviso, escalar, proponerRetencion]

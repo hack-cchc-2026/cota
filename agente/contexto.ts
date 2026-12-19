@@ -1,6 +1,6 @@
 import { db } from '../lib/db'
 import { alcance } from '../lib/permisos'
-import type { PendienteDelDia } from '../lib/reglas'
+import type { PendienteDelDia, Retencion } from '../lib/reglas'
 import type { Evento } from '../lib/tipos'
 
 /** Un error que el modelo puede corregir: se le devuelve como resultado de la herramienta. */
@@ -33,6 +33,9 @@ export async function abrirContexto(evento: Evento, contratoMarcoId: string) {
     porAvisar: new Set<'contratista' | 'mandante'>(),
     /** Lo que el modelo tiene que juzgar del cruce del día, por registro. */
     pendientesDelDia: new Map<string, PendienteDelDia>(),
+    /** La retención que hay que proponer por un mes que no calza. El cálculo es del código. */
+    retencion: null as (Retencion & { propuestaId: string | null }) | null,
+    retencionPropuesta: false,
     /** Documentos que no se pudieron leer en esta ejecución. */
     ilegibles: new Set<string>(),
   }
