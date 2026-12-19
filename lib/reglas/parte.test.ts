@@ -103,3 +103,31 @@ test('un solo día sin marcar no preocupa, ni quien nunca marcó', () => {
   assert.deepEqual(ausenciasSeguidas(dias, [], HOY), [])
   assert.deepEqual(ausenciasSeguidas(dias, ['2026-12-18'], HOY), [])
 })
+
+// Código del Trabajo art. 159 n.º 4 y 5. POR CONFIRMAR CON EL ABOGADO.
+const limiteDe = (resto: Partial<TrabajadorDelParte>) => {
+  const [s] = situacionesDelParte({
+    hoy: HOY,
+    marco: MARCO,
+    trabajadores: [trabajador({ contrato: fecha('2026-12-24'), inicio: '2026-11-02', ...resto })],
+    diasConAsistencia: [],
+  })
+  return s && 'limiteLegal' in s ? s.limiteLegal : 'sin situación'
+}
+
+test('la primera prórroga dentro del año no tiene límite legal', () => {
+  assert.equal(limiteDe({ prorrogasPrevias: 0 }), null)
+})
+
+test('ya prorrogado una vez: una segunda renovación lo vuelve indefinido', () => {
+  assert.equal(limiteDe({ prorrogasPrevias: 1 }), 'segunda_renovacion')
+})
+
+test('si la prórroga pasa de un año desde el inicio, no se propone', () => {
+  assert.equal(limiteDe({ inicio: '2026-03-01' }), 'pasa_de_un_ano')
+  assert.equal(limiteDe({ inicio: '2026-05-01' }), null)
+})
+
+test('un contrato por obra no se prorroga por fecha', () => {
+  assert.equal(limiteDe({ porObra: true }), 'contrato_por_obra')
+})

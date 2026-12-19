@@ -102,7 +102,12 @@ export function revisarDesvinculacion(e: EntradaDeDesvinculacion): RevisionDeDes
     })
   }
 
-  if (e.cotizacionesPendientes === null) {
+  // Art. 162 inc. 5: las cotizaciones al día son condición del despido por los arts. 159 n.º 4, 5
+  // y 6, 160 y 161 (las causales con carta). No rige para el mutuo acuerdo. POR CONFIRMAR CON EL ABOGADO.
+  const conCarta = causal?.carta !== false
+  if (!conCarta) {
+    // Sin carta no se revisan las cotizaciones como condición del término.
+  } else if (e.cotizacionesPendientes === null) {
     sinDatos.push('No tengo cierres de mes de este trabajador: no puedo comprobar que sus cotizaciones estén pagadas.')
   } else if (e.cotizacionesPendientes.length > 0) {
     impedimento(
@@ -111,7 +116,16 @@ export function revisarDesvinculacion(e: EntradaDeDesvinculacion): RevisionDeDes
     )
   }
   if (e.licenciaMedica === null) sinDatos.push('No sé si tiene una licencia médica en curso: hay que preguntarlo.')
-  else if (e.licenciaMedica) impedimento('licencia_medica')
+  else if (e.licenciaMedica && causal?.no_con_licencia_medica) {
+    // Art. 161 inc. final: con licencia no se puede invocar necesidades de la empresa. Frena.
+    const r = regla('licencia_medica')
+    impedimentos.push({
+      clave: 'licencia_medica',
+      texto: r?.texto ?? 'Con una licencia médica en curso no se puede invocar esta causal.',
+      queHacer: r?.que_hacer ?? null,
+      porConfirmar: r?.por_confirmar ?? true,
+    })
+  } else if (e.licenciaMedica) impedimento('licencia_medica')
   if (e.fuero === null) sinDatos.push('No sé si tiene fuero (maternal, sindical u otro): hay que preguntarlo.')
   else if (e.fuero) impedimento('fuero')
 

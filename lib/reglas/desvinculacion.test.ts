@@ -76,3 +76,25 @@ test('el tipo de contrato sale del plazo escrito', () => {
   assert.equal(tipoDeContrato(undefined, '2026-12-31'), 'plazo_fijo')
   assert.equal(tipoDeContrato(undefined, undefined), null)
 })
+
+// Código del Trabajo arts. 161 inc. final y 162 inc. 5. POR CONFIRMAR CON EL ABOGADO.
+test('con licencia médica, necesidades de la empresa frena', () => {
+  const r = revisarDesvinculacion({ ...BASE, causal: 'necesidades_empresa', tipo: 'indefinido', licenciaMedica: true })
+  assert.equal(r.conclusion, 'frenar')
+  assert.ok(r.impedimentos.some((i) => i.clave === 'licencia_medica'))
+})
+
+test('con licencia médica, el vencimiento del plazo no frena: queda como riesgo', () => {
+  const r = revisarDesvinculacion({ ...BASE, licenciaMedica: true })
+  assert.notEqual(r.conclusion, 'frenar')
+  assert.ok(r.riesgos.some((i) => i.clave === 'licencia_medica'))
+})
+
+test('el mutuo acuerdo no se frena por cotizaciones pendientes', () => {
+  const r = revisarDesvinculacion({
+    ...BASE,
+    causal: 'mutuo_acuerdo',
+    cotizacionesPendientes: [{ periodo: '2026-11', descripcion: 'sin pagar' }],
+  })
+  assert.ok(!r.impedimentos.some((i) => i.clave === 'cotizaciones_pendientes'))
+})

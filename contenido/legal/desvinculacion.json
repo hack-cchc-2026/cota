@@ -5,7 +5,9 @@
       "clave": "vencimiento_plazo",
       "nombre": "Vencimiento del plazo convenido",
       "articulo": "Código del Trabajo, art. 159 N°4",
-      "contratos": ["plazo_fijo"],
+      "contratos": [
+        "plazo_fijo"
+      ],
       "la_fecha_es_la_del_contrato": true,
       "aviso_dias_antes": 0,
       "carta": true,
@@ -15,7 +17,9 @@
       "clave": "conclusion_obra",
       "nombre": "Conclusión del trabajo o servicio que dio origen al contrato",
       "articulo": "Código del Trabajo, art. 159 N°5",
-      "contratos": ["obra_faena"],
+      "contratos": [
+        "obra_faena"
+      ],
       "la_fecha_es_la_del_contrato": false,
       "exige_que_la_faena_termine": true,
       "aviso_dias_antes": 0,
@@ -26,7 +30,11 @@
       "clave": "necesidades_empresa",
       "nombre": "Necesidades de la empresa",
       "articulo": "Código del Trabajo, art. 161",
-      "contratos": ["indefinido", "plazo_fijo", "obra_faena"],
+      "contratos": [
+        "indefinido",
+        "plazo_fijo",
+        "obra_faena"
+      ],
       "aviso_dias_antes": 30,
       "aviso_sustituible_por_pago": true,
       "no_con_licencia_medica": true,
@@ -37,7 +45,11 @@
       "clave": "inasistencia",
       "nombre": "No concurrencia sin causa justificada",
       "articulo": "Código del Trabajo, art. 160 N°3",
-      "contratos": ["indefinido", "plazo_fijo", "obra_faena"],
+      "contratos": [
+        "indefinido",
+        "plazo_fijo",
+        "obra_faena"
+      ],
       "aviso_dias_antes": 0,
       "exige_hechos": "dos días seguidos, dos lunes en el mes o un total de tres días en el mes sin justificar",
       "carta": true,
@@ -47,7 +59,11 @@
       "clave": "mutuo_acuerdo",
       "nombre": "Mutuo acuerdo de las partes",
       "articulo": "Código del Trabajo, art. 159 N°1",
-      "contratos": ["indefinido", "plazo_fijo", "obra_faena"],
+      "contratos": [
+        "indefinido",
+        "plazo_fijo",
+        "obra_faena"
+      ],
       "aviso_dias_antes": 0,
       "carta": false,
       "exige_firma_del_trabajador": true,
@@ -57,23 +73,23 @@
   "impedimentos": [
     {
       "clave": "cotizaciones_pendientes",
-      "texto": "Si hay cotizaciones previsionales impagas al momento del término, el despido podría no producir efecto y el empleador seguiría debiendo remuneraciones hasta que las pague.",
-      "articulo": "Código del Trabajo, art. 162 incisos 5 y siguientes",
-      "que_hacer": "Ponerse al día en las cotizaciones y tener los comprobantes antes de entregar la carta.",
+      "texto": "Si al despedir no están pagadas completas las cotizaciones devengadas hasta el último día del mes anterior, el despido no pone término al contrato y el empleador sigue debiendo las remuneraciones hasta que las pague y lo comunique. Esta regla no rige para el mutuo acuerdo ni para la renuncia.",
+      "articulo": "Código del Trabajo, art. 162 incisos 5 a 7",
+      "que_hacer": "Pagar las cotizaciones y tener los comprobantes antes de entregar la carta. Si ya se despidió, el despido se convalida pagando y avisando al trabajador por carta certificada con el comprobante de pago.",
       "impide": true,
       "por_confirmar": true
     },
     {
       "clave": "licencia_medica",
-      "texto": "Con una licencia médica en curso no se puede invocar necesidades de la empresa, y cualquier término durante la licencia es riesgoso.",
+      "texto": "Con una licencia médica en curso la ley prohíbe invocar necesidades de la empresa. En las demás causales la ley no lo prohíbe, pero terminar el contrato durante una licencia se revisa con el abogado.",
       "articulo": "Código del Trabajo, art. 161 inciso final",
-      "que_hacer": "Esperar el término de la licencia o revisar la causal con el abogado.",
-      "impide": true,
+      "que_hacer": "Si la causal es necesidades de la empresa, esperar el término de la licencia. En las demás causales, revisarlo con el abogado antes de firmar.",
+      "impide": false,
       "por_confirmar": true
     },
     {
       "clave": "fuero",
-      "texto": "Un trabajador con fuero (maternal, sindical u otro) no puede ser despedido sin autorización previa de un juez.",
+      "texto": "Un trabajador con fuero (maternal, sindical u otro) no puede ser despedido sin autorización previa del juez, que solo puede darla por vencimiento del plazo, conclusión de la obra o las causales del art. 160. Por necesidades de la empresa no procede.",
       "articulo": "Código del Trabajo, arts. 174 y 201",
       "que_hacer": "No avanzar sin revisar el fuero con el abogado.",
       "impide": true,
@@ -81,9 +97,30 @@
     }
   ],
   "pasos": [
-    { "clave": "carta", "texto": "Carta de término al trabajador, con la causal, los hechos y el estado de sus cotizaciones", "plazo": "entregada personalmente o por carta certificada dentro de 3 días hábiles desde la separación", "por_confirmar": true },
-    { "clave": "copia_inspeccion", "texto": "Copia de la carta a la Inspección del Trabajo", "plazo": "en el mismo plazo que la carta", "por_confirmar": true },
-    { "clave": "comprobantes_cotizaciones", "texto": "Comprobantes de pago de las cotizaciones hasta el último día del mes anterior", "plazo": "junto con la carta", "por_confirmar": true },
-    { "clave": "finiquito", "texto": "Finiquito firmado ante ministro de fe, con el pago de lo que se le deba", "plazo": "por confirmar", "por_confirmar": true }
-  ]
+    {
+      "clave": "carta",
+      "texto": "Carta de término al trabajador con la causal, los hechos, el estado de sus cotizaciones con los comprobantes, si el finiquito será presencial o electrónico (lo electrónico es voluntario para el trabajador) y que puede formular reserva de derechos al firmarlo. Con necesidades de la empresa, o en obra cuando corresponde indemnización, también el monto total a pagar",
+      "plazo": "dentro de 3 días hábiles desde la separación, entregada personalmente o por carta certificada al domicilio del contrato; con necesidades de la empresa, a lo menos 30 días antes, o sin anticipación pagando un mes de remuneración",
+      "por_confirmar": true
+    },
+    {
+      "clave": "copia_inspeccion",
+      "texto": "Copia de la carta a la Inspección del Trabajo",
+      "plazo": "en el mismo plazo que la carta",
+      "por_confirmar": true
+    },
+    {
+      "clave": "comprobantes_cotizaciones",
+      "texto": "Comprobantes de pago de las cotizaciones hasta el último día del mes anterior",
+      "plazo": "junto con la carta",
+      "por_confirmar": true
+    },
+    {
+      "clave": "finiquito",
+      "texto": "Finiquito ratificado ante ministro de fe (inspector del trabajo, notario, oficial del Registro Civil o secretario municipal), firmado con el sindicato o hecho en forma electrónica en la Dirección del Trabajo, con el pago de lo que se le deba. En un contrato por obra de un mes o más que termina por conclusión de la obra, incluye 2,5 días de remuneración por cada mes trabajado",
+      "plazo": "otorgarlo y dejar el pago a disposición dentro de 10 días hábiles desde la separación",
+      "por_confirmar": true
+    }
+  ],
+  "_revision_legal": "Revisado por legal el 2026-12-19 contra el Código del Trabajo arts. 159, 161, 162 y 163 leídos en LeyChile. Sigue todo por confirmar por el abogado. Detalle y cambios de código pedidos en contenido/legal/revisiones/2026-12-19-desvinculacion-y-prorroga.md."
 }
