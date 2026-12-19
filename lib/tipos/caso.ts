@@ -18,6 +18,10 @@ export const TipoCaso = z.enum([
   'sin_respuesta',
   /** El contratista pidió desvincular a un trabajador: revisión antes de firmar nada. */
   'desvinculacion',
+  /** A una persona de una meta del contratista le falta algo para entrar en la fecha. */
+  'meta_pendiente',
+  /** Una meta ya no se cumple completa: el agente propone una alternativa. */
+  'meta_en_riesgo',
 ])
 export type TipoCaso = z.infer<typeof TipoCaso>
 
