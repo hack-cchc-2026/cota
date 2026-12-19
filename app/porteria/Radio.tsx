@@ -1,12 +1,24 @@
 "use client";
 
-import { Mic, Radio as IconoRadio, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { RECIBIDO } from "@/lib/porteria/frases";
 import { claveDeAudio } from "@/lib/porteria/guion";
 import type { FilaDePorteria, RespuestaDePorteria } from "@/lib/porteria";
 import { cx } from "@/app/_ui/estilos";
 import { preguntarDicho, preguntarEscrito } from "./acciones";
-import { callar, despertarAudio, formatoDeGrabacion, hablarConElNavegador, pitido, sonarComoRadio } from "./sonido";
+import {
+  ajustarRadio,
+  callar,
+  despertarAudio,
+  estatica,
+  formatoDeGrabacion,
+  hablarConElNavegador,
+  pitido,
+  prepararVoz,
+  sonarComoRadio,
+  sonarEnVivo,
+} from "./sonido";
 
 type Estado = "listo" | "escuchando" | "consultando" | "hablando";
 
@@ -29,13 +41,31 @@ const reconocedorDelNavegador = (): (new () => Reconocedor) | null => {
 
 const MIN_GRABACION_MS = 500;
 
+const vibrar = (patron: number | number[]) => {
+  if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(patron);
+};
+
+const horaDeChile = () =>
+  new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
+
 export function Radio({
   obraId,
+  obraNombre,
+  canal,
   vozDelServidor,
   demo,
+  intensidad,
   registroInicial,
+  children,
 }: {
   obraId: string;
+  obraNombre: string;
+  /** El número de la obra en la lista del portero, como canal de la radio. */
+  canal: number;
+  /** Cuánto suena a radio la voz, de 0 a 1, para afinarlo desde la dirección (?radio=0.3). */
+  intensidad?: number;
+  /** Lo que va debajo de la radio: el cambio de obra y la salida. */
+  children?: React.ReactNode;
   /** Si el servidor tiene la clave de ElevenLabs. Sin ella, escucha y habla el navegador. */
   vozDelServidor: boolean;
   /** Modo de demostración: la voz sale de los audios grabados del guion, sin internet. */
@@ -59,30 +89,53 @@ export function Radio({
   const indice = useRef<Record<string, string> | null>(null);
   // Cada respuesta que suena tiene su turno: si el portero la corta, la vieja no pisa el estado nuevo.
   const turno = useRef(0);
+  // El «recibido, un momento» grabado, y lo que está sonando de él mientras control busca.
+  const recibido = useRef<ArrayBuffer | null>(null);
+  const sonandoRecibido = useRef<Promise<unknown>>(Promise.resolve());
+  const [hora, setHora] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/porteria/guion/indice.json")
       .then((r) => (r.ok ? r.json() : {}))
-      .then((datos: Record<string, string>) => (indice.current = datos))
+      .then((datos: Record<string, string>) => {
+        indice.current = datos;
+        const archivo = datos[claveDeAudio(RECIBIDO)];
+        if (archivo)
+          void fetch(`/porteria/guion/${archivo}`)
+            .then((r) => (r.ok ? r.arrayBuffer() : null))
+            .then((audio) => (recibido.current = audio))
+            .catch(() => {});
+      })
       .catch(() => (indice.current = {}));
     return () => flujo.current?.getTracks().forEach((pista) => pista.stop());
+  }, []);
+
+  useEffect(() => {
+    if (intensidad !== undefined) ajustarRadio(intensidad);
+  }, [intensidad]);
+
+  useEffect(() => {
+    setHora(horaDeChile());
+    const reloj = setInterval(() => setHora(horaDeChile()), 15000);
+    return () => clearInterval(reloj);
   }, []);
 
   const decir = useCallback(
     async (r: RespuestaDePorteria) => {
       const mio = ++turno.current;
       setEstado("hablando");
+      vibrar(r.resultado === "autorizado" ? 80 : r.resultado === "no_encontrado" || r.resultado === "ambiguo" ? [40, 60, 40] : [120, 80, 120]);
+      const antes = sonandoRecibido.current;
+      sonandoRecibido.current = Promise.resolve();
       const grabado = indice.current?.[claveDeAudio(r.respuesta)];
       const delGuion = async () => {
         if (!grabado) return false;
         const audio = await fetch(`/porteria/guion/${grabado}`).then((x) => (x.ok ? x.arrayBuffer() : null)).catch(() => null);
-        return audio ? sonarComoRadio(audio) : false;
+        await antes;
+        return audio && mio === turno.current ? sonarComoRadio(audio) : false;
       };
-      const delServidor = async () => {
-        if (!vozDelServidor) return false;
-        const audio = await fetch(`/porteria/voz/${r.id}`).then((x) => (x.ok ? x.arrayBuffer() : null)).catch(() => null);
-        return audio ? sonarComoRadio(audio) : false;
-      };
+      // La voz se pide en vivo: empieza a sonar con el primer trozo que llega.
+      const delServidor = async () => (vozDelServidor ? sonarEnVivo(`/porteria/voz/${r.id}`, antes) : false);
       const sono = demo ? (await delGuion()) || (await delServidor()) : (await delServidor()) || (await delGuion());
       if (!sono && mio === turno.current) await hablarConElNavegador(r.respuesta);
       if (mio === turno.current) setEstado("listo");
@@ -159,7 +212,10 @@ export function Radio({
     turno.current++;
     callar();
     despertarAudio();
+    prepararVoz();
     window.speechSynthesis?.cancel();
+    vibrar(30);
+    estatica(0.06, 0.12);
     setAviso(null);
     setOido(null);
     inicio.current = Date.now();
@@ -205,7 +261,11 @@ export function Radio({
   const soltar = useCallback(async () => {
     if (estado !== "escuchando") return;
     const corto = Date.now() - inicio.current < MIN_GRABACION_MS;
-    void pitido();
+    vibrar([15, 40, 15]);
+    // Pitido de fin de transmisión y, de inmediato, «recibido, un momento» mientras control busca.
+    sonandoRecibido.current = pitido().then(() =>
+      !corto && recibido.current ? sonarComoRadio(recibido.current, false) : false,
+    );
 
     if (reconocedor.current) {
       const r = reconocedor.current;
@@ -239,85 +299,140 @@ export function Radio({
     await enviarAudio(new Blob(trozos.current, { type: g.mimeType || "audio/webm" }));
   }, [estado, enviarAudio, preguntarTexto]);
 
-  const tono =
-    respuesta?.resultado === "autorizado"
-      ? "bg-emerald-600"
-      : respuesta?.resultado === "no_autorizado" || respuesta?.resultado === "no_registrado"
-        ? "bg-red-600"
-        : "bg-amber-500 text-black";
+  const veredicto = respuesta
+    ? respuesta.resultado === "autorizado"
+      ? "verde"
+      : respuesta.resultado === "no_autorizado" || respuesta.resultado === "no_registrado"
+        ? "rojo"
+        : "ambar"
+    : null;
+  // Mientras el portero vuelve a preguntar, la radio vuelve a su color.
+  const tinte = estado === "escuchando" || estado === "consultando" ? null : veredicto;
+  const cuerpo = tinte === "verde" ? "#1d8a3f" : tinte === "rojo" ? "#c4271c" : tinte === "ambar" ? "#d6980a" : "#30353a";
+  const pantallaDe = tinte === "verde" ? "#c9f2c4" : tinte === "rojo" ? "#ffd2cb" : tinte === "ambar" ? "#fbe7a8" : "#b9c4a7";
+  const linea =
+    estado === "escuchando" ? "TRANSMITIENDO" : estado === "consultando" || estado === "hablando" ? "RECIBIENDO" : "EN ESPERA";
+  const luz = estado === "escuchando" ? "#ff3b2f" : estado === "listo" ? "#39e36b" : "#ffb400";
+  const veredictoDicho = respuesta
+    ? respuesta.resultado === "autorizado"
+      ? "PASA"
+      : respuesta.resultado === "no_autorizado" || respuesta.resultado === "no_registrado"
+        ? "NO PASA"
+        : "PEDIR RUT"
+    : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-6 px-5 pb-10">
-      <section aria-live="polite" className="min-h-36">
-        {respuesta ? (
-          <div className={cx("rounded-3xl px-5 py-5", tono)}>
-            <p className="text-[13px] font-semibold tracking-wide uppercase opacity-80">
-              {respuesta.resultado === "autorizado"
-                ? "Autorizado"
-                : respuesta.resultado === "no_autorizado"
-                  ? "No autorizado"
-                  : respuesta.resultado === "no_registrado"
-                    ? "No registrado"
-                    : "Falta saber quién es"}
-              {" · "}
-              {respuesta.hora}
-            </p>
-            <p className="mt-1 text-[30px] leading-tight font-semibold text-balance">{respuesta.titulo}</p>
-            <p className="mt-2 text-[18px] leading-snug">{respuesta.motivo}</p>
-          </div>
-        ) : (
-          <div className="rounded-3xl border border-white/15 px-5 py-5 text-white/70">
-            <p className="text-[18px] leading-snug">
-              Mantén apretado el botón y pregunta: «Portería a control, ¿puede entrar Sergio Valdés, de Pinturas Soto?»
-            </p>
-          </div>
-        )}
-        {oido && <p className="mt-3 text-[15px] text-white/60">Se escuchó: «{oido}»</p>}
-        {aviso && <p className="mt-3 text-[16px] text-amber-300">{aviso}</p>}
-      </section>
-
-      <div className="flex justify-center py-2">
-        <button
-          type="button"
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId);
-            void apretar();
-          }}
-          onPointerUp={() => void soltar()}
-          onPointerCancel={() => void soltar()}
-          onKeyDown={(e) => {
-            if ((e.key === " " || e.key === "Enter") && !e.repeat) {
-              e.preventDefault();
-              void apretar();
-            }
-          }}
-          onKeyUp={(e) => {
-            if (e.key === " " || e.key === "Enter") void soltar();
-          }}
-          onContextMenu={(e) => e.preventDefault()}
-          disabled={estado === "consultando"}
-          aria-label="Mantén para hablar"
-          className={cx(
-            "flex size-60 touch-none flex-col items-center justify-center gap-3 rounded-full border-4 text-[20px] font-semibold select-none [-webkit-touch-callout:none] [-webkit-user-select:none] transition-[background-color,scale,border-color] duration-150",
-            estado === "escuchando"
-              ? "scale-95 border-red-300 bg-red-600 text-white"
-              : "border-white/20 bg-neutral-800 text-white active:scale-95 disabled:opacity-60",
-          )}
+    <div className="mx-auto flex w-full max-w-[400px] flex-col gap-8 px-4 pt-3 pb-12">
+      {/* La radio */}
+      <div className="relative pt-14">
+        {/* Antena y perilla */}
+        <div
+          aria-hidden
+          className="absolute top-0 left-[18%] h-20 w-8 rounded-t-[14px] bg-[#1c1f22]"
+          style={{ backgroundImage: "repeating-linear-gradient(180deg, transparent 0 7px, rgba(255,255,255,.06) 7px 9px)" }}
+        />
+        <div
+          aria-hidden
+          className="absolute top-5 right-[16%] h-12 w-14 rounded-t-[10px] bg-[#1c1f22]"
+          style={{ backgroundImage: "repeating-linear-gradient(90deg, transparent 0 5px, rgba(255,255,255,.09) 5px 7px)" }}
+        />
+        <div
+          className="relative rounded-[36px] p-4 pb-5 shadow-[inset_0_2px_0_rgba(255,255,255,.18),inset_0_-6px_0_rgba(0,0,0,.25),0_24px_50px_-20px_rgba(0,0,0,.8)] motion-safe:transition-colors motion-safe:duration-300"
+          style={{ backgroundColor: cuerpo }}
         >
-          {estado === "escuchando" ? <Mic size={56} aria-hidden /> : <IconoRadio size={56} aria-hidden />}
-          <span>
-            {estado === "escuchando"
-              ? "Escuchando…"
-              : estado === "consultando"
-                ? "Consultando…"
-                : estado === "hablando"
-                  ? "Control responde…"
-                  : "Mantén para hablar"}
-          </span>
-          {estado === "hablando" && <span className="-mt-2 text-[14px] font-normal text-white/60">Mantén para hablar</span>}
-        </button>
+          {/* Luz y parlante */}
+          <div className="flex items-center gap-3 px-1">
+            <span
+              aria-hidden
+              className={cx("size-3.5 rounded-full", estado !== "listo" && "motion-safe:animate-pulse")}
+              style={{ backgroundColor: luz, boxShadow: `0 0 10px ${luz}` }}
+            />
+            <div
+              aria-hidden
+              className="h-16 flex-1 rounded-[18px] bg-black/35"
+              style={{
+                backgroundImage: "radial-gradient(circle, rgba(0,0,0,.75) 2.2px, transparent 2.6px)",
+                backgroundSize: "11px 11px",
+                backgroundPosition: "center",
+              }}
+            />
+          </div>
+
+          {/* Pantalla */}
+          <section
+            aria-live="polite"
+            className="mt-4 rounded-[16px] p-1.5 shadow-[inset_0_3px_6px_rgba(0,0,0,.45)]"
+            style={{ backgroundColor: "#15181a" }}
+          >
+            <div
+              className="min-h-52 rounded-[11px] px-3.5 py-3 text-[#16200f] motion-safe:transition-colors motion-safe:duration-300"
+              style={{ backgroundColor: pantallaDe, fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace" }}
+            >
+              <div className="flex items-baseline justify-between gap-2 text-[14px] font-semibold tabular-nums">
+                <span>CH {String(canal).padStart(2, "0")}</span>
+                <span className="min-w-0 truncate">{obraNombre.toUpperCase()}</span>
+                <span>{hora ?? "--:--"}</span>
+              </div>
+              <p className="mt-1 border-b border-current/25 pb-1.5 text-[13px] font-bold tracking-[0.12em]">{linea}</p>
+
+              {respuesta && estado !== "escuchando" ? (
+                <div className="mt-2.5">
+                  <p className="text-[40px] leading-none font-black tracking-tight">{veredictoDicho}</p>
+                  <p className="mt-2 font-sans text-[22px] leading-tight font-semibold text-balance">{respuesta.titulo}</p>
+                  <p className="mt-1 font-sans text-[17px] leading-snug">{respuesta.motivo}</p>
+                </div>
+              ) : estado === "escuchando" ? (
+                <p className="mt-3 font-sans text-[22px] leading-snug font-semibold">{oido ? `«${oido}»` : "Habla ahora…"}</p>
+              ) : (
+                <p className="mt-3 font-sans text-[18px] leading-snug">
+                  Mantén apretado y pregunta: «Portería a control, ¿puede entrar Sergio Valdés, de Pinturas Soto?»
+                </p>
+              )}
+              {oido && estado !== "escuchando" && <p className="mt-2 font-sans text-[15px] opacity-75">Se escuchó: «{oido}»</p>}
+              {aviso && <p className="mt-2 font-sans text-[16px] font-semibold">{aviso}</p>}
+            </div>
+          </section>
+
+          {/* Botón de hablar */}
+          <button
+            type="button"
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              void apretar();
+            }}
+            onPointerUp={() => void soltar()}
+            onPointerCancel={() => void soltar()}
+            onKeyDown={(e) => {
+              if ((e.key === " " || e.key === "Enter") && !e.repeat) {
+                e.preventDefault();
+                void apretar();
+              }
+            }}
+            onKeyUp={(e) => {
+              if (e.key === " " || e.key === "Enter") void soltar();
+            }}
+            onContextMenu={(e) => e.preventDefault()}
+            disabled={estado === "consultando"}
+            aria-label="Mantén para hablar"
+            className={cx(
+              "mt-5 flex h-40 w-full touch-none flex-col items-center justify-center gap-1 rounded-[28px] bg-[#1b1e21] text-white select-none [-webkit-touch-callout:none] [-webkit-user-select:none] focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-white disabled:opacity-70 motion-safe:transition-[translate,box-shadow] motion-safe:duration-75",
+              estado === "escuchando"
+                ? "translate-y-1.5 shadow-[inset_0_6px_14px_rgba(0,0,0,.7),0_0_0_3px_#ff3b2f]"
+                : "shadow-[0_7px_0_#0b0c0d,inset_0_2px_0_rgba(255,255,255,.08)]",
+            )}
+            style={{ backgroundImage: "repeating-linear-gradient(0deg, transparent 0 9px, rgba(255,255,255,.035) 9px 11px)" }}
+          >
+            <span className="text-[26px] font-bold">
+              {estado === "escuchando" ? "Hablando…" : estado === "consultando" ? "Control busca…" : "Mantén para hablar"}
+            </span>
+            <span className="text-[15px] text-white/60">
+              {estado === "escuchando" ? "Suelta al terminar" : estado === "hablando" ? "Aprieta para cortar y preguntar" : "Habla y suelta al terminar"}
+            </span>
+          </button>
+        </div>
       </div>
 
+      {/* Lo que va fuera de la radio */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -326,6 +441,7 @@ export function Radio({
           turno.current++;
           callar();
           despertarAudio();
+          prepararVoz();
           setAviso(null);
           setOido(null);
           setEscrito("");
@@ -343,22 +459,22 @@ export function Radio({
           placeholder="Nombre o RUT, si hay ruido"
           autoComplete="off"
           enterKeyHint="send"
-          className="h-14 min-w-0 flex-1 rounded-2xl border border-white/20 bg-neutral-900 px-4 text-[18px] text-white placeholder:text-white/40 focus-visible:border-white/60 focus-visible:outline-none"
+          className="h-14 min-w-0 flex-1 rounded-2xl border border-white/20 bg-[#25292d] px-4 text-[18px] text-white placeholder:text-white/45 focus-visible:border-white/70 focus-visible:outline-none"
         />
         <button
           type="submit"
           disabled={estado === "consultando" || estado === "escuchando" || !escrito.trim()}
           aria-label="Consultar"
-          className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white text-black disabled:opacity-40"
+          className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white text-black focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-40"
         >
           <Send size={22} aria-hidden />
         </button>
       </form>
 
       <section>
-        <h2 className="text-[13px] font-semibold tracking-wide text-white/60 uppercase">Hoy en portería</h2>
+        <h2 className="text-[17px] font-semibold">Hoy en portería</h2>
         {registro.length === 0 ? (
-          <p className="mt-2 text-[16px] text-white/50">Todavía nadie.</p>
+          <p className="mt-2 text-[16px] text-white/55">Nadie ha preguntado todavía.</p>
         ) : (
           <ul className="mt-2 divide-y divide-white/10">
             {registro.map((fila) => (
@@ -385,6 +501,7 @@ export function Radio({
           </ul>
         )}
       </section>
+      {children}
     </div>
   );
 }
