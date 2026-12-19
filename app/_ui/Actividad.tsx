@@ -234,6 +234,8 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
       return `Corrigió de quién es un archivo de una carpeta${de}.`;
     case "aceptar_trabajador_nuevo":
       return `Aceptó crear a un trabajador que el agente encontró en una carpeta${de}.`;
+    case "pedir_desvinculacion":
+      return `Pidió revisar una desvinculación antes de firmar nada${de}.`;
     case "pedir_parte":
       return "Pidió el parte de la mañana.";
     case "aprobar_caso":

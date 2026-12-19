@@ -97,3 +97,25 @@ test("rechazar pide motivo, lo deja como criterio de la obra y reabre el caso", 
   assert.equal(caso.criterios[0].regla, "contrato_por_vencer");
   assert.equal((await db.documento.findUniqueOrThrow({ where: { id } })).enviadoAFirmaEn, null);
 });
+
+test("pedir la revisión de una desvinculación deja un solo evento y no toca al trabajador", async () => {
+  const { pedirRevisionDeDesvinculacion } = await import("./desvincular");
+  const pedido = { causal: "necesidades_empresa", fechaTermino: "2027-01-15", hechos: "Bajó el trabajo de pintura interior." };
+  const eventos = () =>
+    db.evento.findMany({ where: { tipo: "revision_de_desvinculacion", datos: { path: ["asignacionId"], equals: "asignacion-04" } } });
+  await db.evento.deleteMany({ where: { id: { in: (await eventos()).map(({ id }) => id) } } });
+
+  await assert.rejects(pedirRevisionDeDesvinculacion(maipo, "asignacion-04", pedido), falla("no_existe"));
+  await assert.rejects(pedirRevisionDeDesvinculacion(soto, "asignacion-04", { ...pedido, causal: "porque sí" }), falla("falta_causal"));
+  await assert.rejects(pedirRevisionDeDesvinculacion(soto, "asignacion-04", { ...pedido, fechaTermino: "2026-01-01" }), falla("fecha_de_termino"));
+  await assert.rejects(pedirRevisionDeDesvinculacion(soto, "asignacion-04", { ...pedido, hechos: "no" }), falla("faltan_hechos"));
+  await pedirRevisionDeDesvinculacion(soto, "asignacion-04", pedido);
+  await assert.rejects(pedirRevisionDeDesvinculacion(soto, "asignacion-04", pedido), falla("revision_en_curso"));
+
+  const [evento] = await eventos();
+  assert.equal((await eventos()).length, 1);
+  assert.equal(evento?.porCuentaDeRol, "contratista");
+  assert.equal((await db.asignacion.findUniqueOrThrow({ where: { id: "asignacion-04" } })).ingreso, "aprobado");
+  await db.evento.deleteMany({ where: { id: evento!.id } });
+  await db.bitacora.deleteMany({ where: { accion: "pedir_desvinculacion", asignacionId: "asignacion-04" } });
+});
