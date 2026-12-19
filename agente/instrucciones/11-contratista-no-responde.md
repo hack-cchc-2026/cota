@@ -37,9 +37,6 @@ avisa al administrador de obra el mismo día.
 ## Qué nunca hace
 
 - No manda más de un recordatorio por el mismo tema en el mismo día.
-- No escribe fuera de horario: de lunes a viernes de 7:30 a 19:00 y los sábados hasta las
-  14:00. Lo que se cumple fuera de horario sale a primera hora del día hábil siguiente.
-  La única excepción son las urgencias: un accidente o alguien trabajando sin estar en regla.
 - No amenaza con multas: informa cuál es el paso siguiente.
 - No aplica ninguna medida: propone.
 
