@@ -31,10 +31,12 @@ los entrega a quien tiene ese documento en su alcance.
 
 ## El inicio, el legajo y el agente
 
-- `/administrador`, `/administrativo` y `/contratista`: la misma lista de trabajadores,
-  agrupada por lo que su estado significa para entrar a la obra. Cada fila dice qué falta y
-  qué arreglo hay. La constructora ve arriba lo último que hizo el agente; el contratista,
-  los avisos que el agente le escribió.
+- `/administrador`, `/administrativo` y `/contratista`: el inicio de cada rol, un tablero.
+  Dice cuántos pueden entrar hoy (con una barra que reparte a todos por estado), qué
+  necesita atención y a quién le toca, y cómo va cada contratista. La constructora ve al
+  lado lo último que hizo el agente; el contratista, los avisos que el agente le escribió.
+- `/trabajadores`: la lista completa, para los tres roles con cuenta, agrupada por lo que
+  su estado significa para entrar a la obra. Cada fila dice qué falta y qué arreglo hay.
 - `/agente`: todo lo que hizo el agente y lo que decidió cada persona, sacado de la
   bitácora. Solo para la constructora.
 - `/legajo/<asignación>`: el legajo de un trabajador, para los tres roles con cuenta. A un
@@ -80,6 +82,10 @@ proyecto.
   a quién le toca; cada fila, qué falta y qué arreglo hay. Es la misma lista para los tres
   roles: cambia qué grupo va primero. El expediente es otra vista de esa lista (`Vistas`),
   no una sección del menú.
+- **El inicio es un tablero** (`Tablero.tsx`, `Barra.tsx`): primero el número que importa,
+  después las alertas. Una alerta junta a todos los que están en lo mismo, dice qué falla
+  y a quién le toca, y lleva a la lista ya filtrada. Lo que no pide nada de nadie no es
+  alerta. La barra usa los colores de estado y siempre va con su leyenda.
 - **El agente a la vista** (`Actividad.tsx`): la bitácora se cuenta en frases. Las filas
   de una misma vuelta del agente se juntan en un hecho con su resumen y sus pasos. El
   inicio muestra lo último y `/agente` lo muestra todo. El contratista no ve la bitácora:
