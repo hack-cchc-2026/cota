@@ -25,6 +25,39 @@ Se dice "riesgo que evita", no "ahorro": puede que la demanda nunca llegue.
 
 Normas leídas en LeyChile el 2026-12-19. Si no hay cotizaciones impagas, no aparece el despido nulo.
 
+## El despido nulo alcanza a la constructora
+
+Es el escenario más caro y **está confirmado con fallos de la Corte Suprema leídos completos** el
+2026-12-19:
+
+| Fallo | Qué resolvió |
+|---|---|
+| [Rol 38.399-2024](https://zytk3mcoaiv9yvqy.public.blob.vercel-storage.com/cl-uploads/wp-content/uploads/2025/12/CS-38399-2024-fVS2F5BoV414jSWhEzL7OeLFA2mXlh.pdf), 26-12-2025, y su [sentencia de reemplazo](https://zytk3mcoaiv9yvqy.public.blob.vercel-storage.com/cl-uploads/wp-content/uploads/2025/12/de-reemplazo-14-iIVt1b0cU7jDEesmKVuT1QxEwIVLqB.pdf) | Acoge la unificación: el despido nulo se extiende al mandante de una obra, aunque había ejercido los derechos de información y retención. Responde en forma subsidiaria |
+| [Rol 45.107-2026](https://www.diarioconstitucional.cl/documentos/cuerpo/corte-suprema-rol-n45107-2026-unificacion-de-jurisprudencia-anonimizada-383114912-DOtGXibekusU0KpwRlEkQHoCkarI2p.pdf), 18-11-2026 | Declara inadmisible el recurso de la empresa principal: el tema está unificado desde el rol 1.618-2014, "sin variación" |
+
+La razón de la Corte: el no pago de las cotizaciones "se originó en el ámbito que debe controlar" la
+empresa principal. El límite de tiempo del art. 183-B no lo impide, porque el hecho que causa la
+sanción ocurre durante la subcontratación. El Poder Judicial informó lo mismo en los roles
+[9.499-2022](https://www.pjud.cl/prensa-y-comunicaciones/noticias-del-poder-judicial/89247) y
+[134.550-2023](https://www.pjud.cl/prensa-y-comunicaciones/noticias-del-poder-judicial/97500)
+(leídos en sus extractos oficiales, no completos).
+
+Tres consecuencias para la pantalla:
+
+1. **Retener no basta.** Si las cotizaciones siguen impagas al despedir, la constructora responde
+   igual. Lo que evita el riesgo es que se paguen. Por eso dice "Retener y pagar".
+2. **Informarse y retener igual sirve:** la responsabilidad pasa de solidaria a subsidiaria (art.
+   183-D), o sea, primero se le cobra al contratista.
+3. **Tiene un límite si el contratista quiebra:** en el rol 38.399-2024 los sueldos corrieron solo
+   hasta la liquidación judicial, y ese mismo límite favoreció al mandante. La cuenta no lo
+   descuenta.
+
+**Cuánto es en un caso real.** En ese juicio había un solo trabajador, con un sueldo de $4.176.523.
+Se ordenó pagar $11.489.989 por aviso previo, feriado y sueldos, más los sueldos entre el 10 de mayo
+de 2022 y el 29 de mayo de 2023. Esa segunda parte son unos 12,6 meses, cerca de $52,8 millones
+(cálculo propio; el fallo no da el total). Es un solo caso y con sueldo alto: muestra cómo opera la
+regla, no cuánto se paga en promedio.
+
 ## Lo que viene de juicios reales
 
 | Dato | Valor | Fuente |
@@ -46,9 +79,11 @@ Normas leídas en LeyChile el 2026-12-19. Si no hay cotizaciones impagas, no apa
 Límites: ninguno de los dos separa la subcontratación ni informa cuánta plata se condena a pagar.
 Por eso los montos se calculan con la ley y los datos de la obra, no con un promedio de juicios.
 
-## Lo que es supuesto (por confirmar por el abogado)
+## Lo que es estimado
 
-| Supuesto | Valor | Por qué |
+Confirmado por el abogado como estimación el 2026-12-19. En pantalla se dice que es estimado.
+
+| Dato | Valor | Por qué |
 |---|---|---|
 | Reajuste e interés juntos | 8 % al año | La tasa legal cambia todos los meses |
 | Defensa en el juicio | $2.500.000 | Depende del abogado y de la causa |
@@ -61,13 +96,10 @@ La deuda que propone el agente entra como cotizaciones. Si incluye sueldos, se s
 
 ## Por confirmar
 
-- **Que la nulidad del despido alcance a la empresa principal.** Es el escenario más caro. Lo
-  sostienen fallos de unificación de la Corte Suprema conocidos solo por prensa jurídica (Diario
-  Constitucional, noviembre de 2025 y enero de 2026): falta leerlos.
 - **Cuánto dura esa responsabilidad.** La ley la limita al tiempo trabajado en la obra (art. 183-B),
   así que el monto de los años de servicio puede ser menor.
 - **Montos reales en subcontratación.** Se sacan leyendo una muestra de sentencias del Poder
-  Judicial. Al repo va solo el resultado agregado, nunca nombres ni causas identificables.
+  Judicial. Al repo va solo el resultado agregado, nunca nombres de personas.
 
 ## Lo que la cuenta no incluye
 

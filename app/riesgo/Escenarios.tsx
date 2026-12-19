@@ -24,7 +24,7 @@ const ESCENARIO: Record<ClaveDeEscenario, { nombre: string; que: string; hacer: 
   retener: {
     nombre: "Retengo y pago la deuda",
     que: "Descuentas la deuda del estado de pago y se la pagas a los trabajadores y a las instituciones previsionales. El contratista recibe el resto.",
-    hacer: "Guarda el comprobante de cada pago: sin él, lo retenido no cuenta como pagado.",
+    hacer: "Retener no basta: paga las cotizaciones antes de que haya despidos y guarda los comprobantes. Si siguen impagas, la constructora responde igual.",
   },
   deuda: {
     nombre: "Me cobran la deuda",
@@ -38,7 +38,7 @@ const ESCENARIO: Record<ClaveDeEscenario, { nombre: string; que: string; hacer: 
   },
   nulidad: {
     nombre: "El despido es nulo",
-    que: "Si al despedir había cotizaciones impagas, los sueldos siguen corriendo hasta que se paguen. Cada mes de demora suma.",
+    que: "Si al despedir había cotizaciones impagas, los sueldos siguen corriendo hasta que se paguen. La Corte Suprema se lo cobra también a la constructora, sin variar desde 2014, aunque haya retenido.",
     hacer: "Lo que más baja este riesgo es pagar las cotizaciones pronto, aunque el juicio siga.",
   },
 };
@@ -120,7 +120,7 @@ function Vista({ contratista: c, esEjemplo }: { contratista: Contratista; esEjem
               {c.nombre}, {c.obra}. Estimación.
             </p>
             <h2 id="conclusion" className="mt-1 max-w-[28ch] text-28 font-medium text-balance @3xl:text-34">
-              {c.decidida ? "Pagar" : retener.monto > 0 ? "Cubrir" : "Retener"} {aproximado(deuda)} hoy evita arriesgar hasta {aproximado(peor.monto)}
+              {c.decidida ? "Pagar" : retener.monto > 0 ? "Cubrir" : "Retener y pagar"} {aproximado(deuda)} hoy evita arriesgar hasta {aproximado(peor.monto)}
             </h2>
             <p className="mt-3 max-w-[68ch] text-16 text-texto-suave">
               {c.decidida
@@ -203,7 +203,7 @@ function Vista({ contratista: c, esEjemplo }: { contratista: Contratista; esEjem
             nombre="Sueldo bruto promedio"
             valor={sueldoMensual}
             cambiar={setSueldoMensual}
-            ayuda={c.sueldoSupuesto ? "Supuesto: no hay sueldos registrados" : "Promedio de los contratos registrados"}
+            ayuda={c.sueldoSupuesto ? "Estimado: no hay sueldos registrados" : "Promedio de los contratos registrados"}
           />
           <label className={rotulo}>
             Trabajadores del contratista en la obra
@@ -213,7 +213,7 @@ function Vista({ contratista: c, esEjemplo }: { contratista: Contratista; esEjem
           <label className={rotulo}>
             Meses que lleva la gente en la obra
             <input inputMode="numeric" value={mesesEnLaObra} onChange={(e) => setMesesEnLaObra(Math.min(600, soloNumero(e.target.value)))} className={campo} />
-            <span className="mt-1 block font-normal text-texto-suave">Supuesto</span>
+            <span className="mt-1 block font-normal text-texto-suave">Estimado: cámbialo si lo sabes</span>
           </label>
         </div>
       </Plegado>
@@ -239,7 +239,8 @@ function Vista({ contratista: c, esEjemplo }: { contratista: Contratista; esEjem
           <p className="mt-4 max-w-[72ch] text-13 text-texto-suave">
             La duración viene de 86.942 causas laborales ordinarias resueltas entre 2023 y 2025 (Universidad Diego Portales, 2026). Quién gana y
             las costas, de 43.565 sentencias por despido entre 2015 y 2025 (Observatorio Judicial, 2026). Ninguno de los dos estudios separa la
-            subcontratación. Son supuestos el interés de {SUPUESTOS.tasaAnual} % al año y los {aproximado(SUPUESTOS.defensa)} de defensa.
+            subcontratación. El interés de {SUPUESTOS.tasaAnual} % al año y los {aproximado(SUPUESTOS.defensa)} de defensa son montos estimados, no datos
+            de la obra. Que el despido nulo alcance a la constructora consta en los fallos de la Corte Suprema roles 38.399-2024 y 45.107-2026.
           </p>
         </Plegado>
       )}

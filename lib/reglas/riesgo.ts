@@ -36,7 +36,7 @@ export const JUICIOS = {
   costasDelDemandado: 450_000,
 } as const
 
-/** Lo que ni la ley ni los estudios fijan. No son datos de la obra: en pantalla se dicen como supuestos. */
+/** Lo que ni la ley ni los estudios fijan. No son datos de la obra: en pantalla se dicen como estimados. */
 export const SUPUESTOS = {
   mesesEnLaObra: 12,
   sueldoMensual: 750_000,
@@ -72,7 +72,7 @@ export function estimarRiesgo(d: DatosDelRiesgo): Escenario[] {
     {
       concepto: 'Reajustes e intereses',
       monto: Math.round((deuda * SUPUESTOS.tasaAnual * d.mesesHastaElPago) / 1200),
-      fuente: 'Código del Trabajo art. 63 y Ley 17.322 art. 22; tasa supuesta',
+      fuente: 'Código del Trabajo art. 63 y Ley 17.322 art. 22; tasa estimada',
     },
   ]
   const laDemanda: ParteDelRiesgo[] = [
@@ -81,14 +81,14 @@ export function estimarRiesgo(d: DatosDelRiesgo): Escenario[] {
     { concepto: 'Años de servicio', monto: anos, fuente: 'Código del Trabajo art. 163' },
     { concepto: 'Recargo de 50 %', monto: Math.round(anos / 2), fuente: 'Código del Trabajo arts. 168 y 171' },
     { concepto: 'Costas del trabajador', monto: JUICIOS.costasDelDemandado, fuente: 'Mediana de las condenas en costas, Observatorio Judicial 2026' },
-    { concepto: 'Defensa en el juicio', monto: SUPUESTOS.defensa, fuente: 'Monto supuesto' },
+    { concepto: 'Defensa en el juicio', monto: SUPUESTOS.defensa, fuente: 'Monto estimado' },
   ]
   const laNulidad: ParteDelRiesgo[] = [
     ...laDemanda,
     {
       concepto: 'Sueldos hasta que se paguen las cotizaciones',
       monto: unMes * d.mesesHastaElPago,
-      fuente: 'Código del Trabajo art. 162 incisos 5 a 7',
+      fuente: 'Código del Trabajo art. 162 incisos 5 a 7; Corte Suprema, roles 38.399-2024 y 45.107-2026',
     },
   ]
 
