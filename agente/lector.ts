@@ -86,7 +86,7 @@ async function leerConModelo<F>(archivo: Archivo, ficha: z.ZodType<F>, pedido: s
 const PEDIDO_DE_TRABAJADOR = `Llena la ficha de este documento del trabajador.
 
 - La nacionalidad, la fecha de nacimiento, el pasaporte, el estado civil, la salud y los antecedentes no van en datos, ni en el texto de otro dato. Para el nombre y el RUT copia solo el nombre y solo el número.
-- Si el documento trae el RUT del trabajador, anótalo siempre como trabajador_rut, aunque esté en la misma frase que la nacionalidad o el nacimiento: en el texto va solo el número.
+- Si el documento trae el RUT del trabajador, anótalo siempre como trabajador_rut, aunque esté en la misma frase que la nacionalidad o el nacimiento: en el texto va solo el número. El RUT también se escribe «cédula de identidad», «C.I.», «cédula» o «RUN»: es el mismo número.
 - De una liquidación de sueldo, deja fuera las cuotas y la afiliación sindical, las pensiones de alimentos y los préstamos.
 - Si es un certificado de antecedentes, anota solo eso en acredita y deja datos y firmas vacíos.`
 
@@ -102,7 +102,7 @@ export async function leerDeTrabajador(archivo: Archivo): Promise<FichaTrabajado
     const otra = await leer(
       archivo,
       LecturaDeTrabajador,
-      `${PEDIDO_DE_TRABAJADOR}\n- En la lectura anterior faltó el RUT del trabajador. Búscalo en las partes del contrato y anótalo como trabajador_rut.`,
+      `${PEDIDO_DE_TRABAJADOR}\n- En la lectura anterior faltó el RUT del trabajador. Búscalo junto a su nombre en las partes del contrato (puede decir «cédula de identidad») y anótalo como trabajador_rut.`,
     )
     if (!sinRut(otra)) lectura = otra
   }

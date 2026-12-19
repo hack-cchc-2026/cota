@@ -165,8 +165,10 @@ export function ParaCorregir({
 
         {problemas.length > 0 && (
           <ul className="border-t border-borde">
-            {problemas.map((problema) => {
+            {problemas.map((problema, indice) => {
               const borrador = documentos.find(({ id }) => id === problema.borradorId);
+              // Un mismo anexo suele arreglar varios problemas: se completa y se envía una sola vez, en el primero.
+              const repetido = problema.borradorId !== null && problemas.findIndex(({ borradorId }) => borradorId === problema.borradorId) < indice;
               const hayBorrador = borrador != null;
               const enviado = borrador?.enviadoAFirmaEn ?? null;
               // El borrador se lee antes de enviarlo: el botón de enviar aparece recién al tenerlo a la vista.
@@ -212,7 +214,10 @@ export function ParaCorregir({
                       })}
                     </ul>
                   )}
-                  {problema.solucion && (
+                  {problema.solucion && repetido && (
+                    <p className="mt-2.5 text-15 text-texto-suave">Se corrige con el mismo {que} de arriba.</p>
+                  )}
+                  {problema.solucion && !repetido && (
                     <div className="mt-3.5 rounded-fila bg-primario-suave p-4">
                       <p className="text-13 font-medium text-primario">Cómo se corrige</p>
                       <p className="mt-1 font-medium">{problema.solucion}</p>

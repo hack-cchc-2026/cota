@@ -238,7 +238,7 @@ export async function EnVivo({ carpeta, quien }: { carpeta: CarpetaVista; quien:
     >
       <label className={rotulo}>
         Es de
-        <select name="asignacionId" defaultValue={sugerido(archivo, cita)} className={campo}>
+        <select key={sugerido(archivo, cita)} name="asignacionId" defaultValue={sugerido(archivo, cita)} className={campo}>
           {asignaciones
             .filter(({ id }) => id !== archivo.asignacionId)
             .map(({ id, trabajador }) => (
