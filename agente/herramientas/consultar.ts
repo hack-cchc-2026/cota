@@ -76,6 +76,7 @@ export const correccionesDeLaObra = definir({
     const correcciones = await db.correccion.findMany({
       where: {
         obraId: marco.obraId,
+        retiradaEn: null,
         asignacion: { contratoMarco: { contratistaId: marco.contratistaId } },
       },
       orderBy: { creadaEn: 'desc' },

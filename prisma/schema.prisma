@@ -336,6 +336,8 @@ model Correccion {
   estadoAnterior EstadoVeredicto?
   estadoNuevo    EstadoVeredicto
   motivo         String
+  // Una corrección retirada sigue en la historia, pero el agente deja de tomarla como criterio.
+  retiradaEn     DateTime?
   creadaEn       DateTime         @default(now())
 
   @@index([obraId])
