@@ -244,8 +244,14 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
       return `Llegaron ${cuantos(Number(entrada.marcas) || 0, "marca", "marcas")}${elDia(entrada.fecha)} desde el sistema de asistencia.`;
     case "subir_cierre_de_mes":
       return `Subió ${cuantos(lista(entrada.documentos).length, "planilla", "planillas")} del cierre de mes.`;
-    case "aprobar_sancion":
-      return `Aprobó una sanción propuesta por el agente.${motivo ? ` «${motivo}»` : ""}`;
+    case "aprobar_sancion": {
+      const [aplicado, propuesto] = [entrada.monto, entrada.montoPropuesto];
+      const cambio =
+        typeof aplicado === "number" && typeof propuesto === "number"
+          ? ` Aplicó $${aplicado.toLocaleString("es-CL")} en vez de los $${propuesto.toLocaleString("es-CL")} que calculó el agente.`
+          : "";
+      return `Aprobó una sanción propuesta por el agente.${cambio}${motivo ? ` «${motivo}»` : ""}`;
+    }
     case "rechazar_sancion":
       return `Rechazó una sanción propuesta por el agente.${motivo ? ` «${motivo}»` : ""}`;
     case "descargar_informe":

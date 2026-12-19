@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Dialogo } from "@/app/_ui/Dialogo";
-import { areaDeTexto, boton, cx, enlace, rotulo } from "@/app/_ui/estilos";
+import { areaDeTexto, boton, campo, cx, enlace, rotulo } from "@/app/_ui/estilos";
 import { cuantos, momentoCorto } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado, Vacio } from "@/app/_ui/Pagina";
@@ -134,8 +134,20 @@ export default async function Sanciones({ searchParams }: PageProps<"/propuestas
                           titulo={`Aprobar ${la} a ${aQuien}`}
                           descripcion="La decisión queda registrada a tu nombre y el contratista la ve de inmediato. La plataforma no descuenta ni paga nada: eso se hace fuera."
                         >
-                          <form action={decidirSancion.bind(null, p.id, "aprobada")}>
+                          <form action={decidirSancion.bind(null, p.id, "aprobada")} className="space-y-5">
                             <input type="hidden" name="volver" value={VOLVER} />
+                            {p.monto != null && (
+                              <>
+                                <label className={rotulo}>
+                                  Monto a aplicar, en pesos
+                                  <input name="monto" inputMode="numeric" defaultValue={p.monto} className={campo} />
+                                </label>
+                                <label className={rotulo}>
+                                  Si cambias el monto que propuso el agente, por qué
+                                  <textarea name="motivo" rows={2} className={areaDeTexto} />
+                                </label>
+                              </>
+                            )}
                             <button className={boton("principal")}>Aprobar {la}</button>
                           </form>
                         </Dialogo>

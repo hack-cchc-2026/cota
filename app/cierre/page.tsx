@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { areaDeTexto, boton, rotulo } from "@/app/_ui/estilos";
+import { areaDeTexto, boton, campo, cx, rotulo } from "@/app/_ui/estilos";
 import { conMayuscula } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado, Vacio } from "@/app/_ui/Pagina";
@@ -53,8 +53,14 @@ export default async function CierreDeMes({ searchParams }: PageProps<"/cierre">
           decide ? (
             <form className="mt-4 border-t border-borde pt-4">
               <input type="hidden" name="volver" value={volver} />
+              {retencion.monto != null && (
+                <label className={cx(rotulo, "mb-4 max-w-xs")}>
+                  Monto a retener, en pesos
+                  <input name="monto" inputMode="numeric" defaultValue={retencion.monto} className={campo} />
+                </label>
+              )}
               <label className={rotulo}>
-                Motivo (obligatorio para rechazar)
+                Motivo (obligatorio para rechazar o para cambiar el monto)
                 <textarea name="motivo" rows={2} maxLength={600} className={areaDeTexto} />
               </label>
               <div className="mt-3 flex flex-wrap gap-3">
