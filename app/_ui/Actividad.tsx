@@ -198,10 +198,62 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
           : "";
       return `Corrigió el veredicto${de}${cambio}.${motivo ? ` «${motivo}»` : ""}`;
     }
+    case "subir_contrato_marco":
+      return "Subió el contrato marco.";
+    case "confirmar_reglas":
+      return `Confirmó las reglas del contrato marco, por ${entrada.parte === "contratista" ? "el contratista" : "la constructora"}.`;
+    case "invitar_trabajador":
+      return `Invitó por enlace${trabajador ? ` a ${trabajador}` : " a un trabajador"}.`;
+    case "aceptar_solicitud":
+      return `Aceptó la solicitud${de}.`;
+    case "rechazar_solicitud":
+      return `No siguió con la solicitud${de}.`;
+    case "completar_borrador":
+      return `Completó el borrador que redactó el agente${trabajador ? ` para ${trabajador}` : ""}.`;
+    case "enviar_a_firma":
+      return `Aprobó enviar a firma un documento${de}. Firma simulada.`;
+    case "cerrar_ficha_del_dia":
+      return `Cerró la ficha${elDia(entrada.fecha)}: ${cuantos(lista(entrada.vinieron).length, "persona", "personas")}.`;
+    case "corregir_ficha_del_dia":
+      return `Corrigió la ficha${elDia(entrada.fecha)}.${motivo ? ` «${motivo}»` : ""}`;
+    case "subir_asistencia":
+      return `Subió la asistencia${elDia(entrada.fecha)}.`;
+    case "quitar_asistencia":
+      return `Quitó una hoja de asistencia${elDia(entrada.fecha)} que no servía.`;
+    case "conectar_asistencia":
+      return "Conectó el sistema de asistencia de la obra.";
+    case "desconectar_asistencia":
+      return "Desconectó el sistema de asistencia de la obra.";
+    case "recibir_marcas":
+      return `Llegaron ${cuantos(Number(entrada.marcas) || 0, "marca", "marcas")}${elDia(entrada.fecha)} desde el sistema de asistencia.`;
+    case "subir_cierre_de_mes":
+      return `Subió ${cuantos(lista(entrada.documentos).length, "planilla", "planillas")} del cierre de mes.`;
+    case "aprobar_sancion":
+      return `Aprobó una sanción propuesta por el agente.${motivo ? ` «${motivo}»` : ""}`;
+    case "rechazar_sancion":
+      return `Rechazó una sanción propuesta por el agente.${motivo ? ` «${motivo}»` : ""}`;
+    case "descargar_informe":
+      return "Descargó el informe de documentos de la obra.";
+    // Lo que hace el trabajador desde su carpeta.
+    case "aceptar_consentimiento":
+      return entrada.tipo === "firma_electronica" ? "Aceptó firmar desde el teléfono." : "Leyó y aceptó cómo se usan sus datos.";
+    case "enviar_solicitud":
+      return "Envió sus datos para la solicitud.";
+    case "guardar_datos_de_contratacion":
+      return "Entregó sus datos para el contrato.";
+    case "firmar_documento":
+      return "Firmó un documento. Firma simulada.";
+    case "confirmar_dia":
+      return `Confirmó su día${elDia(entrada.fecha)}.`;
+    case "reclamar_dia":
+      return `Dijo que su día${elDia(entrada.fecha)} no calza.`;
     default:
       return `${legible(fila.accion)}${de}.`;
   }
 }
+
+const elDia = (fecha: unknown) =>
+  typeof fecha === "string" && /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? ` del ${fechaCorta(new Date(`${fecha}T00:00:00Z`))}` : "";
 
 /** Los últimos hechos de la bitácora que alcanza a ver quien mira, del más nuevo al más viejo. */
 export async function cargarActividad(ver: Alcance, tope = 400): Promise<Hecho[]> {
@@ -231,7 +283,10 @@ export async function cargarActividad(ver: Alcance, tope = 400): Promise<Hecho[]
       clave: fila.id,
       cuando: fila.creadaEn,
       delAgente: false,
-      autor: fila.usuario?.nombre ?? fila.trabajador?.nombre ?? "Una persona",
+      autor:
+        fila.usuario?.nombre ??
+        fila.trabajador?.nombre ??
+        (fila.accion === "recibir_marcas" ? "El sistema de asistencia" : "Una persona"),
       resumen: resumenDePersona(fila, fila.actor === "trabajador" ? null : trabajador),
       asignacionId: fila.asignacion?.id ?? null,
       trabajador,
