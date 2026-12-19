@@ -75,7 +75,38 @@ Falta, para que el lector del contrato marco llene toda la ficha que describe
 > siguen iguales y lo comprobé contra el texto, pero no pude correr el comando. Si falla,
 > avísenme.
 
+Casos nuevos 11, 12 y 13 (están en `examen/casos/propuestos/`, fuera del examen):
+
+> Agente: hay tres casos nuevos en `examen/casos/propuestos/`, todos no apto: 11 extranjero
+> con RUT provisorio sin permiso de trabajo, 12 menor de 18 años, 13 pintor de fachadas sin
+> examen de altura física. No los puse junto a los diez para no bajar el puntaje ni romper
+> `pnpm db:seed` antes del Control 2. Para subirlos faltan: fecha de nacimiento y tipo de
+> identificación en la ficha del trabajador; reglas de permiso de trabajo, edad mínima y
+> examen de altura para faenas en altura; y que el RUT provisorio pase la validación. Las
+> reglas están en las instrucciones 04 (bloque B), 05 y 07. Ojo con los datos: el agente
+> guarda solo «autorizado para trabajar hasta [fecha]» y «no cumple edad mínima para la
+> faena», nunca nacionalidad, situación migratoria ni edad. Y no procesa certificados de
+> antecedentes (instrucción 00).
+
+> Plataforma: cuando agente tenga las reglas, los casos 11, 12 y 13 necesitan su receta en
+> `prisma/seed.ts` y código para dos papeles nuevos: «Permiso de trabajo vigente» y «Examen
+> de altura física vigente». Hasta entonces quedan en `examen/casos/propuestos/`, que la
+> carga de datos no lee.
+
 **Legal**
+
+> Legal: tres casos nuevos y una situación para confirmar.
+> - Caso 11: extranjero sin permiso de trabajo vigente, no apto. ¿Qué documentos acreditan
+>   el permiso, qué vale mientras está en trámite y qué multas tiene el empleador?
+> - Caso 12: menor de 18 años en faena de construcción, no apto. ¿Cuál es la norma exacta
+>   sobre trabajos peligrosos?
+> - Caso 13: pintor de fachadas sin examen de altura física vigente, no apto para la faena.
+>   ¿Qué faenas lo exigen y cuánto dura?
+> - Certificado de antecedentes: el agente no lo lee, no lo guarda y no decide; lo deja
+>   para una persona. ¿Se puede pedir en esta obra y para qué cargos?
+
+Lo anterior, que sigue pendiente:
+
 
 > 1. Confirmar el veredicto esperado de los 10 casos de `examen/casos/`.
 > 2. Responder los puntos [POR CONFIRMAR CON EL ABOGADO] de `agente/instrucciones/`. Los

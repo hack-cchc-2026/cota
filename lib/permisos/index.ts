@@ -92,8 +92,9 @@ function deContratista(empresaId: string, obraId: string | null) {
     contratosMarco: contratoMarco,
     asignaciones: asignacion,
     trabajadores: { contratistaId: empresaId },
-    // La asistencia de la obra trae gente de otros contratistas: no cuelga de un contrato
-    // marco y por eso queda fuera.
+    // Su libro de asistencia cuelga de su contrato marco y lo ve entero. Un archivo de toda
+    // la obra, como el del control biométrico, trae gente de otros contratistas: de ese ve
+    // solo las filas de su gente, en registrosDia.
     documentos,
     firmas: { documento: documentos },
     hallazgos: suyo,
@@ -104,7 +105,9 @@ function deContratista(empresaId: string, obraId: string | null) {
     },
     avisos: { paraEmpresaId: empresaId, ...(obraId ? { obraId } : {}) },
     fichasDiarias: { contratoMarco },
-    registrosDia: { OR: [{ asignacion }, { fichaDiaria: { contratoMarco } }] },
+    registrosDia: {
+      OR: [{ asignacion }, { fichaDiaria: { contratoMarco } }, { asistenciaDocumento: { contratoMarco } }],
+    },
     cierresMes: { asignacion },
     bitacora: NADA,
     solicitudes: { asignacion },

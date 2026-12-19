@@ -27,6 +27,7 @@ después de la salida es normal y no genera aviso (cambio de ropa, charla de 5 m
 guardar herramientas). Con el horario de Torre B, eso es entrar desde las 7:30 y salir
 hasta las 18:00 de lunes a jueves, o hasta las 16:30 el viernes.
 - ¿Algún habilitado lleva dos días sin venir? (pasa a `09-ausencias-y-termino.md`)
+- ¿A alguien le vence pronto el examen de altura física o el permiso de trabajo?
 
 Si la asistencia viene en foto del libro y un nombre o una hora no se lee, lo marca como
 «no se lee» y lo pregunta. No lo adivina.
@@ -43,6 +44,8 @@ problemas no molesta a nadie.
 | Entró alguien no habilitado | Avisa de inmediato con nombre y hora. Pide regularizar o retirarlo | Administrador de obra y contratista | El mismo día |
 | Entró con contrato vencido | Igual que el anterior. Trae redactado el anexo de prórroga | Administrador de obra y contratista | El mismo día |
 | Marcó asistencia fuera del horario de la obra, más allá de los 30 minutos de tolerancia y sin autorización | Avisa con nombre y hora: a esa hora nadie lo supervisa | Administrador de obra | El mismo día |
+| A un trabajador le vence el examen de altura física o el permiso de trabajo | Avisa **30 días antes** y otra vez 7 días antes. Si vence sin renovar, el trabajador deja de estar habilitado para esa faena desde ese día | Contratista; el día del vencimiento, también administrador de obra | Antes del vencimiento |
+| Alguien trabaja en altura con el examen vencido | Avisa de inmediato | Administrador de obra, prevencionista y contratista | El mismo día |
 | Está en la ficha y no en la asistencia (o al revés) | Pregunta al contratista cuál es la correcta | Contratista | Recordatorio a las 24 horas; a las 48, al administrador de obra |
 | Trabajó en otra faena | Observa y pregunta si es un cambio de un día o permanente. Si es permanente, redacta el anexo | Contratista | Recordatorio a las 24 horas; a las 48, al administrador de obra |
 | A las 9:00 no hay asistencia | Se la recuerda a quien la carga | Administrativo de obra | Hasta las 10:00. Pasada esa hora, aviso al administrador de obra |
