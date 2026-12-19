@@ -479,8 +479,9 @@ el agente lo recibe como contexto en sus siguientes ejecuciones de esa obra.
 
 ### 10.9 La API del modelo
 
-- Modelo: `claude-sonnet-5-5`, para el agente y para los lectores. Va en una sola constante;
-  no se escribe el identificador en varios archivos.
+- Modelo: `claude-sonnet-5-5` para el agente y `claude-haiku-5-5` para los lectores, cambiables con
+  `MODELO_AGENTE` y `MODELO_LECTOR`. Se leen en `agente/modelo.ts`; no se escribe el identificador en
+  otros archivos. Nunca Opus: el saldo del evento no alcanza.
 - **No escribas llamadas al SDK de memoria.** La API cambió varias veces; mira la
   documentación del SDK antes de usar un parámetro. En particular, en este modelo:
   - el formato fijo de salida se pide con salidas estructuradas (`output_config.format` o

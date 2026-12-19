@@ -6,7 +6,7 @@ import { alcance, type Quien } from '../lib/permisos'
 import { contratoVigente, fechaEnChile, fechaLarga, PAPELES_EXIGIDOS, reunirMarco } from '../lib/reglas'
 import { Evidencia, FichaTrabajador, type EstadoCaso, type Evento, type ResultadoDeEvento } from '../lib/tipos'
 import { marcoLeido } from './lecturas'
-import { clienteDelModelo, conReintento, MODELO } from './modelo'
+import { clienteDelModelo, conReintento, contar, modeloDelAgente } from './modelo'
 
 // Una pregunta acotada, no una conversación. El código junta los hechos que quien pregunta puede
 // ver, numerados; el modelo responde solo con ellos y dice de cuáles salió. Nada de lo que no está
@@ -194,9 +194,9 @@ export async function responderConsulta(evento: Consulta): Promise<Salida> {
       ? await hechosDelTrabajador(quien)
       : await hechosDeLaObra(quien, evento.obraId)
 
-  const respuesta = await conReintento(() =>
-    clienteDelModelo().messages.parse({
-      model: MODELO,
+  const respuesta = await conReintento(async () =>
+    contar(await clienteDelModelo().messages.parse({
+      model: modeloDelAgente(),
       max_tokens: 8000,
       system: INSTRUCCIONES,
       output_config: { effort: 'medium', format: zodOutputFormat(Respuesta) },
@@ -210,7 +210,7 @@ export async function responderConsulta(evento: Consulta): Promise<Salida> {
           }),
         },
       ],
-    }),
+    })),
   )
   const salida = respuesta.parsed_output
   if (respuesta.stop_reason !== 'end_turn' || !salida) {

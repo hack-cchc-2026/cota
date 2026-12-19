@@ -13,7 +13,7 @@ import {
   type ProcesarEvento,
   type ResultadoDeEvento,
 } from '../lib/tipos'
-import type { Evento as FilaDeEvento } from '../prisma/generated/client'
+import type { Evento as FilaDeEvento, Prisma } from '../prisma/generated/client'
 import { anotar, correrBucle } from './bucle'
 import { abrirContexto, alcanceDe, buscarAsignacion, type Contexto } from './contexto'
 import { comoFecha, cruzarYGuardar, registrarMarcas, repartoDelDia } from './dia'
@@ -39,18 +39,38 @@ import { resumenSemanal } from './semana'
 import { reunirPedido } from './plazos'
 import { avisarCalendario, insistirUrgente, recordarPapelesDelMes, resumirElDia } from './iniciativas'
 import { avisarVencimientos, pedirAsistencia, pedirFicha } from './reloj'
+import { medirConsumo, type Consumo } from './modelo'
 import { sistema } from './sistema'
 
 type EventoDe<T extends Evento['tipo']> = Extract<Evento, { tipo: T }>
 type Salida = Pick<ResultadoDeEvento, 'estado' | 'vueltas'>
 
 export const procesarEvento: ProcesarEvento = async (evento) => {
+  const { resultado, consumo } = medirConsumo(() => atender(evento))
   try {
-    return { eventoId: evento.id, ...(await atender(evento)), error: null }
+    return { eventoId: evento.id, ...(await resultado), error: null }
   } catch (error) {
     console.error(`Falló el evento ${evento.id}:`, error)
     const mensaje = error instanceof Error ? error.message : String(error)
     return { eventoId: evento.id, estado: 'fallido', vueltas: 0, error: mensaje }
+  } finally {
+    await guardarConsumo(evento.id, consumo())
+  }
+}
+
+/**
+ * Los tokens que gastó el evento quedan en sus datos, por modelo. Al volver a leer el evento el
+ * esquema descarta la clave, así que un reintento no la arrastra.
+ */
+async function guardarConsumo(eventoId: string, consumo: Consumo[]) {
+  if (consumo.length === 0) return
+  try {
+    const fila = await db.evento.findUnique({ where: { id: eventoId }, select: { datos: true } })
+    if (!fila) return
+    const datos = { ...(fila.datos as Prisma.JsonObject), consumo } as Prisma.InputJsonValue
+    await db.evento.update({ where: { id: eventoId }, data: { datos } })
+  } catch (error) {
+    console.error(`No se pudo guardar el consumo del evento ${eventoId}:`, error)
   }
 }
 

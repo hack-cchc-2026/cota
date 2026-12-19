@@ -9,7 +9,7 @@ import {
   LecturaDeTrabajador,
   type FichaTrabajador,
 } from '../lib/tipos'
-import { clienteDelModelo, conReintento, MODELO } from './modelo'
+import { clienteDelModelo, conReintento, contar, modeloLector } from './modelo'
 import { resguardar } from './resguardo'
 
 export type Archivo = { contenido: Buffer; mime: string }
@@ -46,14 +46,14 @@ function comoBloque({ contenido, mime }: Archivo): Anthropic.ContentBlockParam {
 }
 
 async function leer<F>(archivo: Archivo, ficha: z.ZodType<F>, pedido: string): Promise<F> {
-  const respuesta = await conReintento(() =>
-    clienteDelModelo().messages.parse({
-      model: MODELO,
-      max_tokens: 16000,
+  const respuesta = await conReintento(async () =>
+    contar(await clienteDelModelo().messages.parse({
+      model: modeloLector(),
+      max_tokens: 12000,
       system: INSTRUCCIONES,
-      output_config: { effort: 'medium', format: zodOutputFormat(ficha) },
+      output_config: { effort: 'low', format: zodOutputFormat(ficha) },
       messages: [{ role: 'user', content: [comoBloque(archivo), { type: 'text', text: pedido }] }],
-    }),
+    })),
   )
   if (respuesta.stop_reason !== 'end_turn' || !respuesta.parsed_output) {
     throw new Error(`El lector no terminó de leer el documento (${respuesta.stop_reason}).`)
