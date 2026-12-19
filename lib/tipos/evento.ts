@@ -61,6 +61,18 @@ export const Evento = z.discriminatedUnion('tipo', [
   }),
   z.object({
     ...comun,
+    /**
+     * El contratista regularizó un mes por el que hay plata retenida: ya no queda nada
+     * pendiente de ese cierre. El agente propone liberar la retención; la decide una persona.
+     */
+    tipo: z.literal('retencion_regularizada'),
+    contratoMarcoId: z.string(),
+    periodo: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+    /** La retención aprobada que sigue retenida. */
+    propuestaId: z.string(),
+  }),
+  z.object({
+    ...comun,
     tipo: z.literal('plazo_vencido'),
     plazo: z.enum([
       'sin_asistencia',
@@ -69,6 +81,14 @@ export const Evento = z.discriminatedUnion('tipo', [
       'ausencia_dos_dias',
       'contratista_no_responde',
       'cierre_de_mes',
+      /** Desde el día 5: recordar el F30-1 y las planillas a quien no ha subido nada. */
+      'papeles_del_mes',
+      /** A las 18:00: el resumen del día para el administrador de obra. */
+      'cierre_del_dia',
+      /** El día de trabajo antes de un feriado o de un cambio acordado. */
+      'calendario',
+      /** Nadie abrió en 15 minutos el aviso de que entró alguien sin habilitar. */
+      'urgente_sin_leer',
     ]),
     contratoMarcoId: z.string().nullable(),
     asignacionId: z.string().nullable(),
@@ -79,6 +99,8 @@ export const Evento = z.discriminatedUnion('tipo', [
     pedido: z
       .object({ eventoId: z.string(), paso: z.enum(['recordar', 'escalar']) })
       .optional(),
+    /** Con `urgente_sin_leer`: el aviso que nadie ha abierto. */
+    avisoId: z.string().optional(),
   }),
   z.object({
     ...comun,

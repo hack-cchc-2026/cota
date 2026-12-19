@@ -53,6 +53,11 @@ export const AccionPropuesta = z.enum([
   'no_hacer_nada',
   /** Que el contratista confirme un acuerdo con la constructora. Al confirmarlo queda registrado. */
   'confirmar_acuerdo',
+  /**
+   * Aceptar lo que propuso la otra parte al rechazar la propuesta anterior. Si trae documento, es
+   * la versión nueva ya redactada; al aceptarla vuelve a quien firma.
+   */
+  'aceptar_contrapropuesta',
 ])
 export type AccionPropuesta = z.infer<typeof AccionPropuesta>
 
@@ -70,7 +75,7 @@ export type PropuestaDelCaso = z.infer<typeof PropuestaDelCaso>
 export const SiNadieResponde = z.object({
   /** AAAA-MM-DD: el día en que, sin respuesta, el agente da el paso siguiente. */
   fechaLimite: z.iso.date(),
-  /** Qué hace el agente ese día, en primera persona: «Le recuerdo a Pinturas Soto». */
+  /** Qué pasa ese día, sin hablarle a nadie, porque lo leen las dos partes: «Recordatorio a Pinturas Soto». */
   siguientePaso: z.string(),
 })
 export type SiNadieResponde = z.infer<typeof SiNadieResponde>

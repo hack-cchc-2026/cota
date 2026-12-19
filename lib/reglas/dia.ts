@@ -1,3 +1,4 @@
+import type { CambioDeDia } from './calendario'
 import type { Cita, Evidencia, Hallazgo } from '../tipos'
 import { cubreFaena, type Faena } from './faenas'
 import { leerHorario } from './jornada'
@@ -59,6 +60,8 @@ export type DiaACruzar = {
   /** false mientras el contratista no ha cerrado su ficha. */
   hayFicha: boolean
   horario: Cita | null
+  /** Si ese día se acordó trabajar distinto, manda el acuerdo y no el horario de siempre. */
+  cambio?: CambioDeDia
   faena: { nombre: string; cita: Cita } | null
   faenas: Faena[]
 }
@@ -183,7 +186,8 @@ export function cruzarDia(dia: DiaACruzar): {
   ) {
     // Si el horario no se pudo interpretar, no hay con qué comparar.
     if (!dia.horario || !abierto?.size) return
-    const hoy = abierto.get(diaDeLaSemana(dia.fecha))
+    const hoy = horarioDeHoy(abierto.get(diaDeLaSemana(dia.fecha)))
+    if (hoy === 'sin_horas') return
     const fuera = (hora: string | null) => {
       const minutos = hora ? enMinutos(hora) : null
       if (minutos === null) return false
@@ -204,6 +208,15 @@ export function cruzarDia(dia: DiaACruzar): {
       `${nombre} marcó ${marcas.join(' y ')}, fuera del horario de la obra.`,
       [cita, dia.horario],
     )
+  }
+
+  /** El horario de ese día con el acuerdo puesto. Sin horas acordadas no hay con qué comparar. */
+  function horarioDeHoy(normal: { desde: number; hasta: number } | undefined) {
+    if (!dia.cambio) return normal
+    if (dia.cambio.que === 'no_se_trabaja') return undefined
+    const desde = dia.cambio.desde ? enMinutos(dia.cambio.desde) : (normal?.desde ?? null)
+    const hasta = dia.cambio.hasta ? enMinutos(dia.cambio.hasta) : (normal?.hasta ?? null)
+    return desde === null || hasta === null ? 'sin_horas' : { desde, hasta }
   }
 
   function esDeLaFaena(declarada: string, faena: string): boolean {

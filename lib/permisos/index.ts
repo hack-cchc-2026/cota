@@ -97,7 +97,9 @@ function deMandante(empresaId: string, obra: Prisma.ObraWhereInput) {
     // La carpeta es el trabajo del contratista para ordenar a su gente: la constructora ve el
     // resultado en cada legajo, no los archivos sueltos.
     carpetas: NADA,
-    correcciones: { obra },
+    // Lo que escribió el contratista al rechazar o al mover un archivo es de su lado: la
+    // constructora ve los criterios que pusieron sus propias personas.
+    correcciones: { obra, usuario: { rol: { not: "contratista" } } },
     propuestas: { obra },
     // Ve que un contratista recibió un aviso, salvo lo que el trabajador le escribió a su
     // empleador: que mandó su solicitud o que no está de acuerdo con un documento.
@@ -111,7 +113,12 @@ function deMandante(empresaId: string, obra: Prisma.ObraWhereInput) {
     cierresMes: { asignacion: { contratoMarco } },
     // Lo que el trabajador hizo con su solicitud y sus datos de contratación es entre él y su
     // empleador: el mandante no ve esos datos, y tampoco el hecho.
-    bitacora: { obra, accion: { notIn: [...ENTRE_TRABAJADOR_Y_EMPLEADOR] } },
+    bitacora: {
+      obra,
+      accion: { notIn: [...ENTRE_TRABAJADOR_Y_EMPLEADOR] },
+      // El rechazo del contratista lleva su motivo, que es solo de su lado.
+      NOT: { accion: "rechazar_caso", usuario: { is: { rol: "contratista" } } },
+    },
     // La solicitud, los consentimientos y los datos de previsión, salud y banco son entre
     // el trabajador y su empleador.
     solicitudes: NADA,

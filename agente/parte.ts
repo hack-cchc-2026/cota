@@ -207,7 +207,7 @@ async function entregarParte(evento: Parte, obra: { id: string; nombre: string; 
   // Una retención toca a un caso si es del mismo trabajador, o del contrato entero cuando el caso
   // tampoco es de nadie en particular.
   const retenciones = await db.propuesta.findMany({
-    where: { obraId: obra.id, tipo: 'retencion', estado: { in: ['pendiente', 'aprobada'] } },
+    where: { obraId: obra.id, tipo: 'retencion', estado: { in: ['pendiente', 'aprobada'] }, liberadaEn: null },
     select: { contratoMarcoId: true, asignacionId: true, monto: true, estado: true },
   })
   const retencionDe = (c: (typeof casos)[number]) => {
