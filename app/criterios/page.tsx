@@ -26,6 +26,10 @@ function Fila({ criterio, puedeRetirar }: { criterio: Criterio; puedeRetirar: bo
             </Link>
             {criterio.estadoAnterior ? ` de ${VEREDICTO[criterio.estadoAnterior]}` : ""} a {VEREDICTO[criterio.estadoNuevo]}.
           </>
+        ) : criterio.regla === "regla_de_la_empresa" ? (
+          <>Regla que la empresa le dio al agente.</>
+        ) : criterio.regla === "carpeta" ? (
+          <>Corrigió de quién era un archivo de una carpeta.</>
         ) : (
           <>Rechazó lo que proponía el agente{criterio.caso ? ` en «${criterio.caso.titulo}»` : ""}.</>
         )}
