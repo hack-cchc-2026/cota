@@ -26,8 +26,6 @@ test('lo que no se le pidió al contratista no tiene plazo', () => {
   for (const regla of ['no_habilitado', 'fuera_de_horario', 'no_se_lee']) {
     assert.equal(pasoQueToca([{ cruce: 'papel_practica', regla }], PEDIDO, null, tras(90)), null)
   }
-  const deuda = { cruce: 'practica_pago', regla: 'declara_deuda' }
-  assert.equal(pasoQueToca([deuda], PEDIDO, '2026-11', tras(90)), null)
 })
 
 test('las cotizaciones siguen su plazo si el día 10 no cae en el medio', () => {
@@ -40,9 +38,12 @@ test('las cotizaciones siguen su plazo si el día 10 no cae en el medio', () => 
   assert.equal(pasoQueToca([COTIZACION], el14, '2026-11', tras(48, el14)), 'escalar')
 })
 
-test('el papel del mes que falta se recuerda, y lo escala el cierre', () => {
+test('el papel del mes que falta, o que declara una deuda, se recuerda, y lo escala el cierre', () => {
   const el4 = new Date('2026-12-04T15:00:00Z')
-  assert.equal(pasoQueToca([F30], el4, '2026-11', tras(72, el4)), 'recordar')
+  const DEUDA = { cruce: 'practica_pago', regla: 'declara_deuda' }
+  for (const papel of [F30, DEUDA]) {
+    assert.equal(pasoQueToca([papel], el4, '2026-11', tras(72, el4)), 'recordar')
+  }
 })
 
 test('hora de Chile sin cero inicial, con horario de verano e invierno', () => {

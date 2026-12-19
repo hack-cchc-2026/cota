@@ -26,7 +26,7 @@ type Paso = {
 type Situacion = { nombre: string; pasos: Paso[] }
 
 const LISTA = [JORGE, CARLOS, HERNAN]
-const DIAS = tabla(leer('situaciones/02-f30-no-cubre-a-todos.md'), 'Días trabajados en Torre B').map(
+export const DIAS = tabla(leer('situaciones/02-f30-no-cubre-a-todos.md'), 'Días trabajados en Torre B').map(
   ([nombre, , dias]) => {
     const persona = LISTA.find((p) => p.nombre === nombre)
     if (!persona) throw new Error(`La situación 02 nombra a alguien que el examen no conoce: ${nombre}`)
@@ -133,11 +133,12 @@ const SITUACIONES: Situacion[] = [
         dia: '2026-12-04',
         papeles: { f30: f30('noviembre de 2026', DEUDA), planilla: planilla(DIAS) },
         esperados: ['declara_deuda:'],
-        contratista: [],
+        contratista: ['deuda', 'F30-1'],
         mandante: [pesos(DEUDA)],
       },
       {
         nombre: 'vence el plazo del día 10',
+        yaSePidio: true,
         dia: '2026-12-10',
         esperados: ['declara_deuda:'],
         contratista: [],
@@ -146,6 +147,7 @@ const SITUACIONES: Situacion[] = [
       },
       {
         nombre: 'el 14 llega un F30-1 sin deuda',
+        yaSePidio: true,
         dia: '2026-12-14',
         papeles: { f30: f30() },
         esperados: [],
@@ -203,7 +205,7 @@ async function dar(obra: Obra, paso: Paso): Promise<string[]> {
     if (!paso.yaSePidio && PEDIDO_ANTERIOR.test(texto)) {
       problemas.push(`al ${quien} se le habla de un pedido anterior que no existe`)
     }
-    if (quien === 'contratista' && texto.includes('$')) problemas.push('al contratista se le habla de montos')
+    if (quien === 'contratista' && /\$|1\.?250\.?000|reten/i.test(texto)) problemas.push('al contratista se le habla de montos o de retención')
   }
   const montos = propuestas.map((p) => p.monto)
   const esperado = paso.retencion === undefined ? [] : [paso.retencion]

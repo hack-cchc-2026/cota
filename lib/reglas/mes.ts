@@ -174,7 +174,7 @@ export function cruzarMes(mes: MesACruzar): {
       'declara_deuda',
       `El F30-1 de ${deQueMes} declara una deuda o un reclamo pendiente${valor !== null ? ` por ${pesos(valor)}` : ''}.`,
       [citar(vigente!.documentoId, deuda)],
-      null,
+      'Pedir que regularice la deuda y suba un F30-1 nuevo que ya no la declare.',
     )
   }
 
@@ -352,6 +352,9 @@ const NOMBRE_DE_CAMPO = { nombre: 'el nombre', rut: 'el RUT', dias: 'los días' 
 const enDias = (dias: number) => (dias === 1 ? '1 día' : `${dias} días`)
 
 export const pesos = (monto: number) => `$${String(monto).replace(/\B(?=(\d{3})+$)/g, '.')}`
+
+/** Al contratista no se le escriben montos: la cifra de su deuda ya está en su certificado. */
+export const sinMontos = (texto: string) => texto.replace(/ por \$[\d.]*\d/g, '')
 
 /** Sin mirar el orden: las planillas suelen poner primero los apellidos. */
 function mismoNombre(a: string, b: string): boolean {

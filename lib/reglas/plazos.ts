@@ -27,6 +27,7 @@ const PLAZO_POR_REGLA: Record<string, Plazo> = {
   falta_f30_1: PAPEL_DEL_MES,
   falta_planilla: PAPEL_DEL_MES,
   papel_no_corresponde: PAPEL_DEL_MES,
+  declara_deuda: PAPEL_DEL_MES,
 }
 
 /** Lo que hay que esperar por un hallazgo. Vacío si no se le pidió nada al contratista. */

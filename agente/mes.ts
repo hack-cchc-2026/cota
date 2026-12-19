@@ -27,7 +27,7 @@ const AVISAR: Record<ReglaDelMes, ('contratista' | 'mandante')[]> = {
   dias_sin_pagar: ['contratista', 'mandante'],
   falta_en_f30_1: ['contratista', 'mandante'],
   cotizado_sin_asistencia: ['contratista'],
-  declara_deuda: ['mandante'],
+  declara_deuda: ['contratista', 'mandante'],
   fila_no_se_lee: ['contratista'],
 }
 

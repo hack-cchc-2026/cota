@@ -36,7 +36,7 @@ El cierre de mes usa los días de la situación 02 en tres momentos: llegan los 
 
 El contrato marco se prueba completo, sin firma ni horario, con un archivo equivocado y con un anexo inventado que corre el inicio. El reloj se adelanta para revisar la asistencia y la ficha que no llegan, un examen de altura que vence y el cierre del día 10.
 
-Los plazos usan la situación 06 con los papeles del caso 09, y la planilla de la situación 02. Adelantan el reloj para revisar que se recuerde y se escale a la hora que corresponde, una sola vez, y que no salga nada si el contratista respondió.
+Los plazos usan la situación 06 con los papeles del caso 09, y la planilla de la situación 02. Adelantan el reloj para revisar que se recuerde y se escale a la hora que corresponde, una sola vez, y que no salga nada si el contratista respondió. Incluyen una deuda declarada en el F30-1: se le recuerda al contratista, sin la cifra.
 
 El parte de la mañana usa tres pintores con el contrato ya leído que vence en 5 días: revisa que queden tres casos con su anexo de prórroga y su propuesta, que el día siguiente no los duplique, que al vencer el plazo se recuerde y después se escale una sola vez, que un anexo que llega cierre su caso solo, y que una propuesta rechazada con motivo vuelva con el criterio aplicado y dicho.
 
