@@ -134,6 +134,7 @@ test("al mediar, cada parte lee solo su texto y el agente recibe lo que va para 
   const textos = async (quien: Usuario) => ((await casoDe(quien, id))?.pasos ?? []).map(({ texto }) => texto).join("\n");
   const [suyo, delOtro] = [await textos(soto), await textos(administrativo)];
   assert.ok(suyo.includes(motivo));
+  assert.ok(suyo.includes(contrapropuesta));
   assert.ok(!delOtro.includes(motivo));
   assert.ok(delOtro.includes(contrapropuesta));
   assert.ok(suyo.includes("fecha de término escrita") && delOtro.includes("fecha de término escrita"));
