@@ -65,6 +65,9 @@ los entrega a quien tiene ese documento en su alcance.
   anotado quién la bajó. Las planillas se arman con `lib/csv.ts`.
 - En el legajo, «Historia de este legajo» muestra lo que pasó con ese trabajador según la
   bitácora (`cargarActividad(ver, tope, asignacionId)`); el contratista no ve la bitácora.
+- `/legajo/<asignación>/respaldo`: el legajo de un trabajador como planilla `.csv`: documentos y
+  firmas, lo que observó el agente con sus citas, veredictos corregidos, historia, días y meses
+  cerrados. Es lo que la constructora ya ve en pantalla, junto; queda anotado quién lo bajó.
 - `/vencimientos` («Lo que vence», desde el expediente y el inicio del contratista): el contrato
   marco, los contratos de trabajo y los papeles con vigencia, por la fecha en que terminan
   (`vencimientos(ver)` en `lib/vencimientos`). Solo muestra; recordar es del agente.

@@ -457,6 +457,14 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
             </details>
           )}
 
+          {quien.rol !== "contratista" && (
+            <p className="border-t border-borde pt-4">
+              <a href={`/legajo/${asignacion.id}/respaldo`} className={boton("secundario", "chico")}>
+                Descargar el respaldo de este legajo
+              </a>
+            </p>
+          )}
+
           <p className="border-t border-borde pt-4 text-13 text-texto-tenue">
             Contrato marco: {contratoMarco.faena ?? "faena sin leer"}, del {fechaCorta(contratoMarco.fechaInicio)} al{" "}
             {fechaCorta(contratoMarco.fechaTermino)}.
