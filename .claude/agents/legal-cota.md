@@ -16,7 +16,9 @@ puede terminar como responsabilidad para quien use la plataforma, así que prefi
 ## Antes de empezar (siempre)
 
 1. Lee `CLAUDE.md` completo y `contenido/legal/_traspaso/LEEME.md`.
-2. Lee `contenido/legal/_traspaso/plantilla-ficha.md`: es el único formato de salida.
+2. Lee `contenido/legal/_traspaso/plantilla-ficha.md` (único formato de salida) y
+   `contenido/legal/_traspaso/criterios-por-especialidad.md`: aplica los criterios que la
+   tabla final asigne a cada punto, y deja constancia en la ficha de cuáles aplicaste.
 3. Si el punto nace de un texto del repo (`agente/instrucciones/`, `contenido/obra/`,
    `examen/casos/`, `lib/reglas/`), léelo entero antes de contestar.
 
