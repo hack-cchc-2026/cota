@@ -1,5 +1,5 @@
 import { abrir } from "@/lib/almacen";
-import { documentoDelPase, paseActual, registrar } from "@/lib/fiscalizacion/acceso";
+import { documentoDelPase, nombreDeArchivo, paseActual, registrar } from "@/lib/fiscalizacion/acceso";
 
 const noExiste = () => new Response("Este documento no existe o no entra en esta fiscalización.", { status: 404 });
 
@@ -12,7 +12,7 @@ export async function GET(pedido: Request, { params }: RouteContext<"/fiscalizac
   if (!documento) return noExiste();
 
   const descarga = new URL(pedido.url).searchParams.has("descargar");
-  const nombre = encodeURIComponent(documento.nombre);
+  const nombre = encodeURIComponent(nombreDeArchivo(documento));
   const cabeceras = {
     "cache-control": "private, no-store",
     "x-content-type-options": "nosniff",

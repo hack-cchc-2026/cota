@@ -1,5 +1,5 @@
 import { abrir } from "@/lib/almacen";
-import { archivosDelPase, paseActual, registrar } from "@/lib/fiscalizacion/acceso";
+import { archivosDelPase, nombreDeArchivo, paseActual, registrar } from "@/lib/fiscalizacion/acceso";
 import { armarZip } from "@/lib/fiscalizacion/zip";
 
 const sinBarras = (texto: string) => texto.replace(/[\\/:*?"<>|]/g, "-").trim();
@@ -14,10 +14,10 @@ export async function GET() {
   const faltan: string[] = [];
   for (const [i, documento] of documentos.entries()) {
     const carpeta = sinBarras(documento.asignacion?.trabajador.nombre ?? "Documentos del contratista");
-    const nombre = `${carpeta}/${String(i + 1).padStart(3, "0")} ${sinBarras(documento.nombre)}`;
+    const nombre = `${carpeta}/${String(i + 1).padStart(3, "0")} ${sinBarras(nombreDeArchivo(documento))}`;
     try {
       if (documento.ruta) archivos.push({ nombre, contenido: await abrir(documento.ruta) });
-      else if (documento.texto) archivos.push({ nombre: `${nombre}.txt`, contenido: Buffer.from(documento.texto, "utf8") });
+      else if (documento.texto) archivos.push({ nombre, contenido: Buffer.from(documento.texto, "utf8") });
     } catch {
       faltan.push(nombre);
     }

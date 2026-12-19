@@ -1,3 +1,4 @@
+import path from "node:path";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -134,6 +135,12 @@ async function documentosDelPase(pase: Pase): Promise<Prisma.DocumentoWhereInput
 }
 
 const conArchivo = { OR: [{ ruta: { not: null } }, { texto: { not: null } }] } satisfies Prisma.DocumentoWhereInput;
+
+/** El nombre con que se entrega un documento: el suyo, con la extensión del archivo guardado. */
+export function nombreDeArchivo({ nombre, ruta }: { nombre: string; ruta: string | null }): string {
+  const extension = ruta ? path.extname(ruta).toLowerCase() : ".txt";
+  return nombre.toLowerCase().endsWith(extension) ? nombre : `${nombre}${extension}`;
+}
 
 /** Un documento del pase, para entregarlo. null si no entra en él. */
 export async function documentoDelPase(pase: Pase, documentoId: string) {
