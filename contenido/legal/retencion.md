@@ -78,6 +78,29 @@ Propuesta:
 
 No lo cambié: es código de agente.
 
+## 6 bis. Cómo se entera la plataforma de una notificación de la DT
+
+**Verificado en LeyChile (CT art. 508, texto de la Ley 21.327 de 2021):** las notificaciones de la Dirección del Trabajo "se deberán efectuar mediante correo electrónico". Cada empleador debe registrar un correo en el portal de la DT, y la notificación "producirá pleno efecto legal" y se entiende practicada **al tercer día hábil** desde que se emitió el correo. La carta certificada queda solo para quien no registró un correo.
+
+Consecuencia: la constructora queda notificada aunque nadie lea el correo. Por eso conviene que el agente lo lea.
+
+**Tres vías, en este orden:**
+1. **Correo de la DT.** La constructora crea en su correo una regla que reenvía a la plataforma los mensajes de la DT. El agente lee solo esos, identifica si son sobre un contratista de la obra, clasifica cada infracción (remuneraciones, cotizaciones, indemnizaciones u otra), calcula el tercer día hábil y alerta al administrador de obra.
+   - No se cambia el correo registrado en la DT: si la plataforma falla, la constructora seguiría notificada sin saberlo.
+   - Datos personales: acceso solo a lo reenviado, no al buzón completo; se guarda lo necesario para la retención. Al estándar de la Ley 21.719.
+   - Por verificar con un correo real: el remitente y el formato que usa la DT.
+2. **Ingreso a mano.** Botón "Llegó una notificación de la DT" en la ficha del contratista, para subir la carta o el PDF. El agente lo lee igual.
+3. **Preguntas antes de cada pago.** El agente no deja aprobar el estado de pago sin que el administrador responda, y queda registrado quién y cuándo:
+   - "¿Recibiste este mes alguna notificación de la DT sobre este contratista?"
+   - "¿El contratista informó alguna fiscalización, acta o multa?"
+   - "¿Sabes de algún trabajador de esta obra con sueldo o cotizaciones impagas?"
+
+**Cláusula propuesta para el contrato marco** (la redacción final es del área obra):
+
+> El Contratista informará a la Empresa, dentro de cinco días hábiles desde que la reciba, toda fiscalización, acta, citación, notificación o multa de la Dirección del Trabajo o de una institución previsional relativa a los trabajadores asignados a la Obra, y subirá el documento a la plataforma. El incumplimiento de esta obligación faculta a la Empresa para no tramitar el estado de pago siguiente mientras no se cumpla, sin perjuicio del derecho de retención del artículo 183-C del Código del Trabajo.
+
+La cláusula no reemplaza a la notificación de la DT (art. 183-C inc. final), pero adelanta la alerta y da título contractual para no tramitar el pago.
+
 ## 7. Zonas grises (sin certeza; no afirmar en pantalla)
 
 1. **Plazo de devolución** si el contratista acredita después: la ley no lo fija. El código dice "liberar".
