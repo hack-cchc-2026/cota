@@ -33,7 +33,7 @@ export type CasoNuevo = {
 export function estadoInicial(caso: Pick<CasoNuevo, 'propuesta'>): EstadoCaso {
   if (!caso.propuesta || caso.propuesta.accion === 'no_hacer_nada') return 'abierto'
   const { accion } = caso.propuesta
-  return ['enviar_a_firma', 'confirmar_acuerdo', 'aceptar_contrapropuesta'].includes(accion) ? 'esperando_aprobacion' : 'esperando_respuesta'
+  return ['enviar_a_firma', 'confirmar_acuerdo', 'aceptar_contrapropuesta', 'suspender_ingreso', 'levantar_suspension'].includes(accion) ? 'esperando_aprobacion' : 'esperando_respuesta'
 }
 
 /** Guarda o actualiza el caso y sus pasos. Un evento reintentado no repite pasos. */

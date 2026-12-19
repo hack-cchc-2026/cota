@@ -32,6 +32,16 @@ export async function seguirIngresoImpedido(evento: IntentoDeIngreso): Promise<S
     return { estado: 'terminado', vueltas: 0 }
   }
 
+  // Con el ingreso suspendido, el caso es el de la suspensión: el intento se anota ahí.
+  if (evento.motivo === MOTIVO.ingreso_suspendido) {
+    const suspension = await db.caso.findFirst({
+      where: { asignacionId: asignacion.id, tipo: 'suspension_de_ingreso', estado: { not: 'cerrado' } },
+      select: { id: true },
+    })
+    if (suspension) await anotarPasos(contexto, suspension.id, [`${nombre} intentó entrar a las ${evento.hora} y la portería no lo dejó pasar: su ingreso está suspendido.`])
+    return { estado: 'terminado', vueltas: 0 }
+  }
+
   // Si lo que falta es aprobar el ingreso, el que se tiene que mover es la constructora; si
   // falta un papel, el contratista.
   const toca = evento.motivo === MOTIVO.falta_aprobar_ingreso ? 'constructora' : 'contratista'

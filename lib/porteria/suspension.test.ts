@@ -49,3 +49,8 @@ test("el porqué dicho es la primera oración del fundamento, corta", () => {
   assert.equal(porqueDicho("x".repeat(120)), null);
   assert.equal(porqueDicho(""), null);
 });
+
+test("las frases del agente se dicen en minúscula y calzan con lo grabado para la demo", () => {
+  assert.equal(porqueDicho("Trabajó en la obra sin contrato vigente. Su contrato venció el 30 de noviembre."), "trabajó en la obra sin contrato vigente");
+  assert.equal(porqueDicho("Trabajó en la obra sin el ingreso aprobado. Se levanta cuando la constructora lo apruebe."), "trabajó en la obra sin el ingreso aprobado");
+});
