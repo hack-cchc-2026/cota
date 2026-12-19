@@ -72,7 +72,8 @@ export async function GET(_pedido: Request, { params }: RouteContext<"/legajo/[i
     const dato = entrada as { fecha?: string; diaFaltante?: boolean; respuesta?: string } | null;
     if (dato?.diaFaltante && dato.fecha && dato.respuesta) respuestaDe.set(dato.fecha, dato.respuesta);
   }
-  const faltantes = reclamos.map((aviso) => {
+  // La clave del reclamo termina en la fecha; su constancia y su respuesta, no.
+  const faltantes = reclamos.filter((aviso) => /:\d{4}-\d{2}-\d{2}$/.test(aviso.clave ?? "")).map((aviso) => {
     const fecha = aviso.clave!.slice(-10);
     return { fecha, reclamadoEn: aviso.creadoEn, texto: aviso.texto, respuesta: respuestaDe.get(fecha) ?? null };
   });
