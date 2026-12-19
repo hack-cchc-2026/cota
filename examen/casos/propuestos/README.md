@@ -24,3 +24,18 @@ de «Papeles del legajo».
 - **Legal:** confirmar los tres veredictos y las normas que los sostienen.
 
 Cuando eso esté, se mueven a `examen/casos/` con un solo commit.
+
+## Casos de conversación
+
+Tres casos del chat de la obra, para `agente/instrucciones/15-conversacion.md`. No son
+contratos: no llevan veredicto apto, observado o no apto, sino lo que el agente debe hacer
+con lo que se escribe. Por eso se llaman `chat-NN-…` y el examen no los carga.
+
+| Caso | Qué prueba | Esperado |
+|---|---|---|
+| `chat-01` | Coordinación de materiales | calla |
+| `chat-02` | El contratista anuncia gente nueva sin contrato revisado | una sugerencia |
+| `chat-03` | La constructora pide un papel con plazo y le responden con un diagnóstico | solicitud, y retira el mensaje |
+
+Para probarlos de verdad falta que agente haga un comando que escriba esos mensajes en una
+conversación de prueba y compare lo que el agente deja.
