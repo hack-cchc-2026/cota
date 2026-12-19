@@ -5,3 +5,14 @@ Lote de prueba del agente y el comando que lo corre.
 **Área dueña:** agente.
 
 - `casos/` — los contratos inventados, cada uno con su veredicto esperado. Los casos los escribe obra; el veredicto esperado lo confirma legal.
+
+## Cómo se corre
+
+```
+pnpm examen          # todos los casos
+pnpm examen 05 08    # solo esos
+```
+
+Necesita `ANTHROPIC_API_KEY` y `DATABASE_URL` en `.env`, con la base al día. Crea una obra de prueba, corre cada caso con el agente de verdad y borra lo que creó. Termina con error si algún caso falla.
+
+Al agente le llegan solo los documentos del caso, como texto: el examen no mide la lectura de fotos ni de PDF. El caso dice qué papeles del legajo hay y si están firmados, pero no trae su texto; `casos.ts` arma uno mínimo.
