@@ -57,6 +57,8 @@ export const Evento = z.discriminatedUnion('tipo', [
     tipo: z.literal('plazo_vencido'),
     plazo: z.enum([
       'sin_asistencia',
+      'sin_ficha',
+      'papel_por_vencer',
       'ausencia_dos_dias',
       'contratista_no_responde',
       'cierre_de_mes',
@@ -64,6 +66,8 @@ export const Evento = z.discriminatedUnion('tipo', [
     contratoMarcoId: z.string().nullable(),
     asignacionId: z.string().nullable(),
     fecha,
+    /** Con `sin_asistencia` y `sin_ficha`: a las 9:00 se recuerda y a las 10:00 se escala. */
+    paso: z.enum(['recordar', 'escalar']).optional(),
     /** Con `contratista_no_responde`: en qué evento se le pidió y qué toca hacer ahora. */
     pedido: z
       .object({ eventoId: z.string(), paso: z.enum(['recordar', 'escalar']) })

@@ -1,9 +1,9 @@
-import Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 import { db } from '../../lib/db'
 import { buscarAsignacion, ErrorDeHerramienta } from '../contexto'
 import { evaluar } from '../evaluar'
 import { fichaDeTrabajador, reglasDelMarco } from '../lecturas'
+import { esDelArchivo } from '../marco'
 import { definir } from './definir'
 
 export const leerDocumentos = definir({
@@ -26,10 +26,7 @@ export const leerDocumentos = definir({
         try {
           return { documentoId, ficha: await fichaDeTrabajador(documento) }
         } catch (error) {
-          // Si falla la API, falla el evento y se reintenta. Un archivo malo solo afecta al suyo.
-          const esDelArchivo =
-            !(error instanceof Anthropic.APIError) || error instanceof Anthropic.BadRequestError
-          if (!esDelArchivo) throw error
+          if (!esDelArchivo(error)) throw error
           console.error(`No se pudo leer el documento ${documentoId}:`, error)
           contexto.ilegibles.add(documentoId)
           return { documentoId, error: 'No se pudo leer el archivo. Hay que pedirlo de nuevo.' }
@@ -42,7 +39,7 @@ export const leerDocumentos = definir({
 export const reglasDelContratoMarco = definir({
   nombre: 'reglas_del_contrato_marco',
   descripcion:
-    'Devuelve lo que fija el contrato entre la constructora y el contratista: obra, faena, plazo y condiciones, con sus citas.',
+    'Devuelve lo que fija el contrato entre la constructora y el contratista: obra, faena, plazo y condiciones, con sus citas. Lo que cambió un anexo trae el documento del anexo.',
   entrada: z.object({}),
   ejecutar: (_, contexto) => reglasDelMarco(contexto),
 })

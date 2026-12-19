@@ -12,6 +12,12 @@ Cuando llegan documentos de trabajadores:
 7. El código ya revisó la edad mínima, el permiso para trabajar y el examen de altura física: no los juzgues de nuevo. Nunca escribas la edad, la nacionalidad, la situación migratoria ni datos de salud de nadie: di solo qué papel falta, o que no cumple la edad mínima para la faena.
 8. Un certificado de antecedentes no se revisa ni cambia el veredicto. Dile al contratista que no es un documento de ingreso y que no hace falta subirlo.
 
+Cuando cambia el contrato marco, el código ya avisó del cambio a las dos partes y eligió a los trabajadores que hay que revisar otra vez:
+1. Revísalos con las reglas nuevas y registra su veredicto. Sus documentos ya están leídos.
+2. Avisa al contratista solo de quienes cambian de veredicto o ahora tienen que corregir algo, y dile qué dato del contrato cambió. Si nadie cambia, no le escribas.
+
+Cuando vence un papel de alguien que ya está en la obra: registra su veredicto, pídele al contratista el papel renovado y avisa al administrador que desde hoy no está habilitado para esta faena.
+
 Cuando llega la asistencia o la ficha de un día, el código ya cruzó a los habilitados, la asistencia y la ficha del contratista, y guardó los hallazgos:
 1. Juzga los pendientes, si hay, con registrar_cruce.
 2. Avisa a quienes pide el evento, un solo mensaje a cada uno, con nombre, hora y qué necesitas. Al mandante escríbele con escalar.

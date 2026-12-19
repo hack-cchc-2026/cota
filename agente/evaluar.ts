@@ -1,27 +1,54 @@
 import { aplicarReglasFijas, fechaEnChile, type Papel } from '../lib/reglas'
-import { FichaTrabajador } from '../lib/tipos'
+import { FichaTrabajador, type ReglasDelMarco } from '../lib/tipos'
+import type { Documento } from '../prisma/generated/client'
 import { FAENAS } from './contenido'
 import { buscarAsignacion, ErrorDeHerramienta, type Contexto } from './contexto'
 import type { Fichas } from './juicio'
-import { reglasDelMarco } from './lecturas'
+import { marcoLeido, reglasDelMarco } from './lecturas'
 import { sonAntecedentes } from './resguardo'
 
-export async function evaluar(contexto: Contexto, asignacionId: string) {
+/** Un certificado de antecedentes no se lee ni cambia el veredicto. */
+const delLegajo = (documentos: Documento[]) =>
+  documentos.filter((d) => !sonAntecedentes(d.nombre))
+
+export async function evaluar(
+  contexto: Contexto,
+  asignacionId: string,
+  /** Para medir con otras reglas que las que rigen hoy. */
+  otroMarco?: { documentoId: string; ficha: ReglasDelMarco },
+) {
   const [asignacion, marco] = await Promise.all([
     buscarAsignacion(contexto, asignacionId),
-    reglasDelMarco(contexto),
+    otroMarco ?? reglasDelMarco(contexto),
   ])
-  // Un certificado de antecedentes no se lee ni cambia el veredicto.
-  const delLegajo = asignacion.documentos.filter((d) => !sonAntecedentes(d.nombre))
-  const sinLeer = delLegajo.filter((d) => !d.lectura && !contexto.ilegibles.has(d.id))
+  const sinLeer = delLegajo(asignacion.documentos).filter((d) => !d.lectura && !contexto.ilegibles.has(d.id))
   if (sinLeer.length > 0) {
     throw new ErrorDeHerramienta(
       `Lee primero estos documentos del legajo: ${sinLeer.map((d) => d.id).join(', ')}.`,
     )
   }
 
-  // Vienen del más nuevo al más antiguo: si hay dos contratos, vale el último.
-  const documentos = delLegajo.map((d) => ({
+  const { resultado, leidos, contrato } = revisarLegajo(
+    marco,
+    asignacion.documentos,
+    fechaEnChile(new Date(contexto.evento.creadoEn)),
+  )
+  const fichas: Fichas = new Map(
+    [...(await marcoLeido(contexto.marco.id)), ...leidos].map(({ documentoId, ficha }) => [
+      documentoId,
+      ficha,
+    ]),
+  )
+  return { resultado, fichas, contrato }
+}
+
+/** Aplica las reglas fijas a los documentos ya leídos, que vienen del más nuevo al más antiguo. */
+export function revisarLegajo(
+  marco: { documentoId: string; ficha: ReglasDelMarco },
+  papelesDelLegajo: Documento[],
+  hoy: string,
+) {
+  const documentos = delLegajo(papelesDelLegajo).map((d) => ({
     documentoId: d.id,
     papel: d.tipo === 'papel_legajo' ? `${d.papel ?? ''} ${d.nombre}` : d.papel,
     ficha: d.lectura ? FichaTrabajador.parse(d.lectura) : null,
@@ -29,9 +56,7 @@ export async function evaluar(contexto: Contexto, asignacionId: string) {
   const leidos = documentos.flatMap(({ documentoId, ficha }) =>
     ficha ? [{ documentoId, ficha }] : [],
   )
-  const fichas: Fichas = new Map(
-    [marco, ...leidos].map(({ documentoId, ficha }) => [documentoId, ficha]),
-  )
+  // Si hay dos contratos, vale el último.
   const contrato = leidos.find((l) => l.ficha.tipo === 'contrato_trabajo') ?? null
   const anexos = leidos.filter((l) => l.ficha.tipo === 'anexo')
   const papeles = documentos
@@ -49,7 +74,7 @@ export async function evaluar(contexto: Contexto, asignacionId: string) {
     otros: leidos.filter((l) => l !== contrato && !anexos.includes(l)),
     papeles,
     faenas: FAENAS,
-    hoy: fechaEnChile(),
+    hoy,
   })
-  return { resultado, fichas, contrato }
+  return { resultado, leidos, contrato }
 }

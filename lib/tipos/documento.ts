@@ -139,6 +139,12 @@ export const FichaContratoMarco = z.object({
 })
 export type FichaContratoMarco = z.infer<typeof FichaContratoMarco>
 
+/** El contrato marco con sus anexos. Lo que viene de un anexo dice de qué documento salió. */
+export type ReglasDelMarco = Omit<FichaContratoMarco, 'datos' | 'condiciones'> & {
+  datos: (FichaContratoMarco['datos'][number] & { documentoId?: string })[]
+  condiciones: (FichaContratoMarco['condiciones'][number] & { documentoId?: string })[]
+}
+
 export type TipoDeDocumento = (typeof TIPOS_DE_DOCUMENTO)[number]
 export type CampoDeTrabajador = (typeof CAMPOS_DE_TRABAJADOR)[number]
 export type CampoDeMarco = (typeof CAMPOS_DE_MARCO)[number]

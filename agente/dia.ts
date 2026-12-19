@@ -4,6 +4,7 @@ import {
   contieneFrase,
   cruzarDia,
   formatearRut,
+  reunirMarco,
   type PendienteDelDia,
   type Presencia,
   type ReglaDelDia,
@@ -11,7 +12,6 @@ import {
 import {
   Evidencia,
   FichaAsistencia,
-  FichaContratoMarco,
   FichaTrabajador,
   type CampoDeMarco,
   type Cita,
@@ -21,6 +21,7 @@ import {
 import type { Documento } from '../prisma/generated/client'
 import { FAENAS } from './contenido'
 import type { Contexto } from './contexto'
+import { marcoLeido } from './lecturas'
 
 type Hoja = { documentoId: string; ficha: FichaAsistencia }
 type HallazgoAGuardar = Hallazgo & { registroDiaId: string | null }
@@ -191,7 +192,7 @@ const cita = (documentoId: string, { pagina, texto }: { pagina: number; texto: s
 })
 
 export async function evaluarDia({ marco }: Contexto, fecha: string) {
-  const [hojas, ficha, registros, documentoMarco] = await Promise.all([
+  const [hojas, ficha, registros, leidos] = await Promise.all([
     hojasDelDia(marco.obraId, fecha),
     db.fichaDiaria.findUnique({
       where: { contratoMarcoId_fecha: { contratoMarcoId: marco.id, fecha: comoFecha(fecha) } },
@@ -206,17 +207,14 @@ export async function evaluarDia({ marco }: Contexto, fecha: string) {
         },
       },
     }),
-    db.documento.findFirst({
-      where: { contratoMarcoId: marco.id, asignacionId: null, tipo: 'contrato_marco' },
-      orderBy: { creadoEn: 'desc' },
-    }),
+    marcoLeido(marco.id),
   ])
 
-  const reglas = documentoMarco?.lectura && FichaContratoMarco.parse(documentoMarco.lectura)
+  const reglas = reunirMarco(leidos)
   const delMarco = (campo: CampoDeMarco) => {
-    const dato = reglas ? reglas.datos.find((d) => d.campo === campo) : undefined
-    return dato && documentoMarco
-      ? { nombre: dato.valor, cita: cita(documentoMarco.id, dato) }
+    const dato = reglas?.ficha.datos.find((d) => d.campo === campo)
+    return reglas && dato
+      ? { nombre: dato.valor, cita: cita(dato.documentoId ?? reglas.documentoId, dato) }
       : null
   }
 

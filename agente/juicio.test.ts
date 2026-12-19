@@ -31,6 +31,7 @@ const fijas: ResultadoDeReglas = {
   ],
   pendientes: [{ regla: 'fechas_en_plazo', pregunta: '¿Es muy abierto?', evidencias: [] }],
   notas: [],
+  vencimientos: [],
 }
 
 const juicio = (cambios: Partial<Juicio> = {}): Juicio => ({
