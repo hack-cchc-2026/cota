@@ -1,0 +1,6 @@
+export * from './faenas'
+export * from './fechas'
+export * from './fijas'
+export * from './rut'
+export * from './texto'
+export * from './veredicto'
