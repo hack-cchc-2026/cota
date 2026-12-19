@@ -1,4 +1,5 @@
 import { instruccionesDeObra } from './contenido'
+import { instruccionesDeDatos } from './datos-personales'
 
 const BASE = `Eres el agente de una plataforma que mantiene coherente la cadena constructora (mandante), contratista y trabajador de una obra en Chile. Te despierta un evento, nadie conversa contigo: haz el trabajo con las herramientas y termina.
 
@@ -44,5 +45,6 @@ Una ficha trae solo algunos datos del documento, no todo su texto: que algo no e
 
 export function sistema(): string {
   const obra = instruccionesDeObra()
-  return obra ? `${BASE}\n\n# Criterio de obra\n\n${obra}` : BASE
+  const base = `${BASE}\n\n${instruccionesDeDatos()}`
+  return obra ? `${base}\n\n# Criterio de obra\n\n${obra}` : base
 }

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { db } from '../../lib/db'
 import { buscarAsignacion, ErrorDeHerramienta, type Contexto } from '../contexto'
+import { soloLoNecesario } from '../datos-personales'
 import { definir } from './definir'
 
 type Aviso = {
@@ -31,6 +32,9 @@ function revisarAviso({ para, texto }: Aviso, { evento, porAvisar }: Contexto) {
 async function avisar(pedido: Aviso, contexto: Contexto) {
   const { evento, marco } = contexto
   revisarAviso(pedido, contexto)
+  if (pedido.para === 'mandante') {
+    soloLoNecesario([pedido.asunto, pedido.texto], { hayDeuda: contexto.retencion !== null })
+  }
   // A veces el modelo deja el trabajador vacío en vez de null.
   const { para, ...aviso } = { ...pedido, asignacionId: pedido.asignacionId || null }
   if (aviso.asignacionId) await buscarAsignacion(contexto, aviso.asignacionId)

@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { db } from '../../lib/db'
 import { estadoSegun } from '../../lib/reglas'
 import { buscarAsignacion, ErrorDeHerramienta } from '../contexto'
+import { soloLoNecesario } from '../datos-personales'
 import { evaluar } from '../evaluar'
 import { problemasDe, reunirHallazgos } from '../juicio'
 import { definir } from './definir'
@@ -29,6 +30,8 @@ export const registrarVeredicto = definir({
     const { resultado, fichas, contrato } = await evaluar(contexto, asignacionId)
     const problemas = problemasDe(juicios, resultado, fichas)
     if (problemas.length > 0) throw new ErrorDeHerramienta(problemas.join('\n'))
+
+    soloLoNecesario([razon, ...juicios.filter((j) => j.conclusion !== 'cumple').map((j) => j.descripcion)])
 
     const hallazgos = reunirHallazgos(juicios, resultado)
     const veredicto = estadoSegun(hallazgos)
