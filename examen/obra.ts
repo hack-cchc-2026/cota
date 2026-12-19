@@ -83,6 +83,8 @@ export async function procesar(
 ) {
   const fila = await db.evento.create({
     data: {
+      // Ya tomado: si hay un proceso de fondo corriendo contra la misma base, no se lo lleva.
+      estado: 'en_proceso',
       creadoEn,
       tipo,
       obraId: obra.id,

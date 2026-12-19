@@ -67,7 +67,7 @@ async function pasaLaHora(obra: Obra, momento: Date) {
   const avisos = []
   for (const { evento, clave } of vencidos) {
     const { id } = await encolar(db, evento, clave)
-    const fila = await db.evento.update({ where: { id }, data: { creadoEn: momento } })
+    const fila = await db.evento.update({ where: { id }, data: { creadoEn: momento, estado: 'en_proceso' } })
     const { estado, error } = await procesarEvento(eventoDesdeFila(fila))
     if (estado !== 'terminado') throw new Error(error ?? estado)
     await db.evento.update({ where: { id }, data: { estado } })
@@ -194,7 +194,7 @@ const SITUACIONES: Situacion[] = [
         nota(`${dia}: ${plazos}`, plazos.includes('papel_por_vencer'))
         const suyos = avisos.filter((a) => a.asignacionId === id)
         nota('un recordatorio al contratista, con la fecha', suyos.length === 1 && suyos[0]!.paraEmpresaId === obra.contratista.id && /10 de enero de 2027/.test(suyos[0]!.texto))
-        nota('no se repite', (await plazosVencidos(en(dia, '08:30'), obra.id)).length === 0)
+        nota('no se repite', (await sinParte(en(dia, '08:30'), obra.id)).length === 0)
       }
       const { avisos } = await pasaLaHora(obra, en('2027-01-11', '08:00'))
       const ahora = await db.asignacion.findUniqueOrThrow({ where: { id } })

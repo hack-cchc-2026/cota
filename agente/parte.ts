@@ -51,10 +51,22 @@ async function revisarMarco(evento: Parte, contratoMarcoId: string): Promise<Sal
   const contexto = await abrirContexto(evento, contratoMarcoId)
   const estado = await prepararSituaciones(contexto, evento.fecha)
   const { situaciones } = estado
-  const casos = await db.caso.findMany({
+  const todos = await db.caso.findMany({
     where: { contratoMarcoId },
-    include: { pasos: { orderBy: { creadoEn: 'asc' } }, asignacion: { include: { trabajador: true } } },
+    include: {
+      pasos: { orderBy: { creadoEn: 'asc' } },
+      asignacion: { include: { trabajador: true } },
+      decision: { include: { documento: true } },
+    },
   })
+  // Si el borrador ya salió a firma por otro camino (desde el legajo), no hay nada que aprobar.
+  const casos: typeof todos = []
+  for (const caso of todos) {
+    if (caso.estado === 'esperando_aprobacion' && caso.decision?.documento?.enviadoAFirmaEn) {
+      await cerrarResuelto(contexto, caso, 'enviado_a_firma')
+      casos.push({ ...caso, estado: 'cerrado' as const })
+    } else casos.push(caso)
+  }
   const plan = planDeCasos({
     hoy: evento.fecha,
     situaciones: [...situaciones.keys()],
@@ -122,6 +134,8 @@ async function revisarMarco(evento: Parte, contratoMarcoId: string): Promise<Sal
   })
 }
 
+const ENVIADO = (n: string) => `El documento de ${n} ya se envió a firma. Cierro el caso.`
+
 const CIERRE: Record<string, (nombre: string) => string> = {
   contrato_por_vencer: (n) => `Vi que el contrato de ${n} ya tiene otra fecha de término. Cierro el caso.`,
   termino_de_contrato: (n) => `El contrato de ${n} ya no termina en esa fecha. Cierro el caso.`,
@@ -136,7 +150,10 @@ async function cerrarResuelto(
   motivo: string,
 ) {
   const nombre = caso.asignacion?.trabajador.nombre ?? 'el trabajador'
-  const texto = (CIERRE[caso.tipo] ?? (() => 'Ya no hace falta. Cierro el caso.'))(nombre)
+  const texto =
+    motivo === 'enviado_a_firma'
+      ? ENVIADO(nombre)
+      : (CIERRE[caso.tipo] ?? (() => 'Ya no hace falta. Cierro el caso.'))(nombre)
   await db.caso.update({
     where: { id: caso.id },
     data: { estado: 'cerrado', cerradoEn: new Date(), cierre: motivo, plazo: null, siguientePaso: null },
