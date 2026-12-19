@@ -28,3 +28,16 @@ dejan un evento con `lib/eventos.ts`. El formato se reconoce por el contenido de
 
 Los archivos subidos no tienen dirección pública. Salen solo por `/documentos/<id>`, que
 los entrega a quien tiene ese documento en su alcance.
+
+## La bandeja y el legajo
+
+- `/administrativo`: la bandeja de ingresos. Cada trabajador llega con su veredicto y se
+  agrupa según lo que falta: por aprobar, con observaciones, en revisión o ya decidido.
+- `/legajo/<asignación>`: el legajo de un trabajador, para los tres roles con cuenta. A un
+  lado el documento y al otro lo que leyó el agente. Al elegir una cita, su texto queda
+  marcado en el documento; lo elegido viaja en la dirección (`?doc=` y `?cita=`).
+
+En el legajo, el administrativo aprueba o rechaza el ingreso (solo se aprueba a alguien
+con veredicto apto) y cualquiera de la constructora puede corregir el veredicto
+escribiendo por qué. Esa corrección se guarda en `Correccion`, ligada a la obra, y es lo
+que el agente lee después como criterio. El contratista ve lo mismo sin poder decidir.
