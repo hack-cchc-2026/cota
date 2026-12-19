@@ -40,6 +40,8 @@ export function fechaDelCaso(caso: Pick<CasoDelDia, 'tipo' | 'clave' | 'plazo'>)
 }
 
 function grupoDe(caso: CasoDelDia, hoy: string): GrupoDelDia {
+  // La portería ya lo dejó afuera: mientras el caso siga abierto, mañana tampoco entra.
+  if (caso.tipo === 'ingreso_impedido') return 'no_entra'
   const fecha = fechaDelCaso(caso)
   if (fecha && IMPIDEN_ENTRAR.has(caso.tipo)) {
     // Un contrato o papel que vale hasta hoy deja fuera mañana; una meta, el mismo día que vence.
@@ -64,6 +66,7 @@ function cuando(hoy: string, fecha: string): string {
 function porQue(caso: CasoDelDia, grupo: GrupoDelDia, hoy: string): string {
   const fecha = fechaDelCaso(caso)
   const papel = caso.tipo === 'papel_por_vencer'
+  if (caso.tipo === 'ingreso_impedido') return 'Ya no pudo entrar a la obra: mañana tampoco entra si nadie lo resuelve.'
   if (grupo === 'no_entra' && fecha) {
     if (caso.tipo === 'meta_pendiente') return `Tiene que entrar ${cuando(hoy, fecha)} y todavía le falta algo.`
     const falta = papel ? 'llegue el papel nuevo' : 'se firme la prórroga'

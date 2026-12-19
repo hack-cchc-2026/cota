@@ -57,3 +57,12 @@ test('entre retenciones, primero la de más plata', () => {
   assert.deepEqual(lugares.map((l) => l.id), ['mucha', 'poca'])
   assert.match(lugares[1]!.porQueAhora, /retención de \$50\.000 a Pinturas Soto que espera decisión/)
 })
+
+test('a quien la portería ya dejó afuera va primero', () => {
+  const lugares = ordenarPorConsecuencia(HOY, [
+    caso('hoy', { clave: 'contrato_por_vencer:hoy:2026-12-19' }),
+    caso('porteria', { tipo: 'ingreso_impedido', clave: 'ingreso_impedido:p', plazo: '2026-12-20', abiertoEn: '2026-12-19T08:00:00Z', estado: 'esperando_respuesta' }),
+  ])
+  assert.deepEqual(lugares.map((l) => [l.id, l.grupo]), [['hoy', 'no_entra'], ['porteria', 'no_entra']])
+  assert.match(lugares[1]!.porQueAhora, /Ya no pudo entrar a la obra/)
+})

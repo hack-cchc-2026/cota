@@ -10,7 +10,7 @@ import { db } from "@/lib/db";
 import { encolar } from "@/lib/eventos";
 import { alcance } from "@/lib/permisos";
 import { comoDia, enPlazoDelMarco, esDiaUsable } from "@/lib/dia";
-import { fechaEnChile, formatearRut } from "@/lib/reglas";
+import { fechaEnChile, fechaLarga, formatearRut } from "@/lib/reglas";
 import { exigirTrabajador } from "@/lib/sesion";
 import type { Prisma } from "@/prisma/generated/client";
 import type { TipoConsentimiento } from "@/prisma/generated/enums";
@@ -21,14 +21,14 @@ const texto = (datos: FormData, campo: string) => {
 };
 
 /** Corre el cambio y vuelve a la pantalla; si no se puede, vuelve con el motivo. */
-async function conRechazo(vuelta: string, cambio: () => Promise<void>): Promise<never> {
+async function conRechazo(vuelta: string, cambio: () => Promise<void>, alTerminar = vuelta): Promise<never> {
   try {
     await cambio();
   } catch (error) {
     if (!(error instanceof RechazoDeLaCarpeta)) throw error;
     redirect(`${vuelta}${vuelta.includes("?") ? "&" : "?"}falla=${error.falla}`);
   }
-  redirect(vuelta);
+  redirect(alTerminar);
 }
 
 const dia = (momento: Date) =>
@@ -176,7 +176,8 @@ export async function guardarDatos(datos: FormData) {
         });
       }
     });
-  });
+    // Con los datos guardados vuelve a su carpeta, donde ve el paso como hecho y el que sigue.
+  }, "/trabajador");
 }
 
 /**
@@ -223,7 +224,7 @@ export async function guardarContratacion(datos: FormData) {
         },
       }),
     ]);
-  });
+  }, "/trabajador");
 }
 
 /**
@@ -461,13 +462,14 @@ export async function reclamarDiaFaltante(datos: FormData) {
     const { obra } = asignacion.contratoMarco;
     const referencia = { obraId: obra.id, contratoMarcoId: asignacion.contratoMarcoId, asignacionId: asignacion.id };
     const clave = `dia-faltante:${asignacion.id}:${fecha}`;
+    const elDia = fechaLarga(fecha);
     await db.$transaction(async (tx) => {
       const paraLaConstructora = {
         ...referencia,
         tipo: "escalamiento" as const,
         paraEmpresaId: obra.mandanteId,
-        asunto: `${nombre} dice que trabajó el ${fecha} y no aparece`,
-        texto: `${nombre} dice que trabajó el ${fecha} en ${obra.nombre}. Ese día no está en la ficha de su empleador ni en la asistencia.\n\nSu versión: «${comentario}»`,
+        asunto: `${nombre} dice que trabajó el ${elDia} y no aparece`,
+        texto: `${nombre} dice que trabajó el ${elDia} en ${obra.nombre}. Ese día no está en la ficha de su empleador ni en la asistencia.\n\nSu versión: «${comentario}»`,
       };
       await tx.aviso.upsert({
         where: { clave },
@@ -478,8 +480,8 @@ export async function reclamarDiaFaltante(datos: FormData) {
         ...referencia,
         tipo: "aviso" as const,
         paraTrabajadorId: quien.trabajadorId,
-        asunto: `Tu reclamo por el ${fecha} quedó registrado`,
-        texto: `Dijiste que trabajaste el ${fecha} y que no aparece: «${comentario}». La constructora lo va a revisar.`,
+        asunto: `Tu reclamo por el ${elDia} quedó registrado`,
+        texto: `Dijiste que trabajaste el ${elDia} y que no aparece: «${comentario}». La constructora lo va a revisar.`,
       };
       await tx.aviso.upsert({
         where: { clave: `${clave}:constancia` },
@@ -490,7 +492,8 @@ export async function reclamarDiaFaltante(datos: FormData) {
         data: { ...referencia, actor: "trabajador", trabajadorId: quien.trabajadorId, accion: "reclamar_dia_faltante", entrada: { fecha } },
       });
     });
-  });
+    // La constancia queda arriba de su carpeta, en lo último que le avisaron.
+  }, "/trabajador");
 }
 
 /** El trabajador da por visto un aviso suyo: deja de aparecer arriba de su carpeta. */
