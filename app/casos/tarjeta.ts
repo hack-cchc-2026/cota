@@ -1,5 +1,6 @@
 import type { Caso } from "@/app/_ui/Caso";
 import { fechaCorta } from "@/app/_ui/formato";
+import { recorridoDe } from "@/app/_ui/recorrido";
 import { textoDe } from "@/app/legajo/[id]/datos";
 import type { CasoVisto } from "@/lib/casos";
 import { db } from "@/lib/db";
@@ -40,13 +41,16 @@ export async function aTarjeta(caso: CasoVisto, ver?: Alcance): Promise<Caso> {
   // propuesta ya no espera a nadie, y el agente prepara otra.
   const propuesta = caso.estado === "abierto" && !sinBoton ? null : caso.propuesta;
   const rechazada = caso.propuesta !== null && propuesta === null;
+  const pasos = caso.pasos.map((paso) => ({ cuando: paso.en, texto: paso.texto, dePersona: paso.actor === "persona" }));
   return {
     id: caso.id,
     titulo: caso.titulo,
     detalle: caso.texto || caso.quePasa,
     ...selloDe(caso),
     consecuencia: caso.consecuencia,
-    pasos: caso.pasos.map((paso) => ({ cuando: paso.en, texto: paso.texto, dePersona: paso.actor === "persona" })),
+    pasos,
+    recorrido: recorridoDe({ estado: caso.estado, abiertoEn: caso.abiertoEn, cerradoEn: caso.cerradoEn, pasos }),
+    cerrado: caso.estado === "cerrado",
     propuesta: propuesta
       ? {
           texto: propuesta.resumen,
