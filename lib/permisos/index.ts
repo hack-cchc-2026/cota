@@ -1,0 +1,185 @@
+import type { Prisma } from "@/prisma/generated/client";
+import type { Rol, TipoDocumento } from "@/prisma/generated/enums";
+
+/**
+ * Quién mira. Una persona con cuenta, un trabajador que entró con su enlace, o el agente
+ * actuando por cuenta de una de las partes de una obra.
+ */
+export type Quien =
+  | { tipo: "usuario"; usuarioId: string; rol: Rol; empresaId: string }
+  | { tipo: "trabajador"; trabajadorId: string }
+  | { tipo: "parte"; rol: "mandante" | "contratista"; empresaId: string; obraId: string };
+
+// Provisorio: qué documentos puede pedir el mandante por su derecho de información lo tiene
+// que confirmar legal (CLAUDE.md, sección 15). Hasta entonces ve los laborales y previsionales
+// y no ve lo demás que haya subido el trabajador o el contratista.
+const DOCUMENTOS_DEL_MANDANTE: TipoDocumento[] = [
+  "contrato_marco",
+  "contrato_trabajo",
+  "anexo",
+  "papel_legajo",
+  "asistencia",
+  "planilla_pago",
+  "planilla_cotizaciones",
+];
+
+const DOCUMENTOS_DEL_TRABAJADOR: TipoDocumento[] = ["contrato_trabajo", "anexo", "papel_legajo"];
+
+const NADA = { id: { in: [] as string[] } };
+
+/**
+ * Lo que puede ver quien mira: un filtro por tabla, listo para poner en el `where` de la
+ * consulta. Toda consulta a la base lleva el suyo, combinado con `AND` si busca algo más:
+ *
+ *   const ver = alcance(quien);
+ *   db.trabajador.findMany({ where: { AND: [ver.trabajadores, { nombre: … }] } });
+ *
+ * Una fila fuera del alcance no aparece, aunque se pida por su id.
+ */
+export function alcance(quien: Quien) {
+  if (quien.tipo === "trabajador") return deTrabajador(quien.trabajadorId);
+  if (quien.rol === "contratista") {
+    return deContratista(quien.empresaId, quien.tipo === "parte" ? quien.obraId : null);
+  }
+  // Una persona de la constructora ve las obras donde está puesta; el agente, la del evento.
+  return deMandante(
+    quien.empresaId,
+    quien.tipo === "parte"
+      ? { id: quien.obraId, mandanteId: quien.empresaId }
+      : { mandanteId: quien.empresaId, usuarios: { some: { id: quien.usuarioId } } },
+  );
+}
+export type Alcance = ReturnType<typeof alcance>;
+
+function deMandante(empresaId: string, obra: Prisma.ObraWhereInput) {
+  const contratoMarco: Prisma.ContratoMarcoWhereInput = { obra };
+  const documentos: Prisma.DocumentoWhereInput = { obra, tipo: { in: DOCUMENTOS_DEL_MANDANTE } };
+  return {
+    empresas: { OR: [{ id: empresaId }, { contratosMarco: { some: contratoMarco } }] },
+    obras: obra,
+    contratosMarco: contratoMarco,
+    asignaciones: { contratoMarco },
+    trabajadores: { asignaciones: { some: { contratoMarco } } },
+    documentos,
+    firmas: { documento: documentos },
+    hallazgos: { obra },
+    correcciones: { obra },
+    propuestas: { obra },
+    avisos: { obra, paraTrabajadorId: null },
+    fichasDiarias: { contratoMarco },
+    registrosDia: { obra },
+    cierresMes: { asignacion: { contratoMarco } },
+    bitacora: { obra },
+    // La solicitud, los consentimientos y los datos de previsión, salud y banco son entre
+    // el trabajador y su empleador.
+    solicitudes: NADA,
+    consentimientos: NADA,
+    datosContratacion: NADA,
+  } satisfies Filtros;
+}
+
+function deContratista(empresaId: string, obraId: string | null) {
+  const contratoMarco: Prisma.ContratoMarcoWhereInput = {
+    contratistaId: empresaId,
+    ...(obraId ? { obraId } : {}),
+  };
+  const asignacion: Prisma.AsignacionWhereInput = { contratoMarco };
+  const suyo = { OR: [{ contratoMarco }, { asignacion }] };
+  const documentos: Prisma.DocumentoWhereInput = suyo;
+  return {
+    empresas: { OR: [{ id: empresaId }, { obras: { some: { contratosMarco: { some: contratoMarco } } } }] },
+    obras: { contratosMarco: { some: contratoMarco } },
+    contratosMarco: contratoMarco,
+    asignaciones: asignacion,
+    trabajadores: { contratistaId: empresaId },
+    // La asistencia de la obra trae gente de otros contratistas: no cuelga de un contrato
+    // marco y por eso queda fuera.
+    documentos,
+    firmas: { documento: documentos },
+    hallazgos: suyo,
+    correcciones: { asignacion },
+    // Una sanción la ve recién cuando una persona de la constructora la aprobó.
+    propuestas: {
+      AND: [suyo, { OR: [{ tipo: { in: ["ingreso", "envio_a_firma"] } }, { estado: "aprobada" }] }],
+    },
+    avisos: { paraEmpresaId: empresaId, ...(obraId ? { obraId } : {}) },
+    fichasDiarias: { contratoMarco },
+    registrosDia: { OR: [{ asignacion }, { fichaDiaria: { contratoMarco } }] },
+    cierresMes: { asignacion },
+    bitacora: NADA,
+    solicitudes: { asignacion },
+    consentimientos: { trabajador: { contratistaId: empresaId } },
+    datosContratacion: { trabajador: { contratistaId: empresaId } },
+  } satisfies Filtros;
+}
+
+function deTrabajador(trabajadorId: string) {
+  const asignacion: Prisma.AsignacionWhereInput = { trabajadorId };
+  const documentos: Prisma.DocumentoWhereInput = { asignacion, tipo: { in: DOCUMENTOS_DEL_TRABAJADOR } };
+  return {
+    empresas: {
+      OR: [
+        { trabajadores: { some: { id: trabajadorId } } },
+        { obras: { some: { contratosMarco: { some: { asignaciones: { some: asignacion } } } } } },
+      ],
+    },
+    obras: { contratosMarco: { some: { asignaciones: { some: asignacion } } } },
+    // El contrato marco es entre las dos empresas.
+    contratosMarco: NADA,
+    asignaciones: asignacion,
+    trabajadores: { id: trabajadorId },
+    documentos,
+    firmas: { documento: documentos },
+    hallazgos: NADA,
+    correcciones: NADA,
+    propuestas: NADA,
+    avisos: { paraTrabajadorId: trabajadorId },
+    fichasDiarias: NADA,
+    registrosDia: { asignacion },
+    cierresMes: NADA,
+    bitacora: NADA,
+    solicitudes: { asignacion },
+    consentimientos: { trabajadorId },
+    datosContratacion: { trabajadorId },
+  } satisfies Filtros;
+}
+
+type Filtros = {
+  empresas: Prisma.EmpresaWhereInput;
+  obras: Prisma.ObraWhereInput;
+  contratosMarco: Prisma.ContratoMarcoWhereInput;
+  asignaciones: Prisma.AsignacionWhereInput;
+  trabajadores: Prisma.TrabajadorWhereInput;
+  documentos: Prisma.DocumentoWhereInput;
+  firmas: Prisma.FirmaElectronicaWhereInput;
+  hallazgos: Prisma.HallazgoWhereInput;
+  correcciones: Prisma.CorreccionWhereInput;
+  propuestas: Prisma.PropuestaWhereInput;
+  avisos: Prisma.AvisoWhereInput;
+  fichasDiarias: Prisma.FichaDiariaWhereInput;
+  registrosDia: Prisma.RegistroDiaWhereInput;
+  cierresMes: Prisma.CierreMesWhereInput;
+  bitacora: Prisma.BitacoraWhereInput;
+  solicitudes: Prisma.SolicitudWhereInput;
+  consentimientos: Prisma.ConsentimientoWhereInput;
+  datosContratacion: Prisma.DatosContratacionWhereInput;
+};
+
+// Qué puede hacer cada rol. Ver no es poder: el servidor comprueba las dos cosas.
+const ACCIONES = {
+  subir_contrato_marco: ["administrador_obra"],
+  confirmar_reglas: ["administrador_obra", "contratista"],
+  decidir_sancion: ["administrador_obra"],
+  corregir_veredicto: ["administrador_obra", "administrativo_obra"],
+  aprobar_ingreso: ["administrativo_obra"],
+  cargar_asistencia: ["administrativo_obra"],
+  cargar_trabajador: ["contratista"],
+  cerrar_ficha_del_dia: ["contratista"],
+  cargar_cierre_de_mes: ["contratista"],
+} satisfies Record<string, Rol[]>;
+export type Accion = keyof typeof ACCIONES;
+
+/** Solo una persona con cuenta hace estas cosas: ni el agente ni el trabajador. */
+export function puede(quien: Quien, accion: Accion): boolean {
+  return quien.tipo === "usuario" && (ACCIONES[accion] as Rol[]).includes(quien.rol);
+}

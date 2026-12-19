@@ -5,3 +5,42 @@ La función de alcance: dado quién eres, qué obras, contratistas y trabajadore
 **Área dueña:** plataforma.
 
 Toda consulta a la base pasa por aquí: pantallas, servidor y herramientas del agente.
+
+## Cómo se usa
+
+`alcance(quien)` devuelve un filtro por tabla. Cada consulta pone el suyo en el `where`,
+también en los `include` de listas:
+
+```ts
+const sesion = await exigirUsuario("contratista"); // de lib/sesion
+const ver = alcance(sesion.quien);
+
+await db.trabajador.findMany({ where: ver.trabajadores });
+await db.asignacion.findFirst({ where: { AND: [{ id }, ver.asignaciones] } });
+```
+
+Una fila fuera del alcance no aparece aunque se pida por su id: la consulta devuelve `null`
+y la pantalla responde que no existe.
+
+`quien` es una persona con cuenta, un trabajador que entró con su enlace, o el agente
+actuando por cuenta de una parte:
+
+```ts
+alcance({ tipo: "parte", ...evento.porCuentaDe, obraId: evento.obraId });
+```
+
+Ver no es poder. Antes de cambiar algo, el servidor pregunta además `puede(quien, accion)`.
+
+## Pruebas
+
+Corren contra los datos de la demo:
+
+```bash
+pnpm db:seed
+pnpm exec tsx --test lib/permisos/permisos.test.ts
+```
+
+## Pendiente de legal
+
+Qué documentos puede ver la constructora por su derecho de información. Mientras no esté
+confirmado, la lista de `DOCUMENTOS_DEL_MANDANTE` es provisoria.

@@ -1,0 +1,39 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+function secreto(): string {
+  const valor = process.env["SESSION_SECRET"];
+  if (valor) return valor;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("Falta SESSION_SECRET. Sin ella cualquiera podría armar una sesión.");
+  }
+  return "solo-para-desarrollo-local";
+}
+
+// El prefijo separa los usos: una firma hecha para una cosa no sirve para otra.
+const hmac = (uso: string, texto: string) =>
+  createHmac("sha256", secreto()).update(`${uso}:${texto}`).digest("base64url");
+
+/** Devuelve los datos con su firma, para guardarlos en una cookie. */
+export function firmar(datos: object): string {
+  const cuerpo = Buffer.from(JSON.stringify(datos)).toString("base64url");
+  return `${cuerpo}.${hmac("sesion", cuerpo)}`;
+}
+
+/** Devuelve los datos si la firma es nuestra; si no, null. */
+export function verificar(valor: string): unknown {
+  const [cuerpo, firma, ...resto] = valor.split(".");
+  if (!cuerpo || !firma || resto.length > 0) return null;
+  const esperada = Buffer.from(hmac("sesion", cuerpo));
+  const recibida = Buffer.from(firma);
+  if (esperada.length !== recibida.length || !timingSafeEqual(esperada, recibida)) return null;
+  try {
+    return JSON.parse(Buffer.from(cuerpo, "base64url").toString("utf8"));
+  } catch {
+    return null;
+  }
+}
+
+/** Código del enlace personal de un trabajador: no se puede adivinar sin el secreto. */
+export function codigoDeEnlace(trabajadorId: string): string {
+  return hmac("enlace", trabajadorId).slice(0, 24);
+}
