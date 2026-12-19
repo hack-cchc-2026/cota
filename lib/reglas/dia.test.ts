@@ -88,6 +88,19 @@ test('la tolerancia es de 30 minutos a cada lado', () => {
   assert.deepEqual(reglas('09:00', '13:00', '2026-12-19'), ['Ana:fuera_de_horario'])
 })
 
+test('un día acordado se mide con el horario del acuerdo', () => {
+  const sabado = (entrada: string, salida: string, cambio: DiaACruzar['cambio']) =>
+    cruzar([persona('Ana', { marca: marca(entrada, salida) })], { fecha: '2026-12-26', cambio }).hallazgos
+  const recupera = { fecha: '2026-12-26', que: 'se_recupera', desde: '08:00', hasta: '12:00' } as const
+  assert.deepEqual(sabado('07:30', '12:30', recupera), [])
+  assert.deepEqual(sabado('08:00', '12:31', recupera), ['Ana:fuera_de_horario'])
+  // Sin horas acordadas no hay con qué comparar.
+  assert.deepEqual(sabado('08:00', '15:00', { ...recupera, desde: null, hasta: null }), [])
+  const libre = { fecha: '2026-12-31', que: 'no_se_trabaja', desde: null, hasta: null } as const
+  const jueves = cruzar([persona('Ana')], { fecha: '2026-12-31', cambio: libre })
+  assert.deepEqual(jueves.hallazgos, ['Ana:fuera_de_horario'])
+})
+
 test('la ficha y la asistencia se comparan solo cuando están las dos', () => {
   const personas = [persona('Ana', { marca: null }), persona('Luis', { declarada: null })]
   assert.deepEqual(cruzar(personas).hallazgos, ['Ana:solo_en_ficha', 'Luis:solo_en_asistencia'])

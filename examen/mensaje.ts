@@ -1,4 +1,5 @@
 import { avisarAcuerdoConfirmado, seguirAcuerdos } from '../agente/acuerdos'
+import { cambiosAcordados } from '../agente/calendario'
 import { correccionesDeLaObra } from '../agente/herramientas/consultar'
 import { abrirContexto } from '../agente/contexto'
 import { eventoDesdeFila, procesarEvento } from '../agente/procesar'
@@ -104,12 +105,20 @@ const SITUACION = {
       nota('después se lo pasa a la constructora', (await db.aviso.count({ where: { clave: `escalar:${caso.id}`, paraEmpresaId: obra.mandante.id } })) === 1)
       nota('el contratista todavía puede confirmar', (await db.caso.findUniqueOrThrow({ where: { id: caso.id } })).estado === 'esperando_aprobacion')
 
+      nota('sin confirmar, el calendario no cambia', (await cambiosAcordados(obra.marcoId)).length === 0)
+
       // El contratista confirma: cada trabajador recibe su aviso, una sola vez.
       await db.caso.update({ where: { id: caso.id }, data: { estado: 'cerrado', cerradoEn: new Date(), cierre: 'Aprobado por Luis Soto.' } })
       await avisarAcuerdoConfirmado(caso.id)
       await seguirAcuerdos(await parte(obra, sumarDias(vencido, 3)))
       const alTrabajador = await db.aviso.count({ where: { clave: { startsWith: `acuerdo:${caso.id}:` } } })
       nota(`al confirmar avisa a los ${pintores.length} trabajadores, una vez`, alTrabajador === pintores.length)
+
+      const cambios = await cambiosAcordados(obra.marcoId)
+      const dia = (fecha: string) => cambios.find((c) => c.fecha === fecha)
+      nota('confirmado, el 31 ya no se trabaja para el reloj', dia('2026-12-31')?.que === 'no_se_trabaja')
+      const sabado = dia('2027-01-09')
+      nota('y el sábado 9 se trabaja con su horario', sabado?.que === 'se_recupera' && /^0?8:00$/.test(sabado.desde ?? '') && sabado.hasta === '17:30')
 
       // Una regla de la empresa queda como criterio y el agente la recibe.
       const regla = await escribir(obra, usuario.id, 'Regla de la empresa: en nuestras obras un "maestro de terminaciones" no cubre la faena de pintura. Si un contrato de pintor dice solo eso, va observado y se pide un anexo con la función de pintor.')

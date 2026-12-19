@@ -1,4 +1,5 @@
 import type { Cita, Evidencia, FichaMensual, FilaMensual, Hallazgo } from '../tipos'
+import { siguienteHabil } from './calendario'
 import { formatearRut } from './rut'
 import { contieneFrase, normalizar } from './texto'
 
@@ -77,6 +78,11 @@ export function nombreDelMes(periodo: string): string {
 export function mesAnterior(fecha: string): string {
   const [ano, mes] = fecha.split('-').map(Number)
   return new Date(Date.UTC(ano!, mes! - 2, 1)).toISOString().slice(0, 7)
+}
+
+/** Desde cuándo se recuerdan los papeles de un mes: el día 5 siguiente, o el primer hábil después. */
+export function recordarMesDesde(periodo: string): string {
+  return siguienteHabil(`${limiteDelMes(periodo).slice(0, 8)}05`)
 }
 
 /** Último día para entregar los papeles de un mes. */

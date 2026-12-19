@@ -6,20 +6,20 @@ import {
   fechaLarga,
   fechaConAno,
   horaEnChile,
-  leerHorario,
   limiteDelMes,
   mesAnterior,
   pasoDelDia,
   reunirMarco,
-  seTrabaja,
   sumarDias,
   type PasoDePlazo,
   type ResultadoDeReglas,
 } from '../lib/reglas'
-import type { Evento } from '../lib/tipos'
+import { enviar, type PlazoVencido } from './avisos'
+import { hayAsistencia, hayFicha, marcosQueTrabajan, obrasConGente } from './calendario'
 import { alcanceDe, type Contexto } from './contexto'
 import { comoFecha } from './dia'
 import { evaluar, revisarLegajo } from './evaluar'
+import { avisosDeCalendario, cierresDelDia, recordatoriosDelMes, urgentesPorInsistir } from './iniciativas'
 import { marcoLeido } from './lecturas'
 import { plazosSinRespuesta } from './plazos'
 import { sonAntecedentes } from './resguardo'
@@ -39,6 +39,10 @@ export async function plazosVencidos(ahora = new Date(), obraId?: string): Promi
     cierresDeMes(ahora, obraId),
     partesDeLaManana(ahora, obraId),
     resumenesSemanales(ahora, obraId),
+    recordatoriosDelMes(ahora, obraId),
+    cierresDelDia(ahora, obraId),
+    avisosDeCalendario(ahora, obraId),
+    urgentesPorInsistir(ahora, obraId),
   ])
   const todos = listas.flat()
   const yaEstan = await db.evento.findMany({
@@ -47,36 +51,6 @@ export async function plazosVencidos(ahora = new Date(), obraId?: string): Promi
   })
   const claves = new Set(yaEstan.map((e) => e.clave))
   return todos.filter((v) => !claves.has(v.clave))
-}
-
-const obrasConGente = (obraId?: string) =>
-  db.obra.findMany({
-    where: { id: obraId },
-    include: {
-      mandante: true,
-      contratosMarco: {
-        where: { asignaciones: { some: { ingreso: 'aprobado' } } },
-        include: { contratista: true },
-      },
-    },
-  })
-
-async function marcosQueTrabajan<M extends { id: string }>(marcos: M[], hoy: string): Promise<M[]> {
-  const conTrabajo: M[] = []
-  for (const marco of marcos) {
-    const reglas = reunirMarco(await marcoLeido(marco.id))
-    const valor = (campo: string) => reglas?.ficha.datos.find((d) => d.campo === campo)
-    const horario = valor('horario_obra')
-    const trabaja =
-      horario !== undefined &&
-      seTrabaja(hoy, {
-        horario: leerHorario(horario.texto),
-        desde: valor('fecha_inicio')?.valor,
-        hasta: valor('fecha_termino')?.valor,
-      })
-    if (trabaja) conTrabajo.push(marco)
-  }
-  return conTrabajo
 }
 
 const PARTE_A_LAS = 8
@@ -100,28 +74,6 @@ async function partesDeLaManana(ahora: Date, obraId?: string): Promise<Vencido[]
   }
   return vencidos
 }
-
-/** Si ya llegó la hoja del día, aunque todavía esté en la cola. */
-async function hayAsistencia(obraId: string, hoy: string): Promise<boolean> {
-  const [marcas, hojas, eventos] = await Promise.all([
-    db.registroDia.count({ where: { obraId, fecha: comoFecha(hoy), enAsistencia: true } }),
-    db.documento.count({ where: { obraId, tipo: 'asistencia', fecha: comoFecha(hoy) } }),
-    db.evento.count({
-      where: {
-        obraId,
-        tipo: 'asistencia_recibida',
-        estado: { not: 'fallido' },
-        datos: { path: ['fecha'], equals: hoy },
-      },
-    }),
-  ])
-  return marcas + hojas + eventos > 0
-}
-
-const hayFicha = async (contratoMarcoId: string, hoy: string) =>
-  (await db.fichaDiaria.count({
-    where: { contratoMarcoId, fecha: comoFecha(hoy), cerradaEn: { not: null } },
-  })) > 0
 
 /** A las 9:00 se recuerda y a las 10:00 se avisa al administrador, solo en días de trabajo. */
 async function delDia(ahora: Date, obraId?: string): Promise<Vencido[]> {
@@ -235,19 +187,6 @@ async function cierresDeMes(ahora: Date, obraId?: string): Promise<Vencido[]> {
       fecha: hoy,
     },
   }))
-}
-
-type PlazoVencido = Extract<Evento, { tipo: 'plazo_vencido' }>
-type Mensaje = { para: string; contratoMarcoId?: string; asignacionId?: string; asunto: string; texto: string }
-
-async function enviar(evento: PlazoVencido, tipo: 'recordatorio' | 'escalamiento', mensaje: Mensaje) {
-  const { para, ...resto } = mensaje
-  const clave = `${evento.id}:${tipo}:${para}`
-  await db.aviso.upsert({
-    where: { clave },
-    update: {},
-    create: { ...resto, clave, tipo, obraId: evento.obraId, eventoId: evento.id, paraEmpresaId: para },
-  })
 }
 
 /** La hoja de asistencia es de toda la obra: se le pide a la constructora. */
