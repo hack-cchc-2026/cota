@@ -125,7 +125,7 @@ export function cruzarDia(dia: DiaACruzar): {
           'no_apto',
           `${quien} y su contrato lo habilitaba solo hasta el ${contrato.hasta}.`,
           [marca.cita],
-          { tipo: 'anexo', resumen: 'Anexo de prórroga.', documentoId: null },
+          { tipo: 'anexo', resumen: 'Revisar con el abogado antes de prorrogar: si siguió trabajando con el contrato vencido y el empleador lo sabía, el plazo fijo pasa a indefinido (art. 159 n.º 4).', documentoId: null },
         )
       } else if (!contrato.apto) {
         observar(

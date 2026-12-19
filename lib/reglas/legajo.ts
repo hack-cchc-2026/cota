@@ -2,6 +2,8 @@ import { contieneFrase } from './texto'
 
 // Los tres papeles de agente/instrucciones/05-documentos-de-ingreso.md, con las formas en que
 // suelen venir escritos. La lista definitiva la confirma legal en contenido/legal/legajo.md.
+// Cada papel es la constancia de una obligación del empleador (DS 44 de 2024, arts. 15 y 56; EPP:
+// Ley 16.744 art. 68 y DS 594 art. 53). La ley exige la conducta, no la hoja firmada: POR CONFIRMAR.
 export const PAPELES_EXIGIDOS = [
   {
     nombre: 'Derecho a saber (información de riesgos)',

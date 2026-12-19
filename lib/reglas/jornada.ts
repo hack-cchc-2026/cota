@@ -1,6 +1,7 @@
 import { normalizar } from './texto'
 
-// Máximo semanal desde el 26 de abril de 2026, según obra. Falta que legal lo confirme.
+// Ley 21.561, art. primero transitorio: 44 horas hasta el 25 de abril de 2026; 42 desde el 26 de
+// abril de 2026; 40 desde el 26 de abril de 2028 (actualizar ese día). POR CONFIRMAR CON EL ABOGADO.
 export const HORAS_SEMANALES_MAXIMAS = 42
 
 const DIAS = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO']
