@@ -97,6 +97,8 @@ async function atender(evento: Evento): Promise<Salida> {
     }
     case 'parte_de_la_manana':
       return parteDeLaManana(evento)
+    case 'carpeta_recibida':
+      throw new Error('El agente todavía no ordena carpetas.')
     case 'revision_de_desvinculacion':
       return revisarPedidoDeDesvinculacion(evento)
     case 'consulta':

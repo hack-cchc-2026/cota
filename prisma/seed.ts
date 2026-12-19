@@ -6,6 +6,7 @@ import { codigoDePapel as codigoDelPapel } from "@/lib/documentos";
 import { citaExiste, estadoSegun, formatearRut } from "@/lib/reglas";
 import { codigoDeEnlace as enlace } from "@/lib/sesion/firma";
 import { cargarAmonestacion } from "./amonestacion";
+import { cargarNomina } from "./carpeta";
 import { cargarCotizacionesPendientes, cargarPorVencer } from "./casos";
 import { HORARIO_DE_LA_OBRA } from "./horario";
 import { cargarNoviembre } from "./noviembre";
@@ -601,6 +602,7 @@ async function cargar() {
   await cargarAmonestacion(db);
   await cargarPorVencer(db);
   await cargarCotizacionesPendientes(db);
+  await cargarNomina(db);
 
   return casos;
 }
