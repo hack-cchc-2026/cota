@@ -88,7 +88,13 @@ Consecuencia: la constructora queda notificada aunque nadie lea el correo. Por e
 1. **Correo de la DT.** La constructora crea en su correo una regla que reenvía a la plataforma los mensajes de la DT. El agente lee solo esos, identifica si son sobre un contratista de la obra, clasifica cada infracción (remuneraciones, cotizaciones, indemnizaciones u otra), calcula el tercer día hábil y alerta al administrador de obra.
    - No se cambia el correo registrado en la DT: si la plataforma falla, la constructora seguiría notificada sin saberlo.
    - Datos personales: acceso solo a lo reenviado, no al buzón completo; se guarda lo necesario para la retención. Al estándar de la Ley 21.719.
-   - Por verificar con un correo real: el remitente y el formato que usa la DT.
+   - **Formato real, visto en tres notificaciones de multa de 2024 y 2025 dirigidas al empleador** (sin datos del caso):
+     - Remitente: una casilla por oficina con prefijo `ncc` (Notificaciones, Citaciones y Comunicaciones) en `@dt.gob.cl`, por ejemplo `ncc` + "Ipt" o "Ic" + la ciudad. No responde correos.
+     - Asunto: "NOTIFICA MULTA ADMINISTRATIVA N°/AA/NN", "Notifica Resolución de Multa Administrativa N° …" o "Informa el término del procedimiento de fiscalización y remite notificación de Resolución de Multa N° …".
+     - Cuerpo: razón social y a veces RUT del empleador, número de la multa, cita del art. 508 y el tercer día hábil, plazos de reconsideración (30 días hábiles) y de reclamo judicial (15 días hábiles).
+     - Adjunto: la resolución de multa en PDF. Ahí están las infracciones; el agente tiene que leer el PDF, no solo el correo.
+   - **Pendiente:** no tenemos un ejemplo de la comunicación del art. 183-C a la empresa principal. Puede tener otro asunto. El filtro debe tomar todo lo de `@dt.gob.cl` y que el agente clasifique.
+   - **Ojo al clasificar:** en los tres ejemplos las infracciones eran de libro de remuneraciones y de servicios higiénicos. Ninguna habilita retener (Decreto 319 art. 23). La multa misma se paga al Fisco y tampoco se retiene: solo cuenta si la infracción es no pagar remuneraciones, cotizaciones o indemnizaciones.
 2. **Ingreso a mano.** Botón "Llegó una notificación de la DT" en la ficha del contratista, para subir la carta o el PDF. El agente lo lee igual.
 3. **Preguntas antes de cada pago.** El agente no deja aprobar el estado de pago sin que el administrador responda, y queda registrado quién y cuándo:
    - "¿Recibiste este mes alguna notificación de la DT sobre este contratista?"
