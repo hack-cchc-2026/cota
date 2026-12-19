@@ -63,8 +63,21 @@ export type AsignacionConPapeles = {
   ingreso: EstadoIngreso;
   documentos: DocumentoLeido[];
   /** Solo los hallazgos abiertos. */
-  hallazgos: { descripcion: string; evidencias: unknown }[];
+  hallazgos: { regla: string; descripcion: string; evidencias: unknown }[];
 };
+
+// Estas reglas hablan del contrato de trabajo. Un hallazgo suyo puede citar además otro papel
+// como apoyo («el derecho a saber sí nombra la obra»), y eso no es una observación a ese papel.
+const REGLAS_DEL_CONTRATO = new Set([
+  "tiene_contrato",
+  "contrato_completo",
+  "empleador_es_contratista",
+  "lugar_es_la_obra",
+  "funcion_cubre_faena",
+  "fechas_en_plazo",
+  "sueldo_minimo",
+  "jornada_en_horario",
+]);
 
 const Firmas = z.object({ firmas: z.array(z.object({ quien: z.string(), presente: z.boolean() })) });
 
@@ -73,8 +86,8 @@ const columnaDe = (documento: DocumentoLeido) =>
 
 /** La fila de un trabajador: por cada documento pedido, si lo tiene y cómo está. */
 export function filaDe(asignacion: AsignacionConPapeles): Fila {
-  const evidencias = asignacion.hallazgos.flatMap(({ descripcion, evidencias }) =>
-    (z.array(Evidencia).safeParse(evidencias).data ?? []).map((evidencia) => ({ ...evidencia, descripcion })),
+  const evidencias = asignacion.hallazgos.flatMap(({ regla, descripcion, evidencias }) =>
+    (z.array(Evidencia).safeParse(evidencias).data ?? []).map((evidencia) => ({ ...evidencia, regla, descripcion })),
   );
   const subidos = asignacion.documentos
     .filter(({ origen }) => origen === "subido")
@@ -97,7 +110,9 @@ export function filaDe(asignacion: AsignacionConPapeles): Fila {
       if (!asignacion.veredictoEn || documento.creadoEn > asignacion.veredictoEn) return celda("en_revision");
       const sinFirmar = (Firmas.safeParse(documento.lectura).data?.firmas ?? []).filter(({ presente }) => !presente);
       if (sinFirmar.length > 0) return celda("sin_firma", `No firmó: ${sinFirmar.map(({ quien }) => quien).join(", ")}`);
-      const observado = evidencias.find((evidencia) => evidencia.documentoId === documento.id);
+      const observado = evidencias.find(
+        (evidencia) => evidencia.documentoId === documento.id && (clave === CONTRATO || !REGLAS_DEL_CONTRATO.has(evidencia.regla)),
+      );
       return observado ? celda("con_observacion", observado.descripcion) : celda("al_dia");
     }),
   );
