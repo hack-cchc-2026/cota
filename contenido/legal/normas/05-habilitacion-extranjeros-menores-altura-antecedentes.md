@@ -3,6 +3,12 @@ tags: [legal, normas]
 updated: 2026-12-19
 ---
 
+> **AUDITORÍA 2026-12-19: APRUEBA CON CAMBIOS.** Esta ficha se lee junto con `contenido/legal/auditorias/2026-12-19-auditoria-de-fichas.md`. Donde la auditoría la corrige, vale la auditoría. Correcciones pendientes de incorporar:
+> - HAB3: pasar a NO VERIFICADO. No se leyeron el DS 594, el DS 44 ni el compendio SUSESO; no cambia el veredicto del caso 13. Corregir "DS 44 de 2023" por 2024.
+> - HAB1: el RUT provisorio como inferencia, no como hecho.
+> - HAB2: decir "Decreto 1 de 2021" y no "la ley" al explicar la prohibición a menores de 18.
+> - Conciliar HAB4 con DAT6 (la definición del art. 2 g antiguo es abierta, "tales como").
+
 # Habilitación del trabajador: extranjeros, menores de 18 años, altura física y certificado de antecedentes
 
 Prefijo de fichas: HAB. Cuatro fichas (HAB1 a HAB4). Ninguna está confirmada por el abogado.

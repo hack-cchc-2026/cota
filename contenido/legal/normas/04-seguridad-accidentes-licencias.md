@@ -3,6 +3,12 @@ tags: [legal, normas]
 updated: 2026-12-19
 ---
 
+> **AUDITORÍA 2026-12-19: APRUEBA CON CAMBIOS.** Esta ficha se lee junto con `contenido/legal/auditorias/2026-12-19-auditoria-de-fichas.md`. Donde la auditoría la corrige, vale la auditoría. Correcciones pendientes de incorporar:
+> - Acotar el art. 22 del DFL 44 al régimen que cubre; para afiliados a AFP la regla está en el DL 3.500, no leído.
+> - SEG1: citar el art. 72 del DS 44 (registro "documental y fidedigno") y el contenido mínimo del art. 15; la hoja firmada sigue siendo prueba.
+> - SEG2: explicar "inmediatamente" (Ley 16.744 art. 76) frente a las 24 horas, y el caso sin orden de reposo.
+> - Reconciliar con FIR4 (entrega digital del reglamento, Ord. 289/2018, y EPP).
+
 # Normas 04 · Seguridad, accidentes y licencias médicas
 
 Prefijo de fichas: SEG. Cinco fichas: SEG1 a SEG5. Criterios aplicados en todas: laboral

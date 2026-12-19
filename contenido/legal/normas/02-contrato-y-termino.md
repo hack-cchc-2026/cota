@@ -3,6 +3,13 @@ tags: [legal, normas]
 updated: 2026-12-19
 ---
 
+> **AUDITORÍA 2026-12-19: APRUEBA CON CAMBIOS.** Esta ficha se lee junto con `contenido/legal/auditorias/2026-12-19-auditoria-de-fichas.md`. Donde la auditoría la corrige, vale la auditoría. Correcciones pendientes de incorporar:
+> - CON1 a CON8 auditadas por el auditor laboral; CON3 y CON4 también por el civil.
+> - Incorporar el art. 9 bis (registro electrónico del contrato y su término en la DT) y la excepción del art. 162 inc. 7.
+> - CON3: integrar la cláusula 6.2 del marco (ata el contrato laboral al plazo del marco; la DT lo rechaza, Ord. 4640/2015) y el término anticipado (161, 163, 168).
+> - CON4: la foto no es el ejemplar que exige el art. 9 inc. 5; citar CPC 346 y 348 bis.
+> - Unificar el criterio sobre el art. 507 con SUB1 (refutado) y tratar renuncia y mutuo acuerdo como señal de riesgo (177 inc. 7).
+
 # Normas 02 · Contrato de trabajo y término de la relación laboral
 
 Fichas CON1 a CON8. Preparadas el sábado 19 de diciembre de 2026 por el agente legal de Cota. Ninguna está confirmada por una persona abogada.

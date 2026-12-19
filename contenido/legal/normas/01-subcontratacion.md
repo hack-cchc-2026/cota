@@ -3,6 +3,13 @@ tags: [legal, normas]
 updated: 2026-12-19
 ---
 
+> **AUDITORÍA 2026-12-19: APRUEBA CON CAMBIOS.** Esta ficha se lee junto con `contenido/legal/auditorias/2026-12-19-auditoria-de-fichas.md`. Donde la auditoría la corrige, vale la auditoría. Correcciones pendientes de incorporar:
+> - DS 319 art. 23: el límite de "solo remuneraciones, cotizaciones e indemnizaciones" rige para infracciones notificadas por la DT; si el contratista no acredita, se retienen las obligaciones de dar adeudadas, con tope en lo debido. SUB2 lo generaliza mal.
+> - "Pago al acreedor" es deber del art. 183-C inc. 3, no requisito del 183-D; que su omisión vuelva solidaria la responsabilidad es jurisprudencia no leída.
+> - La cláusula undécima del contrato marco descuenta multas "de las retenciones": choca con el 183-C inc. 3. Rehacer quinta n.º 6, novena n.º 4 y undécima.
+> - El texto de pantalla de SUB1 es incompleto: la nulidad del despido puede alcanzar al mandante aunque haya informado y retenido (jurisprudencia solo por prensa) y falta el autodespido (art. 171).
+> - La prórroga firmada antes del vencimiento es lícita; vuelve indefinido seguir tras el plazo o la segunda renovación. Agregar la presunción por contratos discontinuos (159 n.º 4).
+
 # 01 · Subcontratación (fichas SUB1 a SUB6)
 
 Todo este archivo es propuesta para revisión del abogado. Ninguna ficha está confirmada. Criterios aplicados en todas: laboral (principal), civil y auditoría adversarial, según `contenido/legal/metodo/criterios-por-especialidad.md`.

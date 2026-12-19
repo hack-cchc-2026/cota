@@ -3,6 +3,13 @@ tags: [legal, normas]
 updated: 2026-12-19
 ---
 
+> **AUDITORÍA 2026-12-19: APRUEBA CON CAMBIOS.** Esta ficha se lee junto con `contenido/legal/auditorias/2026-12-19-auditoria-de-fichas.md`. Donde la auditoría la corrige, vale la auditoría. Correcciones pendientes de incorporar:
+> - FIR1, FIR2 y FIR4 auditadas por el auditor con LeyChile; FIR2, FIR3 por privacidad; FIR3 a FIR5 por el civil.
+> - FIR4: retirar la premisa de que el art. 156 se modificó después de 2015; citar Ord. 5758 y Ord. 289/2018 y alinear EPP y reglamento con SEG1 y SEG5.
+> - FIR2: el Ord. 789/15 se conoce solo por segunda mano; leerlo o rotular la fuente como secundaria.
+> - FIR5: separar el régimen probatorio civil (CC 1704 y 1712) del laboral (CT 456); los 6 días del CPC 348 bis corren desde la audiencia de percepción.
+> - FIR3: "acto personal" es política, no regla legal (CC 1448 admite representación). La bitácora hoy es mutable: no prometer "constancia".
+
 # 06 · Firma electrónica y prueba (fichas FIR1 a FIR5)
 
 Todo este archivo es propuesta para revisión del abogado. Ninguna ficha está confirmada. En la demostración la firma, el envío de la copia al correo y el WhatsApp van simulados, y así debe decirse en pantalla.

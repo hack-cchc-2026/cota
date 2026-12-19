@@ -3,6 +3,12 @@ tags: [legal, normas]
 updated: 2026-12-19
 ---
 
+> **AUDITORÍA 2026-12-19: APRUEBA CON CAMBIOS.** Esta ficha se lee junto con `contenido/legal/auditorias/2026-12-19-auditoria-de-fichas.md`. Donde la auditoría la corrige, vale la auditoría. Correcciones pendientes de incorporar:
+> - Unificar "observado" o "no apto" para defectos corregibles por anexo (jornada ilegal frente a sueldo bajo el mínimo).
+> - Agregar la tabla de los tres mínimos con el reajuste del 2027-01-01 (el monto menor también se reajusta; decreto a más tardar el 2027-01-15) y la prescripción de 6 meses de las horas extra (art. 510 inc. 4).
+> - Un control de acceso de la obra es lícito; el riesgo aparece si pasa a ser registro legal de asistencia.
+> - Rotular [NO VERIFICADO] la Res. 195/1990 y el Ord. 5086.
+
 # Jornada, horas extra, ingreso mínimo y control de asistencia (JOR1 a JOR4)
 
 Fichas del área legal para `agente/instrucciones/04-validacion-cruzada.md`, `07-control-diario.md`, `lib/reglas/jornada.ts` y `lib/reglas/fijas.ts`. Todas son propuestas para revisión de una persona abogada: ninguna está confirmada. Las consultas a LeyChile se hicieron la mañana del 19 de diciembre de 2026 (hasta las 07:34, hora de Chile). Criterios aplicados en todo el archivo: laboral (principal), civil y contratos, auditoría adversarial. Datos personales solo se menciona donde toca el tema, y su ficha es de otra área.

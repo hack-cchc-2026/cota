@@ -3,6 +3,12 @@ tags: [legal, normas]
 updated: 2026-12-19
 ---
 
+> **AUDITORÍA 2026-12-19: APRUEBA CON CAMBIOS.** Esta ficha se lee junto con `contenido/legal/auditorias/2026-12-19-auditoria-de-fichas.md`. Donde la auditoría la corrige, vale la auditoría. Correcciones pendientes de incorporar:
+> - PLA1: reescribir las frases permitidas 1 y 3 ("sin el certificado podría tener que responder" sugiere que con certificado no responde; "deja constancia" no vale con bitácora mutable) y rotular "pago al acreedor" como criterio jurisprudencial.
+> - PLA2: recalificar la multa de ingreso como obligación expresa del contratista (CC 1538 inc. 2) y separar garantía y retención laboral con un orden de imputación (cláusulas 5.6, 9.4 y 11).
+> - PLA3 y PLA4: ningún aviso exonera de dolo; "una persona lo revisará" sin plazo promete de más; un tope de "lo pagado en 12 meses" vale $0 en piloto. Sacar a los contratistas y trabajadores del alcance de las cláusulas 4 y 14 (no firman).
+> - Agregar quiebra del contratista (Ley 20.720 art. 140), cesión de facturas aceptada sin reserva (CC 1659) y el derecho de repetir (CT 183-C, CC 1522 y 1610 n.º 3).
+
 # 08 · Contrato marco y alcance de la plataforma
 
 Cuatro fichas: PLA1 (hasta dónde protege el registro al mandante), PLA2 (multas, retención y

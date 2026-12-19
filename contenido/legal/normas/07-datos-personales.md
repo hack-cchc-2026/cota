@@ -3,6 +3,13 @@ tags: [legal, normas]
 updated: 2026-12-19
 ---
 
+> **AUDITORÍA 2026-12-19: APRUEBA CON CAMBIOS; DAT6 NO APRUEBA.** Esta ficha se lee junto con `contenido/legal/auditorias/2026-12-19-auditoria-de-fichas.md`. Donde la auditoría la corrige, vale la auditoría. Correcciones pendientes de incorporar:
+> - DAT6 NO APRUEBA: rehacerla en dos columnas (régimen de hoy y vigencia desde 2027-10-15) y conciliarla con HAB4. Omite arts. 4, 9, 10 y 11 antiguos, art. 2 del Código del Trabajo y Ord. 628/2017 y 541/24.
+> - Toda cita de la ley nueva debe decir "vigencia desde 2027-10-15" (Ley 21.855).
+> - "El agente propone, una persona decide" sobrepromete: solo el ingreso es humano. Pedir motivo obligatorio al discrepar y medir aprobación sin cambios.
+> - Los textos de bienvenida prometen más de lo implementado (borrado de certificado, "solo lo que necesita", transferencia al proveedor del modelo, registro de IP). Recortar a lo implementado.
+> - Definir responsable, encargado y subencargado (contratista, plataforma y proveedor del modelo). Cargar arts. 12 y 13 antiguos. Verificar el art. 154 ter.
+
 # Normas · Datos personales (DAT1 a DAT6)
 
 Todo este archivo es propuesta para revisión de una persona abogada. Ninguna ficha está
