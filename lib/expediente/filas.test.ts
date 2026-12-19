@@ -54,6 +54,7 @@ test("un papel que no está cargado falta, y toma el detalle del hallazgo que lo
       documentos: sinProteccion,
       hallazgos: [
         {
+          regla: "legajo_completo",
           descripcion: "Falta la entrega de elementos de protección personal.",
           evidencias: [{ clase: "ausencia", documentoId: null, falta: "Entrega de elementos de protección personal" }],
         },
@@ -78,6 +79,7 @@ test("un documento citado por un hallazgo abierto queda con observación", () =>
       veredicto: "no_apto",
       hallazgos: [
         {
+          regla: "sueldo_minimo",
           descripcion: "El sueldo es menor al mínimo legal.",
           evidencias: [{ clase: "cita", documentoId: "contrato_trabajo", pagina: 1, texto: "sueldo base mensual de $300.000" }],
         },
@@ -86,6 +88,21 @@ test("un documento citado por un hallazgo abierto queda con observación", () =>
   );
   assert.deepEqual(estados(fila), ["con_observacion", "al_dia", "al_dia", "al_dia"]);
   assert.equal(fila.celdas.contrato_trabajo!.detalle, "El sueldo es menor al mínimo legal.");
+});
+
+test("un papel citado como apoyo de un hallazgo del contrato no queda observado", () => {
+  const cita = (documentoId: string) => ({ clase: "cita", documentoId, pagina: 1, texto: "en la obra Edificio Torre B" });
+  const hallazgo = (regla: string) => ({
+    regla,
+    descripcion: "El contrato nombra otra obra.",
+    evidencias: [cita("contrato_trabajo"), cita("derecho_a_saber")],
+  });
+  const delContrato = filaDe(asignacion({ veredicto: "no_apto", hallazgos: [hallazgo("lugar_es_la_obra")] }));
+  assert.deepEqual(estados(delContrato), ["con_observacion", "al_dia", "al_dia", "al_dia"]);
+
+  // Una regla que no es del contrato sí observa cada documento que cita.
+  const deVarios = filaDe(asignacion({ veredicto: "no_apto", hallazgos: [hallazgo("mismo_trabajador")] }));
+  assert.deepEqual(estados(deVarios), ["con_observacion", "con_observacion", "al_dia", "al_dia"]);
 });
 
 test("lo subido después del veredicto está en revisión, y vale el último documento de cada papel", () => {
