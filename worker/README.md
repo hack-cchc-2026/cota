@@ -25,10 +25,12 @@ pnpm worker
 Necesita `ANTHROPIC_API_KEY` y la misma `ALMACEN_DIR` que la web, porque el agente lee
 de ahí los archivos subidos.
 
-## Lo que falta
+## El reloj
 
-El reloj de los plazos (las 9:00 sin asistencia, dos días de ausencia, un contratista que
-no responde, el cierre del mes). Llega con la ficha del día.
+Cada minuto le pregunta al agente qué plazos vencieron (`plazosVencidos()` de
+`agente/reloj.ts`) y deja un evento por cada uno: las 9:00 sin asistencia o sin ficha, un
+contratista que no responde, un papel por vencer, el cierre del mes. Cada plazo lleva una
+clave única, así que entra a la cola una sola vez aunque haya dos procesos corriendo.
 
 ## Pruebas
 

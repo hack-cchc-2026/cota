@@ -1,11 +1,13 @@
 import "dotenv/config";
 import { setTimeout as esperar } from "node:timers/promises";
 import { procesarEvento } from "@/agente/procesar";
+import { plazosVencidos } from "@/agente/reloj";
 import { db } from "@/lib/db";
+import { encolar } from "@/lib/eventos";
 import { atender, recuperarAbandonados, tomar } from "./cola";
 
-// El proceso de fondo: toma los eventos de la cola y corre el agente. Del agente solo
-// conoce una función, procesarEvento.
+// El proceso de fondo: toma los eventos de la cola, corre el agente y lleva el reloj. Del
+// agente conoce dos funciones: procesarEvento y plazosVencidos, que dice qué plazos vencieron.
 
 const A_LA_VEZ = 3;
 const PAUSA_SIN_EVENTOS = 2_000;
@@ -28,10 +30,31 @@ async function trabajar() {
   }
 }
 
+// Cada plazo vencido entra a la cola una sola vez: la clave es única, así que si otro proceso
+// ya lo dejó, este lo salta.
+async function dejarPlazosVencidos() {
+  let dejados = 0;
+  for (const { evento, clave } of await plazosVencidos()) {
+    const entro = await encolar(db, evento, clave).then(
+      () => true,
+      () => false,
+    );
+    if (entro) dejados += 1;
+  }
+  return dejados;
+}
+
 async function vigilar() {
   while (!detener) {
-    const recuperados = await recuperarAbandonados();
-    if (recuperados > 0) decir(`vuelven a la cola ${recuperados} eventos que quedaron a medias`);
+    // Una vuelta del reloj que falla no detiene el proceso: se intenta de nuevo al minuto.
+    try {
+      const recuperados = await recuperarAbandonados();
+      if (recuperados > 0) decir(`vuelven a la cola ${recuperados} eventos que quedaron a medias`);
+      const vencidos = await dejarPlazosVencidos();
+      if (vencidos > 0) decir(`el reloj deja en la cola ${vencidos} plazos vencidos`);
+    } catch (error) {
+      console.error("El reloj no pudo revisar los plazos:", error);
+    }
     await esperar(CADA_MINUTO, undefined, { ref: false });
   }
 }
