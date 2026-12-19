@@ -361,10 +361,15 @@ export function Contratos({
                   <Estado punto="bg-ojo">Reglas sin confirmar</Estado>
                 )}
               </p>
-              <div role="cell" className="@3xl:justify-self-end">
-                {rol === "administrador_obra" && (
+              <div role="cell" className="flex flex-wrap gap-2 @3xl:justify-self-end">
+                {contrato.documentos.length > 0 && (
+                  <Link className={boton("secundario", "chico")} href={`/contrato-marco/${contrato.id}`}>
+                    {confirmadas || leyendo ? "Ver las reglas" : "Revisar y confirmar"}
+                  </Link>
+                )}
+                {rol === "administrador_obra" && contrato.documentos.length === 0 && (
                   <Link className={boton("secundario", "chico")} href={`/administrador/contrato-marco/${contrato.id}`}>
-                    {contrato.documentos.length > 0 ? "Subir otro contrato marco" : "Subir contrato marco"}
+                    Subir contrato marco
                   </Link>
                 )}
               </div>
