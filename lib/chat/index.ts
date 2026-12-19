@@ -12,10 +12,13 @@ export const LARGO_MAXIMO = 1000;
 // «@agente» en cualquier parte del mensaje es una pregunta para él.
 const AL_AGENTE = /@agente\b/i;
 const CARPETA = "carpeta-en-el-chat:";
+// Los veredictos de los últimos tres días: los más viejos ya están en la lista de trabajadores.
+const VEREDICTOS_DE_MS = 3 * 24 * 60 * 60 * 1000;
+const VEREDICTO = { apto: "Apto", observado: "Observado", no_apto: "No apto" } as const;
 const RETIRADO = "Mensaje retirado: traía un dato de salud, que no va en el chat.";
 
 /** Las clases de lo que se ve en el chat: las tres de un aviso del agente y las de lo conversado. */
-export type ClaseDeMensaje = "aviso" | "recordatorio" | "escalamiento" | "mensaje" | "respuesta" | "sugerencia" | "solicitud" | "plazo" | "falla";
+export type ClaseDeMensaje = "aviso" | "recordatorio" | "escalamiento" | "mensaje" | "respuesta" | "sugerencia" | "solicitud" | "plazo" | "falla" | "veredicto";
 
 export type MensajeDelChat = {
   id: string;
@@ -74,7 +77,7 @@ export async function chatDe(quien: Usuario) {
   // El agente del chat se enciende en el despliegue (agente/chat.ts): la pantalla lo dice.
   const agenteEncendido = process.env["AGENTE_EN_EL_CHAT"] === "1";
   if (conversaciones.length === 0) return { conversaciones, mensajes: [] as MensajeDelChat[], agenteEncendido };
-  const [avisos, escritos] = await Promise.all([
+  const [avisos, escritos, revisados] = await Promise.all([
     db.aviso.findMany({
       where: { AND: [alcance(quien).avisos, { paraEmpresaId: { not: null } }] },
       orderBy: { creadoEn: "desc" },
@@ -85,6 +88,17 @@ export async function chatDe(quien: Usuario) {
       where: { contratoMarcoId: { in: conversaciones.map((c) => c.contratoMarcoId) } },
       orderBy: { creadoEn: "desc" },
       take: ULTIMOS_MENSAJES,
+    }),
+    // Lo que el agente dictaminó hace poco de cada trabajador. Sale de la asignación misma, así
+    // que no se guarda dos veces ni repite el aviso de la carpeta: si lo revisa de nuevo, cambia.
+    db.asignacion.findMany({
+      where: {
+        AND: [
+          alcance(quien).asignaciones,
+          { contratoMarcoId: { in: conversaciones.map((c) => c.contratoMarcoId) }, veredicto: { not: null }, veredictoEn: { gte: new Date(Date.now() - VEREDICTOS_DE_MS) } },
+        ],
+      },
+      select: { id: true, contratoMarcoId: true, veredicto: true, veredictoEn: true, veredictoRazon: true, trabajador: { select: { nombre: true } } },
     }),
   ]);
   const porId = new Map(conversaciones.map((c) => [c.contratoMarcoId, c]));
@@ -146,6 +160,27 @@ export async function chatDe(quien: Usuario) {
         resuelta: escrito.resueltaEn != null,
       };
     }),
+    ...revisados.map((asignacion) => ({
+      id: `veredicto:${asignacion.id}:${asignacion.veredictoEn!.getTime()}`,
+      clase: "veredicto" as const,
+      esAviso: false,
+      autor: null,
+      empresa: null,
+      esMio: false,
+      asunto: null,
+      // Sin montos: la razón puede nombrar un sueldo, y esto lo lee también la constructora.
+      texto: `${asignacion.trabajador.nombre}: ${VEREDICTO[asignacion.veredicto!]}.${asignacion.veredictoRazon ? ` ${asignacion.veredictoRazon.replace(/\$\s?\d[\d.]*/g, "[monto]")}` : ""}`,
+      creadoEn: asignacion.veredictoEn!.toISOString(),
+      contratoMarcoId: asignacion.contratoMarcoId,
+      obra: porId.get(asignacion.contratoMarcoId)!.obra,
+      para: "",
+      esParaMi: false,
+      alAgente: false,
+      respondido: false,
+      enlace: null,
+      plazo: null,
+      resuelta: false,
+    })),
   ].sort((a, b) => a.creadoEn.localeCompare(b.creadoEn));
   // El agente le avisa el mismo hecho a las dos partes. El contratista ve solo su copia; la
   // constructora vería las dos, así que de cada par se queda con la que es para ella.

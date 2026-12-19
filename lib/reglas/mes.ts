@@ -206,8 +206,9 @@ export function cruzarMes(mes: MesACruzar): {
   }
 
   const estabaAusente = (fila: Fila) => (mes.ausentes ?? []).some((p) => esLaFila(fila, p))
-  // Si toda su gente estaba con ausencia justificada, no falta ninguna hoja.
-  const nadieTeniaQueVenir = cotizadas.length > 0 && cotizadas.every(estabaAusente)
+  // Si toda su gente estaba con ausencia justificada, no falta ninguna hoja. Mientras no llega la planilla
+  // se toma por buena la ausencia: si después aparece alguien más, ahí se dice.
+  const nadieTeniaQueVenir = (mes.ausentes ?? []).length > 0 && cotizadas.every(estabaAusente)
   if (mes.trabajados.length === 0 && !nadieTeniaQueVenir) {
     observar(
       'sin_asistencia',

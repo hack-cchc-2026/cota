@@ -1,4 +1,5 @@
 import type { Caso } from "@/app/_ui/Caso";
+import { juntarIntentos } from "@/app/_ui/intentos";
 import { fechaCorta } from "@/app/_ui/formato";
 import { recorridoDe } from "@/app/_ui/recorrido";
 import { textoDe } from "@/app/legajo/[id]/datos";
@@ -54,7 +55,8 @@ export async function aTarjeta(caso: CasoVisto, ver?: Alcance): Promise<Caso> {
     detalle: caso.texto || caso.quePasa,
     ...selloDe(caso),
     consecuencia: caso.consecuencia,
-    pasos,
+    // Los intentos repetidos en la portería se leen en una línea; el recorrido cuenta cada paso.
+    pasos: juntarIntentos(pasos),
     recorrido: recorridoDe({ estado: caso.estado, abiertoEn: caso.abiertoEn, cerradoEn: caso.cerradoEn, pasos }),
     cerrado: caso.estado === "cerrado",
     propuesta: propuesta

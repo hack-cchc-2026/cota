@@ -485,7 +485,11 @@ async function avisarMesCuadrado(
 ) {
   const clave = `${evento.id}:mes-cuadrado`
   const gente = personas === 1 ? 'La persona que marcó' : `Las ${personas} personas que marcaron`
-  const texto = `${marco.contratista.razonSocial} entregó el F30-1 y las planillas de ${mes} de ${marco.obra.nombre}. ${gente} asistencia ${personas === 1 ? 'aparece' : 'aparecen'} con sus días cotizados.`
+  const detalle =
+    personas === 0
+      ? 'Nadie marcó asistencia ese mes: las personas que aparecen en la planilla tenían una ausencia justificada.'
+      : `${gente} asistencia ${personas === 1 ? 'aparece' : 'aparecen'} con sus días cotizados.`
+  const texto = `${marco.contratista.razonSocial} entregó el F30-1 y las planillas de ${mes} de ${marco.obra.nombre}. ${detalle}`
   await db.aviso.upsert({
     where: { clave },
     update: {},

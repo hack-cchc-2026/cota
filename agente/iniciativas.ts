@@ -19,6 +19,7 @@ import { enviar, type PlazoVencido } from './avisos'
 import { calendarioDe, calendarioOSupuesto, hayAsistencia, hayFicha, marcosQueTrabajan, obrasConGente } from './calendario'
 import { alcanceDe, type Contexto } from './contexto'
 import { comoFecha } from './dia'
+import { ausentesDelMes } from './mes'
 
 // Lo que el agente hace por su cuenta según agente/instrucciones/14-iniciativas.md, además de lo que
 // ya revisa reloj.ts. Todo se decide y se escribe en código: son avisos con datos contados.
@@ -79,7 +80,10 @@ async function llegaronPapelesDelMes(contratoMarcoId: string, periodo: string): 
   return papeles + enCola > 0
 }
 
-/** Desde el día 5, o el hábil que sigue, a quien tuvo gente el mes anterior y no ha subido nada. */
+/**
+ * Desde el día 5, o el hábil que sigue, a quien tuvo gente el mes anterior y no ha subido nada. Cuenta
+ * también la que no marcó porque estaba con ausencia justificada: sigue siendo su gente.
+ */
 export async function recordatoriosDelMes(ahora: Date, obraId?: string): Promise<Vencido[]> {
   const hoy = fechaEnChile(ahora)
   const periodo = mesAnterior(hoy)
@@ -89,7 +93,8 @@ export async function recordatoriosDelMes(ahora: Date, obraId?: string): Promise
   const vencidos: Vencido[] = []
   for (const { id, obra } of marcos) {
     const marcas = await db.registroDia.count({ where: marcasDe(id, periodo, hoy.slice(0, 7)) })
-    if (marcas === 0 || (await llegaronPapelesDelMes(id, periodo))) continue
+    if (marcas === 0 && (await ausentesDelMes(id, periodo)).length === 0) continue
+    if (await llegaronPapelesDelMes(id, periodo)) continue
     vencidos.push({
       clave: `recordar_mes:${id}:${periodo}`,
       evento: { ...deLaObra(obra, hoy), plazo: 'papeles_del_mes', contratoMarcoId: id },
@@ -97,6 +102,13 @@ export async function recordatoriosDelMes(ahora: Date, obraId?: string): Promise
   }
   return vencidos
 }
+
+const conMarcas = (personas: number) =>
+  personas === 1
+    ? 'marcó asistencia 1 persona suya: tiene que aparecer con sus días completos'
+    : `marcaron asistencia ${personas} personas suyas: tienen que aparecer todas, con sus días completos`
+const sinMarcas = (ausentes: number) =>
+  `no hay asistencia de su gente y ${ausentes === 1 ? '1 persona tuvo' : `${ausentes} personas tuvieron`} una ausencia justificada: suba los papeles igual, para cerrar el mes`
 
 export async function recordarPapelesDelMes({ marco }: Contexto, evento: PlazoVencido) {
   const periodo = mesAnterior(evento.fecha)
@@ -107,10 +119,7 @@ export async function recordarPapelesDelMes({ marco }: Contexto, evento: PlazoVe
     where: marcasDe(marco.id, periodo, evento.fecha.slice(0, 7)),
   })
   const mes = nombreDelMes(periodo)
-  const gente =
-    personas.length === 1
-      ? 'marcó asistencia 1 persona suya: tiene que aparecer con sus días completos'
-      : `marcaron asistencia ${personas.length} personas suyas: tienen que aparecer todas, con sus días completos`
+  const gente = personas.length === 0 ? sinMarcas((await ausentesDelMes(marco.id, periodo)).length) : conMarcas(personas.length)
   await enviar(evento, 'recordatorio', {
     para: marco.contratistaId,
     contratoMarcoId: marco.id,
