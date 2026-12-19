@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { enviarDocumentos } from "@/app/contratista/cargar/acciones";
 import { Archivo } from "@/app/_ui/Archivo";
 import { Dialogo } from "@/app/_ui/Dialogo";
@@ -107,6 +108,7 @@ export function Subir({
     >
       <form action={enviarDocumentos} className="space-y-6">
         <input type="hidden" name="asignacionId" value={asignacionId} />
+        <input type="hidden" name="envio" value={randomUUID()} />
         <FilasDeDocumentos pedidos={pedidos} />
         <div>
           <button className={boton("principal", "grande")}>Enviar a revisión</button>
