@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { enviarMensaje, marcarCumplida, subirCarpetaAlChat } from "@/app/chat/acciones";
 import type { ChatDeLaObra, ClaseDeMensaje, MensajeDelChat } from "@/lib/chat";
 import type { Color } from "@/lib/semaforo";
+import { Dictar } from "./Dictar";
 import { boton, cx, enlace } from "./estilos";
 import { TextoConFormato } from "./TextoConFormato";
 import { momentoCorto } from "./formato";
@@ -406,7 +407,8 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                     </button>
                   ))}
                 </div>
-                <label className="block">
+                <div className="flex flex-wrap items-start gap-2">
+                <label className="block min-w-0 flex-1">
                   <span className="sr-only">Escribe un mensaje</span>
                   <textarea
                     value={borrador}
@@ -423,6 +425,11 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                     className="block w-full resize-none rounded-fila border border-borde-fuerte bg-superficie px-2.5 py-2 text-[16px] text-texto placeholder:text-texto-tenue max-xl:h-11 max-xl:focus:h-20 xl:text-15"
                   />
                 </label>
+                  <Dictar
+                    deshabilitado={enviando}
+                    alTranscribir={(texto) => setBorrador((antes) => (antes.trim() ? `${antes.trimEnd()} ${texto}` : texto).slice(0, LARGO_MAXIMO))}
+                  />
+                </div>
                 <div className="flex flex-wrap justify-end gap-2">
                   {esContratista && (
                     <>
