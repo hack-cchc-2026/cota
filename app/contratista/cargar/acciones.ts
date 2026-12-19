@@ -117,6 +117,71 @@ async function guardar(
   });
 }
 
+const MOTIVO_MINIMO = 10;
+
+/**
+ * El contratista responde la solicitud que mandó un invitado. Aceptarla no lo deja entrar a la
+ * obra: solo abre el paso siguiente, que es contratarlo y cargar su contrato para que el agente
+ * lo revise. Rechazarla lleva un motivo, que el trabajador lee en su carpeta.
+ */
+export async function responderSolicitud(asignacionId: string, decision: "aceptada" | "rechazada", datos: FormData) {
+  const { quien } = await exigirUsuario("contratista");
+  try {
+    if (!puede(quien, "cargar_trabajador")) throw new Rechazo("no_existe");
+    const asignacion = await db.asignacion.findFirst({
+      where: { AND: [{ id: asignacionId }, alcance(quien).asignaciones] },
+      include: { solicitud: true, contratoMarco: true },
+    });
+    if (!asignacion?.solicitud) throw new Rechazo("no_existe");
+    const valor = datos.get("motivo");
+    const motivo = typeof valor === "string" ? valor.trim().slice(0, 500) : "";
+    if (decision === "rechazada" && motivo.length < MOTIVO_MINIMO) throw new Rechazo("falta_motivo");
+
+    const { solicitud, contratoMarco } = asignacion;
+    await db.$transaction(async (tx) => {
+      const { count } = await tx.solicitud.updateMany({
+        where: { id: solicitud.id, estado: "enviada" },
+        data: {
+          estado: decision,
+          decididaPorId: quien.usuarioId,
+          decididaEn: new Date(),
+          motivoRechazo: decision === "rechazada" ? motivo : null,
+        },
+      });
+      if (count === 0) throw new Rechazo("ya_respondida");
+      await tx.aviso.create({
+        data: {
+          tipo: "aviso",
+          obraId: contratoMarco.obraId,
+          contratoMarcoId: contratoMarco.id,
+          asignacionId: asignacion.id,
+          paraTrabajadorId: asignacion.trabajadorId,
+          asunto: decision === "aceptada" ? "Aceptaron tu solicitud" : "Tu solicitud no siguió",
+          texto:
+            decision === "aceptada"
+              ? "Tu empleador aceptó tu solicitud. Ahora completa en tu carpeta los datos para tu contrato."
+              : `Tu empleador no siguió con tu solicitud. Motivo: ${motivo}`,
+          clave: `solicitud:${solicitud.id}`,
+        },
+      });
+      await tx.bitacora.create({
+        data: {
+          obraId: contratoMarco.obraId,
+          actor: "persona",
+          usuarioId: quien.usuarioId,
+          accion: decision === "aceptada" ? "aceptar_solicitud" : "rechazar_solicitud",
+          contratoMarcoId: contratoMarco.id,
+          asignacionId: asignacion.id,
+        },
+      });
+    });
+  } catch (error) {
+    if (!(error instanceof Rechazo)) throw error;
+    redirect(`/contratista/cargar?falla=${error.falla}`);
+  }
+  redirect("/contratista/cargar");
+}
+
 /**
  * El contratista invita a un trabajador nuevo por enlace: solo su nombre y, si lo tiene, su
  * teléfono. El trabajador completa lo demás desde su teléfono, sin crear una cuenta.

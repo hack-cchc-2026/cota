@@ -23,6 +23,19 @@ const PASOS: { href: string; nombre: string; pendiente: CarpetaDelTrabajador["pe
     detalle: (c) => (c.faltanDatos ? "Faltan tu RUT o cómo avisarte." : "Tu RUT y cómo avisarte."),
   },
   {
+    href: "/trabajador/contratacion",
+    nombre: "Datos para tu contrato",
+    pendiente: "contratacion",
+    detalle: (c) =>
+      c.solicitud?.estado === "rechazada"
+        ? `Tu empleador no siguió con tu solicitud${c.solicitud.motivoRechazo ? `: ${c.solicitud.motivoRechazo}` : "."}`
+        : !c.contratado
+          ? "Se piden cuando tu empleador acepta tu solicitud."
+          : c.contratacion
+            ? "Tu previsión, tu salud y dónde te pagan."
+            : "Faltan tu previsión, tu salud y dónde te pagan.",
+  },
+  {
     href: "/trabajador/firmar",
     nombre: "Firmar",
     pendiente: "firmar",

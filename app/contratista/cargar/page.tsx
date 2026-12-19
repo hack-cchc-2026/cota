@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { archivo, boton, campo, rotulo } from "@/app/_ui/estilos";
-import { conMayuscula } from "@/app/_ui/formato";
+import { archivo, boton, campo, cx, enlace, rotulo } from "@/app/_ui/estilos";
+import { conMayuscula, rutConPuntos } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado, Vacio } from "@/app/_ui/Pagina";
 import { db } from "@/lib/db";
@@ -9,7 +9,7 @@ import { FALLAS, FORMATOS_ACEPTADOS, type Falla } from "@/lib/documentos";
 import { alcance } from "@/lib/permisos";
 import { PAPELES_EXIGIDOS } from "@/lib/reglas";
 import { exigirUsuario } from "@/lib/sesion";
-import { enviarDocumentos, invitarTrabajador } from "./acciones";
+import { enviarDocumentos, invitarTrabajador, responderSolicitud } from "./acciones";
 
 const opcional = <span className="font-normal text-texto-tenue"> (si tiene)</span>;
 
@@ -32,14 +32,28 @@ export default async function CargarTrabajador({ searchParams }: PageProps<"/con
     include: { obra: true },
   });
   const mensaje = typeof falla === "string" && falla in FALLAS ? FALLAS[falla as Falla] : null;
-  // Los invitados por enlace que todavía no mandan sus datos, con su enlace para volver a pasárselo.
-  const invitados = asignacion
+  // Los invitados por enlace: los que todavía no mandan sus datos (con su enlace para volver a
+  // pasárselo), los que ya los mandaron y esperan respuesta, y los aceptados sin contrato cargado.
+  const conSolicitud = asignacion
     ? []
     : await db.asignacion.findMany({
-        where: { AND: [ver.asignaciones, { solicitud: { estado: "invitada" } }] },
+        where: {
+          AND: [
+            ver.asignaciones,
+            {
+              OR: [
+                { solicitud: { estado: { in: ["invitada", "enviada"] } } },
+                { solicitud: { estado: "aceptada" }, documentos: { none: { origen: "subido" } } },
+              ],
+            },
+          ],
+        },
         orderBy: { creadaEn: "desc" },
-        include: { trabajador: true },
+        include: { trabajador: { include: { datosContratacion: true } }, solicitud: true },
       });
+  const invitados = conSolicitud.filter((a) => a.solicitud?.estado === "invitada");
+  const porResponder = conSolicitud.filter((a) => a.solicitud?.estado === "enviada");
+  const porContratar = conSolicitud.filter((a) => a.solicitud?.estado === "aceptada");
   const faena = (contrato: { faena: string | null }) => (contrato.faena ? conMayuscula(contrato.faena) : "Faena sin leer todavía");
 
   return (
@@ -161,6 +175,70 @@ export default async function CargarTrabajador({ searchParams }: PageProps<"/con
             <button className={boton("secundario")}>Crear su enlace</button>
           </form>
 
+          {porResponder.length > 0 && (
+            <>
+              <h3 className="mt-8 font-medium">Solicitudes por responder</h3>
+              <ul className="mt-2 border-t border-borde">
+                {porResponder.map(({ id, trabajador }) => (
+                  <li key={id} className="border-b border-borde py-3">
+                    <p className="font-medium">{trabajador.nombre}</p>
+                    <p className="text-15 text-texto-suave">
+                      {[trabajador.rut && `RUT ${rutConPuntos(trabajador.rut)}`, trabajador.telefono, trabajador.email]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-start gap-3">
+                      <form action={responderSolicitud.bind(null, id, "aceptada")}>
+                        <button className={boton("principal", "chico")}>Aceptar la solicitud</button>
+                      </form>
+                      <details>
+                        <summary className={cx(enlace, "cursor-pointer")}>No sigue</summary>
+                        <form action={responderSolicitud.bind(null, id, "rechazada")} className="mt-2 max-w-md">
+                          <label className={rotulo}>
+                            Por qué no sigue
+                            <input name="motivo" required minLength={10} className={campo} />
+                          </label>
+                          <button className={cx(boton("secundario", "chico"), "mt-2")}>Rechazar la solicitud</button>
+                        </form>
+                      </details>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-13 text-texto-suave">
+                Aceptar la solicitud no deja entrar a nadie a la obra: después cargas su contrato y el agente lo revisa.
+              </p>
+            </>
+          )}
+          {porContratar.length > 0 && (
+            <>
+              <h3 className="mt-8 font-medium">Aceptados, falta cargar su contrato</h3>
+              <ul className="mt-2 border-t border-borde">
+                {porContratar.map(({ id, trabajador }) => {
+                  const datos = trabajador.datosContratacion;
+                  return (
+                    <li key={id} className="border-b border-borde py-3">
+                      <p className="font-medium">{trabajador.nombre}</p>
+                      <p className="text-15 text-texto-suave">
+                        {datos
+                          ? [
+                              datos.afp && `AFP ${datos.afp}`,
+                              datos.salud,
+                              datos.banco && [datos.banco, datos.tipoCuenta, datos.numeroCuenta].filter(Boolean).join(" "),
+                            ]
+                              .filter(Boolean)
+                              .join(", ")
+                          : "Todavía no completa sus datos para el contrato."}
+                      </p>
+                      <Link href={`/contratista/cargar?asignacion=${id}`} className={cx(enlace, "mt-1 inline-block")}>
+                        Cargar su contrato
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
           {invitados.length > 0 && (
             <>
               <h3 className="mt-8 font-medium">Invitados que todavía no responden</h3>

@@ -6,6 +6,9 @@ export const FALLAS_DE_LA_CARPETA = {
   correo_invalido: "Ese correo no parece válido. Revísalo.",
   falta_aceptar: "Para firmar desde el teléfono primero tienes que aceptarlo.",
   ya_firmado: "Ese documento ya lo firmaste.",
+  aun_no: "Estos datos se piden cuando tu empleador acepta tu solicitud.",
+  falta_prevision: "Elige tu AFP y tu sistema de salud.",
+  cuenta_invalida: "El número de cuenta lleva solo números, entre 4 y 20.",
   falta_comentario: "Cuéntanos en una frase qué no calza.",
 } as const;
 export type FallaDeLaCarpeta = keyof typeof FALLAS_DE_LA_CARPETA;

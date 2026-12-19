@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { abrir, guardar } from "@/lib/almacen";
-import { RechazoDeLaCarpeta, TIPOS_DE_CONSENTIMIENTO, VERSION_DE_TEXTOS } from "@/lib/carpeta";
+import { AFP, RechazoDeLaCarpeta, SALUD, TIPOS_DE_CONSENTIMIENTO, TIPOS_DE_CUENTA, VERSION_DE_TEXTOS } from "@/lib/carpeta";
 import { db } from "@/lib/db";
 import { encolar } from "@/lib/eventos";
 import { alcance } from "@/lib/permisos";
@@ -143,6 +143,53 @@ export async function guardarDatos(datos: FormData) {
         });
       }
     });
+  });
+}
+
+/**
+ * Lo que se pide recién al contratar: previsión, salud y dónde se le paga. Lo ve su empleador
+ * y nadie más; en la bitácora queda que los guardó, no los datos.
+ */
+export async function guardarContratacion(datos: FormData) {
+  const { quien } = await exigirTrabajador();
+  await conRechazo("/trabajador/contratacion", async () => {
+    const { trabajadorId } = quien;
+    const asignacion = await suAsignacion(trabajadorId);
+    if (!asignacion) throw new RechazoDeLaCarpeta("no_existe");
+    if (asignacion.solicitud && asignacion.solicitud.estado !== "aceptada") throw new RechazoDeLaCarpeta("aun_no");
+
+    const elegido = <T extends string>(campo: string, opciones: readonly T[]) =>
+      opciones.find((opcion) => opcion === texto(datos, campo)) ?? null;
+    const afp = elegido("afp", AFP);
+    const sistema = elegido("salud", SALUD);
+    if (!afp || !sistema) throw new RechazoDeLaCarpeta("falta_prevision");
+    const isapre = texto(datos, "isapre").slice(0, 60);
+    const salud = sistema === "Isapre" && isapre ? `Isapre ${isapre}` : sistema;
+    const numeroCuenta = texto(datos, "numeroCuenta").replace(/[\s.-]/g, "");
+    if (numeroCuenta && !/^\d{4,20}$/.test(numeroCuenta)) throw new RechazoDeLaCarpeta("cuenta_invalida");
+    const cuenta = {
+      banco: texto(datos, "banco").slice(0, 60) || null,
+      tipoCuenta: elegido("tipoCuenta", TIPOS_DE_CUENTA),
+      numeroCuenta: numeroCuenta || null,
+    };
+
+    await db.$transaction([
+      db.datosContratacion.upsert({
+        where: { trabajadorId },
+        update: { afp, salud, ...cuenta },
+        create: { trabajadorId, afp, salud, ...cuenta },
+      }),
+      db.bitacora.create({
+        data: {
+          obraId: asignacion.contratoMarco.obraId,
+          actor: "trabajador",
+          trabajadorId,
+          accion: "guardar_datos_de_contratacion",
+          contratoMarcoId: asignacion.contratoMarcoId,
+          asignacionId: asignacion.id,
+        },
+      }),
+    ]);
   });
 }
 
