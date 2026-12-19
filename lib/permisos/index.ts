@@ -277,6 +277,8 @@ const ACCIONES = {
   reintentar_evento: ["administrador_obra", "administrativo_obra"],
   pedir_parte: ["administrador_obra", "administrativo_obra"],
   pedir_resumen_semanal: ["administrador_obra", "administrativo_obra", "contratista"],
+  // La carpeta ordenada para la Dirección del Trabajo o la mutual: la prepara la constructora.
+  preparar_fiscalizacion: ["administrador_obra", "administrativo_obra"],
   aprobar_ingreso: ["administrativo_obra"],
   cargar_asistencia: ["administrativo_obra"],
   conectar_asistencia: ["administrador_obra", "administrativo_obra"],
