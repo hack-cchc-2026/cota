@@ -1,4 +1,4 @@
-import { contieneFrase } from './texto'
+import { contieneFrase, normalizar } from './texto'
 
 // Los tres papeles de agente/instrucciones/05-documentos-de-ingreso.md, con las formas en que
 // suelen venir escritos. La lista definitiva la confirma legal en contenido/legal/legajo.md.
@@ -13,6 +13,12 @@ export const PAPELES_EXIGIDOS = [
   },
   { nombre: 'Entrega del reglamento interno', formas: ['reglamento interno'] },
 ]
+
+/** Código de un papel del legajo a partir de su nombre o su título: «derecho_a_saber». */
+export function codigoDePapel(nombre: string): string | null {
+  const papel = PAPELES_EXIGIDOS.find(({ formas }) => formas.some((forma) => contieneFrase(nombre, forma)))
+  return papel ? normalizar(papel.formas[0]!).toLowerCase().replaceAll(' ', '_') : null
+}
 
 /** `firmado` es null si el papel no se pudo leer. */
 export type Papel = { documentoId: string; nombre: string; firmado: boolean | null }
