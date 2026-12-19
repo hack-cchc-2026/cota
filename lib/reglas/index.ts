@@ -1,3 +1,4 @@
+export * from './dia'
 export * from './faenas'
 export * from './fechas'
 export * from './fijas'

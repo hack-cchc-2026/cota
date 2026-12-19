@@ -15,3 +15,15 @@ export function esFecha(texto: string): boolean {
   const fecha = new Date(`${texto}T00:00:00Z`)
   return !Number.isNaN(fecha.getTime()) && fecha.toISOString().startsWith(texto)
 }
+
+const larga = new Intl.DateTimeFormat('es-CL', {
+  timeZone: 'UTC',
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+})
+
+/** «2026-12-15» como «martes 15 de diciembre», para los mensajes. */
+export function fechaLarga(fecha: string): string {
+  return larga.format(new Date(`${fecha}T00:00:00Z`)).replace(',', '')
+}
