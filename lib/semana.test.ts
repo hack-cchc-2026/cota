@@ -170,9 +170,14 @@ test("sin documentos, el texto del código no dice «revisé 0 documentos»", ()
 });
 
 test("cada caso espera a quien le toca, dicho para quien lee", () => {
-  assert.equal(aQuienEspera("mandante", false, "Pinturas Soto"), "usted");
-  assert.equal(aQuienEspera("mandante", true, "Pinturas Soto"), "la constructora");
-  assert.equal(aQuienEspera("contratista", false, "Pinturas Soto"), "Pinturas Soto");
-  assert.equal(aQuienEspera("contratista", true, "Pinturas Soto"), "usted");
-  assert.equal(aQuienEspera(undefined, false, "Pinturas Soto"), "Pinturas Soto");
+  assert.equal(aQuienEspera({ decide: "mandante" }, false, "Pinturas Soto"), "usted");
+  assert.equal(aQuienEspera({ decide: "mandante" }, true, "Pinturas Soto"), "la constructora");
+  assert.equal(aQuienEspera({ decide: "contratista" }, false, "Pinturas Soto"), "Pinturas Soto");
+  assert.equal(aQuienEspera({ decide: "contratista" }, true, "Pinturas Soto"), "usted");
+  assert.equal(aQuienEspera({}, false, "Pinturas Soto"), "Pinturas Soto");
+});
+
+test("si solo falta aprobar el ingreso, el caso espera a la constructora", () => {
+  assert.equal(aQuienEspera({ decide: "contratista", faltaAprobarIngreso: true }, false, "Pinturas Soto"), "usted");
+  assert.equal(aQuienEspera({ faltaAprobarIngreso: true }, true, "Pinturas Soto"), "la constructora");
 });

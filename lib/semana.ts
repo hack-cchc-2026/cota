@@ -62,10 +62,16 @@ const plural = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}`
  */
 /**
  * A quién espera un caso, dicho para quien lee el resumen: su propia empresa es «usted».
- * Lo dice la propuesta del caso; sin propuesta, el agente le pidió algo al contratista.
+ * Si el trabajador tiene los papeles en regla y solo le falta que aprueben su ingreso, espera a
+ * la constructora, diga lo que diga la propuesta. Si no, lo dice la propuesta del caso; sin
+ * propuesta, el agente le pidió algo al contratista.
  */
-export function aQuienEspera(decide: "mandante" | "contratista" | undefined, leeContratista: boolean, contratista: string): string {
-  if (decide === "mandante") return leeContratista ? "la constructora" : "usted";
+export function aQuienEspera(
+  caso: { decide?: "mandante" | "contratista"; faltaAprobarIngreso?: boolean },
+  leeContratista: boolean,
+  contratista: string,
+): string {
+  if (caso.faltaAprobarIngreso || caso.decide === "mandante") return leeContratista ? "la constructora" : "usted";
   return leeContratista ? "usted" : contratista;
 }
 

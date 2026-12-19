@@ -41,7 +41,7 @@ los dos casos las partes confirman otra vez y se revisa de nuevo solo a los trab
 código mide distinto con las reglas nuevas. Un anexo sin firmar o un archivo que no es el contrato no
 cambia nada.
 
-Antes de integrar cualquier cambio aquí se corre el examen.
+Antes de integrar un cambio aquí se corre `pnpm test` y el examen con el modelo de mentira. Con el modelo de verdad, solo la prueba que toca el cambio (`pnpm examen --modelo-real 05`). Los modelos se eligen con `MODELO_AGENTE` (por defecto `claude-sonnet-5-5`, el que decide y redacta) y `MODELO_LECTOR` (por defecto `claude-haiku-5-5`, el que solo extrae). Los tokens que gasta cada evento quedan en `datos.consumo` de su fila.
 
 ## Casos
 

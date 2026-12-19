@@ -6,7 +6,7 @@ import { PropuestaDelCaso, type Evento, type ResultadoDeEvento } from '../lib/ti
 import { anotar } from './bucle'
 import { abrirContexto, type Contexto } from './contexto'
 import { marcoLeido } from './lecturas'
-import { clienteDelModelo, conReintento, MODELO } from './modelo'
+import { clienteDelModelo, conReintento, contar, modeloDelAgente } from './modelo'
 
 // El agente media entre la constructora y el contratista dentro de un caso. Una contrapropuesta
 // se vuelve una propuesta nueva que decide la otra parte, con la opinión del agente contra el
@@ -127,14 +127,14 @@ async function hechosDelMarco(contexto: Contexto) {
 }
 
 async function preguntar<T extends z.ZodType>(esquema: T, contenido: object): Promise<z.infer<T>> {
-  const respuesta = await conReintento(() =>
-    clienteDelModelo().messages.parse({
-      model: MODELO,
-      max_tokens: 16000,
+  const respuesta = await conReintento(async () =>
+    contar(await clienteDelModelo().messages.parse({
+      model: modeloDelAgente(),
+      max_tokens: 8000,
       system: INSTRUCCIONES,
       output_config: { effort: 'medium', format: zodOutputFormat(esquema) },
       messages: [{ role: 'user', content: JSON.stringify(contenido) }],
-    }),
+    })),
   )
   const salida = respuesta.parsed_output as z.infer<T> | null
   if (!salida) throw new Error('El modelo no devolvió la respuesta en el formato pedido.')
