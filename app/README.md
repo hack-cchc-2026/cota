@@ -58,9 +58,10 @@ proyecto.
 
 - **Colores, letra y radios:** `globals.css`. Los valores crudos se nombran por su uso
   (`bg-superficie`, `text-texto-suave`, `border-borde`, `text-primario`, `bg-bien`, `bg-ojo`,
-  `bg-mal`) y las pantallas usan solo esos nombres, así el tema oscuro sale solo. Hay un
-  color de marca, para la acción principal, los enlaces y lo que está elegido. Verde, ámbar y
-  rojo son estados, nunca adorno. Tamaños de letra: `text-13`, `15`, `16`, `19`, `22`, `28` y `34`.
+  `bg-mal`) y las pantallas usan solo esos nombres, así un cambio de color se hace en un
+  solo lugar. La plataforma se ve siempre en modo día. Hay un color de marca, para la acción
+  principal, los enlaces y lo que está elegido. Verde, ámbar y rojo son estados, nunca
+  adorno. Tamaños de letra: `text-13`, `15`, `16`, `19`, `22`, `28` y `34`.
 - **El marco:** `Marco` pone el menú lateral (plegable; cajón en teléfono) y la superficie
   de trabajo. Las secciones del menú salen de `DESTINOS` en `Marco.tsx`: una página nueva se
   agrega ahí. El trabajador ve una columna para teléfono, sin menú.

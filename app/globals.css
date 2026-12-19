@@ -3,7 +3,7 @@
 /*
  * Tres capas: valores crudos, variables con nombre de uso y componentes.
  * Los componentes usan solo las de uso (bg-superficie, text-texto-suave…), nunca un
- * valor crudo. Para cambiar de marca o de tema se toca solo este archivo.
+ * valor crudo. Para cambiar de marca se toca solo este archivo.
  */
 
 /* 1. Valores crudos. El azul es el de la tinta de un timbre; los grises llevan un tinte suyo. */
@@ -15,26 +15,17 @@
   --tinta-300: oklch(0.84 0.012 265);
   --tinta-500: oklch(0.52 0.018 265);
   --tinta-600: oklch(0.44 0.02 265);
-  --tinta-800: oklch(0.24 0.014 265);
-  --tinta-850: oklch(0.205 0.014 265);
-  --tinta-900: oklch(0.185 0.013 265);
-  --tinta-950: oklch(0.165 0.012 265);
   --tinta-texto: oklch(0.22 0.025 265);
 
-  --timbre-300: oklch(0.78 0.12 266);
-  --timbre-400: oklch(0.72 0.14 266);
   --timbre-600: oklch(0.46 0.2 266);
   --timbre-700: oklch(0.4 0.2 266);
 
   --verde-500: oklch(0.58 0.14 152);
-  --verde-300: oklch(0.74 0.15 152);
   --ambar-500: oklch(0.74 0.15 75);
-  --ambar-300: oklch(0.82 0.14 82);
   --rojo-500: oklch(0.57 0.21 27);
-  --rojo-300: oklch(0.72 0.17 27);
 }
 
-/* 2. Variables de uso, tema claro. */
+/* 2. Variables de uso. La plataforma se ve siempre en modo día. */
 :root {
   color-scheme: light;
   --fondo: var(--tinta-100);
@@ -59,35 +50,6 @@
   --mal-suave: oklch(0.57 0.21 27 / 0.08);
   --velo: oklch(0.2 0.03 265 / 0.32);
   --sombra-flota: 0 28px 64px -24px oklch(0.2 0.05 265 / 0.28), 0 2px 8px oklch(0.2 0.05 265 / 0.06);
-}
-
-/* El tema oscuro cambia las variables, no los componentes. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --fondo: var(--tinta-950);
-    --superficie: var(--tinta-850);
-    --papel: var(--tinta-800);
-    --hundido: var(--tinta-900);
-    --realce: oklch(1 0 0 / 0.04);
-    --borde: oklch(1 0 0 / 0.12);
-    --borde-fuerte: oklch(1 0 0 / 0.24);
-    --texto: oklch(0.95 0.005 265);
-    --texto-suave: oklch(0.76 0.012 265);
-    --texto-tenue: oklch(0.66 0.012 265);
-    --primario: var(--timbre-400);
-    --primario-fuerte: var(--timbre-300);
-    --primario-suave: oklch(0.72 0.14 266 / 0.16);
-    --sobre-primario: var(--tinta-950);
-    --bien: var(--verde-300);
-    --bien-suave: oklch(0.74 0.15 152 / 0.14);
-    --ojo: var(--ambar-300);
-    --ojo-suave: oklch(0.82 0.14 82 / 0.14);
-    --mal: var(--rojo-300);
-    --mal-suave: oklch(0.72 0.17 27 / 0.14);
-    --velo: oklch(0 0 0 / 0.55);
-    --sombra-flota: 0 28px 64px -24px oklch(0 0 0 / 0.7), 0 0 0 1px oklch(1 0 0 / 0.08);
-  }
 }
 
 /* 3. Lo que ven los componentes. */
