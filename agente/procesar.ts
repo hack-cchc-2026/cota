@@ -28,6 +28,7 @@ import { afectados, recibirMarco } from './marco'
 import { cerrarMes, explicarCalculo, pedidosAnteriores, recibirPapeles } from './mes'
 import { ordenarCarpeta } from './carpeta'
 import { conversarEnElChat } from './chat'
+import { proponerSuspensiones } from './suspension'
 import { proponerLiberacion } from './liberar'
 import { mediar } from './mediar'
 import { responderConsulta } from './consulta'
@@ -328,6 +329,8 @@ async function cruzarMarco(
   const contexto = await abrirContexto(evento, contratoMarcoId)
   const { hayFicha, nuevos, pendientes } = await cruzarYGuardar(contexto, evento.fecha)
   await anotar(contexto, 'cruzar_dia', { fecha: evento.fecha }, { nuevos, pendientes })
+  // Quien trabajó sin estar habilitado: el código abre el caso y propone suspender su ingreso.
+  await proponerSuspensiones(contexto, evento.fecha, nuevos)
   // Un día cuadrado no molesta a nadie: ni siquiera hace falta el modelo.
   if (nuevos.length === 0 && pendientes.length === 0) return { estado: 'terminado', vueltas: 0 }
 

@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { adelantarUnDia } from '../agente/adelantar'
+import { abrirContexto } from '../agente/contexto'
+import { proponerSuspensiones } from '../agente/suspension'
+import { suspensionesVigentes } from '../lib/porteria/suspension'
+import { asignar } from './asistencia'
 import { eventoDesdeFila, procesarEvento } from '../agente/procesar'
 import { aprobarPropuesta } from '../lib/casos/decidir'
 import { fechaEnChile, sumarDias } from '../lib/reglas'
@@ -137,6 +141,56 @@ async function adelantar(obra: Obra, nota: Nota, administradorId: string) {
   nota('el administrativo no puede adelantar el día', rechazado)
 }
 
+/** Alguien trabajó sin estar habilitado: se suspende su ingreso y, cuando se regulariza, se levanta. */
+async function suspender(obra: Obra, nota: Nota, administradorId: string) {
+  const hoy = fechaEnChile(new Date())
+  const persona = { nombre: 'Hernán Poblete Garrido', rut: '18.567.890-6' }
+  const { id: asignacionId } = await asignar(obra.marcoId, obra.contratista.id, persona, false)
+  const registro = await db.registroDia.create({
+    data: { obraId: obra.id, fecha: new Date(`${hoy}T00:00:00Z`), ...persona, asignacionId, enAsistencia: true },
+  })
+  const evento = await db.evento.create({
+    data: { estado: 'en_proceso', tipo: 'asistencia_recibida', obraId: obra.id, porCuentaDeRol: 'mandante', porCuentaDeEmpresaId: obra.mandante.id, datos: { fecha: hoy, documentoId: 'examen' } },
+  })
+  const contexto = await abrirContexto(eventoDesdeFila(evento), obra.marcoId)
+  const hallazgo = {
+    regla: 'no_habilitado',
+    registroDiaId: registro.id,
+    descripcion: `${persona.nombre}, RUT ${persona.rut}, marcó entrada a las 08:02 y su ingreso no está aprobado.`,
+    evidencias: [],
+  }
+  await proponerSuspensiones(contexto, hoy, [hallazgo])
+  await proponerSuspensiones(contexto, hoy, [hallazgo])
+  const verCaso = () =>
+    db.caso.findFirstOrThrow({ where: { asignacionId, tipo: 'suspension_de_ingreso' }, include: { pasos: { orderBy: { creadoEn: 'asc' } }, decision: true } })
+  let caso = await verCaso()
+  const casos = await db.caso.count({ where: { asignacionId, tipo: 'suspension_de_ingreso' } })
+  nota(`detecta que trabajó sin estar habilitado y propone suspender su ingreso (${caso.estado})`, caso.estado === 'esperando_aprobacion' && casos === 1 && caso.decision?.tipo === 'suspension' && caso.decision.estado === 'pendiente')
+  nota(`  la radio dirá: «${caso.decision?.fundamento.split('. ')[0]}»`)
+  nota('sin aprobar, la portería todavía no la aplica', !(await suspensionesVigentes([asignacionId])).has(asignacionId))
+
+  const admin = { tipo: 'usuario' as const, usuarioId: administradorId, rol: 'administrador_obra' as const, empresaId: obra.mandante.id }
+  await aprobarPropuesta(admin, 'Rodrigo Valdés', caso.id)
+  caso = await verCaso()
+  const avisos = await db.aviso.findMany({ where: { clave: { startsWith: `suspender_ingreso:${caso.id}` } } })
+  nota(`al aprobar, la portería ya no lo deja pasar y avisa a las dos partes (${avisos.length} avisos)`, (await suspensionesVigentes([asignacionId])).has(asignacionId) && avisos.length === 2 && caso.estado === 'esperando_respuesta')
+  nota(`  «${caso.pasos.at(-1)?.texto}»`)
+
+  await procesar(obra, 'parte_de_la_manana', { fecha: hoy, soloSeguimiento: true }, 'mandante')
+  caso = await verCaso()
+  nota('mientras no se regularice, la suspensión sigue', caso.estado === 'esperando_respuesta')
+
+  await db.asignacion.update({ where: { id: asignacionId }, data: { ingreso: 'aprobado' } })
+  await procesar(obra, 'parte_de_la_manana', { fecha: hoy, soloSeguimiento: true }, 'mandante')
+  caso = await verCaso()
+  nota(`al regularizarse, lo comprueba y propone levantarla (${caso.estado})`, caso.estado === 'esperando_aprobacion' && /^Comprobé/.test(caso.pasos.at(-1)?.texto ?? ''))
+  nota(`  «${caso.pasos.at(-1)?.texto}»`)
+  await aprobarPropuesta(admin, 'Rodrigo Valdés', caso.id)
+  caso = await verCaso()
+  nota(`al aprobar, la levanta y cierra el caso (${caso.estado})`, caso.estado === 'cerrado' && !!caso.decision?.liberadaEn && !(await suspensionesVigentes([asignacionId])).has(asignacionId))
+  nota(`  «${caso.pasos.at(-1)?.texto}»`)
+}
+
 export async function correrCiclo(almacen: string): Promise<boolean> {
   const obra = await montarObra(almacen)
   const lineas: string[] = []
@@ -152,6 +206,7 @@ export async function correrCiclo(almacen: string): Promise<boolean> {
   try {
     await correr(obra, nota, usuarios[0].id)
     await adelantar(obra, nota, usuarios[1].id)
+    await suspender(obra, nota, usuarios[1].id)
   } catch (error) {
     todo = false
     nota(`falló: ${(error as Error).message}`, false)

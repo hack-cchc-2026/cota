@@ -9,6 +9,7 @@ import { abrirCaso, darSeguimiento, redactarBorrador } from './herramientas/caso
 import { faltoElModelo } from './modelo'
 import { seguirSinModelo } from './seguimiento-sin-modelo'
 import { sistemaDeCasos } from './sistema-casos'
+import { revisarSuspensiones } from './suspension'
 import { prepararSituaciones, situacionesDe } from './situaciones'
 
 type Parte = Extract<Evento, { tipo: 'parte_de_la_manana' }>
@@ -53,6 +54,7 @@ export async function parteDeLaManana(evento: Parte): Promise<Salida> {
 
 async function revisarMarco(evento: Parte, contratoMarcoId: string): Promise<Salida> {
   const contexto = await abrirContexto(evento, contratoMarcoId)
+  await revisarSuspensiones(contexto, evento.fecha)
   const estado = await prepararSituaciones(contexto, evento.fecha)
   const { situaciones } = estado
   const todos = await db.caso.findMany({
