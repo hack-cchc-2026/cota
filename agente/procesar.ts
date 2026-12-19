@@ -125,7 +125,7 @@ async function revisarDocumentos(evento: EventoDe<'documentos_recibidos'>): Prom
       if (faltan.length > 0) return `Falta registrar el veredicto de: ${faltan.join(', ')}.`
       const sinAvisar = [...contexto.porAvisar].some((quien) => !contexto.avisados.has(quien))
       return sinAvisar
-        ? 'Falta avisar al administrador de obra de quien ya tiene el ingreso aprobado y no está en regla.'
+        ? 'Falta avisar hoy al administrador de obra, con escalar, de quienes lo pide la nota de su veredicto.'
         : null
     },
   })

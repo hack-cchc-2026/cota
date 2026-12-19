@@ -79,13 +79,17 @@ export const registrarVeredicto = definir({
     ])
     contexto.dictaminadas.add(asignacionId)
     // Alguien que ya trabaja en la obra sin estar en regla no espera ningún plazo.
-    const trabajaSinEstarEnRegla = ingreso === 'aprobado' && veredicto !== 'apto'
-    if (trabajaSinEstarEnRegla) contexto.porAvisar.add('mandante')
+    const avisarHoy =
+      ingreso === 'aprobado' && veredicto !== 'apto'
+        ? 'Su ingreso ya está aprobado'
+        : // No tiene arreglo: el contratista no lo puede resolver.
+          hallazgos.some((h) => h.regla === 'edad_minima')
+          ? 'No se arregla con un documento'
+          : null
+    if (avisarHoy) contexto.porAvisar.add('mandante')
     return {
       veredicto,
-      ...(trabajaSinEstarEnRegla && {
-        nota: 'Su ingreso ya está aprobado: avisa hoy al administrador de obra con escalar.',
-      }),
+      ...(avisarHoy && { nota: `${avisarHoy}: avisa hoy al administrador de obra con escalar.` }),
       hallazgos: hallazgos.map(({ regla, gravedad, descripcion, arreglo }) => ({
         regla,
         gravedad,

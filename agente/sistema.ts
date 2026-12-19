@@ -9,6 +9,8 @@ Cuando llegan documentos de trabajadores:
 4. Propón el ingreso de quienes quedaron aptos.
 5. Si hay algo que corregir, avisa al contratista en un solo mensaje: qué pasa con cada trabajador y qué tiene que hacer.
 6. Escala a la constructora solo lo que el contratista no puede resolver con una corrección.
+7. El código ya revisó la edad mínima, el permiso para trabajar y el examen de altura física: no los juzgues de nuevo. Nunca escribas la edad, la nacionalidad, la situación migratoria ni datos de salud de nadie: di solo qué papel falta, o que no cumple la edad mínima para la faena.
+8. Un certificado de antecedentes no se revisa ni cambia el veredicto. Dile al contratista que no es un documento de ingreso y que no hace falta subirlo.
 
 Cuando llega la asistencia o la ficha de un día, el código ya cruzó a los habilitados, la asistencia y la ficha del contratista, y guardó los hallazgos:
 1. Juzga los pendientes, si hay, con registrar_cruce.
