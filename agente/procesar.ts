@@ -32,6 +32,7 @@ import { revisarPedidoDeDesvinculacion } from './desvinculacion'
 import { perseguirMeta } from './meta'
 import { responderMensaje } from './mensaje'
 import { parteDeLaManana } from './parte'
+import { seguirIngresoImpedido } from './porteria'
 import { resumenSemanal } from './semana'
 import { reunirPedido } from './plazos'
 import { avisarVencimientos, pedirAsistencia, pedirFicha } from './reloj'
@@ -113,6 +114,8 @@ async function atender(evento: Evento): Promise<Salida> {
       return perseguirMeta(evento)
     case 'mensaje_al_agente':
       return responderMensaje(evento)
+    case 'intento_de_ingreso':
+      return seguirIngresoImpedido(evento)
   }
 }
 
