@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { marcarAvisoLeido } from "@/app/avisos/acciones";
-import { boton, enlace } from "@/app/_ui/estilos";
+import { marcarAvisoLeido, responderDiaFaltante } from "@/app/avisos/acciones";
+import { boton, campo, enlace, rotulo } from "@/app/_ui/estilos";
 import { cuantos, momentoCorto } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { Encabezado, Vacio } from "@/app/_ui/Pagina";
@@ -23,6 +23,18 @@ function Fila({ aviso, esContratista }: { aviso: AvisoDeMiEmpresa; esContratista
           <Link href={`/legajo/${aviso.asignacionId}`} className={enlace}>
             Abrir el legajo{aviso.trabajador ? ` de ${aviso.trabajador}` : ""}
           </Link>
+        )}
+        {aviso.esDiaFaltante && !aviso.leidoEn && (
+          <details className="w-full">
+            <summary className="cursor-pointer text-15 text-primario">Responderle</summary>
+            <form action={responderDiaFaltante.bind(null, aviso.id)} className="mt-2 max-w-md space-y-3">
+              <label className={rotulo}>
+                Qué le respondes
+                <input name="respuesta" required minLength={10} maxLength={500} className={campo} />
+              </label>
+              <button className={boton("secundario", "chico")}>Enviar la respuesta</button>
+            </form>
+          </details>
         )}
         {aviso.leidoEn ? (
           <span className="text-13 text-texto-tenue">Leído {momentoCorto(aviso.leidoEn)}</span>

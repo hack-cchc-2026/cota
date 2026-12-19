@@ -272,7 +272,8 @@ Etapa 4. El trabajador entra con su enlace (`/t/<código>`), sin cuenta, desde e
   (`responderDia`). Un «no calza» lleva su versión y llega como alerta a la constructora; el
   empleador no ve la respuesta. Si trabajó un día que no aparece en ningún lado, lo dice con
   `reclamarDiaFaltante`: no crea el día, deja el reclamo a la constructora y la constancia para
-  él. La constructora le contesta desde `/asistencia`
+  él; la constructora le responde desde `/alertas` (`responderDiaFaltante`). Un «no calza» se
+  contesta desde `/asistencia`
   (`responderReclamo`): la respuesta queda junto al día y le llega como aviso. No cambia lo
   registrado.
 - Todo sale de `carpetaDelTrabajador(ver)` en `lib/carpeta`. Las fallas llegan como `?falla=`
