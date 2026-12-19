@@ -30,6 +30,9 @@ const RIESGO: Record<Color, number> = { rojo: 0, amarillo: 1, verde: 2 };
 /** «Pinturas Soto Limitada» cabe en una pestaña como «Pinturas Soto». */
 const nombreCorto = (razonSocial: string) => razonSocial.replace(/,?\s+(limitada|ltda\.?|spa|s\.a\.|e\.?i\.?r\.?l\.?)$/i, "");
 const ANCHO = "(min-width: 80rem)";
+// El ancho del panel en pantalla grande: se cambia arrastrando el borde y queda guardado.
+const ANCHO_CHAT = { normal: 400, min: 320, max: 760, clave: "chat:ancho" } as const;
+const ajustarAncho = (px: number) => Math.round(Math.min(ANCHO_CHAT.max, Math.max(ANCHO_CHAT.min, px)));
 const TODAS = "todas";
 const LARGO_MAXIMO = 1000;
 // Pasado este rato sin respuesta, se da por perdida y se dice.
@@ -56,6 +59,8 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
   const [colores, setColores] = useState<Record<string, Color>>({});
   const [riesgos, setRiesgos] = useState<Record<string, number>>({});
   const [borrador, setBorrador] = useState("");
+  // Lo que ya estaba escrito cuando se empezó a dictar: lo dictado se agrega después.
+  const antesDeDictar = useRef("");
   const [fallaDeCarpeta, setFallaDeCarpeta] = useState<string | null>(null);
   const carpeta = useRef<HTMLInputElement>(null);
   const [enviando, enviar] = useTransition();
@@ -166,6 +171,17 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
   // En el teléfono el teclado tapa la parte de abajo de la pantalla: el panel se ajusta a lo que
   // queda a la vista, para que el campo de escribir quede siempre sobre el teclado.
   const panel = useRef<HTMLElement>(null);
+  const [ancho, setAncho] = useState<number>(ANCHO_CHAT.normal);
+  const arrastre = useRef<{ x: number; ancho: number } | null>(null);
+  useEffect(() => {
+    const guardado = Number(localStorage.getItem(ANCHO_CHAT.clave));
+    if (guardado) setAncho(ajustarAncho(guardado));
+  }, []);
+  const guardarAncho = (px: number) => {
+    const nuevo = ajustarAncho(px);
+    setAncho(nuevo);
+    localStorage.setItem(ANCHO_CHAT.clave, String(nuevo));
+  };
   useEffect(() => {
     const vista = window.visualViewport;
     if (!abierto || !vista) return;
@@ -229,10 +245,48 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
         ref={panel}
         aria-label="Chat de la obra"
         className={cx(
-          "fixed inset-y-0 right-0 z-30 w-full max-w-sm print:hidden! xl:sticky xl:top-0 xl:z-auto xl:flex xl:h-dvh xl:w-80 xl:shrink-0 xl:py-2 xl:pr-2",
+          "fixed inset-y-0 right-0 z-30 w-full print:hidden! md:w-(--ancho-chat) md:max-w-[90vw] xl:sticky xl:top-0 xl:z-auto xl:flex xl:h-dvh xl:max-w-[50vw] xl:shrink-0 xl:py-2 xl:pr-2",
           abierto ? "flex" : "hidden",
         )}
+        style={{ "--ancho-chat": `${ancho}px` } as React.CSSProperties}
       >
+        {/* El tirador del borde: se arrastra para agrandar o achicar el chat; doble clic lo deja como estaba. */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Ancho del chat"
+          aria-valuemin={ANCHO_CHAT.min}
+          aria-valuemax={ANCHO_CHAT.max}
+          aria-valuenow={ancho}
+          tabIndex={0}
+          title="Arrastra para cambiar el ancho"
+          onPointerDown={(e) => {
+            arrastre.current = { x: e.clientX, ancho };
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            if (arrastre.current) setAncho(ajustarAncho(arrastre.current.ancho + arrastre.current.x - e.clientX));
+          }}
+          onPointerUp={(e) => {
+            if (!arrastre.current) return;
+            guardarAncho(arrastre.current.ancho + arrastre.current.x - e.clientX);
+            arrastre.current = null;
+          }}
+          onPointerCancel={() => (arrastre.current = null)}
+          onDoubleClick={() => guardarAncho(ANCHO_CHAT.normal)}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowLeft") guardarAncho(ancho + 40);
+            else if (e.key === "ArrowRight") guardarAncho(ancho - 40);
+            else return;
+            e.preventDefault();
+          }}
+          className="group absolute inset-y-0 -left-2 z-10 hidden w-4 cursor-col-resize touch-none items-center justify-center outline-none md:flex"
+        >
+          <span
+            aria-hidden
+            className="h-14 w-1.5 rounded-full bg-borde-fuerte transition-colors group-hover:bg-primario group-focus-visible:bg-primario group-active:bg-primario"
+          />
+        </div>
         <div className="flex min-h-0 w-full flex-col bg-superficie shadow-flota xl:rounded-grande xl:border xl:border-borde xl:shadow-none">
           <header className="border-b border-borde py-3 pr-2 pl-4">
             <div className="flex items-start justify-between gap-2">
@@ -427,7 +481,10 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                 </label>
                   <Dictar
                     deshabilitado={enviando}
-                    alTranscribir={(texto) => setBorrador((antes) => (antes.trim() ? `${antes.trimEnd()} ${texto}` : texto).slice(0, LARGO_MAXIMO))}
+                    alEmpezar={() => (antesDeDictar.current = borrador.trimEnd())}
+                    alDictar={(texto) =>
+                      setBorrador((antesDeDictar.current ? `${antesDeDictar.current} ${texto}` : texto).slice(0, LARGO_MAXIMO))
+                    }
                   />
                 </div>
                 <div className="flex flex-wrap justify-end gap-2">
