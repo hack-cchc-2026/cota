@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CONSECUENCIA, esConsecuencia, ORDEN, type Consecuencia } from "@/app/_ui/consecuencia";
 import { boton, cx } from "@/app/_ui/estilos";
-import { conMayuscula, cuantos, juntar, momentoCorto, nombreDeRegla, resumirFalta } from "@/app/_ui/formato";
+import { conMayuscula, cuantos, haceDias, juntar, momentoCorto, nombreDeRegla, resumirFalta } from "@/app/_ui/formato";
 import { contarPor, type Persona } from "@/app/_ui/Gente";
 import { Pildoras } from "@/app/_ui/Pildoras";
 import { Iniciales, Pildora } from "@/app/_ui/Tarjeta";
@@ -9,7 +9,6 @@ import { Iniciales, Pildora } from "@/app/_ui/Tarjeta";
 const BASE = "/trabajadores";
 const REJILLA = "@4xl:grid-cols-[minmax(0,1.2fr)_9.5rem_minmax(0,2fr)_10rem]";
 const TOPE_DE_FALTAS = 3;
-const UN_DIA = 86_400_000;
 
 // Lo que detiene a alguien va marcado en el borde de su fila: rojo si no puede entrar,
 // ámbar si le falta algo. El resto de las filas no lleva marca.
@@ -34,9 +33,7 @@ const detenidoDesde = ({ veredictoEn, avisos }: Persona) =>
 
 function haceCuanto(persona: Persona): string | null {
   const desde = detenidoDesde(persona);
-  if (!Number.isFinite(desde)) return null;
-  const dias = Math.floor((Date.now() - desde) / UN_DIA);
-  return dias <= 0 ? "Desde hoy" : dias === 1 ? "Hace 1 día" : `Hace ${dias} días`;
+  return Number.isFinite(desde) ? haceDias(desde) : null;
 }
 
 const momento = (fecha: Date | null) => (fecha ? ` el ${momentoCorto(fecha)}` : "");

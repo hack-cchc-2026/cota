@@ -26,23 +26,26 @@ export async function Visor({
   const direccion = `/documentos/${documento.id}`;
 
   return (
-    <div className="flex flex-col rounded-bloque bg-hundido px-3 pb-3 @xl:px-5 @xl:pb-5 @4xl:max-h-[calc(100dvh-3rem)]">
-      <div className="flex items-end justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <Pildoras rotulo="Documentos del legajo" forma="pestana" activa={documento.id} opciones={pestanas} />
-        </div>
+    <div className="flex flex-col rounded-bloque border border-borde bg-superficie p-3 @xl:p-4 @4xl:max-h-[calc(100dvh-3rem)]">
+      <div className="flex items-center justify-between gap-4 px-1">
+        <h2 className="text-16 font-medium">
+          Documentos <span className="text-13 font-normal text-texto-tenue tabular-nums">{pestanas.length}</span>
+        </h2>
         <a
           href={direccion}
           target="_blank"
-          className="mb-2 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2 text-13 text-texto-suave hover:text-texto"
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2 text-13 text-texto-suave hover:text-texto"
         >
           <ExternalLink size={16} strokeWidth={1.75} aria-hidden />
           Abrir aparte
         </a>
       </div>
+      <div className="mt-1">
+        <Pildoras rotulo="Documentos de la carpeta" forma="archivo" activa={documento.id} opciones={pestanas} />
+      </div>
 
       {documento.origen === "redactado" && (
-        <p className="mt-3 text-13 text-texto-suave">Borrador redactado por el agente. Todavía no está firmado.</p>
+        <p className="mt-2 px-1 text-13 text-texto-suave">Borrador redactado por el agente. Todavía no está firmado.</p>
       )}
       {cita && !partes && (
         <p className="mt-3 rounded-fila bg-primario-suave px-3 py-2 text-15">
@@ -50,7 +53,8 @@ export async function Visor({
         </p>
       )}
 
-      <div data-hoja className="mt-3 min-h-0 flex-1 overflow-y-auto rounded-chico border border-borde bg-papel @max-4xl:max-h-[70dvh]">
+      <div className="mt-2 flex min-h-0 flex-1 flex-col rounded-fila bg-hundido p-2 @xl:p-3">
+      <div data-hoja className="min-h-0 flex-1 overflow-y-auto rounded-chico border border-borde bg-papel @max-4xl:max-h-[70dvh]">
         {texto !== null ? (
           <div className="mx-auto max-w-[44rem] px-6 py-7 font-papel text-16 leading-[1.7] whitespace-pre-wrap text-texto @xl:px-10 @xl:py-9">
             {partes ? (
@@ -70,6 +74,7 @@ export async function Visor({
         ) : (
           <p className="px-6 py-10 text-15 text-texto-suave">Este documento se registró sin archivo.</p>
         )}
+      </div>
       </div>
     </div>
   );

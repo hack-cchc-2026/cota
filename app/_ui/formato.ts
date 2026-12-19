@@ -28,8 +28,8 @@ const sinPunto = (frase: string) => frase.trim().replace(/\.$/, "");
 
 /**
  * Varias frases que empiezan igual se dicen una sola vez: «Falta en el legajo: A» y «Falta en
- * el legajo: B» quedan «Falta en el legajo: A y B». Si no empiezan igual, se dice la primera
- * y cuántas más hay.
+ * el legajo: B» quedan «Falta en el legajo: A y B». Si no empiezan igual, o si además terminan
+ * igual (lo mismo pasó dos veces), se dice la primera y cuántas más hay.
  */
 export function juntar(frases: string[]): string {
   const limpias = frases.map(sinPunto).filter(Boolean);
@@ -38,7 +38,8 @@ export function juntar(frases: string[]): string {
   const primera = palabras[0]!;
   let comunes = 0;
   while (palabras.every((lista) => lista.length > comunes + 1 && lista[comunes] === primera[comunes])) comunes += 1;
-  if (comunes < 2) return `${limpias[0]}. Y ${limpias.length - 1} más.`;
+  const repetidas = palabras.every((lista) => lista.length > comunes + 2 && lista.slice(-2).join(" ") === primera.slice(-2).join(" "));
+  if (comunes < 2 || repetidas) return `${limpias[0]}. Y ${limpias.length - 1} más.`;
   const colas = palabras.map((lista) => lista.slice(comunes).join(" "));
   return `${primera.slice(0, comunes).join(" ")} ${colas.slice(0, -1).join(", ")} y ${colas.at(-1)}.`;
 }
@@ -56,6 +57,14 @@ export function resumirFalta(descripcion: string, nombre = ""): string {
     texto = texto.slice(nombre.length).replace(/^, RUT [\dkK.-]+,?/, "").trim();
   }
   return conMayuscula(texto);
+}
+
+const UN_DIA = 86_400_000;
+
+/** Hace cuánto pasó algo, contado en días: para decir desde cuándo alguien está detenido. */
+export function haceDias(desde: Date | number): string {
+  const dias = Math.floor((Date.now() - new Date(desde).getTime()) / UN_DIA);
+  return dias <= 0 ? "Desde hoy" : dias === 1 ? "Hace 1 día" : `Hace ${dias} días`;
 }
 
 const corta = new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });

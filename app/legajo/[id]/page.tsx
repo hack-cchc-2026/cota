@@ -24,6 +24,8 @@ import { Estado } from "@/lib/tipos";
 import { corregirVeredicto, decidirIngreso } from "./acciones";
 import { cargarLegajo, fichaDe } from "./datos";
 import { FALLAS, type Falla } from "./fallas";
+import { ParaCorregir } from "./ParaCorregir";
+import { Subir } from "./Subir";
 import { Visor } from "./Visor";
 import { estaEnRevision } from "@/lib/revision";
 
@@ -78,12 +80,18 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
   // Cuando una acción resulta, el legajo cambia y sus diálogos vuelven cerrados.
   const version = `${asignacion.veredicto}-${asignacion.ingreso}-${asignacion.correcciones.length}`;
   // Arriba va lo que su estado significa para entrar a la obra; el veredicto es la razón.
-  const consecuencia = CONSECUENCIA[consecuenciaDe({ ...asignacion, enRevision, documentos: asignacion.documentos.filter(({ origen }) => origen === "subido") })];
+  const estado = consecuenciaDe({ ...asignacion, enRevision, documentos: asignacion.documentos.filter(({ origen }) => origen === "subido") });
+  const consecuencia = CONSECUENCIA[estado];
+  const esContratista = quien.rol === "contratista";
+  // Un documento citado por un problema lleva una marca en su ficha del visor.
+  const observados = new Set(
+    hallazgos.flatMap(({ evidencias }) => evidencias.filter((evidencia) => evidencia.clase === "cita").map(({ documentoId }) => documentoId)),
+  );
   const bloqueado = asignacion.veredicto === "no_apto" || asignacion.veredicto === "observado";
   const leyendoDato = cita?.clave.startsWith("d.") ?? false;
 
   return (
-    <Marco sesion={sesion}>
+    <Marco sesion={sesion} lienzo={esContratista}>
       <Encabezado
         volver={{ href: "/trabajadores", nombre: INICIO[quien.rol] }}
         titulo={trabajador.nombre}
@@ -111,11 +119,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
             </form>
           </>
         )}
-        {quien.rol === "contratista" && (
-          <Link href={`/contratista/cargar?asignacion=${asignacion.id}`} className={boton("principal")}>
-            Agregar documentos
-          </Link>
-        )}
+        {esContratista && <Subir asignacionId={asignacion.id} trabajador={trabajador.nombre} documentos={documentos} />}
       </Encabezado>
 
       {falla && (
@@ -124,8 +128,15 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
         </Aviso>
       )}
 
-      <div className="mt-7 grid gap-x-10 gap-y-7 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
-        <div className="min-w-0 @4xl:sticky @4xl:top-6 @4xl:self-start">
+      <div
+        className={cx(
+          "grid",
+          esContratista
+            ? "mt-6 gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]"
+            : "mt-7 gap-x-10 gap-y-7 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]",
+        )}
+      >
+        <div className={cx("min-w-0 @4xl:sticky @4xl:top-6 @4xl:self-start", esContratista && "@max-4xl:order-2")}>
           {elegido ? (
             <Visor
               documento={elegido}
@@ -135,22 +146,15 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
                 .map((documento) => ({
                   clave: documento.id,
                   href: `/legajo/${asignacion.id}?doc=${documento.id}`,
-                  nombre:
-                    documento.tipo === "contrato_marco"
-                      ? "Contrato marco"
-                      : documento.origen === "redactado"
-                        ? `Borrador: ${documento.nombre}`
-                        : documento.nombre,
+                  nombre: documento.tipo === "contrato_marco" ? "Contrato marco" : documento.nombre,
+                  nota: documento.origen === "redactado" ? "Borrador" : undefined,
+                  alerta: observados.has(documento.id),
                 }))}
             />
           ) : (
             <Vacio
               accion={
-                quien.rol === "contratista" && (
-                  <Link href={`/contratista/cargar?asignacion=${asignacion.id}`} className={boton("secundario")}>
-                    Agregar documentos
-                  </Link>
-                )
+                esContratista && <Subir asignacionId={asignacion.id} trabajador={trabajador.nombre} documentos={documentos} />
               }
             >
               Aquí se ve cada documento del legajo, con lo que el agente leyó en él. Este trabajador todavía no tiene
@@ -159,6 +163,9 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
           )}
         </div>
 
+        {esContratista ? (
+          <ParaCorregir legajo={legajo} consecuencia={estado} enRevision={enRevision} cita={cita} elegido={elegido} />
+        ) : (
         <div className="min-w-0 space-y-7">
           <section>
             <h2 className="text-22 font-medium">
@@ -370,6 +377,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
             {fechaCorta(contratoMarco.fechaTermino)}.
           </p>
         </div>
+        )}
       </div>
     </Marco>
   );

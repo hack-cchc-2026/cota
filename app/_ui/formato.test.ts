@@ -45,3 +45,10 @@ test("una falta se resume en lo que falla", () => {
 test("una falta que ya es corta queda igual", () => {
   assert.equal(resumirFalta("El contrato no dice la jornada."), "El contrato no dice la jornada.");
 });
+
+test("lo mismo que pasó dos veces no se mezcla en una frase", () => {
+  assert.equal(
+    juntar(["Marcó entrada a las 08:01 y su ingreso no está aprobado.", "Marcó entrada a las 08:02 y su ingreso no está aprobado."]),
+    "Marcó entrada a las 08:01 y su ingreso no está aprobado. Y 1 más.",
+  );
+});
