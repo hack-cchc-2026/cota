@@ -31,6 +31,12 @@ export async function seguirIngresoImpedido(evento: IntentoDeIngreso): Promise<S
     return { estado: 'terminado', vueltas: 0 }
   }
 
+  // Si el agente llega tarde y la persona ya entró, no hay caso que abrir.
+  const entroDespues = await db.consultaPorteria.count({
+    where: { asignacionId: asignacion.id, entro: true, creadaEn: { gt: new Date(evento.creadoEn) } },
+  })
+  if (entroDespues > 0) return { estado: 'terminado', vueltas: 0 }
+
   await guardarCaso(contexto, {
     clave,
     tipo: 'ingreso_impedido',

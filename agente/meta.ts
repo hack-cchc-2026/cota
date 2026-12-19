@@ -13,7 +13,7 @@ import {
 } from '../lib/metas'
 import { fechaLarga } from '../lib/reglas'
 import type { Evento, Evidencia, ResultadoDeEvento } from '../lib/tipos'
-import type { Prisma } from '../prisma/generated/client'
+import { Prisma } from '../prisma/generated/client'
 import { anotar, correrBucle } from './bucle'
 import { anotarPasos, avisarDelCaso, guardarCaso } from './casos'
 import { abrirContexto, alcanceDe, ErrorDeHerramienta, type Contexto } from './contexto'
@@ -147,7 +147,7 @@ export async function perseguirMeta(evento: Revision): Promise<Salida> {
       titulo: z.string(),
       quePasa: z.string(),
       consecuencia: z.string().describe('Cuántos entran si esto no llega a tiempo'),
-      pido: z.string().describe('Qué le pides al contratista, en una frase'),
+      pido: z.string().describe('Lo que pides, en infinitivo y en una frase: «Subir el anexo de Rosa antes del miércoles 23»'),
       siNadieResponde: z.object({
         fechaLimite: z.iso.date(),
         siguientePaso: z.string().describe('En primera persona: «Le recuerdo a Pinturas Soto»'),
@@ -183,6 +183,10 @@ export async function perseguirMeta(evento: Revision): Promise<Salida> {
         criterioAplicado: null,
         pasos: [],
       })
+      // guardarCaso no borra una propuesta anterior: si ya no se le pide nada al contratista, se quita aquí.
+      if (!delContratista && caso.propuesta !== null) {
+        await db.caso.update({ where: { id: caso.id }, data: { propuesta: Prisma.DbNull } })
+      }
       const avisados = delContratista
         ? await avisarDelCaso(ctx, caso, entrada.textos, ['contratista', 'trabajador'])
         : await avisarALaConstructora(ctx, caso, entrada.textos.administrativo)
@@ -339,7 +343,7 @@ async function avisarALaConstructora(
 async function cerrar(contexto: Contexto, casoId: string, texto: string) {
   await db.caso.update({
     where: { id: casoId },
-    data: { estado: 'cerrado', cerradoEn: new Date(), cierre: 'meta', plazo: null, siguientePaso: null },
+    data: { estado: 'cerrado', cerradoEn: new Date(), cierre: texto, plazo: null, siguientePaso: null },
   })
   await db.pasoCaso.upsert({
     where: { clave: `cierre:${casoId}` },

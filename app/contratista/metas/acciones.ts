@@ -152,7 +152,7 @@ export async function retirarMeta(metaId: string) {
   await db.meta.update({ where: { id: meta.id }, data: { estado: "retirada" } });
   const abiertos = await db.caso.findMany({ where: { clave: { startsWith: `meta:${meta.id}:` }, estado: { not: "cerrado" } } });
   for (const caso of abiertos) {
-    await db.caso.update({ where: { id: caso.id }, data: { estado: "cerrado", cerradoEn: new Date(), cierre: "meta_retirada", plazo: null, siguientePaso: null } });
+    await db.caso.update({ where: { id: caso.id }, data: { estado: "cerrado", cerradoEn: new Date(), cierre: `${sesion.nombre} retiró la meta.`, plazo: null, siguientePaso: null } });
     await db.pasoCaso.create({ data: { casoId: caso.id, actor: "persona", usuarioId: sesion.quien.usuarioId, texto: `${sesion.nombre} retiró la meta. Cierro el caso.` } });
   }
   redirect("/contratista/metas");
