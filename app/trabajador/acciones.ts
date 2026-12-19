@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { abrir, guardar } from "@/lib/almacen";
+import { abrir, borrar, guardar } from "@/lib/almacen";
 import { AFP, RechazoDeLaCarpeta, SALUD, TIPOS_DE_CONSENTIMIENTO, TIPOS_DE_CUENTA, VERSION_DE_TEXTOS } from "@/lib/carpeta";
 import { db } from "@/lib/db";
 import { encolar } from "@/lib/eventos";
@@ -251,6 +251,8 @@ export async function firmar(documentoId: string) {
     // constancia de firma y el agente revisa de nuevo al trabajador. El texto no cambia.
     const empleador = documento.firmas.find((f) => f.firmante === "empleador");
     const completo = documento.origen === "redactado" && documento.texto && empleador;
+    // Si un intento anterior alcanzó a guardar la copia y después falló, se guarda de nuevo.
+    if (completo) await borrar(`${documento.id}.txt`);
     const firmado = completo
       ? {
           origen: "subido" as const,
