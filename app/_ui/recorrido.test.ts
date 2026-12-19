@@ -15,6 +15,7 @@ test("cada verbo marca su etapa, con o sin tilde", () => {
   assert.equal(etapaDe("Dejé un recordatorio para el 22 de diciembre."), "recorde");
   assert.equal(etapaDe("Escale el caso al administrador de obra."), "escale");
   assert.equal(etapaDe("Suspendí el ingreso de Rosa."), "ejecute");
+  assert.equal(etapaDe("Levanté la suspensión de Rosa."), "ejecute");
   assert.equal(etapaDe("Comprobé que el anexo quedó firmado."), "comprobe");
   assert.equal(etapaDe("Le avisé a Pinturas Soto Limitada."), null);
 });

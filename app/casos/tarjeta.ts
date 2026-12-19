@@ -25,6 +25,8 @@ function selloDe(caso: CasoVisto): Pick<Caso, "tono" | "sello"> {
   if (caso.estado === "esperando_aprobacion") return { tono: "ojo", sello: caso.puedeDecidir ? "Espera tu aprobación" : "Espera una aprobación" };
   // Aprobado el envío a firma, el caso sigue abierto hasta que el agente compruebe la firma.
   if (caso.estado === "esperando_respuesta" && caso.propuesta?.accion === "enviar_a_firma") return { tono: "ojo", sello: "Esperando firma" };
+  // Suspendido el ingreso, el caso sigue hasta que el trabajador esté en regla y se levante.
+  if (caso.estado === "esperando_respuesta" && caso.propuesta?.accion === "suspender_ingreso") return { tono: "mal", sello: "Ingreso suspendido" };
   if (caso.estado === "esperando_respuesta") return { tono: "ojo", sello: "Espera una respuesta" };
   return { tono: "ojo", sello: "En marcha" };
 }

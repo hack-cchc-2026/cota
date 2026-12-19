@@ -23,7 +23,7 @@ const VERBOS: [Etapa, RegExp][] = [
   ["recorde", /^(LE |LES )?RECORDE|^DEJE UN RECORDATORIO/],
   ["escale", /^(LO |LA |LE )?ESCALE/],
   ["comprobe", /^(COMPROBE|VERIFIQUE|CONFIRME QUE)/],
-  ["ejecute", /^(ENVIE|SUSPENDI|EJECUTE|APLIQUE LA|REGISTRE LA)/],
+  ["ejecute", /^(ENVIE|SUSPENDI|LEVANTE|EJECUTE|APLIQUE LA|REGISTRE LA)/],
   ["prepare", /^(REDACTE|REHICE|PREPARE|TE PREPARE|LE PREPARE)/],
   ["pedi", /^(PROPUSE|LE PROPUSE|PEDI|LE PEDI|DEJE .*PROPUEST)/],
   ["detecte", /^(DETECTE|REVISE|ENCONTRE)/],
