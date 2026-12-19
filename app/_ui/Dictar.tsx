@@ -206,18 +206,19 @@ export function Dictar({
         }}
         onContextMenu={(e) => e.preventDefault()}
         className={cx(
-          boton(grabando ? "peligro" : "secundario", "chico"),
+          boton(grabando ? "peligro" : "fantasma", "chico"),
           // Solo el micrófono, junto al campo de escribir.
-          "w-8 touch-none px-0 select-none max-xl:size-11",
+          "size-9! touch-none px-0 select-none max-xl:size-11!",
+          !grabando && "text-texto!",
           grabando && "bg-mal-suave",
         )}
       >
         {estado === "transcribiendo" ? (
-          <LoaderCircle size={16} strokeWidth={1.75} aria-hidden className="motion-safe:animate-spin" />
+          <LoaderCircle size={18} strokeWidth={1.75} aria-hidden className="motion-safe:animate-spin" />
         ) : grabando ? (
           <Square size={12} strokeWidth={2} aria-hidden className="fill-current" />
         ) : (
-          <Mic size={16} strokeWidth={1.75} aria-hidden />
+          <Mic size={18} strokeWidth={1.75} aria-hidden />
         )}
         <span className="sr-only">{estado === "transcribiendo" ? "Escribiendo…" : grabando ? "Terminar" : "Dictar"}</span>
       </button>

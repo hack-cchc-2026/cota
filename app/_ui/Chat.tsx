@@ -1,6 +1,6 @@
 "use client";
 
-import { FolderUp, MessageSquare, ScanSearch, Send, X } from "lucide-react";
+import { ArrowUp, LoaderCircle, MessageSquare, Plus, ScanSearch, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -461,65 +461,82 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                     </button>
                   ))}
                 </div>
-                <div className="flex flex-wrap items-start gap-2">
-                <label className="block min-w-0 flex-1">
-                  <span className="sr-only">Escribe un mensaje</span>
-                  <textarea
-                    value={borrador}
-                    onChange={(evento) => setBorrador(evento.target.value)}
-                    onKeyDown={(evento) => {
-                      if (evento.key === "Enter" && !evento.shiftKey) {
-                        evento.preventDefault();
-                        mandar();
+                {/* El campo de escribir, como una tarjeta: el texto arriba y las acciones en una fila abajo. */}
+                <div className="rounded-[20px] border border-borde-fuerte bg-superficie px-1.5 pt-1.5 pb-1 shadow-[0_1px_8px_rgba(0,0,0,0.06)] transition-colors focus-within:border-texto-tenue">
+                  <label className="block">
+                    <span className="sr-only">Escribe un mensaje</span>
+                    <textarea
+                      value={borrador}
+                      onChange={(evento) => setBorrador(evento.target.value)}
+                      onKeyDown={(evento) => {
+                        if (evento.key === "Enter" && !evento.shiftKey) {
+                          evento.preventDefault();
+                          mandar();
+                        }
+                      }}
+                      rows={1}
+                      maxLength={LARGO_MAXIMO}
+                      placeholder={`${esContratista ? "Escríbele a la constructora" : "Escríbele al contratista"}${agenteEncendido ? ", o al agente con @agente" : ""}`}
+                      className="block max-h-40 min-h-11 w-full resize-none bg-transparent px-2.5 py-2 text-[16px] text-texto outline-none [field-sizing:content] placeholder:text-texto-tenue xl:text-15"
+                    />
+                  </label>
+                  <div className="flex flex-wrap items-center gap-1">
+                    {esContratista && (
+                      <>
+                        <input
+                          ref={carpeta}
+                          type="file"
+                          multiple
+                          accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.xlsx,.zip"
+                          className="sr-only"
+                          tabIndex={-1}
+                          aria-hidden
+                          onChange={(evento) => subirCarpeta(evento.target.files)}
+                        />
+                        <button
+                          type="button"
+                          disabled={enviando}
+                          onClick={() => carpeta.current?.click()}
+                          aria-label="Subir carpeta de trabajadores"
+                          title="Subir carpeta de trabajadores"
+                          className={cx(boton("fantasma", "chico"), "size-9! px-0 text-texto! max-xl:size-11!")}
+                        >
+                          {enviando ? (
+                            <LoaderCircle size={18} strokeWidth={1.75} aria-hidden className="motion-safe:animate-spin" />
+                          ) : (
+                            <Plus size={20} strokeWidth={1.75} aria-hidden />
+                          )}
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      disabled={enviando || !borrador.trim() || !agenteEncendido}
+                      title={agenteEncendido ? undefined : "El agente del chat está apagado en este despliegue"}
+                      onClick={() => mandar(true)}
+                      className={cx(boton("fantasma", "chico"), "h-9! max-xl:h-11!")}
+                    >
+                      <ScanSearch size={14} strokeWidth={1.75} aria-hidden />
+                      Preguntar al agente
+                    </button>
+                    <span className="ml-auto" />
+                    <Dictar
+                      deshabilitado={enviando}
+                      alEmpezar={() => (antesDeDictar.current = borrador.trimEnd())}
+                      alDictar={(texto) =>
+                        setBorrador((antesDeDictar.current ? `${antesDeDictar.current} ${texto}` : texto).slice(0, LARGO_MAXIMO))
                       }
-                    }}
-                    rows={2}
-                    maxLength={LARGO_MAXIMO}
-                    placeholder={`${esContratista ? "Escríbele a la constructora" : "Escríbele al contratista"}${agenteEncendido ? ", o al agente con @agente" : ""}`}
-                    className="block w-full resize-none rounded-fila border border-borde-fuerte bg-superficie px-2.5 py-2 text-[16px] text-texto placeholder:text-texto-tenue max-xl:h-11 max-xl:focus:h-20 xl:text-15"
-                  />
-                </label>
-                  <Dictar
-                    deshabilitado={enviando}
-                    alEmpezar={() => (antesDeDictar.current = borrador.trimEnd())}
-                    alDictar={(texto) =>
-                      setBorrador((antesDeDictar.current ? `${antesDeDictar.current} ${texto}` : texto).slice(0, LARGO_MAXIMO))
-                    }
-                  />
-                </div>
-                <div className="flex flex-wrap justify-end gap-2">
-                  {esContratista && (
-                    <>
-                      <input
-                        ref={carpeta}
-                        type="file"
-                        multiple
-                        accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.xlsx,.zip"
-                        className="sr-only"
-                        tabIndex={-1}
-                        aria-hidden
-                        onChange={(evento) => subirCarpeta(evento.target.files)}
-                      />
-                      <button type="button" disabled={enviando} onClick={() => carpeta.current?.click()} className={cx(boton("fantasma", "chico"), "mr-auto")}>
-                        <FolderUp size={14} strokeWidth={1.75} aria-hidden />
-                        {enviando ? "Subiendo…" : "Subir carpeta de trabajadores"}
-                      </button>
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    disabled={enviando || !borrador.trim() || !agenteEncendido}
-                    title={agenteEncendido ? undefined : "El agente del chat está apagado en este despliegue"}
-                    onClick={() => mandar(true)}
-                    className={cx(boton("secundario", "chico"), "max-xl:h-11 max-xl:px-4 max-xl:text-15")}
-                  >
-                    <ScanSearch size={14} strokeWidth={1.75} aria-hidden />
-                    Preguntar al agente
-                  </button>
-                  <button type="submit" disabled={enviando || !borrador.trim()} className={cx(boton("principal", "chico"), "max-xl:h-11 max-xl:px-4 max-xl:text-15")}>
-                    <Send size={14} strokeWidth={1.75} aria-hidden />
-                    Enviar
-                  </button>
+                    />
+                    <button
+                      type="submit"
+                      disabled={enviando || !borrador.trim()}
+                      aria-label="Enviar"
+                      title="Enviar"
+                      className={cx(boton("principal", "chico"), "size-9! px-0 max-xl:size-11!")}
+                    >
+                      <ArrowUp size={18} strokeWidth={2} aria-hidden />
+                    </button>
+                  </div>
                 </div>
               </form>
             )}
