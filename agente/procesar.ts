@@ -70,7 +70,7 @@ async function revisarDocumentos(evento: EventoDe<'documentos_recibidos'>): Prom
     contratista: contexto.marco.contratista.razonSocial,
     trabajadores: asignaciones.map(({ id, trabajador }) => ({
       asignacionId: id,
-      nombre: `${trabajador.nombres} ${trabajador.apellidos}`,
+      nombre: trabajador.nombre,
       documentosNuevos: evento.documentos
         .filter((d) => d.asignacionId === id)
         .map((d) => d.documentoId),

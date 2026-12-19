@@ -1,47 +1,51 @@
-import { aplicarReglasFijas } from '../lib/reglas'
-import { FichaTrabajador, type Hallazgo } from '../lib/tipos'
-import { FAENAS, PAPELES_EXIGIDOS } from './contenido'
-import { buscarAsignacion, type Contexto } from './contexto'
+import { aplicarReglasFijas, type Papel } from '../lib/reglas'
+import { FichaTrabajador } from '../lib/tipos'
+import { FAENAS } from './contenido'
+import { buscarAsignacion, ErrorDeHerramienta, type Contexto } from './contexto'
 import type { Fichas } from './juicio'
 import { reglasDelMarco } from './lecturas'
-
-const SIN_CONTRATO: Hallazgo = {
-  origen: 'codigo',
-  regla: 'tiene_contrato',
-  gravedad: 'no_apto',
-  descripcion: 'No hay un contrato de trabajo legible en el legajo.',
-  evidencias: [{ clase: 'ausencia', documentoId: null, falta: 'Contrato de trabajo' }],
-  arreglo: {
-    tipo: 'pedir_documento',
-    resumen: 'Pedir al contratista el contrato de trabajo.',
-    documentoId: null,
-  },
-}
 
 export async function evaluar(contexto: Contexto, asignacionId: string) {
   const [asignacion, marco] = await Promise.all([
     buscarAsignacion(contexto, asignacionId),
     reglasDelMarco(contexto),
   ])
-  const leidos = asignacion.documentos
-    .filter((d) => d.lectura)
-    .map((d) => ({ documentoId: d.id, ficha: FichaTrabajador.parse(d.lectura) }))
+  const sinLeer = asignacion.documentos.filter((d) => !d.lectura && !contexto.ilegibles.has(d.id))
+  if (sinLeer.length > 0) {
+    throw new ErrorDeHerramienta(
+      `Lee primero estos documentos del legajo: ${sinLeer.map((d) => d.id).join(', ')}.`,
+    )
+  }
+
+  // Vienen del más nuevo al más antiguo: si hay dos contratos, vale el último.
+  const documentos = asignacion.documentos.map((d) => ({
+    documentoId: d.id,
+    papel: d.papel ?? (d.tipo === 'papel_legajo' ? d.nombre : null),
+    ficha: d.lectura ? FichaTrabajador.parse(d.lectura) : null,
+  }))
+  const leidos = documentos.flatMap(({ documentoId, ficha }) =>
+    ficha ? [{ documentoId, ficha }] : [],
+  )
   const fichas: Fichas = new Map(
     [marco, ...leidos].map(({ documentoId, ficha }) => [documentoId, ficha]),
   )
+  const contrato = leidos.find((l) => l.ficha.tipo === 'contrato_trabajo') ?? null
+  const anexos = leidos.filter((l) => l.ficha.tipo === 'anexo')
+  const papeles = documentos
+    .filter((d) => d.ficha?.tipo !== 'contrato_trabajo' && d.ficha?.tipo !== 'anexo')
+    .map(({ documentoId, papel, ficha }): Papel => ({
+      documentoId,
+      nombre: [papel, ficha?.titulo].filter(Boolean).join(' · '),
+      firmado: ficha && ficha.firmas.some((f) => f.quien === 'trabajador' && f.presente),
+    }))
 
-  // Vienen del más nuevo al más antiguo: si hay dos contratos, vale el último.
-  const contrato = leidos.find((l) => l.ficha.tipo === 'contrato_trabajo')
-  const resultado = contrato
-    ? aplicarReglasFijas({
-        marco,
-        contrato,
-        anexos: leidos.filter((l) => l.ficha.tipo === 'anexo'),
-        faenas: FAENAS,
-        papelesExigidos: PAPELES_EXIGIDOS,
-        papelesPresentes: asignacion.documentos.flatMap((d) => d.papel ?? []),
-      })
-    : { hallazgos: [SIN_CONTRATO], pendientes: [] }
-
+  const resultado = aplicarReglasFijas({
+    marco,
+    contrato,
+    anexos,
+    otros: leidos.filter((l) => l !== contrato && !anexos.includes(l)),
+    papeles,
+    faenas: FAENAS,
+  })
   return { resultado, fichas, contrato }
 }

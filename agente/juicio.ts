@@ -1,4 +1,4 @@
-import { citaExiste, type ResultadoDeReglas } from '../lib/reglas'
+import { citaExiste, REGLAS_FIJAS, type ResultadoDeReglas } from '../lib/reglas'
 import type { FichaContratoMarco, FichaTrabajador, Hallazgo } from '../lib/tipos'
 
 export type Fichas = Map<string, FichaTrabajador | FichaContratoMarco>
@@ -10,15 +10,7 @@ export type Juicio = {
   citas: { documentoId: string; pagina: number; texto: string }[]
 }
 
-const REGLAS_FIJAS = [
-  'tiene_contrato',
-  'rut_valido',
-  'fechas_en_plazo',
-  'lugar_es_la_obra',
-  'funcion_cubre_faena',
-  'firmas_presentes',
-  'legajo_completo',
-]
+const RESUELTAS_POR_CODIGO: readonly string[] = REGLAS_FIJAS
 
 function estaEnLaFicha(fichas: Fichas, cita: Juicio['citas'][number]): boolean {
   const ficha = fichas.get(cita.documentoId)
@@ -40,7 +32,7 @@ export function problemasDe(
     if (!juicios.some((j) => j.regla === regla)) problemas.push(`Falta tu juicio sobre ${regla}.`)
   }
   for (const { regla, conclusion, citas } of juicios) {
-    if (REGLAS_FIJAS.includes(regla) && !pendientes.has(regla)) {
+    if (RESUELTAS_POR_CODIGO.includes(regla) && !pendientes.has(regla)) {
       problemas.push(`${regla} ya la resolvió el código: quítala de tus juicios.`)
     }
     if (conclusion !== 'cumple' && citas.length === 0) {

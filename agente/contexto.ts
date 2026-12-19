@@ -28,6 +28,8 @@ export async function abrirContexto(evento: Evento, contratoMarcoId: string) {
     marco,
     /** Asignaciones que ya tienen veredicto en esta ejecución. */
     dictaminadas: new Set<string>(),
+    /** Documentos que no se pudieron leer en esta ejecución. */
+    ilegibles: new Set<string>(),
   }
 }
 export type Contexto = Awaited<ReturnType<typeof abrirContexto>>

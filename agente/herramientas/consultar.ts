@@ -31,6 +31,7 @@ export const leerDocumentos = definir({
             !(error instanceof Anthropic.APIError) || error instanceof Anthropic.BadRequestError
           if (!esDelArchivo) throw error
           console.error(`No se pudo leer el documento ${documentoId}:`, error)
+          contexto.ilegibles.add(documentoId)
           return { documentoId, error: 'No se pudo leer el archivo. Hay que pedirlo de nuevo.' }
         }
       }),
@@ -54,7 +55,7 @@ export const legajoDelTrabajador = definir({
   async ejecutar({ asignacionId }, contexto) {
     const asignacion = await buscarAsignacion(contexto, asignacionId)
     return {
-      trabajador: `${asignacion.trabajador.nombres} ${asignacion.trabajador.apellidos}`,
+      trabajador: asignacion.trabajador.nombre,
       veredictoAnterior: asignacion.veredicto,
       razonAnterior: asignacion.veredictoRazon,
       documentos: asignacion.documentos.map(({ id, nombre, tipo, papel, lectura }) => ({
@@ -94,7 +95,7 @@ export const correccionesDeLaObra = definir({
 export const aplicarReglas = definir({
   nombre: 'aplicar_reglas_fijas',
   descripcion:
-    'Compara con código los documentos ya leídos de un trabajador contra el contrato marco. Devuelve los hallazgos, que son definitivos, y los pendientes: lo que el código no puede resolver y tienes que juzgar tú.',
+    'Compara con código los documentos ya leídos de un trabajador contra el contrato marco. Devuelve los hallazgos, que son definitivos, los pendientes, que el código no puede resolver y tienes que juzgar tú, y las notas, que van en la razón del veredicto.',
   entrada: z.object({ asignacionId: z.string() }),
   ejecutar: async ({ asignacionId }, contexto) =>
     (await evaluar(contexto, asignacionId)).resultado,

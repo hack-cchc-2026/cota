@@ -41,7 +41,8 @@ export const registrarVeredicto = definir({
         where: {
           asignacionId,
           origen: 'redactado',
-          firmadoPorTrabajadorEn: null,
+          enviadoAFirmaEn: null,
+          firmas: { none: {} },
           arreglaHallazgos: { some: { eventoId: contexto.evento.id } },
         },
       }),
