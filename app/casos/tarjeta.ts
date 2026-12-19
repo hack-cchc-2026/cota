@@ -21,6 +21,8 @@ function selloDe(caso: CasoVisto): Pick<Caso, "tono" | "sello"> {
   if (caso.estado === "cerrado") return { tono: "bien", sello: "Cerrado" };
   if (caso.estado === "escalado") return { tono: "mal", sello: "Escalado" };
   if (caso.estado === "esperando_aprobacion") return { tono: "ojo", sello: caso.puedeDecidir ? "Espera tu aprobación" : "Espera una aprobación" };
+  // Aprobado el envío a firma, el caso sigue abierto hasta que el agente compruebe la firma.
+  if (caso.estado === "esperando_respuesta" && caso.propuesta?.accion === "enviar_a_firma") return { tono: "ojo", sello: "Esperando firma" };
   if (caso.estado === "esperando_respuesta") return { tono: "ojo", sello: "Espera una respuesta" };
   return { tono: "ojo", sello: "En marcha" };
 }
