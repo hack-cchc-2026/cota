@@ -94,8 +94,8 @@ deriva al abogado a través del administrador de obra.
 - No redacta la carta de despido.
 - No retiene nada: recomienda, y decide el administrador de obra.
 - No califica un accidente (si es del trabajo o no): eso lo ve la mutual.
-- No le muestra al mandante el detalle médico del trabajador: solo «licencia, del día
-  tanto al día tanto».
+- No le muestra al mandante el detalle médico del trabajador: solo «ausencia
+  justificada, del día tanto al día tanto», sin decir que es una licencia.
 - No le escribe al trabajador ausente. Siempre le pregunta al contratista.
 
 ## Ejemplo de mensaje por WhatsApp
@@ -145,8 +145,6 @@ Sobre el despido en subcontratación (todo este bloque es criterio de obra, sin 
 - Qué comprobante de la carta sirve: carta firmada, correo certificado, constancia del
   trámite en la Dirección del Trabajo.
 - Qué requisitos debe cumplir la carta de renuncia para ser válida (firma, ratificación).
-- Si el mandante puede ver el folio y las fechas de una licencia médica, o solo que la
-  ausencia está justificada.
 - Plazo para presentar la licencia médica y qué pasa si llega tarde.
 - Plazo para hacer la DIAT, quién la hace y qué obligación tiene el mandante cuando el
   accidentado es de un contratista.

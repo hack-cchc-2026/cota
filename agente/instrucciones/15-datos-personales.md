@@ -41,16 +41,19 @@ Escribe el mensaje con lo justo: quién, qué falta y para cuándo.
 - No cuenta a la constructora teléfono, correo, domicilio, banco, diagnóstico, nacionalidad,
   fecha de nacimiento, familia, afiliación sindical ni descuentos personales.
 - No nombra a quienes no tienen un problema.
+- No le dice a la constructora que una ausencia es por licencia médica: solo «ausencia
+  justificada» y las fechas. Un accidente del trabajo sí se informa: qué pasó, a quién,
+  cuándo y dónde.
 - No pide un papel «por si acaso».
 
 ## Ejemplo de mensaje por WhatsApp
 
 Al administrativo de obra, que pregunta por qué faltó alguien:
 
-> Bastián Sepúlveda tiene su ausencia justificada por licencia, del 3 al 10 de diciembre.
+> Bastián Sepúlveda tiene su ausencia justificada, del 3 al 10 de diciembre.
 > El detalle lo tiene Pinturas Soto, que es su empleador.
 
 ## [POR CONFIRMAR CON EL ABOGADO]
 
-- La tabla de `contenido/legal/datos-personales.json`, dato por dato.
+- La fila de accidentes de `contenido/legal/datos-personales.json`.
 - Si el administrativo de obra necesita ver el contrato completo o basta con la ficha.
