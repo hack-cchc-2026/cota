@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { enviarMensaje, marcarCumplida } from "@/app/chat/acciones";
 import type { ChatDeLaObra, ClaseDeMensaje, MensajeDelChat } from "@/lib/chat";
 import type { Color } from "@/lib/semaforo";
+import { Escuchar } from "./Escuchar";
 import { boton, cx, enlace } from "./estilos";
 import { TextoConFormato } from "./TextoConFormato";
 import { momentoCorto } from "./formato";
@@ -325,6 +326,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                         className={cx("mt-0.5 text-15", mensaje.esAviso ? "text-texto-suave" : "text-texto")}
                       />
                     )}
+                    {!mensaje.autor && mensaje.texto.trim() && <Escuchar id={mensaje.id} />}
                     {mensaje.clase === "solicitud" &&
                       (mensaje.resuelta ? (
                         <p className="mt-1 text-13 font-medium text-texto-suave">Cumplida</p>
