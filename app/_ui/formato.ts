@@ -18,6 +18,9 @@ export const NOMBRE_DE_INGRESO: Record<EstadoIngreso, string> = {
   rechazado: "Rechazado",
 };
 
+/** Los lectores copian la faena y la función como vienen en el contrato, muchas veces en minúscula. */
+export const conMayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
+
 const corta = new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 /** Para las columnas que guardan solo el día, sin hora. */

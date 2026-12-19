@@ -1,33 +1,62 @@
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { salir } from "@/app/entrar/acciones";
 import type { Sesion } from "@/lib/sesion";
+import type { Rol } from "@/prisma/generated/enums";
+import { boton } from "./estilos";
 import { NOMBRE_DE_ROL } from "./formato";
+import { Marca } from "./Marca";
+import { Menu, type Destino } from "./Menu";
 
-/** El marco de toda pantalla con sesión: quién mira, por cuenta de quién, y cómo salir. */
-export function Marco({ sesion, children }: { sesion: Sesion; children: ReactNode }) {
-  const detalle =
-    "empresa" in sesion && sesion.quien.tipo === "usuario"
-      ? `${NOMBRE_DE_ROL[sesion.quien.rol]} · ${sesion.empresa}`
-      : "Trabajador";
+// Solo las pantallas que existen. Una sección nueva se agrega aquí cuando ya tiene su página.
+const DESTINOS: Record<Rol, Destino[]> = {
+  administrador_obra: [{ href: "/administrador", nombre: "Obras", icono: "obras" }],
+  administrativo_obra: [{ href: "/administrativo", nombre: "Ingresos", icono: "ingresos" }],
+  contratista: [
+    { href: "/contratista", nombre: "Mi gente", icono: "gente" },
+    { href: "/contratista/cargar", nombre: "Cargar trabajador", icono: "cargar" },
+  ],
+};
+
+/**
+ * El marco de toda pantalla con sesión. Con cuenta: menú a la izquierda y el trabajo sobre
+ * una sola superficie. El trabajador entra desde el teléfono y ve una columna, sin menú.
+ */
+export async function Marco({ sesion, children }: { sesion: Sesion; children: ReactNode }) {
+  if (sesion.quien.tipo === "trabajador") {
+    return (
+      <div className="mx-auto flex min-h-dvh max-w-xl flex-col bg-superficie sm:my-4 sm:min-h-[calc(100dvh-2rem)] sm:rounded-grande sm:border sm:border-borde">
+        <header className="flex h-14 items-center justify-between border-b border-borde pr-2 pl-5">
+          <span className="flex items-center gap-2 text-15 font-medium">
+            <Marca className="size-5 text-primario" />
+            Mi carpeta
+          </span>
+          <form action={salir}>
+            <button className={boton("fantasma")}>Salir</button>
+          </form>
+        </header>
+        <main className="@container flex-1 px-5 py-7">{children}</main>
+      </div>
+    );
+  }
+
+  const plegado = (await cookies()).get("menu")?.value === "plegado";
+  const { rol } = sesion.quien;
   return (
-    <div className="min-h-screen bg-stone-50">
-      <header className="border-b border-stone-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3">
-          <span className="text-sm font-semibold tracking-tight">La plataforma</span>
-          <div className="flex items-center gap-4">
-            <div className="text-right leading-tight">
-              <p className="text-sm font-medium">{sesion.nombre}</p>
-              <p className="text-xs text-stone-500">{detalle}</p>
-            </div>
-            <form action={salir}>
-              <button className="rounded-md border border-stone-300 px-3 py-1.5 text-sm hover:bg-stone-100">
-                Salir
-              </button>
-            </form>
-          </div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-5xl px-5 py-8">{children}</main>
+    <div className="min-h-dvh md:flex">
+      <Menu
+        destinos={DESTINOS[rol]}
+        nombre={sesion.nombre}
+        rol={NOMBRE_DE_ROL[rol]}
+        empresa={"empresa" in sesion ? sesion.empresa : ""}
+        plegadoAlEntrar={plegado}
+        salir={salir}
+      />
+      <div className="min-w-0 flex-1 md:py-2 md:pr-2">
+        <main className="@container min-h-[calc(100dvh-3.5rem)] bg-superficie px-5 py-7 md:min-h-[calc(100dvh-1rem)] md:rounded-grande md:border md:border-borde md:px-10 md:py-9">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }
