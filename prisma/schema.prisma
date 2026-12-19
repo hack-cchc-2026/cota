@@ -847,6 +847,9 @@ model PasoCaso {
   eventoId  String?
   // Un evento reintentado no repite el paso.
   clave     String?       @unique
+  // «mandante» o «contratista» si el paso lo lee solo ese lado (el motivo de un rechazo, por
+  // ejemplo); vacío si lo leen los dos.
+  soloPara  String?
   creadoEn  DateTime      @default(now())
 
   @@index([casoId])
