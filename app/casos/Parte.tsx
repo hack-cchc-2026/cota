@@ -1,8 +1,8 @@
 import { Sunrise } from "lucide-react";
 import Link from "next/link";
 import { boton, cx, enlace } from "@/app/_ui/estilos";
-import { momentoCorto } from "@/app/_ui/formato";
-import { resumenDelParte } from "@/app/_ui/parte";
+import { fechaCorta, momentoCorto } from "@/app/_ui/formato";
+import { ordenDelDia, porQueVaPrimero, resumenDelParte } from "@/app/_ui/parte";
 import { Tarjeta } from "@/app/_ui/Tarjeta";
 import { casosDe } from "@/lib/casos";
 import { db } from "@/lib/db";
@@ -58,6 +58,17 @@ export async function ParteDeLaManana({ quien, className }: { quien: Quien; clas
     esConstructora,
   });
   const hayParteDeHoy = ultimo !== null && fechaEnChile(ultimo.creadoEn) === hoy;
+  // La lista va por consecuencia: lo que vence antes arriba, con la razón dicha en el primero.
+  const delDia = ordenDelDia(
+    abiertos.map((caso, i) => ({
+      caso: casos[i]!,
+      plazo: caso.plazo,
+      escalado: caso.estado === "escalado",
+      decide: Boolean(casos[i]!.propuesta?.decide),
+    })),
+  );
+  // El plazo es de este año o del que viene: el día y el mes bastan.
+  const razon = delDia[0] ? porQueVaPrimero(delDia[0], delDia.length, (plazo) => fechaCorta(plazo).replace(/ \d{4}$/, "")) : null;
 
   return (
     <Tarjeta
@@ -101,11 +112,16 @@ export async function ParteDeLaManana({ quien, className }: { quien: Quien; clas
 
       {(casos.length > 0 || resueltos.length > 0) && (
         <ul className="mt-1 border-t border-borde">
-          {casos.slice(0, A_LA_VISTA).map((caso) => (
+          {delDia.slice(0, A_LA_VISTA).map(({ caso }, lugar) => (
             <li key={caso.id} className={FILA}>
               <span aria-hidden className={cx("mt-[0.5em] size-2 shrink-0 self-start rounded-full", PUNTO[caso.tono])} />
               <div className="min-w-0 flex-1 basis-64">
                 <p className="font-medium text-pretty">{caso.titulo}</p>
+                {lugar === 0 && razon && (
+                  <p className="text-13 text-pretty">
+                    {razon} <span className="text-texto-suave">{caso.consecuencia}</span>
+                  </p>
+                )}
                 <p className="text-13 text-texto-suave">
                   {caso.propuesta ? `Propongo: ${caso.propuesta.texto}` : (caso.pasos.at(-1)?.texto ?? caso.consecuencia)}
                   {caso.propuesta && !caso.propuesta.decide && caso.propuesta.laDecide && ` La decide ${caso.propuesta.laDecide}.`}

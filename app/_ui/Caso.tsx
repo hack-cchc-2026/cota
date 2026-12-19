@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { areaDeTexto, boton, cx, enlace, rotulo } from "./estilos";
 import { diaCorto } from "./formato";
+import { enPuntos } from "./parte";
 
 /**
  * Un caso tal como lo muestra la pantalla: algo que el agente encontró y de lo que se hace cargo.
@@ -85,6 +86,7 @@ export function TarjetaDeCaso({
   decidir?: { aprobar: (datos: FormData) => Promise<void>; rechazar: (datos: FormData) => Promise<void> };
 }) {
   const [primero] = caso.documentos;
+  const puntos = enPuntos(caso.detalle);
   return (
     <article aria-labelledby={`caso-${caso.id}`} className={cx(TARJETA, BARRA[caso.tono], "@container")}>
       <header className="px-5 pt-4">
@@ -92,7 +94,21 @@ export function TarjetaDeCaso({
         <h2 id={`caso-${caso.id}`} className="mt-2 text-22 font-medium text-balance">
           {caso.titulo}
         </h2>
-        <p className="mt-1 max-w-[72ch] text-texto-suave">{caso.detalle}</p>
+        {puntos ? (
+          <div className="mt-1 max-w-[72ch] text-texto-suave">
+            <p>{puntos.antes}</p>
+            <ol className="mt-2 list-decimal space-y-1.5 pl-5 marker:text-texto-tenue">
+              {puntos.puntos.map((punto) => (
+                <li key={punto} className="pl-1 text-texto">
+                  {punto}
+                </li>
+              ))}
+            </ol>
+            {puntos.despues && <p className="mt-2">{puntos.despues}</p>}
+          </div>
+        ) : (
+          <p className="mt-1 max-w-[72ch] text-texto-suave">{caso.detalle}</p>
+        )}
       </header>
 
       <div className="grid gap-x-8 gap-y-4 px-5 py-4 @3xl:grid-cols-2">
