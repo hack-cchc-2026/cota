@@ -155,6 +155,49 @@ export async function coloresDelChat(quien: Usuario): Promise<Record<string, Col
 }
 
 /**
+ * Deja el aviso de plazo vencido en las solicitudes que nadie dio por cumplidas. No usa el
+ * modelo ni la cola: es una fecha que pasó. La clave impide avisar dos veces.
+ */
+export async function vencerSolicitudes(quien: Usuario) {
+  const conversaciones = await conversacionesDe(quien);
+  const vencidas = await db.mensajeDeChat.findMany({
+    where: {
+      contratoMarcoId: { in: conversaciones.map((c) => c.contratoMarcoId) },
+      clase: "solicitud",
+      resueltaEn: null,
+      plazo: { lt: new Date() },
+    },
+  });
+  for (const solicitud of vencidas) {
+    const clave = `plazo:${solicitud.id}`;
+    const pedido = solicitud.texto.split(" Plazo:")[0];
+    await db.mensajeDeChat.upsert({
+      where: { clave },
+      update: {},
+      create: {
+        clave,
+        obraId: solicitud.obraId,
+        contratoMarcoId: solicitud.contratoMarcoId,
+        autor: "Agente",
+        clase: "plazo",
+        enRespuestaA: solicitud.id,
+        texto: `Venció el plazo y sigue pendiente. ${pedido} Quien la pidió puede marcarla como cumplida o insistir.`,
+      },
+    });
+  }
+}
+
+/** Alguien de la constructora da por cumplida una solicitud de una conversación suya. */
+export async function cumplirSolicitud(quien: Usuario, mensajeId: string) {
+  if (quien.rol === "contratista") return;
+  const conversaciones = await conversacionesDe(quien);
+  await db.mensajeDeChat.updateMany({
+    where: { id: mensajeId, clase: "solicitud", resueltaEn: null, contratoMarcoId: { in: conversaciones.map((c) => c.contratoMarcoId) } },
+    data: { resueltaEn: new Date() },
+  });
+}
+
+/**
  * Guarda lo que alguien escribió en la conversación de un contratista. Solo escriben la
  * constructora y ese contratista: si el contrato marco no está en su alcance, no se guarda nada.
  */
@@ -169,20 +212,19 @@ export async function escribirEnElChat(quien: Usuario, autor: string, contratoMa
     });
     // La web no llama al modelo: deja el evento y el proceso de fondo despierta al agente. Corre
     // por cuenta del contratista de la conversación, que es quien menos ve de los dos.
-    if (alAgente) {
-      await encolar(
-        base,
-        {
-          tipo: "mensaje_del_chat",
-          obraId: suya.obraId,
-          porCuentaDe: { rol: "contratista", empresaId: suya.contratistaId },
-          contratoMarcoId,
-          mensajeId: mensaje.id,
-          motivo: "pregunta",
-        },
-        `chat:${mensaje.id}`,
-      );
-    }
+    // Si no le preguntaron, igual lo lee: solo comenta si le afecta.
+    await encolar(
+      base,
+      {
+        tipo: "mensaje_del_chat",
+        obraId: suya.obraId,
+        porCuentaDe: { rol: "contratista", empresaId: suya.contratistaId },
+        contratoMarcoId,
+        mensajeId: mensaje.id,
+        motivo: alAgente ? "pregunta" : "lectura",
+      },
+      `chat:${mensaje.id}`,
+    );
     return mensaje;
   });
 }

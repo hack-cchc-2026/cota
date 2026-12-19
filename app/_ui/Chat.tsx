@@ -4,7 +4,7 @@ import { MessageSquare, ScanSearch, Send, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { enviarMensaje } from "@/app/chat/acciones";
+import { enviarMensaje, marcarCumplida } from "@/app/chat/acciones";
 import type { ChatDeLaObra, ClaseDeMensaje, MensajeDelChat } from "@/lib/chat";
 import type { Color } from "@/lib/semaforo";
 import { boton, cx, enlace } from "./estilos";
@@ -263,6 +263,21 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                     <p className={cx("mt-0.5 whitespace-pre-line text-15 [overflow-wrap:anywhere]", mensaje.esAviso ? "text-texto-suave" : "text-texto")}>
                       {mensaje.texto}
                     </p>
+                    {mensaje.clase === "solicitud" &&
+                      (mensaje.resuelta ? (
+                        <p className="mt-1 text-13 font-medium text-texto-suave">Cumplida</p>
+                      ) : (
+                        !esContratista && (
+                          <button
+                            type="button"
+                            disabled={enviando}
+                            onClick={() => enviar(async () => ponerAlDia(await marcarCumplida(mensaje.id)))}
+                            className={cx(boton("secundario", "chico"), "mt-2")}
+                          >
+                            Marcar como cumplida
+                          </button>
+                        )
+                      ))}
                     {actual === TODAS && (
                       <p className="mt-1 text-13 text-texto-tenue">
                         {esContratista ? "" : (conversaciones.find((c) => c.contratoMarcoId === mensaje.contratoMarcoId)?.contratista ?? "")}

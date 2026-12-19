@@ -1,6 +1,6 @@
 "use server";
 
-import { chatDe, escribirEnElChat, type ChatDeLaObra } from "@/lib/chat";
+import { chatDe, cumplirSolicitud, escribirEnElChat, type ChatDeLaObra } from "@/lib/chat";
 import { exigirUsuario } from "@/lib/sesion";
 
 /**
@@ -12,5 +12,12 @@ export async function enviarMensaje(contratoMarcoId: string, texto: string, alAg
   if (typeof contratoMarcoId === "string" && typeof texto === "string") {
     await escribirEnElChat(sesion.quien, sesion.nombre, contratoMarcoId, texto, alAgente === true);
   }
+  return chatDe(sesion.quien);
+}
+
+/** La constructora da por cumplida una solicitud que el agente venía siguiendo. */
+export async function marcarCumplida(mensajeId: string): Promise<ChatDeLaObra> {
+  const sesion = await exigirUsuario("administrador_obra", "administrativo_obra");
+  if (typeof mensajeId === "string") await cumplirSolicitud(sesion.quien, mensajeId);
   return chatDe(sesion.quien);
 }

@@ -1,4 +1,4 @@
-import { chatDe, coloresDelChat } from "@/lib/chat";
+import { chatDe, coloresDelChat, vencerSolicitudes } from "@/lib/chat";
 import { sesionActual } from "@/lib/sesion";
 
 export const dynamic = "force-dynamic";
@@ -11,5 +11,6 @@ export async function GET(pedido: Request) {
   if (new URL(pedido.url).searchParams.has("semaforo")) {
     return Response.json({ colores: await coloresDelChat(sesion.quien) }, { headers: { "cache-control": "no-store" } });
   }
+  await vencerSolicitudes(sesion.quien);
   return Response.json(await chatDe(sesion.quien), { headers: { "cache-control": "no-store" } });
 }
