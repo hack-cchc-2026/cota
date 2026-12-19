@@ -13,7 +13,7 @@ import {
 } from '../lib/metas'
 import { fechaLarga } from '../lib/reglas'
 import type { Evento, Evidencia, ResultadoDeEvento } from '../lib/tipos'
-import type { Prisma } from '../prisma/generated/client'
+import { Prisma } from '../prisma/generated/client'
 import { anotar, correrBucle } from './bucle'
 import { anotarPasos, avisarDelCaso, guardarCaso } from './casos'
 import { abrirContexto, alcanceDe, ErrorDeHerramienta, type Contexto } from './contexto'
@@ -183,6 +183,10 @@ export async function perseguirMeta(evento: Revision): Promise<Salida> {
         criterioAplicado: null,
         pasos: [],
       })
+      // guardarCaso no borra una propuesta anterior: si ya no se le pide nada al contratista, se quita aquí.
+      if (!delContratista && caso.propuesta !== null) {
+        await db.caso.update({ where: { id: caso.id }, data: { propuesta: Prisma.DbNull } })
+      }
       const avisados = delContratista
         ? await avisarDelCaso(ctx, caso, entrada.textos, ['contratista', 'trabajador'])
         : await avisarALaConstructora(ctx, caso, entrada.textos.administrativo)
