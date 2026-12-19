@@ -200,6 +200,15 @@ export default async function FichaDelDia({ searchParams }: PageProps<"/contrati
             </details>
           )}
 
+          <label className={cx(rotulo, "mt-8 max-w-md")}>
+            En qué trabajaron
+            <input name="faenaDelDia" defaultValue={marco.faena ? conMayuscula(marco.faena) : ""} maxLength={80} className={campo} />
+            <span className="mt-1.5 block font-normal text-texto-suave">
+              Si ese día trabajaron en algo distinto de la faena del contrato, escríbelo. El agente revisa que calce con
+              el contrato de cada uno.
+            </span>
+          </label>
+
           <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3">
             <button className={boton("principal")}>Cerrar la ficha</button>
             <p className="text-13 text-texto-suave">Una ficha cerrada no se vuelve a abrir.</p>
