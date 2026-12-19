@@ -165,7 +165,7 @@ export function alertasDe(gente: Persona[], contratos: Contrato[], dia: EstadoDe
       punto: "bg-ojo",
       titulo: esContratista
         ? `Falta el contrato marco de ${contrato.obra.nombre}.`
-        : `Falta el contrato marco con ${contrato.contratista.razonSocial}.`,
+        : `Falta el contrato marco con ${contrato.contratista.razonSocial} en ${contrato.obra.nombre}.`,
       detalle: "Sin él, el agente no tiene reglas contra las que revisar a los trabajadores.",
       accion:
         rol === "administrador_obra"

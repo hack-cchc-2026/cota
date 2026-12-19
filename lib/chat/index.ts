@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { alcance, type Quien } from "@/lib/permisos";
+import { semaforoDe, type Color } from "@/lib/semaforo";
 
 type Usuario = Extract<Quien, { tipo: "usuario" }>;
 
@@ -123,9 +124,24 @@ export async function chatDe(quien: Usuario) {
       };
     }),
   ].sort((a, b) => a.creadoEn.localeCompare(b.creadoEn));
-  return { conversaciones, mensajes };
+  // El agente le avisa el mismo hecho a las dos partes. El contratista ve solo su copia; la
+  // constructora vería las dos, así que de cada par se queda con la que es para ella.
+  const mias = new Set(mensajes.filter((m) => m.esAviso && m.esParaMi).map(mismoHecho));
+  return { conversaciones, mensajes: mensajes.filter((m) => !m.esAviso || m.esParaMi || !mias.has(mismoHecho(m))) };
 }
 export type ChatDeLaObra = Awaited<ReturnType<typeof chatDe>>;
+
+const mismoHecho = (m: MensajeDelChat) => `${m.obra}|${m.asunto}|${m.creadoEn.slice(0, 16)}`;
+
+/**
+ * El color de cada conversación: el del semáforo de ese contratista en esa obra, con el mismo
+ * cálculo que el panel. Aquí no se decide ningún color.
+ */
+export async function coloresDelChat(quien: Usuario): Promise<Record<string, Color>> {
+  if (quien.rol === "portero") return {};
+  const obras = await semaforoDe(quien);
+  return Object.fromEntries(obras.flatMap((obra) => obra.contratistas.map((c) => [c.contratoMarcoId, c.color])));
+}
 
 /**
  * Guarda lo que alguien escribió en la conversación de un contratista. Solo escriben la

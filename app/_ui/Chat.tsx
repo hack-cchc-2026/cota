@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { enviarMensaje } from "@/app/chat/acciones";
 import type { ChatDeLaObra, ClaseDeMensaje, MensajeDelChat } from "@/lib/chat";
+import type { Color } from "@/lib/semaforo";
 import { boton, cx, enlace } from "./estilos";
 import { momentoCorto } from "./formato";
 
@@ -20,6 +21,11 @@ const CLASE: Record<ClaseDeMensaje, string> = {
   plazo: "Plazo vencido",
 };
 const CADA_MS = 6_000;
+const SEMAFORO_CADA_MS = 60_000;
+const PUNTO: Record<Color, string> = { rojo: "bg-mal", amarillo: "bg-ojo", verde: "bg-bien" };
+const RIESGO: Record<Color, number> = { rojo: 0, amarillo: 1, verde: 2 };
+/** «Pinturas Soto Limitada» cabe en una pestaña como «Pinturas Soto». */
+const nombreCorto = (razonSocial: string) => razonSocial.replace(/,?\s+(limitada|ltda\.?|spa|s\.a\.|e\.?i\.?r\.?l\.?)$/i, "");
 const ANCHO = "(min-width: 80rem)";
 const TODAS = "todas";
 const LARGO_MAXIMO = 1000;
@@ -36,6 +42,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
   const [abierto, setAbierto] = useState(false);
   const [elegida, setElegida] = useState(TODAS);
   const [sinVer, setSinVer] = useState<string[]>([]);
+  const [colores, setColores] = useState<Record<string, Color>>({});
   const [borrador, setBorrador] = useState("");
   const [enviando, enviar] = useTransition();
   const conocidos = useRef(new Set(inicial.mensajes.map((m) => m.id)));
@@ -49,6 +56,21 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
   const visibles = actual === TODAS ? mensajes : mensajes.filter((m) => m.contratoMarcoId === actual);
   const porId = new Map(mensajes.map((m) => [m.id, m]));
   const sinVerEn = (clave: string) => sinVer.filter((id) => porId.get(id)?.contratoMarcoId === clave).length;
+
+  // Una pestaña por conversación, con el color del semáforo: primero las rojas, después las
+  // amarillas y las verdes; dentro del mismo color, por nombre.
+  const repetidos = (nombre: string) => conversaciones.filter((c) => nombreCorto(c.contratista) === nombre).length > 1;
+  const pestanas = conversaciones
+    .map((c) => {
+      const corto = nombreCorto(c.contratista);
+      return {
+        clave: c.contratoMarcoId,
+        nombre: esContratista ? c.obra : repetidos(corto) ? `${corto} · ${c.obra}` : corto,
+        color: colores[c.contratoMarcoId],
+        nuevos: sinVerEn(c.contratoMarcoId),
+      };
+    })
+    .sort((a, b) => (a.color ? RIESGO[a.color] : 3) - (b.color ? RIESGO[b.color] : 3) || a.nombre.localeCompare(b.nombre, "es"));
 
   const ahora = useRef({ abierto, elegida: actual, porId });
   useEffect(() => {
@@ -90,10 +112,21 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
     const alVolver = () => {
       if (!document.hidden && (window.matchMedia(ANCHO).matches || ahora.current.abierto)) marcarVistos(ahora.current.elegida);
     };
+    async function pedirColores() {
+      try {
+        const respuesta = await fetch("/api/chat?semaforo", { cache: "no-store" });
+        if (respuesta.ok) setColores(((await respuesta.json()) as { colores: Record<string, Color> }).colores);
+      } catch {
+        // Sin color las pestañas siguen sirviendo.
+      }
+    }
+    void pedirColores();
+    const relojDelSemaforo = setInterval(pedirColores, SEMAFORO_CADA_MS);
     const reloj = setInterval(revisar, CADA_MS);
     document.addEventListener("visibilitychange", alVolver);
     return () => {
       clearInterval(reloj);
+      clearInterval(relojDelSemaforo);
       document.removeEventListener("visibilitychange", alVolver);
     };
   }, []);
@@ -154,28 +187,36 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
               </button>
             </div>
             {conversaciones.length > 1 && (
-              <label className="mt-2 block pr-2 text-13 text-texto-suave">
-                <span className="sr-only">Conversación</span>
-                <select
-                  value={actual}
-                  onChange={(evento) => {
-                    setElegida(evento.target.value);
-                    marcarVistos(evento.target.value);
-                  }}
-                  className="h-10 w-full rounded-fila border border-borde-fuerte bg-superficie px-2 text-15 text-texto"
-                >
-                  <option value={TODAS}>
-                    {esContratista ? "Todas mis obras" : "Todos los contratistas"}
-                    {sinVer.length > 0 ? ` (${sinVer.length})` : ""}
-                  </option>
-                  {conversaciones.map((c) => (
-                    <option key={c.contratoMarcoId} value={c.contratoMarcoId}>
-                      {nombreDe(c)}
-                      {sinVerEn(c.contratoMarcoId) > 0 ? ` (${sinVerEn(c.contratoMarcoId)})` : ""}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <div role="tablist" aria-label="Conversaciones" className="mt-2 flex flex-wrap gap-1.5 pr-2">
+                {[{ clave: TODAS, nombre: "Todos", color: undefined, nuevos: sinVer.length }, ...pestanas].map((pestana) => (
+                  <button
+                    key={pestana.clave}
+                    type="button"
+                    role="tab"
+                    aria-selected={pestana.clave === actual}
+                    onClick={() => {
+                      setElegida(pestana.clave);
+                      marcarVistos(pestana.clave);
+                    }}
+                    className={cx(
+                      "flex h-8 max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-13 transition-colors duration-150",
+                      pestana.clave === actual
+                        ? "border-primario bg-primario-suave font-medium text-primario"
+                        : "border-borde-fuerte text-texto-suave hover:bg-hundido hover:text-texto",
+                    )}
+                  >
+                    {pestana.color && (
+                      <span className={cx("size-2 shrink-0 rounded-full", PUNTO[pestana.color])}>
+                        <span className="sr-only">{pestana.color}</span>
+                      </span>
+                    )}
+                    <span className="truncate">{pestana.nombre}</span>
+                    {pestana.nuevos > 0 && (
+                      <span className="rounded-full bg-primario px-1.5 text-13 text-sobre-primario tabular-nums">{pestana.nuevos}</span>
+                    )}
+                  </button>
+                ))}
+              </div>
             )}
           </header>
 

@@ -1,11 +1,15 @@
-import { chatDe } from "@/lib/chat";
+import { chatDe, coloresDelChat } from "@/lib/chat";
 import { sesionActual } from "@/lib/sesion";
 
 export const dynamic = "force-dynamic";
 
 // Lo que el chat de la obra vuelve a pedir cada tanto para saber si llegó algo nuevo.
-export async function GET() {
+export async function GET(pedido: Request) {
   const sesion = await sesionActual();
   if (!sesion || sesion.quien.tipo !== "usuario") return Response.json({ conversaciones: [], mensajes: [] }, { status: 401 });
+  // El color de las pestañas se pide aparte y menos seguido: calcular el semáforo cuesta más.
+  if (new URL(pedido.url).searchParams.has("semaforo")) {
+    return Response.json({ colores: await coloresDelChat(sesion.quien) }, { headers: { "cache-control": "no-store" } });
+  }
   return Response.json(await chatDe(sesion.quien), { headers: { "cache-control": "no-store" } });
 }
