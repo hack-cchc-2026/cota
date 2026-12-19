@@ -7,6 +7,7 @@ import {
   esFecha,
   estadoSegun,
   fechaEnChile,
+  fechaLarga,
   formatearRut,
   normalizar,
 } from './index'
@@ -56,4 +57,8 @@ test('estadoSegun toma el hallazgo más grave', () => {
   assert.equal(estadoSegun([]), 'apto')
   assert.equal(estadoSegun([{ gravedad: 'observado' }]), 'observado')
   assert.equal(estadoSegun([{ gravedad: 'observado' }, { gravedad: 'no_apto' }]), 'no_apto')
+})
+
+test('la fecha larga no cambia de día por la zona horaria', () => {
+  assert.equal(fechaLarga('2026-12-15'), 'martes 15 de diciembre')
 })

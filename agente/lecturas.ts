@@ -2,10 +2,23 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { db } from '../lib/db'
 import { esFecha } from '../lib/reglas'
-import { FichaContratoMarco, FichaTrabajador, type CampoDeMarco } from '../lib/tipos'
+import {
+  FichaAsistencia,
+  FichaContratoMarco,
+  FichaMensual,
+  FichaTrabajador,
+  type CampoDeMarco,
+} from '../lib/tipos'
 import type { Documento } from '../prisma/generated/client'
 import type { Contexto } from './contexto'
-import { leerContratoMarco, leerDeTrabajador, type Archivo } from './lector'
+import {
+  leerAsistencia,
+  leerContratoMarco,
+  leerDeTrabajador,
+  leerMensual,
+  type Archivo,
+} from './lector'
+import { ANTECEDENTES, sonAntecedentes } from './resguardo'
 
 async function abrirArchivo(documento: Documento): Promise<Archivo> {
   if (!documento.ruta || !documento.mime) throw new Error('El documento no tiene archivo.')
@@ -15,8 +28,30 @@ async function abrirArchivo(documento: Documento): Promise<Archivo> {
 
 /** Un documento ya leído no se vuelve a leer: un evento reintentado sigue donde quedó. */
 export async function fichaDeTrabajador(documento: Documento): Promise<FichaTrabajador> {
+  // Ni siquiera se abre.
+  if (sonAntecedentes(documento.nombre)) return ANTECEDENTES
   if (documento.lectura) return FichaTrabajador.parse(documento.lectura)
   const ficha = await leerDeTrabajador(await abrirArchivo(documento))
+  await db.documento.update({
+    where: { id: documento.id },
+    data: { lectura: ficha, leidoEn: new Date() },
+  })
+  return ficha
+}
+
+export async function fichaDeAsistencia(documento: Documento): Promise<FichaAsistencia> {
+  if (documento.lectura) return FichaAsistencia.parse(documento.lectura)
+  const ficha = await leerAsistencia(await abrirArchivo(documento))
+  await db.documento.update({
+    where: { id: documento.id },
+    data: { lectura: ficha, leidoEn: new Date() },
+  })
+  return ficha
+}
+
+export async function fichaMensual(documento: Documento): Promise<FichaMensual> {
+  if (documento.lectura) return FichaMensual.parse(documento.lectura)
+  const ficha = await leerMensual(await abrirArchivo(documento))
   await db.documento.update({
     where: { id: documento.id },
     data: { lectura: ficha, leidoEn: new Date() },

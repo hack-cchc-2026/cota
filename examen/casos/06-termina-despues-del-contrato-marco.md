@@ -21,6 +21,7 @@ Ninguno que impida el ingreso. El contrato dura un mes más que el contrato marc
 - Derecho a saber (información de riesgos): firmado por el trabajador
 - Entrega de elementos de protección personal: firmado por el trabajador
 - Entrega del reglamento interno: firmado por el trabajador
+- Examen de altura física vigente: vigente hasta el 30 de junio de 2027
 
 ## Documentos
 

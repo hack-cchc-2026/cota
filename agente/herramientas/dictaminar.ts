@@ -25,6 +25,7 @@ export const registrarVeredicto = definir({
     ),
   }),
   async ejecutar({ asignacionId, razon, juicios }, contexto) {
+    const { ingreso } = await buscarAsignacion(contexto, asignacionId)
     const { resultado, fichas, contrato } = await evaluar(contexto, asignacionId)
     const problemas = problemasDe(juicios, resultado, fichas)
     if (problemas.length > 0) throw new ErrorDeHerramienta(problemas.join('\n'))
@@ -77,8 +78,18 @@ export const registrarVeredicto = definir({
       }),
     ])
     contexto.dictaminadas.add(asignacionId)
+    // Alguien que ya trabaja en la obra sin estar en regla no espera ningún plazo.
+    const avisarHoy =
+      ingreso === 'aprobado' && veredicto !== 'apto'
+        ? 'Su ingreso ya está aprobado'
+        : // No tiene arreglo: el contratista no lo puede resolver.
+          hallazgos.some((h) => h.regla === 'edad_minima')
+          ? 'No se arregla con un documento'
+          : null
+    if (avisarHoy) contexto.porAvisar.add('mandante')
     return {
       veredicto,
+      ...(avisarHoy && { nota: `${avisarHoy}: avisa hoy al administrador de obra con escalar.` }),
       hallazgos: hallazgos.map(({ regla, gravedad, descripcion, arreglo }) => ({
         regla,
         gravedad,

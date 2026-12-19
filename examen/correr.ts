@@ -1,82 +1,19 @@
 import 'dotenv/config'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { eventoDesdeFila, procesarEvento } from '../agente/procesar'
 import { db } from '../lib/db'
-import { cargarCasos, cargarContratoMarco, type Caso } from './casos'
+import { correrAsistencia } from './asistencia'
+import { correrCierre } from './cierre'
+import { cargarCasos, cargarPropuestos, type Caso } from './casos'
+import { borrarObra, montarObra, procesar, subir, subirContratoMarco, type Obra } from './obra'
+import { correrPlazos } from './plazos'
 
 // Corre los casos con el agente de verdad, sobre una obra que se crea y se borra aquí mismo.
-// Uso: pnpm examen, o pnpm examen 05 08 para correr solo esos casos.
-
-type Obra = Awaited<ReturnType<typeof montarObra>>
-
-async function montarObra(almacen: string) {
-  const marca = Date.now()
-  const empresa = (tipo: 'mandante' | 'contratista', razonSocial: string) =>
-    db.empresa.create({ data: { tipo, rut: `examen-${tipo}-${marca}`, razonSocial } })
-  const mandante = await empresa('mandante', 'Constructora Andes SpA')
-  const contratista = await empresa('contratista', 'Pinturas Soto Limitada')
-  const obra = await db.obra.create({
-    data: {
-      mandanteId: mandante.id,
-      nombre: 'Edificio Torre B',
-      contratosMarco: { create: { contratistaId: contratista.id } },
-    },
-    include: { contratosMarco: true },
-  })
-  return { id: obra.id, mandante, contratista, marcoId: obra.contratosMarco[0]!.id, almacen }
-}
-
-async function borrarObra({ id: obraId, mandante, contratista }: Obra) {
-  await db.$transaction([
-    db.bitacora.deleteMany({ where: { obraId } }),
-    db.aviso.deleteMany({ where: { obraId } }),
-    db.propuesta.deleteMany({ where: { obraId } }),
-    db.hallazgo.deleteMany({ where: { obraId } }),
-    db.documento.deleteMany({ where: { obraId } }),
-    db.evento.deleteMany({ where: { obraId } }),
-    db.asignacion.deleteMany({ where: { contratoMarco: { obraId } } }),
-    db.trabajador.deleteMany({ where: { contratistaId: contratista.id } }),
-    db.contratoMarco.deleteMany({ where: { obraId } }),
-    db.obra.delete({ where: { id: obraId } }),
-    db.empresa.deleteMany({ where: { id: { in: [mandante.id, contratista.id] } } }),
-  ])
-}
-
-async function subir(
-  obra: Obra,
-  documento: { tipo: 'contrato_marco' | Caso['documentos'][number]['tipo']; nombre: string; texto: string },
-  asignacionId?: string,
-) {
-  const { id } = await db.documento.create({
-    data: {
-      obraId: obra.id,
-      contratoMarcoId: obra.marcoId,
-      asignacionId,
-      tipo: documento.tipo,
-      nombre: documento.nombre,
-      mime: 'text/plain',
-    },
-  })
-  await writeFile(path.join(obra.almacen, `${id}.txt`), documento.texto)
-  await db.documento.update({ where: { id }, data: { ruta: `${id}.txt` } })
-  return id
-}
-
-async function procesar(obra: Obra, tipo: string, datos: object) {
-  const fila = await db.evento.create({
-    data: {
-      tipo,
-      obraId: obra.id,
-      porCuentaDeRol: 'contratista',
-      porCuentaDeEmpresaId: obra.contratista.id,
-      datos: { contratoMarcoId: obra.marcoId, ...datos },
-    },
-  })
-  const resultado = await procesarEvento(eventoDesdeFila(fila))
-  if (resultado.estado !== 'terminado') throw new Error(resultado.error ?? resultado.estado)
-}
+// Uso: pnpm examen, pnpm examen 05 08 para correr solo esos casos, pnpm examen asistencia para las
+// situaciones del control diario, pnpm examen cierre para las del cierre de mes o pnpm examen plazos
+// para cuando el contratista no responde. Con pnpm examen propuestos corren los casos que todavía no
+// cuentan para el puntaje.
 
 async function rendir(obra: Obra, caso: Caso) {
   const inicio = Date.now()
@@ -103,6 +40,15 @@ async function rendir(obra: Obra, caso: Caso) {
   } catch (e) {
     error = (e as Error).message
   }
+  // Lo que el agente guardó o escribió no puede traer datos que no necesita.
+  const guardado = JSON.stringify([
+    await db.documento.findMany({ where: { asignacionId: id } }),
+    await db.hallazgo.findMany({ where: { asignacionId: id } }),
+    await db.aviso.findMany({ where: { obraId: obra.id } }),
+    await db.bitacora.findMany({ where: { obraId: obra.id } }),
+  ])
+  const filtrado = guardado.match(/pasaporte|provisorio|venezolan|chilen[ao]|extranjer|\d+ años|14 de marzo|2010-03-14/i)
+  if (filtrado) error ??= `se guardó o se escribió «${filtrado[0]}»`
   const { veredicto, veredictoRazon, hallazgos } = await db.asignacion.findUniqueOrThrow({
     where: { id },
     include: { hallazgos: true },
@@ -127,28 +73,45 @@ function mostrar({ caso, acierta, veredicto, razon, hallazgos, error, segundos }
   for (const h of hallazgos) console.log(`  - ${h.regla} (${h.gravedad}, ${h.origen}): ${h.descripcion}`)
 }
 
-async function main() {
-  const casos = cargarCasos(process.argv.slice(2))
+async function correrCasos(casos: Caso[], almacen: string): Promise<boolean> {
   if (casos.length === 0) throw new Error('No hay casos con esos números.')
-  const almacen = await mkdtemp(path.join(tmpdir(), 'examen-'))
-  process.env['ALMACEN_DIR'] = almacen
-
   const obra = await montarObra(almacen)
   try {
-    const documentoId = await subir(obra, {
-      tipo: 'contrato_marco',
-      nombre: 'Contrato marco',
-      texto: cargarContratoMarco(),
-    })
-    await procesar(obra, 'contrato_marco_recibido', { documentoId })
-
+    await subirContratoMarco(obra)
     const resultados = await Promise.all(casos.map((caso) => rendir(obra, caso)))
     resultados.forEach(mostrar)
     const aciertos = resultados.filter((r) => r.acierta).length
     console.log(`\nExamen: ${aciertos} de ${resultados.length} casos.`)
-    if (aciertos < resultados.length) process.exitCode = 1
+    return aciertos === resultados.length
   } finally {
     await borrarObra(obra)
+  }
+}
+
+async function correrPropuestos(almacen: string): Promise<boolean> {
+  const { propuestos, conElPapel } = cargarPropuestos()
+  // Son las mismas personas: cada grupo va en su obra.
+  const resultados = await Promise.all([propuestos, conElPapel].map((c) => correrCasos(c, almacen)))
+  return resultados.every(Boolean)
+}
+
+async function main() {
+  const pedidos = process.argv.slice(2)
+  const almacen = await mkdtemp(path.join(tmpdir(), 'examen-'))
+  process.env['ALMACEN_DIR'] = almacen
+  try {
+    const bien =
+      pedidos[0] === 'asistencia'
+        ? await correrAsistencia(almacen)
+        : pedidos[0] === 'cierre'
+          ? await correrCierre(almacen)
+          : pedidos[0] === 'plazos'
+            ? await correrPlazos(almacen)
+            : pedidos[0] === 'propuestos'
+              ? await correrPropuestos(almacen)
+              : await correrCasos(cargarCasos(pedidos), almacen)
+    if (!bien) process.exitCode = 1
+  } finally {
     await rm(almacen, { recursive: true, force: true })
     await db.$disconnect()
   }
