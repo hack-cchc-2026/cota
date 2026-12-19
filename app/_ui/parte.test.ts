@@ -59,6 +59,15 @@ test("con el mismo plazo va primero lo escalado y después lo que espera a quien
   assert.deepEqual(ordenDelDia(casos).map(({ id }) => id), ["escalado", "espera a quien lee", "lo sigue el agente"]);
 });
 
+test("manda el orden del agente, y lo que no lo tiene va al final", () => {
+  const casos = [
+    { id: "sin orden, vence antes", orden: null, plazo: dia("2026-12-20"), escalado: false, decide: false },
+    { id: "segundo", orden: 2, plazo: dia("2026-12-20"), escalado: false, decide: false },
+    { id: "primero", orden: 1, plazo: dia("2026-12-28"), escalado: false, decide: false },
+  ];
+  assert.deepEqual(ordenDelDia(casos).map(({ id }) => id), ["primero", "segundo", "sin orden, vence antes"]);
+});
+
 test("se dice por qué va primero solo cuando hay más de un caso", () => {
   const primero = { plazo: dia("2026-12-22"), escalado: false, decide: true };
   assert.equal(porQueVaPrimero(primero, 1, corta), null);
