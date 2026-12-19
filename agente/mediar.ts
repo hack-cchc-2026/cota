@@ -6,7 +6,7 @@ import { PropuestaDelCaso, type Evento, type ResultadoDeEvento } from '../lib/ti
 import { anotar } from './bucle'
 import { abrirContexto, type Contexto } from './contexto'
 import { marcoLeido } from './lecturas'
-import { clienteDelModelo, conReintento, MODELO } from './modelo'
+import { clienteDelModelo, conReintento, contar, modeloDelAgente } from './modelo'
 
 // El agente media entre la constructora y el contratista dentro de un caso. Una contrapropuesta
 // se vuelve una propuesta nueva que decide la otra parte, con la opinión del agente contra el
@@ -58,6 +58,14 @@ const Observacion = z.object({
   queHacer: z.string().describe('Lo que tiene que hacer el contratista, en una frase y de usted: «Suba el examen de altura vigente de Bastián Sepúlveda»'),
   textoContratista: z.string().describe('El caso contado al contratista de nuevo, con la observación de la constructora y lo que tiene que hacer, y hasta cuándo'),
   aviso: z.string().describe('El mensaje que le llega al contratista ahora: qué observó la constructora y qué tiene que hacer'),
+  titulo: z.string().describe('El título del caso, corregido si nombraba algo que la observación cambia (una fecha, un monto). Si no, el mismo'),
+  textoAdministrativo: z
+    .string()
+    .describe('El caso contado a la constructora de nuevo: qué observó, qué cambió y qué falta ahora. Que no repita lo que la observación dejó atrás'),
+  resumen: z
+    .string()
+    .nullable()
+    .describe('Si rehiciste el documento, lo que se propone ahora en una frase, con los datos nuevos. Si no, null'),
 })
 
 export async function mediar(evento: Mediacion): Promise<Salida> {
@@ -127,14 +135,14 @@ async function hechosDelMarco(contexto: Contexto) {
 }
 
 async function preguntar<T extends z.ZodType>(esquema: T, contenido: object): Promise<z.infer<T>> {
-  const respuesta = await conReintento(() =>
-    clienteDelModelo().messages.parse({
-      model: MODELO,
-      max_tokens: 16000,
+  const respuesta = await conReintento(async () =>
+    contar(await clienteDelModelo().messages.parse({
+      model: modeloDelAgente(),
+      max_tokens: 8000,
       system: INSTRUCCIONES,
       output_config: { effort: 'medium', format: zodOutputFormat(esquema) },
       messages: [{ role: 'user', content: JSON.stringify(contenido) }],
-    }),
+    })),
   )
   const salida = respuesta.parsed_output as z.infer<T> | null
   if (!salida) throw new Error('El modelo no devolvió la respuesta en el formato pedido.')
@@ -266,15 +274,22 @@ async function observacion(evento: Mediacion, contexto: Contexto, caso: CasoConT
       },
       select: { id: true, nombre: true },
     })
-    await db.propuesta.update({ where: { id: caso.propuestaId! }, data: { documentoId: rehecho.id } })
+    await db.propuesta.update({
+      where: { id: caso.propuestaId! },
+      data: { documentoId: rehecho.id, ...(salida.resumen ? { fundamento: salida.resumen } : {}) },
+    })
   }
   // Si el caso esperaba que alguien decidiera, sigue así; si estaba abierto, ahora espera al contratista.
   const espera = caso.estado === 'abierto'
   await db.caso.update({
     where: { id: caso.id },
     data: {
+      titulo: salida.titulo,
+      textoAdministrativo: salida.textoAdministrativo,
       textoContratista: salida.textoContratista,
-      ...(rehecho && propuesta ? { propuesta: { ...propuesta, documentoId: rehecho.id } } : {}),
+      ...(rehecho && propuesta
+        ? { propuesta: { ...propuesta, documentoId: rehecho.id, resumen: salida.resumen ?? propuesta.resumen } }
+        : {}),
       ...(espera
         ? {
             estado: 'esperando_respuesta' as const,
@@ -288,8 +303,8 @@ async function observacion(evento: Mediacion, contexto: Contexto, caso: CasoConT
     ...(rehecho ? [`Rehice «${rehecho.nombre}» con la observación de la constructora.`] : []),
     `Le dije a ${marco.contratista.razonSocial} qué hacer con la observación: ${salida.queHacer}`,
   ])
-  await avisar(evento, contexto, caso, 'contratista', {
-    administrativo: caso.textoAdministrativo,
+  await avisar(evento, contexto, { ...caso, titulo: salida.titulo }, 'contratista', {
+    administrativo: salida.textoAdministrativo,
     contratista: salida.aviso,
     trabajador: null,
   })

@@ -7,7 +7,7 @@ import { conMayuscula, cuantos, momentoCorto, rutConPuntos } from "@/app/_ui/for
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado, Vacio } from "@/app/_ui/Pagina";
 import { Iniciales, Tarjeta } from "@/app/_ui/Tarjeta";
-import { partesDe } from "@/app/cierre/retencion";
+import { partesDe } from "@/app/_ui/retencion";
 import { FORMATOS_ACEPTADOS } from "@/lib/documentos";
 import { cierreDelMes, mensajeDeFalla, PAPELES_DEL_CIERRE, periodoPedido, type CierreDelMes } from "@/lib/mes";
 import { alcance } from "@/lib/permisos";

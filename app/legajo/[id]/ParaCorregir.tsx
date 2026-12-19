@@ -1,6 +1,6 @@
 import { FileSearch } from "lucide-react";
 import Link from "next/link";
-import { CONSECUENCIA, type Consecuencia } from "@/app/_ui/consecuencia";
+import { CONSECUENCIA, REVISION_DETENIDA, type Consecuencia } from "@/app/_ui/consecuencia";
 import { areaDeTexto, boton, cx, enlace } from "@/app/_ui/estilos";
 import {
   conMayuscula,
@@ -59,12 +59,15 @@ export function ParaCorregir({
   legajo,
   consecuencia,
   enRevision,
+  detenida = false,
   cita,
   elegido,
 }: {
   legajo: Legajo;
   consecuencia: Consecuencia;
   enRevision: boolean;
+  /** La última revisión no terminó: los documentos nuevos esperan que alguien pida intentarlo de nuevo. */
+  detenida?: boolean;
   cita: Cita | null;
   elegido: Documento | undefined;
 }) {
@@ -98,12 +101,20 @@ export function ParaCorregir({
     <div className="min-w-0 space-y-4">
       <section className={TARJETA}>
         <header
-          className={cx("relative px-5 py-4 before:absolute before:inset-y-0 before:left-0 before:w-[3px]", MARCA[consecuencia])}
+          className={cx(
+            "relative px-5 py-4 before:absolute before:inset-y-0 before:left-0 before:w-[3px]",
+            detenida ? "before:bg-mal" : MARCA[consecuencia],
+          )}
         >
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {consecuencia === "no_entra" ? (
               <span className="inline-flex h-6 items-center rounded-full bg-mal px-2.5 text-13 font-medium whitespace-nowrap text-white">
                 No puede entrar
+              </span>
+            ) : detenida ? (
+              <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-mal-suave px-2.5 text-13 font-medium whitespace-nowrap">
+                <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-mal" />
+                Revisión detenida
               </span>
             ) : (
               <Pildora consecuencia={consecuencia} />
@@ -117,11 +128,13 @@ export function ParaCorregir({
               ? consecuencia === "no_entra"
                 ? `Para que entre a la obra hay que corregir ${cuantasCosas(problemas.length)}`
                 : `Para que entre a la obra falta completar ${cuantasCosas(problemas.length)}`
-              : CONSECUENCIA[consecuencia].nombre}
+              : detenida
+                ? REVISION_DETENIDA.nombre
+                : CONSECUENCIA[consecuencia].nombre}
           </h2>
           {problemas.length === 0 && (
             <>
-              <p className="mt-1 text-texto-suave">{CONSECUENCIA[consecuencia].sigue("contratista", false)}</p>
+              <p className="mt-1 text-texto-suave">{(detenida ? REVISION_DETENIDA : CONSECUENCIA[consecuencia]).sigue("contratista", false)}</p>
               {detenido && asignacion.veredictoRazon && <p className="mt-2">{asignacion.veredictoRazon}</p>}
               {asignacion.ingreso !== "pendiente" && (
                 <p className="mt-2 text-texto-suave">

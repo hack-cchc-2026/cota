@@ -1,0 +1,241 @@
+{
+  "descripcion": "Mensajes del agente en el chat técnico de la obra, según agente/instrucciones/12, 13 y 14. Datos inventados.",
+  "obra": "Edificio Torre B",
+  "contratista": "Pinturas Soto Limitada",
+  "campos": {
+    "disparador": "Qué hace escribir al agente. Si calza con un evento de lib/tipos/evento.ts, va en `evento` (y en `plazo` cuando es un plazo_vencido); si no existe todavía, `evento` es null.",
+    "destino": "A quién le habla: `persona` (un usuario), `rol` (administrador_obra, administrativo_obra o contratista, como en prisma/schema.prisma) o `todos`.",
+    "tipo": "informativo, accion_requerida o urgente.",
+    "reservado": "true si lleva datos que no pueden ir al chat grupal: solo sale por mensaje directo.",
+    "link": "Lo que hay que revisar. `pantalla` nombra una carpeta de app/ que ya existe; la ruta exacta la define plataforma.",
+    "momentoDemo": "1 a 4 si es uno de los cuatro momentos de docs/guion-demo.md; si no, null."
+  },
+  "mensajes": [
+    {
+      "id": "contratos-recibidos",
+      "disparador": { "nombre": "Llegan contratos de un contratista", "evento": "documentos_recibidos", "plazo": null },
+      "instruccion": "14-iniciativas.md, disparador 1",
+      "destino": { "clase": "rol", "rol": "administrativo_obra" },
+      "tipo": "accion_requerida",
+      "texto": "Administrativos: llegaron 6 contratos de Pinturas Soto. 4 aptos, 2 observados. Revisar y dar de alta.",
+      "link": { "texto": "Ingresos por aprobar", "pantalla": "administrativo" },
+      "reservado": false,
+      "momentoDemo": 1
+    },
+    {
+      "id": "gente-anunciada-sin-papeles",
+      "disparador": { "nombre": "El contratista anuncia gente para mañana y no ha subido sus papeles", "evento": null, "plazo": null },
+      "instruccion": "14-iniciativas.md, disparador 2",
+      "destino": { "clase": "rol", "rol": "contratista" },
+      "tipo": "accion_requerida",
+      "texto": "Don Luis, mañana anunció a 2 personas nuevas y no tengo sus papeles. Súbalos hoy para que puedan entrar.",
+      "link": { "texto": "Cargar trabajador", "pantalla": "contratista" },
+      "reservado": false,
+      "momentoDemo": null
+    },
+    {
+      "id": "sin-ficha-recordar",
+      "disparador": { "nombre": "9:00 sin asistencia o sin ficha de un contratista", "evento": "plazo_vencido", "plazo": "sin_ficha", "paso": "recordar" },
+      "instruccion": "14-iniciativas.md, disparador 3",
+      "destino": { "clase": "rol", "rol": "contratista" },
+      "tipo": "accion_requerida",
+      "texto": "Don Luis, son las 9:00 y falta su ficha de hoy en Torre B.",
+      "link": { "texto": "Ficha del día", "pantalla": "contratista" },
+      "reservado": false,
+      "momentoDemo": null
+    },
+    {
+      "id": "sin-ficha-escalar",
+      "disparador": { "nombre": "10:00 sin asistencia o sin ficha de un contratista", "evento": "plazo_vencido", "plazo": "sin_ficha", "paso": "escalar" },
+      "instruccion": "14-iniciativas.md, disparador 3",
+      "destino": { "clase": "rol", "rol": "administrativo_obra" },
+      "tipo": "accion_requerida",
+      "texto": "Pinturas Soto no ha enviado la ficha de hoy. Ya se la recordé a las 9:00.",
+      "link": { "texto": "Asistencia del día", "pantalla": "asistencia" },
+      "reservado": false,
+      "momentoDemo": null
+    },
+    {
+      "id": "entro-sin-habilitar",
+      "disparador": { "nombre": "Alguien marca asistencia sin estar habilitado", "evento": "asistencia_recibida", "plazo": null },
+      "instruccion": "14-iniciativas.md, disparador 4",
+      "destino": { "clase": "persona", "rol": "administrador_obra", "persona": "Rodrigo Ibáñez" },
+      "tipo": "urgente",
+      "texto": "URGENTE: Pedro Salas marcó entrada a las 8:05 en Torre B y no está habilitado. Es de Pinturas Soto y no viene en su ficha del día. Usted decide si sigue en la obra.",
+      "link": { "texto": "Asistencia de hoy", "pantalla": "asistencia" },
+      "reservado": true,
+      "momentoDemo": 2
+    },
+    {
+      "id": "entro-sin-habilitar-contratista",
+      "disparador": { "nombre": "Alguien marca asistencia sin estar habilitado", "evento": "asistencia_recibida", "plazo": null },
+      "instruccion": "14-iniciativas.md, disparador 4",
+      "destino": { "clase": "rol", "rol": "contratista" },
+      "tipo": "accion_requerida",
+      "texto": "Don Luis, hoy marcó entrada a las 8:05 Pedro Salas y no lo tengo habilitado. ¿Es trabajador suyo? Si lo es, cargue hoy sus papeles.",
+      "link": { "texto": "Cargar trabajador", "pantalla": "contratista" },
+      "reservado": false,
+      "momentoDemo": 2
+    },
+    {
+      "id": "mas-gente-que-nomina",
+      "disparador": { "nombre": "Hay más gente en la obra que en el F30-1 o en la nómina", "evento": "cierre_de_mes_recibido", "plazo": null },
+      "instruccion": "14-iniciativas.md, disparador 5",
+      "destino": { "clase": "rol", "rol": "administrativo_obra" },
+      "tipo": "accion_requerida",
+      "texto": "Hoy hay 7 personas de Pinturas Soto en la obra y la nómina de noviembre trae 5. No aparecen: Hernán Poblete y Pablo Henríquez.",
+      "link": { "texto": "Cierre de noviembre", "pantalla": "cierre" },
+      "reservado": true,
+      "momentoDemo": null
+    },
+    {
+      "id": "papel-por-vencer",
+      "disparador": { "nombre": "Vence un examen de altura o un permiso de trabajo (30 y 7 días antes)", "evento": "plazo_vencido", "plazo": "papel_por_vencer" },
+      "instruccion": "14-iniciativas.md, disparador 6",
+      "destino": { "clase": "rol", "rol": "contratista" },
+      "tipo": "accion_requerida",
+      "texto": "Don Luis, a un trabajador suyo le vence el examen de altura en 30 días. Vea quién es y suba el nuevo.",
+      "link": { "texto": "Vencimientos", "pantalla": "vencimientos" },
+      "reservado": true,
+      "momentoDemo": null
+    },
+    {
+      "id": "papeles-del-mes",
+      "disparador": { "nombre": "Día 5 del mes", "evento": "plazo_vencido", "plazo": "papeles_del_mes" },
+      "instruccion": "14-iniciativas.md, disparador 7",
+      "destino": { "clase": "rol", "rol": "contratista" },
+      "tipo": "informativo",
+      "texto": "Don Luis, recuerde subir el F30-1 y las cotizaciones de noviembre antes del día 10.",
+      "link": { "texto": "Cierre de mes", "pantalla": "cierre" },
+      "reservado": false,
+      "momentoDemo": null
+    },
+    {
+      "id": "dia-10-sin-papeles",
+      "disparador": { "nombre": "Día 10 del mes sin F30-1 o cotizaciones", "evento": "plazo_vencido", "plazo": "cierre_de_mes" },
+      "instruccion": "14-iniciativas.md, disparador 8",
+      "destino": { "clase": "rol", "rol": "administrador_obra" },
+      "tipo": "accion_requerida",
+      "texto": "Hoy es 10 y Pinturas Soto no ha subido el F30-1 de noviembre. Recomiendo retener el estado de pago hasta que llegue. Usted decide.",
+      "link": { "texto": "Propuestas", "pantalla": "propuestas" },
+      "reservado": false,
+      "momentoDemo": null
+    },
+    {
+      "id": "ausencia-dos-dias",
+      "disparador": { "nombre": "Un trabajador lleva 2 días sin asistir", "evento": "plazo_vencido", "plazo": "ausencia_dos_dias" },
+      "instruccion": "14-iniciativas.md, disparador 9",
+      "destino": { "clase": "rol", "rol": "contratista" },
+      "tipo": "accion_requerida",
+      "texto": "Don Luis, Mario Rojas no marca asistencia desde el lunes. ¿Qué pasó con él? Responda con un número: 1 licencia médica, 2 accidente, 3 permiso o vacaciones, 4 renunció, 5 despido.",
+      "link": { "texto": "Mi gente", "pantalla": "contratista" },
+      "reservado": false,
+      "momentoDemo": null
+    },
+    {
+      "id": "accidente",
+      "disparador": { "nombre": "Accidente o problema grave", "evento": null, "plazo": null },
+      "instruccion": "14-iniciativas.md, disparador 10",
+      "destino": { "clase": "rol", "rol": "administrador_obra", "tambien": "prevencionista" },
+      "tipo": "urgente",
+      "texto": "URGENTE: Pinturas Soto informa un accidente en Torre B, piso 6. El trabajador ya no está en la obra. Ya pedí la denuncia en la mutual.",
+      "link": { "texto": "Alertas", "pantalla": "alertas" },
+      "reservado": true,
+      "momentoDemo": null
+    },
+    {
+      "id": "semaforo-semanal",
+      "disparador": { "nombre": "Un contratista acumula incumplimientos", "evento": "resumen_semanal", "plazo": null },
+      "instruccion": "14-iniciativas.md, disparador 11",
+      "destino": { "clase": "rol", "rol": "administrador_obra" },
+      "tipo": "informativo",
+      "texto": "Resumen de la semana. Pinturas Soto: amarillo (2 anexos pendientes, 1 recordatorio repetido). Enfierradura Maipo: verde.",
+      "link": { "texto": "Semana", "pantalla": "semana" },
+      "reservado": true,
+      "momentoDemo": null
+    },
+    {
+      "id": "cierre-del-dia",
+      "disparador": { "nombre": "Cierre del día", "evento": "plazo_vencido", "plazo": "cierre_del_dia" },
+      "instruccion": "14-iniciativas.md, disparador 12",
+      "destino": { "clase": "rol", "rol": "administrador_obra" },
+      "tipo": "informativo",
+      "texto": "Cierre de hoy en Torre B. Entraron 5 de 6 habilitados de Pinturas Soto. Falta: un anexo de traslado. Alertas abiertas: 1.",
+      "link": { "texto": "Panel de la obra", "pantalla": "administrador" },
+      "reservado": false,
+      "momentoDemo": 4
+    },
+    {
+      "id": "cambio-de-calendario",
+      "disparador": { "nombre": "El administrador de obra y el contratista acuerdan un cambio de día", "evento": null, "plazo": null },
+      "instruccion": "13-calendario-de-obra.md",
+      "destino": { "clase": "todos" },
+      "tipo": "informativo",
+      "texto": "Cambio de calendario en Torre B: el jueves 31 de diciembre no se trabaja. El medio día se recupera el sábado 26 de diciembre, de 8:00 a 12:00. Acordado hoy por el administrador de obra con Pinturas Soto.",
+      "link": { "texto": "Calendario de la obra", "pantalla": null },
+      "reservado": false,
+      "momentoDemo": 3
+    },
+    {
+      "id": "cambio-falta-respaldo",
+      "disparador": { "nombre": "Un cambio de día queda sin el respaldo de los trabajadores", "evento": null, "plazo": null },
+      "instruccion": "13-calendario-de-obra.md",
+      "destino": { "clase": "rol", "rol": "contratista", "tambien": "administrador_obra" },
+      "tipo": "accion_requerida",
+      "texto": "Falta el respaldo de que los trabajadores aceptaron el cambio del 31. Don Luis, súbalo cuando lo tenga.",
+      "link": { "texto": "Calendario de la obra", "pantalla": null },
+      "reservado": false,
+      "momentoDemo": 3
+    },
+    {
+      "id": "vispera-de-cambio",
+      "disparador": { "nombre": "Día de trabajo antes de un feriado o de un cambio acordado", "evento": "plazo_vencido", "plazo": "calendario" },
+      "instruccion": "13-calendario-de-obra.md",
+      "destino": { "clase": "todos" },
+      "tipo": "informativo",
+      "texto": "Recordatorio: mañana viernes 25 es feriado. El sábado 26 se trabaja en Torre B de 8:00 a 12:00, por el cambio del 31. Se marca asistencia como un día normal.",
+      "link": { "texto": "Calendario de la obra", "pantalla": null },
+      "reservado": false,
+      "momentoDemo": null
+    },
+    {
+      "id": "que-me-falta",
+      "disparador": { "nombre": "El contratista pregunta «¿qué me falta?»", "evento": null, "plazo": null },
+      "instruccion": "12-chat-tecnico.md",
+      "destino": { "clase": "rol", "rol": "contratista" },
+      "tipo": "accion_requerida",
+      "texto": "Don Luis, le faltan 3 cosas. Mario Rojas: anexo de traslado, listo para firmar. Sergio Valdés: su firma en el contrato. Pablo Henríquez: entrega de EPP firmada. Los demás están al día.",
+      "link": { "texto": "Observaciones", "pantalla": "contratista" },
+      "reservado": false,
+      "momentoDemo": null
+    },
+    {
+      "id": "acuerdo-registrado",
+      "disparador": { "nombre": "En el chat se toma un acuerdo", "evento": null, "plazo": null },
+      "instruccion": "12-chat-tecnico.md",
+      "destino": { "clase": "todos" },
+      "tipo": "informativo",
+      "texto": "Acuerdo: Pinturas Soto entrega el piso 6 pintado el viernes 18. Responsable: don Luis. El viernes pregunto cómo va. ¿De acuerdo?",
+      "link": null,
+      "reservado": false,
+      "momentoDemo": null
+    },
+    {
+      "id": "motivo-de-ausencia",
+      "disparador": { "nombre": "El administrativo pregunta por directo por qué faltó alguien", "evento": null, "plazo": null },
+      "instruccion": "12-chat-tecnico.md",
+      "destino": { "clase": "persona", "rol": "administrativo_obra", "persona": "Marcela Pizarro" },
+      "tipo": "informativo",
+      "texto": "Rosa Cárdenas: licencia médica del 14 al 20 de diciembre. Folio registrado.",
+      "link": { "texto": "Legajo", "pantalla": "legajo" },
+      "reservado": true,
+      "momentoDemo": null
+    }
+  ],
+  "faltaEnLosTipos": [
+    "El tipo de mensaje (informativo, accion_requerida, urgente) no existe: TipoAviso tiene aviso, recordatorio y escalamiento, que dicen en qué paso va el pedido, no qué tan urgente es.",
+    "El destino por rol o por persona no existe: un Aviso va a una empresa o a un trabajador.",
+    "La marca `reservado` no existe.",
+    "No hay evento para: el contratista anuncia gente para mañana, un accidente informado, un cambio de día acordado en el chat, la pregunta «¿qué me falta?» y un acuerdo tomado en el chat. Puede que estén resueltos de otra forma en el código; no se revisó todo."
+  ]
+}

@@ -295,6 +295,8 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
       return "Descargó la bitácora de la obra.";
     case "descargar_informe":
       return "Descargó el informe de documentos de la obra.";
+    case "elegir_alternativa_de_meta":
+      return "Eligió otra forma de cumplir la meta.";
     // Lo que hace el trabajador desde su carpeta.
     case "aceptar_consentimiento":
       return entrada.tipo === "firma_electronica" ? "Aceptó firmar desde el teléfono." : "Leyó y aceptó cómo se usan sus datos.";

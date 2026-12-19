@@ -4,9 +4,10 @@ import type { ResultadoDeEvento } from '../lib/tipos'
 import type { Prisma } from '../prisma/generated/client'
 import { ErrorDeHerramienta, type Contexto } from './contexto'
 import type { Herramienta } from './herramientas/definir'
-import { clienteDelModelo, conReintento, MODELO } from './modelo'
+import { clienteDelModelo, conReintento, contar, modeloDelAgente } from './modelo'
 
-const TOPE_DE_VUELTAS = 25
+// Un evento real usa hasta seis vueltas; cada una vuelve a mandar toda la conversación.
+const TOPE_DE_VUELTAS = 12
 
 type Corrida = {
   contexto: Contexto
@@ -27,18 +28,18 @@ export async function correrBucle({
   const mensajes: Anthropic.MessageParam[] = [{ role: 'user', content: pedido }]
 
   for (let vuelta = 1; vuelta <= TOPE_DE_VUELTAS; vuelta++) {
-    const respuesta = await conReintento(() =>
-      clienteDelModelo()
+    const respuesta = await conReintento(async () =>
+      contar(await clienteDelModelo()
         .messages.stream({
-          model: MODELO,
-          max_tokens: 64000,
+          model: modeloDelAgente(),
+          max_tokens: 16000,
           cache_control: { type: 'ephemeral' },
           output_config: { effort: 'medium' },
           system: sistema,
           tools: herramientas.map((h) => h.definicion),
           messages: mensajes,
         })
-        .finalMessage(),
+        .finalMessage()),
     )
     mensajes.push({ role: 'assistant', content: respuesta.content })
 

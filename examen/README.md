@@ -9,7 +9,9 @@ Lote de prueba del agente y el comando que lo corre.
 ## Cómo se corre
 
 ```
-pnpm examen          # todos los casos
+pnpm examen          # todos los casos, con el modelo de mentira (no gasta)
+pnpm examen --modelo-real 05       # un caso con el modelo de verdad
+pnpm examen --modelo-real parte    # una prueba con nombre, con el modelo de verdad
 pnpm examen 05 08    # solo esos
 pnpm examen asistencia   # el control diario
 pnpm examen cierre       # el cierre de mes
@@ -24,7 +26,7 @@ pnpm examen iniciativas      # lo que el agente hace sin que nadie se lo pida
 pnpm examen consulta     # preguntas acotadas sobre un caso o lo propio
 ```
 
-Necesita `ANTHROPIC_API_KEY` y `DATABASE_URL` en `.env`, con la base al día. Los eventos del examen se crean ya tomados para que un `pnpm worker` corriendo contra la misma base no se los lleve; aun así, las situaciones que prueban la cola dejan eventos pendientes a propósito: lo más seguro es detener el proceso de fondo mientras corre el examen. Crea una obra de prueba, corre cada caso con el agente de verdad y borra lo que creó. Termina con error si algún caso falla.
+Necesita `ANTHROPIC_API_KEY` y `DATABASE_URL` en `.env`, con la base al día. Los eventos del examen se crean ya tomados para que un `pnpm worker` corriendo contra la misma base no se los lleve; aun así, las situaciones que prueban la cola dejan eventos pendientes a propósito: lo más seguro es detener el proceso de fondo mientras corre el examen. Crea una obra de prueba, corre cada caso y borra lo que creó. Sin `--modelo-real` no se llama a la API: lo que no necesita el modelo se comprueba igual y lo demás falla sin gastar. Con `--modelo-real` va una sola prueba a la vez. Termina con error si algún caso falla.
 
 Al agente le llegan solo los documentos del caso, como texto: el examen no mide la lectura de fotos ni de PDF. El caso dice qué papeles del legajo hay y si están firmados, pero no trae su texto; `casos.ts` arma uno mínimo.
 

@@ -17,6 +17,15 @@ export function despertarAudio(): AudioContext | null {
   return contexto;
 }
 
+// Lo que está sonando ahora, para poder cortarlo si el portero vuelve a apretar.
+let cortar: (() => void) | null = null;
+
+/** Corta la respuesta que está sonando, si hay una. */
+export function callar() {
+  cortar?.();
+  cortar = null;
+}
+
 const esperar = (ms: number) => new Promise((listo) => setTimeout(listo, ms));
 
 /** El pitido corto de la radio al soltar el botón o al terminar de hablar. */
@@ -104,10 +113,16 @@ export async function sonarComoRadio(mp3: ArrayBuffer): Promise<boolean> {
   fuente.connect(bajos).connect(altos).connect(saturacion).connect(vol).connect(ctx.destination);
   await new Promise<void>((listo) => {
     fuente.onended = () => listo();
+    cortar = () => {
+      fuente.onended = null;
+      fuente.stop();
+      listo();
+    };
     fuente.start();
     // Nunca queda esperando un final que no llega.
     setTimeout(listo, buffer.duration * 1000 + 1500);
   });
+  cortar = null;
   fondo();
   await pitido(false);
   return true;
@@ -142,11 +157,16 @@ export async function hablarConElNavegador(texto: string): Promise<boolean> {
     dicho.onend = () => listo();
     dicho.onerror = () => listo();
     window.speechSynthesis.cancel();
+    cortar = () => {
+      window.speechSynthesis.cancel();
+      listo();
+    };
     window.speechSynthesis.speak(dicho);
     // Si no empezó a hablar, no va a hablar; y algunos navegadores no avisan el final.
     setTimeout(() => !window.speechSynthesis.speaking && !window.speechSynthesis.pending && listo(), 1500);
-    setTimeout(listo, 3000 + texto.length * 80);
+    setTimeout(listo, Math.min(3000 + texto.length * 70, 12000));
   });
+  cortar = null;
   await pitido(false);
   return true;
 }

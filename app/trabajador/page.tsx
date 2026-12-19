@@ -10,20 +10,7 @@ import { db } from "@/lib/db";
 import { alcance } from "@/lib/permisos";
 import { exigirTrabajador } from "@/lib/sesion";
 import { avisoVisto } from "./acciones";
-
-const TITULO_DEL_PAPEL: Record<string, string> = {
-  derecho_a_saber: "Derecho a saber",
-  elementos_de_proteccion_personal: "Entrega de elementos de protección personal",
-  reglamento_interno: "Entrega del reglamento interno",
-  examen_altura: "Examen de altura",
-};
-const TITULO_DEL_TIPO: Record<string, string> = { contrato_trabajo: "Contrato de trabajo", anexo: "Anexo de contrato" };
-
-/** Un archivo escaneado se llama «scan_0003.pdf»: al trabajador se le dice qué papel es. */
-function tituloDelDocumento({ nombre, papel, tipo }: { nombre: string; papel: string | null; tipo: string }) {
-  if (!/\.[a-z0-9]{2,4}$/i.test(nombre)) return nombre;
-  return (papel && TITULO_DEL_PAPEL[papel]) || TITULO_DEL_TIPO[tipo] || "Documento";
-}
+import { tituloDelDocumento } from "./titulo";
 
 const cuantos = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}` : `${n} ${varios}`);
 
@@ -265,15 +252,14 @@ export default async function InicioDeTrabajador() {
           <ul className="mt-3 border-t border-borde">
             {documentos.map((documento) => (
               <li key={documento.id} className="border-b border-borde">
-                <a
-                  href={`/documentos/${documento.id}`}
-                  target="_blank"
+                <Link
+                  href={`/trabajador/documento/${documento.id}`}
                   className="-mx-2 flex min-h-14 items-center gap-3 rounded-fila px-2 py-3 text-16 transition-colors duration-150 hover:bg-realce focus-visible:-outline-offset-2"
                 >
                   <FileText size={20} strokeWidth={1.75} aria-hidden className="shrink-0 text-texto-tenue" />
                   <span className="min-w-0 flex-1">{tituloDelDocumento(documento)}</span>
                   <ChevronRight size={20} strokeWidth={1.75} aria-hidden className="shrink-0 text-texto-tenue" />
-                </a>
+                </Link>
               </li>
             ))}
           </ul>

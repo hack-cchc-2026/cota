@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { areaDeTexto, boton, cx, enlace, rotulo } from "./estilos";
-import { diaCorto } from "./formato";
+import { conMayuscula, diaCorto } from "./formato";
+import { deMediacion, propuestaEnUnaLinea } from "./mediacion";
 import { enPuntos } from "./parte";
 
 /**
@@ -79,7 +80,7 @@ export function FilaDeCaso({ caso, href }: { caso: Caso; href: string }) {
       <span className="min-w-0">
         <span className="block font-medium text-pretty">{caso.titulo}</span>
         <span className="mt-0.5 block text-15 text-texto-suave">
-          {caso.propuesta ? `Propongo: ${caso.propuesta.texto}` : (caso.pasos.at(-1)?.texto ?? caso.consecuencia)}
+          {caso.propuesta ? propuestaEnUnaLinea(caso.propuesta.texto) : (caso.pasos.at(-1)?.texto ?? caso.consecuencia)}
         </span>
       </span>
       <Sello caso={caso} />
@@ -107,6 +108,7 @@ export function TarjetaDeCaso({
 }) {
   const [primero] = caso.documentos;
   const puntos = enPuntos(caso.detalle);
+  const mediada = caso.propuesta ? deMediacion(caso.propuesta.texto) : null;
   const huboRespuestas = caso.pasos.some(({ dePersona }) => dePersona);
   const otraParte = caso.propuesta?.otraParte ?? "la otra parte";
   return (
@@ -162,8 +164,23 @@ export function TarjetaDeCaso({
 
       {caso.propuesta && (
         <div className="mx-5 rounded-fila bg-primario-suave px-4 py-3.5">
-          <h3 className="text-13 font-medium text-primario">Qué propongo</h3>
-          <p className="mt-1 max-w-[72ch] font-medium">{caso.propuesta.texto}</p>
+          <h3 className="text-13 font-medium text-primario">{mediada ? `Lo propone ${mediada.quienPropone}` : "Qué propongo"}</h3>
+          <p className="mt-1 max-w-[72ch] font-medium">{mediada ? mediada.propuesta : caso.propuesta.texto}</p>
+          {mediada && (
+            <div className="mt-3 border-t border-primario/15 pt-3">
+              <h3 className="text-13 font-medium text-primario">Mi opinión</h3>
+              <p className="mt-1 max-w-[72ch]">{conMayuscula(mediada.opinion)}</p>
+              {mediada.citas.length > 0 && (
+                <ul className="mt-2 space-y-1">
+                  {mediada.citas.map((cita) => (
+                    <li key={cita} className="max-w-[72ch] border-l-2 border-primario/30 pl-2.5 text-13 text-texto-suave">
+                      {cita}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
           {primero && (
             <p className="mt-1 text-15">
               <Link href={verDocumento(primero.id)} scroll={false} className={enlace}>

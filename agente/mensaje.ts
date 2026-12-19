@@ -22,7 +22,7 @@ import { avisarDelCaso, guardarCaso } from './casos'
 import { hechosDeLaObra } from './consulta'
 import { abrirContexto } from './contexto'
 import { marcoLeido } from './lecturas'
-import { clienteDelModelo, conReintento, MODELO } from './modelo'
+import { clienteDelModelo, conReintento, contar, modeloDelAgente } from './modelo'
 
 // La constructora le escribe al agente lo que acordó o lo que quiere que se respete. El modelo
 // entiende el mensaje; el código saca las cuentas de jornada con el horario de la obra; el modelo
@@ -140,14 +140,14 @@ async function conversacion(evento: Mensaje) {
 }
 
 async function preguntarAlModelo<T extends z.ZodType>(esquema: T, contenido: object, effort: 'low' | 'medium') {
-  const respuesta = await conReintento(() =>
-    clienteDelModelo().messages.parse({
-      model: MODELO,
-      max_tokens: 16000,
+  const respuesta = await conReintento(async () =>
+    contar(await clienteDelModelo().messages.parse({
+      model: modeloDelAgente(),
+      max_tokens: 8000,
       system: INSTRUCCIONES,
       output_config: { effort, format: zodOutputFormat(esquema) },
       messages: [{ role: 'user', content: JSON.stringify(contenido) }],
-    }),
+    })),
   )
   const salida = respuesta.parsed_output as z.infer<T> | null
   if (respuesta.stop_reason !== 'end_turn' || !salida) {

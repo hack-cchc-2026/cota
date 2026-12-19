@@ -132,7 +132,8 @@ export default async function LaSemana({ searchParams }: PageProps<"/semana">) {
                       <li key={p.titulo} className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-borde py-2.5 last:border-b-0">
                         <span className="text-pretty">{p.titulo}</span>
                         <span className={cx("text-13 tabular-nums", p.dias >= 3 ? "text-mal" : "text-texto-suave")}>
-                          {p.quien}, {cuantos(p.dias, "día", "días")} sin responder
+                          {p.quien === "usted" ? "Espera su respuesta" : `Espera a ${p.quien}`}
+                          {p.dias === 0 ? " desde hoy" : ` hace ${cuantos(p.dias, "día", "días")}`}
                         </span>
                       </li>
                     ))}
