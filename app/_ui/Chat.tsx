@@ -502,9 +502,9 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                           className={cx(boton("fantasma", "chico"), "size-9! px-0 text-texto! max-xl:size-11!")}
                         >
                           {enviando ? (
-                            <LoaderCircle size={18} strokeWidth={1.75} aria-hidden className="motion-safe:animate-spin" />
+                            <LoaderCircle size={22} strokeWidth={2} aria-hidden className="motion-safe:animate-spin" />
                           ) : (
-                            <Plus size={20} strokeWidth={1.75} aria-hidden />
+                            <Plus size={24} strokeWidth={2} aria-hidden />
                           )}
                         </button>
                       </>
@@ -514,9 +514,9 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                       disabled={enviando || !borrador.trim() || !agenteEncendido}
                       title={agenteEncendido ? undefined : "El agente del chat está apagado en este despliegue"}
                       onClick={() => mandar(true)}
-                      className={cx(boton("fantasma", "chico"), "h-9! max-xl:h-11!")}
+                      className={cx(boton("fantasma", "chico"), "h-9! px-2.5 max-xl:h-11! max-xl:text-15")}
                     >
-                      <ScanSearch size={14} strokeWidth={1.75} aria-hidden />
+                      <ScanSearch size={18} strokeWidth={2} aria-hidden />
                       Preguntar al agente
                     </button>
                     <span className="ml-auto" />
@@ -534,7 +534,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                       title="Enviar"
                       className={cx(boton("principal", "chico"), "size-9! px-0 max-xl:size-11!")}
                     >
-                      <ArrowUp size={18} strokeWidth={2} aria-hidden />
+                      <ArrowUp size={22} strokeWidth={2.25} aria-hidden />
                     </button>
                   </div>
                 </div>

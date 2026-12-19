@@ -214,11 +214,11 @@ export function Dictar({
         )}
       >
         {estado === "transcribiendo" ? (
-          <LoaderCircle size={18} strokeWidth={1.75} aria-hidden className="motion-safe:animate-spin" />
+          <LoaderCircle size={22} strokeWidth={2} aria-hidden className="motion-safe:animate-spin" />
         ) : grabando ? (
-          <Square size={12} strokeWidth={2} aria-hidden className="fill-current" />
+          <Square size={16} strokeWidth={2} aria-hidden className="fill-current" />
         ) : (
-          <Mic size={18} strokeWidth={1.75} aria-hidden />
+          <Mic size={22} strokeWidth={2} aria-hidden />
         )}
         <span className="sr-only">{estado === "transcribiendo" ? "Escribiendo…" : grabando ? "Terminar" : "Dictar"}</span>
       </button>
