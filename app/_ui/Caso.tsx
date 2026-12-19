@@ -25,6 +25,8 @@ export type Caso = {
     /** Si le toca decidirla a quien mira. Cuando no, se dice quién la decide. */
     decide: boolean;
     laDecide?: string;
+    /** Algo que conviene saber antes de aprobar: por ejemplo, que la firma es simulada. */
+    nota?: string;
   } | null;
   siNoRespondes: string;
   /** Lo que el agente dejó redactado para este caso, listo para leer antes de aprobar. */
@@ -148,13 +150,14 @@ export function TarjetaDeCaso({
                   Por qué no
                   <textarea name="motivo" required minLength={10} rows={3} className={areaDeTexto} />
                 </label>
-                <p className="mt-1.5 text-13 text-texto-suave">Tu motivo queda como regla de esta obra: el agente lo toma en cuenta la próxima vez.</p>
+                <p className="mt-1.5 text-13 text-texto-suave">Tu motivo queda como criterio de esta obra: el agente lo toma en cuenta la próxima vez.</p>
                 <button disabled={!decidir} className={cx(boton("secundario", "chico"), "mt-2")}>
                   Rechazar la propuesta
                 </button>
               </form>
             </details>
           </div>
+          {caso.propuesta.decide && caso.propuesta.nota && <p className="mt-2 text-13 text-texto-suave">{caso.propuesta.nota}</p>}
         </div>
       )}
 

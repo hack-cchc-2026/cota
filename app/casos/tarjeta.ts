@@ -40,6 +40,7 @@ export async function aTarjeta(caso: CasoVisto, ver: Alcance): Promise<Caso> {
           aprobar: APROBAR[caso.propuesta.accion],
           decide: caso.puedeDecidir,
           laDecide: caso.propuesta.decide === "contratista" ? (caso.contratista ?? "el contratista") : "la constructora",
+          nota: caso.propuesta.accion === "enviar_a_firma" ? "En esta demostración la firma es simulada." : undefined,
         }
       : null,
     siNoRespondes: [caso.plazo ? `El ${fechaCorta(caso.plazo)}:` : "", caso.siguientePaso ?? "Sigo el caso hasta que se cierre."].filter(Boolean).join(" "),

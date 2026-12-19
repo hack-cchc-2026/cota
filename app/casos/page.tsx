@@ -5,8 +5,10 @@ import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado } from "@/app/_ui/Pagina";
 import { Pildoras } from "@/app/_ui/Pildoras";
 import { casosDe } from "@/lib/casos";
+import { mensajeDeFalla } from "@/lib/casos/fallas";
 import { alcance } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
+import { aprobarCaso, rechazarCaso } from "./acciones";
 import { casosDeEjemplo } from "./ejemplos";
 import { aTarjeta } from "./tarjeta";
 
@@ -24,6 +26,7 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
   const abierto = casos.find(({ id }) => id === consulta.caso) ?? casos.find(({ propuesta }) => propuesta?.decide) ?? casos[0];
   const documento = abierto?.documentos.find(({ id }) => id === consulta.doc) ?? null;
   const porResponder = casos.filter(({ propuesta }) => propuesta?.decide).length;
+  const mensaje = mensajeDeFalla(consulta.falla);
   const ver = (caso: string, doc?: string) => `/casos?caso=${caso}${doc ? `&doc=${doc}` : ""}`;
 
   return (
@@ -33,6 +36,11 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
         estado={`${casos.length} casos abiertos, ${porResponder === 1 ? "1 espera" : `${porResponder} esperan`} tu respuesta. El agente se hace cargo de cada uno: dice qué hizo y qué propone. Tú decides.`}
       />
 
+      {mensaje && (
+        <Aviso tono="mal" className="mt-6">
+          {mensaje}
+        </Aviso>
+      )}
       {deEjemplo && (
         <Aviso className="mt-6">
           Estos casos son de ejemplo, para ver la forma de la tarjeta: la obra todavía no tiene casos guardados. Los botones
@@ -41,11 +49,17 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
       )}
 
       {abierto && (
-        <div className={cx(deEjemplo ? "mt-4" : "mt-6", documento && "grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]")}>
+        <div className={cx(deEjemplo || mensaje ? "mt-4" : "mt-6", documento && "grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]")}>
           <div className="grid min-w-0 content-start gap-3">
             {casos.map((caso) =>
               caso.id === abierto.id ? (
-                <TarjetaDeCaso key={caso.id} caso={caso} verDocumento={(doc) => ver(caso.id, doc)} />
+                <TarjetaDeCaso
+                  key={caso.id}
+                  caso={caso}
+                  verDocumento={(doc) => ver(caso.id, doc)}
+                  // Los casos de ejemplo no existen en la base: sus botones quedan apagados.
+                  decidir={deEjemplo ? undefined : { aprobar: aprobarCaso.bind(null, caso.id), rechazar: rechazarCaso.bind(null, caso.id) }}
+                />
               ) : (
                 <FilaDeCaso key={caso.id} caso={caso} href={ver(caso.id)} />
               ),
