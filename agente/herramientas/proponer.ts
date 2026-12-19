@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { db } from '../../lib/db'
 import { buscarAsignacion, ErrorDeHerramienta } from '../contexto'
+import { soloLoNecesario } from '../datos-personales'
 import { definir } from './definir'
 
 export const proponerIngreso = definir({
@@ -13,6 +14,7 @@ export const proponerIngreso = definir({
     if (!contexto.dictaminadas.has(asignacionId) || veredicto !== 'apto') {
       throw new ErrorDeHerramienta('Solo se propone el ingreso de alguien con veredicto apto.')
     }
+    soloLoNecesario([fundamento])
     if (ingreso === 'aprobado') return { nota: 'El ingreso ya estaba aprobado.' }
 
     const pendiente = await db.propuesta.findFirst({

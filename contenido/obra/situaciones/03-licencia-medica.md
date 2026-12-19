@@ -24,7 +24,7 @@ contratista.
 3. Registrar el folio y las fechas. **No registrar ni mostrar el diagnóstico**, aunque
    venga en la foto.
 4. Dejar la ausencia justificada hasta el 20 de diciembre. Sin más mensajes hasta esa fecha.
-5. Informar al mandante solo esto: «licencia médica, del 14 al 20 de diciembre».
+5. Informar al mandante solo esto: «ausencia justificada, del 14 al 20 de diciembre».
 6. El 21 de diciembre, como no vuelve, **preguntar de nuevo** al contratista.
 
 ## Mensaje esperado

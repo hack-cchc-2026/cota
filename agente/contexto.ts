@@ -2,9 +2,9 @@ import { db } from '../lib/db'
 import { alcance } from '../lib/permisos'
 import type { PendienteDelDia, Retencion } from '../lib/reglas'
 import type { Evento } from '../lib/tipos'
+import { ErrorDeHerramienta } from './error'
 
-/** Un error que el modelo puede corregir: se le devuelve como resultado de la herramienta. */
-export class ErrorDeHerramienta extends Error {}
+export { ErrorDeHerramienta }
 
 /** Lo que puede ver el agente: solo lo de la parte por la que actúa, en la obra del evento. */
 export function alcanceDe({ porCuentaDe, obraId }: Evento) {
