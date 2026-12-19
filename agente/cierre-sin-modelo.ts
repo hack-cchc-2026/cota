@@ -1,4 +1,4 @@
-import { fechaLarga, pesos } from '../lib/reglas'
+import { fechaLarga, pesos, sinMontos } from '../lib/reglas'
 import { anotar } from './bucle'
 import type { Contexto } from './contexto'
 import { enviarAviso } from './herramientas/avisar'
@@ -26,7 +26,7 @@ export async function terminarCierreSinModelo(contexto: Contexto, { mes, plazo, 
   const textos = {
     contratista: {
       asunto: `Cierre de ${mes}: hay que corregir`,
-      texto: `Revisé los papeles de ${mes} de ${marco.obra.nombre}.\n${lista}\n\n${
+      texto: `Revisé los papeles de ${mes} de ${marco.obra.nombre}.\n${sinMontos(lista)}\n\n${
         vencido ? `El plazo venció el ${fechaLarga(plazo)}. Envíe lo que falta cuanto antes.` : `Tiene plazo hasta el ${fechaLarga(plazo)}.`
       }`,
     },

@@ -6,6 +6,7 @@ import {
   fechaLarga,
   horaEnChile,
   pasoQueToca,
+  sinMontos,
   type PasoDePlazo,
 } from '../lib/reglas'
 import type { Contexto } from './contexto'
@@ -150,7 +151,7 @@ export async function reunirPedido(
         }),
     siguePendiente: pendientes.map((h) => ({
       trabajador: h.asignacion?.trabajador.nombre ?? null,
-      queNoCalza: h.descripcion,
+      queNoCalza: paso === 'recordar' ? sinMontos(h.descripcion) : h.descripcion,
       comoSeArregla: h.arregloResumen,
       borradorListoParaFirmar: h.arregloDocumento?.nombre ?? null,
       ...(h.cruce === 'papel_papel' && { consecuencia: 'No puede entrar a la obra' }),

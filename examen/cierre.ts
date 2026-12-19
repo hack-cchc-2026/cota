@@ -26,7 +26,7 @@ type Paso = {
 type Situacion = { nombre: string; pasos: Paso[] }
 
 const LISTA = [JORGE, CARLOS, HERNAN]
-const DIAS = tabla(leer('situaciones/02-f30-no-cubre-a-todos.md'), 'Días trabajados en Torre B').map(
+export const DIAS = tabla(leer('situaciones/02-f30-no-cubre-a-todos.md'), 'Días trabajados en Torre B').map(
   ([nombre, , dias]) => {
     const persona = LISTA.find((p) => p.nombre === nombre)
     if (!persona) throw new Error(`La situación 02 nombra a alguien que el examen no conoce: ${nombre}`)
@@ -38,8 +38,12 @@ export const COTIZADOS = tabla(
   'Planilla de cotizaciones de noviembre',
 ).map(([nombre, dias]) => ({ ...LISTA.find((p) => p.nombre === nombre)!, dias: Number(dias) }))
 
-export const f30 = (mes = 'noviembre de 2026') =>
-  `Certificado de cumplimiento de obligaciones laborales y previsionales (F30-1)\n\nEmpresa contratista: Pinturas Soto Limitada, RUT 77.153.294-2\nEmpresa principal: Constructora Andes SpA\nObra: Edificio Torre B\nPeríodo: ${mes}\n\nNo registra deudas previsionales ni reclamos pendientes.`
+const DEUDA = 1_250_000
+
+export const f30 = (mes = 'noviembre de 2026', deuda = 0) =>
+  `Certificado de cumplimiento de obligaciones laborales y previsionales (F30-1)\n\nEmpresa contratista: Pinturas Soto Limitada, RUT 77.153.294-2\nEmpresa principal: Constructora Andes SpA\nObra: Edificio Torre B\nPeríodo: ${mes}\n\n${
+    deuda ? `Registra deuda previsional pendiente por ${pesos(deuda)}.` : 'No registra deudas previsionales ni reclamos pendientes.'
+  }`
 
 export const planilla = (filas: (Persona & { dias: number })[], conMontos = true) =>
   `Planilla de cotizaciones previsionales\nEmpleador: Pinturas Soto Limitada, RUT 77.153.294-2\nMes de remuneraciones: noviembre de 2026\n\nTrabajador | RUT | Días cotizados${conMontos ? ' | Total cotizado' : ''}\n${filas
@@ -121,6 +125,38 @@ const SITUACIONES: Situacion[] = [
       },
     ],
   },
+  {
+    nombre: 'los días calzan, pero el F30-1 declara una deuda',
+    pasos: [
+      {
+        nombre: 'el 4 de diciembre llegan los papeles',
+        dia: '2026-12-04',
+        papeles: { f30: f30('noviembre de 2026', DEUDA), planilla: planilla(DIAS) },
+        esperados: ['declara_deuda:'],
+        contratista: ['deuda', 'F30-1'],
+        mandante: [pesos(DEUDA)],
+      },
+      {
+        nombre: 'vence el plazo del día 10',
+        yaSePidio: true,
+        dia: '2026-12-10',
+        esperados: ['declara_deuda:'],
+        contratista: [],
+        mandante: [pesos(DEUDA)],
+        retencion: DEUDA,
+      },
+      {
+        nombre: 'el 14 llega un F30-1 sin deuda',
+        yaSePidio: true,
+        dia: '2026-12-14',
+        papeles: { f30: f30() },
+        esperados: [],
+        contratista: [],
+        mandante: ['sin decidir'],
+        retencion: DEUDA,
+      },
+    ],
+  },
 ]
 
 // Pedir otra vez, no «revisar de nuevo»: eso sí se puede decir la primera vez.
@@ -169,7 +205,7 @@ async function dar(obra: Obra, paso: Paso): Promise<string[]> {
     if (!paso.yaSePidio && PEDIDO_ANTERIOR.test(texto)) {
       problemas.push(`al ${quien} se le habla de un pedido anterior que no existe`)
     }
-    if (quien === 'contratista' && texto.includes('$')) problemas.push('al contratista se le habla de montos')
+    if (quien === 'contratista' && /\$|1\.?250\.?000|reten/i.test(texto)) problemas.push('al contratista se le habla de montos o de retención')
   }
   const montos = propuestas.map((p) => p.monto)
   const esperado = paso.retencion === undefined ? [] : [paso.retencion]

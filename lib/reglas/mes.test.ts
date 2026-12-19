@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { FichaMensual, FilaMensual } from '../tipos'
-import { cruzarMes, limiteDelMes, mesAnterior, nombreDelMes, type MesACruzar } from './index'
+import { cruzarMes, limiteDelMes, mesAnterior, nombreDelMes, sinMontos, type MesACruzar } from './index'
 
 const JORGE = { asignacionId: 'jorge', nombre: 'Jorge Muñoz Sepúlveda', rut: '11.238.745-5', dias: 21 }
 const CARLOS = { asignacionId: 'carlos', nombre: 'Carlos Fuentes Araya', rut: '15.326.748-0', dias: 16 }
@@ -83,7 +83,7 @@ test('sin papeles no se acusa a nadie de no estar cotizado', () => {
   const { reglas, cierres, retencion } = cruzar([])
   assert.deepEqual(reglas, ['falta_f30_1:', 'falta_planilla:'])
   assert.equal(cierres[0]!.diasCotizados, null)
-  assert.deepEqual(retencion, { monto: null, detalle: [] })
+  assert.deepEqual(retencion, { monto: null, detalle: [], deudas: [] })
 })
 
 test('un papel de otro mes, otra empresa u otra obra no sirve, hasta que llega el bueno', () => {
@@ -143,6 +143,47 @@ test('deuda declarada, gente de más y días sin pagar', () => {
   ])
   assert.deepEqual(reglas, ['declara_deuda:', 'dias_sin_pagar:carlos', 'cotizado_sin_asistencia:'])
   assert.match(hallazgos[0]!.descripcion, /\$1\.250\.000/)
+})
+
+const DEUDA = { monto: '1250000', pagina: 1, texto: 'Deuda previsional $1.250.000' }
+const conDeuda = (...deudas: FichaMensual['deudas']) => papel('f30_1', { deudas })
+
+test('una deuda declarada lleva a proponer retener, aunque los días calcen', () => {
+  const { reglas, retencion, hallazgos } = cruzar([conDeuda(DEUDA), planilla(TODOS)])
+  assert.deepEqual(reglas, ['declara_deuda:'])
+  // Al contratista se le pide regularizarla, sin la cifra.
+  assert.match(hallazgos[0]!.arreglo!.resumen, /F30-1 nuevo/)
+  assert.equal(
+    sinMontos(hallazgos[0]!.descripcion),
+    'El F30-1 de noviembre de 2026 declara una deuda o un reclamo pendiente.',
+  )
+  assert.deepEqual(retencion, {
+    monto: 1_250_000,
+    detalle: [],
+    deudas: [{ monto: 1_250_000, texto: DEUDA.texto }],
+  })
+})
+
+test('la deuda declarada y los días sin cotizar no se suman: vale la mayor', () => {
+  const faltanDias = planilla([fila(JORGE, 21), fila(CARLOS, 10), fila(HERNAN, 11)])
+  assert.equal(cruzar([conDeuda(DEUDA), faltanDias]).retencion?.monto, 1_250_000)
+  const chica = { ...DEUDA, monto: '20000' }
+  assert.equal(cruzar([conDeuda(chica), faltanDias]).retencion?.monto, 6 * 9000)
+})
+
+test('si la deuda no dice cuánto es, la retención va sin monto', () => {
+  const { retencion, hallazgos } = cruzar([conDeuda(DEUDA, { ...DEUDA, monto: '' }), planilla(TODOS)])
+  assert.equal(retencion?.monto, null)
+  assert.equal(retencion?.deudas.length, 2)
+  assert.match(hallazgos[1]!.descripcion, /pendiente\.$/)
+})
+
+test('un F30-1 nuevo sin deuda reemplaza al que la declaraba, y una deuda de $0 no es deuda', () => {
+  for (const papeles of [[conDeuda(DEUDA), papel('f30_1')], [conDeuda({ ...DEUDA, monto: '0' })]]) {
+    const { reglas, retencion } = cruzar([...papeles, planilla(TODOS)])
+    assert.deepEqual(reglas, [])
+    assert.equal(retencion, null)
+  }
 })
 
 test('si el F30-1 nombra a la gente, tiene que nombrarla a toda', () => {

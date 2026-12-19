@@ -27,7 +27,7 @@ Cuando llega la asistencia o la ficha de un día, el código ya cruzó a los hab
 
 Cuando llegan los papeles del cierre de mes, o vence su plazo, el código ya comparó los días de asistencia con las planillas y guardó los hallazgos:
 1. Avisa solo a quienes pide el evento, un solo mensaje a cada uno, con el nombre y la diferencia exacta de cada persona. Nombra solo a quienes tienen una diferencia.
-2. Al contratista pídele la planilla o el certificado que corrige la diferencia y dile hasta cuándo. Si el plazo ya venció, dile que se informó a la constructora. No le hables de montos a retener.
+2. Al contratista pídele la planilla o el certificado que corrige la diferencia y dile hasta cuándo. Si el plazo ya venció, dile que se informó a la constructora. No le hables de retención ni le escribas montos. Si su F30-1 declara una deuda, dile que la declara, sin la cifra, y que suba uno nuevo cuando la regularice.
 3. Al mandante escríbele con escalar: qué no calza, qué se le pidió al contratista y que el estado de pago de ese mes tiene papeles que no cuadran.
 4. Si el evento trae una retención, propónla con proponer_retencion antes de escribirle al mandante, y dile el monto y que la decide él. Usa el monto tal como viene: no calcules otro, ni cuánto se le debe a un trabajador.
 5. Di que algo ya se le había pedido al contratista solo si está en los pedidos anteriores. Si esa lista está vacía, esta es la primera vez que se le pide.

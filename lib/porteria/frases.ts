@@ -27,13 +27,19 @@ export const responder = {
   autorizado: (nombre: string, contratista: string, hora: string) =>
     frase(`Afirmativo, ${nombreDicho(nombre)}, de ${contratista}, puede pasar. Quedó registrado a ${horaDicha(hora)}.`),
 
-  noAutorizado: (nombre: string, contratista: string, motivo: Motivo) =>
+  // Si el aviso no quedó guardado, control no dice que avisó: le pide al portero que avise él.
+  noAutorizado: (nombre: string, contratista: string, motivo: Motivo, avisado = true) => {
     // Si lo que falta es la aprobación de la constructora, la que tiene que moverse es ella.
-    frase(
-      `Negativo, ${nombreDicho(nombre)} no puede entrar: ${MOTIVO_DICHO[motivo]}. Ya le avisé a ${motivo === "falta_aprobar_ingreso" ? "la constructora" : contratista}. Que espere ahí.`,
-    ),
+    const quien = motivo === "falta_aprobar_ingreso" ? "la constructora" : contratista;
+    return frase(
+      `Negativo, ${nombreDicho(nombre)} no puede entrar: ${MOTIVO_DICHO[motivo]}. ${avisado ? `Ya le avisé a ${quien}.` : `No pude dejar el aviso: avísele usted a ${quien}.`} Que espere ahí.`,
+    );
+  },
 
-  noRegistrado: () => frase("Negativo, ese RUT no está en la obra. No puede pasar. Ya le avisé al administrador. Que espere ahí."),
+  noRegistrado: (avisado = true) =>
+    frase(
+      `Negativo, ese RUT no está en la obra. No puede pasar. ${avisado ? "Ya le avisé al administrador." : "No pude dejar el aviso: avísele usted al administrador."} Que espere ahí.`,
+    ),
 
   noEncontrado: () => frase("No me aparece nadie con ese nombre. Pídale el carnet y me dicta el RUT."),
 
@@ -96,11 +102,28 @@ export function horaDicha(hora: string): string {
 }
 
 /** El aviso a las partes cuando alguien no pudo entrar. */
-export function avisoDeIntento(datos: { hora: string; nombre: string; contratista: string; obra: string; motivo: Motivo }) {
+export function avisoDeIntento(datos: { hora: string; nombre: string; contratista: string; obra: string; motivo: Motivo; intento?: number }) {
+  const intento = datos.intento ?? 1;
   return {
     asunto: `${datos.nombre} no pudo entrar a ${datos.obra}`,
-    texto: `Hoy a las ${datos.hora} ${datos.nombre}, de ${datos.contratista}, intentó entrar a ${datos.obra} y no pudo: ${MOTIVO[datos.motivo]}. Quedó esperando en portería.`,
+    texto:
+      intento > 1
+        ? `Hoy a las ${datos.hora} ${datos.nombre}, de ${datos.contratista}, volvió a intentar entrar a ${datos.obra} (${ordinal(intento)} intento) y no pudo: ${MOTIVO[datos.motivo]}. Sigue esperando en portería.`
+        : `Hoy a las ${datos.hora} ${datos.nombre}, de ${datos.contratista}, intentó entrar a ${datos.obra} y no pudo: ${MOTIVO[datos.motivo]}. Quedó esperando en portería.`,
   };
+}
+
+/** Cuando la persona que no pudo entrar finalmente entra, el mismo aviso lo dice. */
+export function avisoDeEntrada(datos: { hora: string; nombre: string; obra: string }) {
+  return {
+    asunto: `${datos.nombre} ya entró a ${datos.obra}`,
+    texto: `Hoy a las ${datos.hora} ${datos.nombre} entró a ${datos.obra}. Antes no había podido entrar; ya quedó resuelto.`,
+  };
+}
+
+/** «segundo», «tercer»: para contar los intentos de entrar en el día. */
+export function ordinal(n: number): string {
+  return ["primer", "segundo", "tercer", "cuarto", "quinto", "sexto", "séptimo", "octavo", "noveno", "décimo"][n - 1] ?? `${n}.º`;
 }
 
 /** El aviso al administrador cuando llega alguien que no está en el sistema. */

@@ -48,9 +48,11 @@ export type CierreDeTrabajador = Trabajado & {
   montoPagado: number | null
 }
 export type Retencion = {
-  /** null si las planillas no traen montos con qué calcularlo. */
+  /** null si los papeles no traen montos con qué calcularlo. */
   monto: number | null
   detalle: { nombre: string; dias: number; valorDiario: number | null; estimado: boolean }[]
+  /** Lo que el propio F30-1 declara pendiente. `monto` es null si no dice cuánto. */
+  deudas: { monto: number | null; texto: string }[]
 }
 
 const MESES = [
@@ -161,16 +163,19 @@ export function cruzarMes(mes: MesACruzar): {
   }
 
   const f30 = buenos('f30_1')
-  for (const { documentoId, ficha } of f30) {
-    for (const deuda of ficha.deudas) {
-      const valor = numero(deuda.monto)
-      observar(
-        'declara_deuda',
-        `El F30-1 de ${deQueMes} declara una deuda o un reclamo pendiente${valor ? ` por ${pesos(valor)}` : ''}.`,
-        [citar(documentoId, deuda)],
-        null,
-      )
-    }
+  // Vale el último que llegó: si la deuda se pagó, el certificado nuevo ya no la declara.
+  const vigente = f30.at(-1)
+  const deudas = (vigente?.ficha.deudas ?? [])
+    .map((d) => ({ ...d, valor: numero(d.monto) }))
+    // Una deuda de $0 es una forma de decir que no hay.
+    .filter((d) => d.valor !== 0)
+  for (const { valor, ...deuda } of deudas) {
+    observar(
+      'declara_deuda',
+      `El F30-1 de ${deQueMes} declara una deuda o un reclamo pendiente${valor !== null ? ` por ${pesos(valor)}` : ''}.`,
+      [citar(vigente!.documentoId, deuda)],
+      'Pedir que regularice la deuda y suba un F30-1 nuevo que ya no la declare.',
+    )
   }
 
   const planillas = buenos('planilla_cotizaciones')
@@ -297,7 +302,8 @@ export function cruzarMes(mes: MesACruzar): {
 
   /**
    * Lo que cubriría cotizar los días que faltan, al valor diario de la misma planilla. Para quien
-   * no aparece se usa el promedio de los demás: es una estimación y así se dice.
+   * no aparece se usa el promedio de los demás: es una estimación y así se dice. Si además el F30-1
+   * declara una deuda, no se suman: puede ser por esos mismos días. Se propone la mayor de las dos.
    */
   function calcularRetencion(): Retencion | null {
     const conMonto = cierres.filter((c) => c.valorDiario !== null)
@@ -318,11 +324,17 @@ export function cruzarMes(mes: MesACruzar): {
         }
       })
     const incompletos = hallazgos.some((h) => IMPIDEN_EL_PAGO.has(h.regla))
-    if (detalle.length === 0) return incompletos ? { monto: null, detalle } : null
-    const sinValor = detalle.some((d) => d.valorDiario === null)
+    const declaradas = deudas.map(({ valor, texto }) => ({ monto: valor, texto }))
+    if (detalle.length === 0 && declaradas.length === 0) {
+      return incompletos ? { monto: null, detalle, deudas: declaradas } : null
+    }
+    const montos = [...detalle.map((d) => d.valorDiario), ...declaradas.map((d) => d.monto)]
+    const porDias = detalle.reduce((total, d) => total + d.dias * (d.valorDiario ?? 0), 0)
+    const porDeuda = declaradas.reduce((total, d) => total + (d.monto ?? 0), 0)
     return {
-      monto: sinValor ? null : detalle.reduce((total, d) => total + d.dias * d.valorDiario!, 0),
+      monto: montos.includes(null) ? null : Math.max(porDias, porDeuda),
       detalle,
+      deudas: declaradas,
     }
   }
 }
@@ -340,6 +352,9 @@ const NOMBRE_DE_CAMPO = { nombre: 'el nombre', rut: 'el RUT', dias: 'los días' 
 const enDias = (dias: number) => (dias === 1 ? '1 día' : `${dias} días`)
 
 export const pesos = (monto: number) => `$${String(monto).replace(/\B(?=(\d{3})+$)/g, '.')}`
+
+/** Al contratista no se le escriben montos: la cifra de su deuda ya está en su certificado. */
+export const sinMontos = (texto: string) => texto.replace(/ por \$[\d.]*\d/g, '')
 
 /** Sin mirar el orden: las planillas suelen poner primero los apellidos. */
 function mismoNombre(a: string, b: string): boolean {

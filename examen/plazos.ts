@@ -4,7 +4,7 @@ import { db } from '../lib/db'
 import { encolar } from '../lib/eventos'
 import { asignar } from './asistencia'
 import { cargarCasos } from './casos'
-import { COTIZADOS, f30, planilla, registrarNoviembre } from './cierre'
+import { COTIZADOS, DIAS, f30, planilla, registrarNoviembre } from './cierre'
 import { borrarObra, montarObra, procesar, subir, subirContratoMarco, type Obra } from './obra'
 
 // La situación 06 de obra, con los papeles del caso 09, y el plazo de las correcciones con la
@@ -153,6 +153,29 @@ const SITUACIONES: { nombre: string; correr: (obra: Obra, nota: Nota) => Promise
       const calla = [MULTAS, /\$/, /Jorge Muñoz/]
       await esperarMensaje(obra, nota, el(5, '12:01'), { paso: 'recordar', trae, calla })
       await esperarMensaje(obra, nota, el(6, '12:01'), { paso: 'escalar', trae, calla })
+    },
+  },
+  {
+    nombre: 'el F30-1 declara una deuda y el contratista no contesta',
+    async correr(obra, nota) {
+      await registrarNoviembre(obra)
+      const papel = { tipo: 'planilla_cotizaciones' as const }
+      const documentos = [
+        await subir(obra, { ...papel, nombre: 'F30-1', texto: f30('noviembre de 2026', 1_250_000) }),
+        await subir(obra, { ...papel, nombre: 'Planilla', texto: planilla(DIAS) }),
+      ]
+      const inicio = new Date()
+      const datos = { periodo: '2026-11', documentos }
+      await procesar(obra, 'cierre_de_mes_recibido', datos, 'contratista', el(4, '12:00'))
+      await db.evento.updateMany({ where: { obraId: obra.id }, data: { estado: 'terminado' } })
+      await fechar(obra, inicio, el(4, '12:01'))
+      await esperarMensaje(obra, nota, el(5, '12:01'), {
+        paso: 'recordar',
+        trae: [/F30-1/, /deuda/i],
+        calla: [MULTAS, /\$|1\.?250/],
+      })
+      // Lo que sigue lo hace el cierre del día 10.
+      nota('no se escala antes del día 10', (await plazosSinRespuesta(el(7, '12:00'), obra.id)).length === 0)
     },
   },
 ]

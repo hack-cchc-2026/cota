@@ -137,9 +137,7 @@ export default async function InicioDeContratista() {
         {cargar(false)}
       </Encabezado>
 
-      <ParteDeLaManana quien={sesion.quien} className="mt-6" />
-
-      <div className="mt-6 grid gap-4 @2xl:grid-cols-2 @6xl:grid-cols-4 [section+&]:mt-4">
+      <div className="mt-6 grid gap-4 @2xl:grid-cols-2 @6xl:grid-cols-4">
         <Indicador rotulo="Pueden entrar hoy" icono={UserCheck} valor={String(cuenta("en_obra"))} sufijo={`de ${cuantos(gente.length, "trabajador", "trabajadores")}`}>
           <Barra cuenta={cuenta} className="h-2" />
         </Indicador>
@@ -262,6 +260,7 @@ export default async function InicioDeContratista() {
         </div>
 
         <div className="grid min-w-0 gap-4">
+          <ParteDeLaManana quien={sesion.quien} />
           <Tarjeta
             id="avisos"
             titulo="Avisos del agente"

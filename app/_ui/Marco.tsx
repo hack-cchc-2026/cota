@@ -2,8 +2,11 @@ import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { salir } from "@/app/entrar/acciones";
 import { avisosPorLeer } from "@/lib/avisos";
+import { mensajesDelChat } from "@/lib/avisos/chat";
+import { AvisosDePorteria } from "./AvisosDePorteria";
 import type { Sesion } from "@/lib/sesion";
 import type { Rol } from "@/prisma/generated/enums";
+import { Chat } from "./Chat";
 import { boton, cx } from "./estilos";
 import { NOMBRE_DE_ROL } from "./formato";
 import { Marca } from "./Marca";
@@ -87,14 +90,21 @@ export async function Marco({
     );
   }
 
-  const [almacen, porLeer] = await Promise.all([cookies(), avisosPorLeer(sesion.quien)]);
-  const plegado = almacen.get("menu")?.value === "plegado";
   const { rol } = sesion.quien;
+  // La portería no recibe avisos: para ella no hay chat.
+  const conChat = rol !== "portero";
+  const [almacen, porLeer, mensajes] = await Promise.all([
+    cookies(),
+    avisosPorLeer(sesion.quien),
+    conChat ? mensajesDelChat(sesion.quien) : [],
+  ]);
+  const plegado = almacen.get("menu")?.value === "plegado";
   const destinos = DESTINOS[rol].map((destino) =>
     destino.href === "/alertas" && porLeer > 0 ? { ...destino, nombre: `${destino.nombre} (${porLeer})` } : destino,
   );
   return (
     <div className="min-h-dvh md:flex">
+      {rol !== "portero" && <AvisosDePorteria />}
       <Menu
         destinos={destinos}
         nombre={sesion.nombre}
@@ -115,6 +125,7 @@ export async function Marco({
           {children}
         </main>
       </div>
+      {conChat && <Chat iniciales={mensajes} esContratista={rol === "contratista"} />}
     </div>
   );
 }

@@ -135,3 +135,10 @@ test("el audio grabado del guion sirve a cualquier hora", () => {
   const b = responder.autorizado("Sergio Valdés Orellana", "Pinturas Soto", "16:47");
   assert.equal(claveDeAudio(a), claveDeAudio(b));
 });
+
+test("si el aviso no quedó guardado, control no dice que avisó", () => {
+  const no = responder.noAutorizado("Sergio Valdés Orellana", "Pinturas Soto", "falta_firma", false);
+  assert.doesNotMatch(no, /Ya le avisé/);
+  assert.match(no, /avísele usted a Pinturas Soto/);
+  assert.doesNotMatch(responder.noRegistrado(false), /Ya le avisé/);
+});
