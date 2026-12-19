@@ -97,7 +97,7 @@ export const abrirCaso = definir({
       .describe('El criterio de la obra que cambió lo que habrías hecho, o null'),
     loQueHice: z
       .array(z.string())
-      .describe('Lo que hiciste en este caso, en primera persona y en pasado: «Redacté el anexo»'),
+      .describe('Lo que hiciste en este caso, en primera persona y en pasado: «Redacté el anexo». No cuentes a quién avisaste: eso lo agrega el sistema'),
   }),
   async ejecutar(entrada, contexto) {
     const s = situacion(contexto, entrada.clave)
@@ -146,7 +146,8 @@ export const abrirCaso = definir({
     }
     const avisados = await avisarDelCaso(contexto, caso, entrada.textos, para)
     await anotarPasos(contexto, caso.id, [
-      ...entrada.loQueHice,
+      // A quién se avisó lo escribe el código: si el modelo también lo cuenta, el paso sale repetido.
+      ...entrada.loQueHice.filter((paso) => avisados.length === 0 || !/\bavis[eé]\b/i.test(paso)),
       ...(avisados.length > 0 ? [`Le avisé a ${avisados.join(' y a ')}.`] : []),
     ])
     estado.abiertos.add(entrada.clave)
