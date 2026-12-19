@@ -32,7 +32,7 @@ Al agente le llegan solo los documentos del caso, como texto: el examen no mide 
 
 El control diario usa la situación 01 de `contenido/obra/situaciones/` y la hoja y la ficha de ejemplo, más una hoja inventada con dos contratistas. No mide un veredicto: revisa qué encuentra el agente, a quién le avisa y que a un contratista no le nombre gente de otro.
 
-El cierre de mes usa los días de la situación 02 en tres momentos: llegan los papeles, vence el plazo y llega la planilla corregida. Agrega papeles fuera de plazo sin montos y un F30-1 de otro mes. Los montos cotizados son inventados. Revisa los hallazgos, los mensajes y que la retención quede solo propuesta, con el monto que corresponde.
+El cierre de mes usa los días de la situación 02 en tres momentos: llegan los papeles, vence el plazo y llega la planilla corregida. Agrega papeles fuera de plazo sin montos y un F30-1 de otro mes, y uno que declara una deuda aunque los días calcen. Los montos son inventados. Revisa los hallazgos, los mensajes y que la retención quede solo propuesta, con el monto que corresponde.
 
 El contrato marco se prueba completo, sin firma ni horario, con un archivo equivocado y con un anexo inventado que corre el inicio. El reloj se adelanta para revisar la asistencia y la ficha que no llegan, un examen de altura que vence y el cierre del día 10.
 

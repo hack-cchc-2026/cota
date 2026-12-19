@@ -4,7 +4,7 @@ import { alcance, puede, type Quien } from "@/lib/permisos";
 import { fechaEnChile, horaEnChile } from "@/lib/reglas";
 import { decidirEntrada, MOTIVO, type Motivo } from "./decidir";
 import { reconocer, type Persona } from "./entender";
-import { avisoDeDesconocido, avisoDeIntento, responder } from "./frases";
+import { avisoDeDesconocido, avisoDeEntrada, avisoDeIntento, responder } from "./frases";
 
 export { decidirEntrada, MOTIVO } from "./decidir";
 export { leerRut, reconocer } from "./entender";
@@ -79,18 +79,25 @@ export async function preguntarEnPorteria(
   const registro = { obraId, usuarioId: quien.usuarioId, fecha: comoFecha(dia), pregunta: pregunta.slice(0, 500), via, creadaEn: ahora };
 
   if (reconocido.tipo !== "una") {
-    const { resultado, respuesta, titulo, motivo } = sinPersona(reconocido);
+    const sin = sinPersona(reconocido);
+    const { resultado, titulo, motivo } = sin;
+    let { respuesta } = sin;
     const rut = reconocido.tipo === "ninguna" ? reconocido.rut : null;
-    const { id } = await db.consultaPorteria.create({ data: { ...registro, resultado, motivo, respuesta, rut } });
-    // Alguien que no existe en el sistema: el administrador tiene que saberlo.
+    // Alguien que no existe en el sistema: el administrador tiene que saberlo. Solo a la
+    // constructora: ningún contratista recibe avisos de un RUT que no es suyo.
     if (rut) {
       const clave = `porteria:${obraId}:${dia}:rut:${rut}`;
-      await db.aviso.upsert({
-        where: { clave },
-        update: {},
-        create: { clave, tipo: "aviso", obraId, paraEmpresaId: obra.mandanteId, ...avisoDeDesconocido({ hora, rut, obra: obra.nombre }) },
-      });
+      const aviso = avisoDeDesconocido({ hora, rut, obra: obra.nombre });
+      const avisado = await guardarAviso(() =>
+        db.aviso.upsert({
+          where: { clave },
+          update: { ...aviso, leidoEn: null },
+          create: { clave, tipo: "aviso", obraId, paraEmpresaId: obra.mandanteId, ...aviso },
+        }),
+      );
+      if (!avisado) respuesta = responder.noRegistrado(false);
     }
+    const { id } = await db.consultaPorteria.create({ data: { ...registro, resultado, motivo, respuesta, rut } });
     return { id, resultado, respuesta, titulo, motivo, hora };
   }
 
@@ -138,6 +145,15 @@ export async function preguntarEnPorteria(
     const { id } = await db.consultaPorteria.create({
       data: { ...base, resultado: "autorizado", motivo: "Puede entrar", respuesta, entro: !antes },
     });
+    // Si antes no pudo entrar, el aviso del día pasa a decir que ya entró, y vuelve a estar por leer.
+    if (!antes) {
+      await guardarAviso(() =>
+        db.aviso.updateMany({
+          where: { clave: { startsWith: `porteria:${dia}:${esta.asignacionId}:` } },
+          data: { ...avisoDeEntrada({ hora, nombre: esta.nombre, obra: obra.nombre }), leidoEn: null },
+        }),
+      );
+    }
     // Si el agente lleva un caso por un intento anterior, que lo cierre.
     const caso = await db.caso.findUnique({ where: { clave: claveDelCaso(esta.asignacionId) }, select: { estado: true } });
     if (caso && caso.estado !== "cerrado") {
@@ -148,21 +164,38 @@ export async function preguntarEnPorteria(
 
   const motivo: Motivo = decision.motivo;
   const contratista = nombreCorto(esta.contratista);
-  const respuesta = responder.noAutorizado(esta.nombre, contratista, motivo);
-  const { id } = await db.consultaPorteria.create({ data: { ...base, resultado: "no_autorizado", motivo: MOTIVO[motivo], respuesta } });
+  const intentosAntes = await db.consultaPorteria.count({
+    where: { obraId, fecha: comoFecha(dia), asignacionId: esta.asignacionId, resultado: "no_autorizado" },
+  });
 
-  // Un aviso por persona y por día a cada parte, aunque el portero pregunte dos veces.
-  const aviso = avisoDeIntento({ hora, nombre: esta.nombre, contratista, obra: obra.nombre, motivo });
+  // Un aviso por persona y por día a cada parte. Si vuelve a intentar, el mismo aviso cuenta el
+  // intento y queda otra vez por leer.
+  const aviso = avisoDeIntento({ hora, nombre: esta.nombre, contratista, obra: obra.nombre, motivo, intento: intentosAntes + 1 });
   const comun = { tipo: "aviso" as const, obraId, contratoMarcoId: elegida.contratoMarcoId, asignacionId: esta.asignacionId, ...aviso };
-  for (const [para, empresaId] of [
-    ["contratista", esta.contratistaId],
-    ["mandante", obra.mandanteId],
-  ] as const) {
-    const clave = `porteria:${dia}:${esta.asignacionId}:${para}`;
-    await db.aviso.upsert({ where: { clave }, update: {}, create: { ...comun, clave, paraEmpresaId: empresaId } });
-  }
+  const avisado = await guardarAviso(async () => {
+    for (const [para, empresaId] of [
+      ["contratista", esta.contratistaId],
+      ["mandante", obra.mandanteId],
+    ] as const) {
+      const clave = `porteria:${dia}:${esta.asignacionId}:${para}`;
+      await db.aviso.upsert({ where: { clave }, update: { ...aviso, leidoEn: null }, create: { ...comun, clave, paraEmpresaId: empresaId } });
+    }
+  });
+  const respuesta = responder.noAutorizado(esta.nombre, contratista, motivo, avisado);
+  const { id } = await db.consultaPorteria.create({ data: { ...base, resultado: "no_autorizado", motivo: MOTIVO[motivo], respuesta } });
   await dejarEvento(obra, elegida.contratoMarcoId, esta.asignacionId, { entro: false, motivo: MOTIVO[motivo], hora, dia });
   return { id, resultado: "no_autorizado", respuesta, titulo: esta.nombre, motivo: `No entra: ${MOTIVO[motivo]}.`, hora };
+}
+
+/** Guarda un aviso; si falla, la portería no dice que avisó. */
+async function guardarAviso(guardar: () => Promise<unknown>): Promise<boolean> {
+  try {
+    await guardar();
+    return true;
+  } catch (error) {
+    console.error("No se pudo guardar el aviso de portería:", error instanceof Error ? error.message : error);
+    return false;
+  }
 }
 
 /** La clave del caso que abre el agente cuando alguien no pudo entrar. */

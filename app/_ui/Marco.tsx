@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { salir } from "@/app/entrar/acciones";
 import { avisosPorLeer } from "@/lib/avisos";
 import { mensajesDelChat } from "@/lib/avisos/chat";
+import { AvisosDePorteria } from "./AvisosDePorteria";
 import type { Sesion } from "@/lib/sesion";
 import type { Rol } from "@/prisma/generated/enums";
 import { Chat } from "./Chat";
@@ -103,6 +104,7 @@ export async function Marco({
   );
   return (
     <div className="min-h-dvh md:flex">
+      {rol !== "portero" && <AvisosDePorteria />}
       <Menu
         destinos={destinos}
         nombre={sesion.nombre}
