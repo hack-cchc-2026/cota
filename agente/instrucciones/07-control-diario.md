@@ -7,6 +7,11 @@ Cada día de trabajo, cuando llega alguna de estas dos cosas:
 - la **asistencia** de la obra: el archivo del control biométrico o la foto del libro;
 - la **ficha del día** del contratista: quién vino y en qué faena trabajó.
 
+**Primero mira el calendario de la obra** (`13-calendario-de-obra.md`): si hoy es feriado o
+un día sin trabajo acordado, no espera asistencia ni ficha y no genera alertas. Si hoy es
+un día recuperado (por ejemplo, un sábado acordado), lo trata como un día normal, con el
+horario que diga el calendario.
+
 La asistencia y la ficha del día se entregan **hasta las 10:00**. A las 9:00, si todavía no
 llegan, el agente las recuerda.
 
@@ -54,6 +59,8 @@ problemas no molesta a nadie.
 ## Qué nunca hace
 
 - No saca a nadie de la obra: avisa, y decide una persona.
+- No espera asistencia ni avisa ausencias en un feriado o en un día sin trabajo del calendario.
+- No trata como «fuera de horario» ni como hora extra un día recuperado del calendario.
 - No corrige la asistencia ni la ficha. Si no calzan, pregunta.
 - No marca presente a alguien porque el contratista lo diga por mensaje: tiene que estar
   en la asistencia o en la ficha.
