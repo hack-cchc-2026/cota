@@ -98,6 +98,19 @@ export async function decidirIngreso(asignacionId: string, decision: "aprobado" 
           entrada: motivo ? { motivo } : undefined,
         },
       }),
+      // El trabajador se entera en su carpeta. El motivo de un rechazo es para su empleador.
+      db.aviso.create({
+        data: {
+          tipo: "aviso",
+          obraId,
+          contratoMarcoId: asignacion.contratoMarcoId,
+          asignacionId: asignacion.id,
+          paraTrabajadorId: asignacion.trabajadorId,
+          ...(decision === "aprobado"
+            ? { asunto: "Ya puedes entrar a la obra", texto: "La constructora aprobó tu ingreso. Desde ahora, los días que trabajes aparecen en «Mis días» para que los confirmes." }
+            : { asunto: "Tu ingreso a la obra no fue aprobado", texto: "La constructora no aprobó tu ingreso por ahora. Tu empleador conoce el motivo y lo que hay que corregir." }),
+        },
+      }),
     ]);
   });
 }
@@ -143,6 +156,15 @@ export async function retirarIngreso(asignacionId: string, datos: FormData) {
           paraEmpresaId: contratistaId,
           asunto: `${asignacion.trabajador.nombre} ya no puede entrar a la obra`,
           texto: `La constructora le retiró el ingreso a ${asignacion.trabajador.nombre}.\n\nMotivo: «${motivo}»\n\nCuando suba los documentos que lo corrigen, su ingreso vuelve a quedar por decidir.`,
+        },
+      }),
+      db.aviso.create({
+        data: {
+          ...referencia,
+          tipo: "aviso",
+          paraTrabajadorId: asignacion.trabajadorId,
+          asunto: "Por ahora no puedes entrar a la obra",
+          texto: "La constructora retiró tu ingreso. Tu empleador conoce el motivo y lo que hay que corregir.",
         },
       }),
       db.bitacora.create({
