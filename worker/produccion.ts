@@ -3,6 +3,7 @@ import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { db } from "@/lib/db";
 import { completarAmonestacion } from "@/prisma/amonestacion";
 import { completarNomina } from "@/prisma/carpeta";
+import { cargarPortero } from "@/prisma/porteria";
 import { completarCasos } from "@/prisma/casos";
 import { completarHorario } from "@/prisma/horario";
 import { cargarNoviembre } from "@/prisma/noviembre";
@@ -31,6 +32,7 @@ async function cargarSiEstaVacia() {
     if (await completarAmonestacion(db)) console.log("Se agrega la amonestación de ejemplo.");
     if (await completarHorario(db)) console.log("Se agrega el horario de la obra al contrato marco.");
     if (await completarNomina(db)) console.log("Se agrega la nómina de la carpeta de la demo.");
+    if (await cargarPortero(db)) console.log("Se agrega el portero de la obra.");
     for (const agregado of await completarCasos(db)) console.log(`Se agregan ${agregado}.`);
     await db.$disconnect();
     return;
