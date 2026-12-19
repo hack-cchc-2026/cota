@@ -101,7 +101,7 @@ function leerDocumento(titulo: string, crudo: string, rutTrabajador: string): Fi
   // Si no viene un nombre propio («la obra que el Empleador le indique»), se deja la frase entera.
   if (lugar && obra) dato("lugar", /^\p{Lu}/u.test(obra) ? obra : `la obra ${obra}`, lugar);
 
-  const sueldo = /sueldo base mensual de \$([\d.]+)/.exec(texto);
+  const sueldo = /sueldo base mensual de \$(\d{1,3}(?:\.\d{3})*)/.exec(texto);
   if (sueldo) dato("remuneracion", sueldo[1]!.replaceAll(".", ""), sueldo[0]);
 
   const duracion = clausula("Duración");
