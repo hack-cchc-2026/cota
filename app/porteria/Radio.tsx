@@ -6,7 +6,7 @@ import { claveDeAudio } from "@/lib/porteria/guion";
 import type { FilaDePorteria, RespuestaDePorteria } from "@/lib/porteria";
 import { cx } from "@/app/_ui/estilos";
 import { preguntarDicho, preguntarEscrito } from "./acciones";
-import { despertarAudio, formatoDeGrabacion, hablarConElNavegador, pitido, sonarComoRadio } from "./sonido";
+import { callar, despertarAudio, formatoDeGrabacion, hablarConElNavegador, pitido, sonarComoRadio } from "./sonido";
 
 type Estado = "listo" | "escuchando" | "consultando" | "hablando";
 
@@ -57,6 +57,8 @@ export function Radio({
   const reconocedor = useRef<Reconocedor | null>(null);
   const dichoDelNavegador = useRef("");
   const indice = useRef<Record<string, string> | null>(null);
+  // Cada respuesta que suena tiene su turno: si el portero la corta, la vieja no pisa el estado nuevo.
+  const turno = useRef(0);
 
   useEffect(() => {
     fetch("/porteria/guion/indice.json")
@@ -68,6 +70,7 @@ export function Radio({
 
   const decir = useCallback(
     async (r: RespuestaDePorteria) => {
+      const mio = ++turno.current;
       setEstado("hablando");
       const grabado = indice.current?.[claveDeAudio(r.respuesta)];
       const delGuion = async () => {
@@ -81,8 +84,8 @@ export function Radio({
         return audio ? sonarComoRadio(audio) : false;
       };
       const sono = demo ? (await delGuion()) || (await delServidor()) : (await delServidor()) || (await delGuion());
-      if (!sono) await hablarConElNavegador(r.respuesta);
-      setEstado("listo");
+      if (!sono && mio === turno.current) await hablarConElNavegador(r.respuesta);
+      if (mio === turno.current) setEstado("listo");
     },
     [demo, vozDelServidor],
   );
@@ -151,7 +154,10 @@ export function Radio({
   );
 
   const apretar = useCallback(async () => {
-    if (estado !== "listo") return;
+    if (estado !== "listo" && estado !== "hablando") return;
+    // Apretar mientras control responde corta la respuesta: el portero no tiene que esperar.
+    turno.current++;
+    callar();
     despertarAudio();
     window.speechSynthesis?.cancel();
     setAviso(null);
@@ -289,7 +295,7 @@ export function Radio({
             if (e.key === " " || e.key === "Enter") void soltar();
           }}
           onContextMenu={(e) => e.preventDefault()}
-          disabled={estado === "consultando" || estado === "hablando"}
+          disabled={estado === "consultando"}
           aria-label="Mantén para hablar"
           className={cx(
             "flex size-60 touch-none flex-col items-center justify-center gap-3 rounded-full border-4 text-[20px] font-semibold select-none [-webkit-touch-callout:none] [-webkit-user-select:none] transition-[background-color,scale,border-color] duration-150",
@@ -308,6 +314,7 @@ export function Radio({
                   ? "Control responde…"
                   : "Mantén para hablar"}
           </span>
+          {estado === "hablando" && <span className="-mt-2 text-[14px] font-normal text-white/60">Mantén para hablar</span>}
         </button>
       </div>
 
@@ -315,7 +322,9 @@ export function Radio({
         onSubmit={(e) => {
           e.preventDefault();
           const texto = escrito.trim();
-          if (!texto || estado !== "listo") return;
+          if (!texto || estado === "consultando" || estado === "escuchando") return;
+          turno.current++;
+          callar();
           despertarAudio();
           setAviso(null);
           setOido(null);
@@ -338,7 +347,7 @@ export function Radio({
         />
         <button
           type="submit"
-          disabled={estado !== "listo" || !escrito.trim()}
+          disabled={estado === "consultando" || estado === "escuchando" || !escrito.trim()}
           aria-label="Consultar"
           className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white text-black disabled:opacity-40"
         >
@@ -369,7 +378,7 @@ export function Radio({
                         : "bg-amber-500/20 text-amber-300",
                   )}
                 >
-                  {fila.resultado === "autorizado" ? (fila.entro ? "Entró" : "Ya estaba") : fila.resultado === "no_autorizado" || fila.resultado === "no_registrado" ? "No entró" : "Sin identificar"}
+                  {fila.resultado === "autorizado" ? (fila.entro ? "Entró" : "Ya estaba") : fila.resultado === "no_autorizado" || fila.resultado === "no_registrado" ? "No entró" : "Pedir RUT"}
                 </span>
               </li>
             ))}
