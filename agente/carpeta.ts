@@ -92,7 +92,9 @@ export async function ordenarCarpeta(evento: CarpetaRecibida, revisar: ProcesarE
     where: { id: carpeta.id },
     data: { resultado: resultado as Prisma.InputJsonValue, estado: 'ordenada', ordenadaEn: new Date() },
   })
-  await avisar(contexto, carpeta.id, resultado.resumen)
+  // En el chat va también una línea por persona, sin montos: ahí lo lee además la constructora.
+  const porPersona = resultado.trabajadores.map((t) => `${t.nombre}: ${t.resumen.replace(/\$\s?\d[\d.]*/g, '[monto]')}`)
+  await avisar(contexto, carpeta.id, [resultado.resumen, ...porPersona].join('\n\n'))
   return {
     estado: revisiones.every((r) => r.estado === 'terminado') ? 'terminado' : 'tope_de_vueltas',
     vueltas: revisiones.reduce((total, r) => total + r.vueltas, 0),

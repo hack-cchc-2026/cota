@@ -87,7 +87,7 @@ export default async function CargarCarpeta({ searchParams }: PageProps<"/contra
       ) : (
         <Soltar
           envio={randomUUID()}
-          formatos={FORMATOS_ACEPTADOS}
+          formatos={`${FORMATOS_ACEPTADOS},.zip`}
           maximo={MAXIMO_POR_CARPETA}
           contratos={contratos.map(({ id, obra, faena }) => ({ id, nombre: faena ? `${obra.nombre}, ${faena.toLowerCase()}` : obra.nombre }))}
         />

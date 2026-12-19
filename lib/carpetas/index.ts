@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { archivosDe, descartar, MAXIMO_POR_CARPETA, Rechazo, recibirTodos } from "@/lib/documentos";
 import { claveDeEnvio, encolar, yaLlego } from "@/lib/eventos";
 import { alcance, puede, type Quien } from "@/lib/permisos";
+import { archivosDelZip, esZip } from "./zip";
 
 type Usuario = Extract<Quien, { tipo: "usuario" }>;
 
@@ -18,7 +19,12 @@ export async function recibirCarpeta(quien: Usuario, contratoMarcoId: string, da
   const marco = await db.contratoMarco.findFirst({ where: { AND: [{ id: contratoMarcoId }, alcance(quien).contratosMarco] } });
   if (!marco) throw new Rechazo("no_existe");
 
-  const archivos = archivosDe(datos, "archivos");
+  // Un .zip se abre y sus archivos entran como si los hubieran soltado sueltos.
+  const archivos = (
+    await Promise.all(
+      archivosDe(datos, "archivos").map(async (archivo) => (esZip(archivo) ? archivosDelZip(Buffer.from(await archivo.arrayBuffer())) : [archivo])),
+    )
+  ).flat();
   if (archivos.length === 0) throw new Rechazo("sin_archivos");
   if (archivos.length > MAXIMO_POR_CARPETA) throw new Rechazo("muchos_archivos");
   // El nombre del archivo es lo único que se sabe de él: se guarda para que la persona lo reconozca.
