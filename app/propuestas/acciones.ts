@@ -10,6 +10,12 @@ import type { Falla } from "./fallas";
 const SANCIONES: TipoPropuesta[] = ["amonestacion", "multa", "retencion"];
 const MOTIVO_MINIMO = 15;
 const BITACORA = { aprobada: "aprobar_sancion", rechazada: "rechazar_sancion" } as const;
+const APROBADA: Partial<Record<TipoPropuesta, string>> = {
+  amonestacion: "una amonestación",
+  multa: "una multa",
+  retencion: "una retención del estado de pago",
+};
+const pesos = (monto: number) => `$${monto.toLocaleString("es-CL")}`;
 
 /** A dónde vuelve la persona: la dirección que manda el formulario, si es de la plataforma. */
 function volverA(datos: FormData): string {
@@ -41,6 +47,7 @@ async function guardar(
     where: {
       AND: [{ id: propuestaId, tipo: { in: SANCIONES }, estado: "pendiente" }, alcance(quien).propuestas],
     },
+    include: { contratoMarco: true },
   });
   if (!propuesta) return "no_se_puede";
   const escrito = datos.get("motivo");
@@ -70,6 +77,21 @@ async function guardar(
         },
       },
     });
+    // El contratista se entera recién ahora, con el fundamento. Una propuesta rechazada no se le muestra.
+    if (decision === "aprobada" && propuesta.contratoMarco) {
+      await tx.aviso.create({
+        data: {
+          tipo: "aviso",
+          obraId: propuesta.obraId,
+          contratoMarcoId: propuesta.contratoMarcoId,
+          asignacionId: propuesta.asignacionId,
+          paraEmpresaId: propuesta.contratoMarco.contratistaId,
+          asunto: `La constructora aprobó ${APROBADA[propuesta.tipo] ?? "una sanción"}${propuesta.monto ? ` por ${pesos(propuesta.monto)}` : ""}`,
+          texto: `${propuesta.fundamento}${motivo ? `\n\nLo que escribió quien la aprobó: ${motivo}` : ""}`,
+          clave: `sancion:${propuesta.id}`,
+        },
+      });
+    }
     return count;
   });
   return decididas === 0 ? "no_se_puede" : null;
