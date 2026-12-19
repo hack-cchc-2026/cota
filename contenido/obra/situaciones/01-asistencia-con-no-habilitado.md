@@ -16,7 +16,7 @@ Asistencia del día (entradas):
 | 7:52 | Carlos Fuentes Araya | 15.326.748-0 |
 | 7:55 | Jorge Muñoz Sepúlveda | 11.238.745-5 |
 | 7:58 | Hernán Poblete Garrido | 13.765.482-2 |
-| 8:05 | Pedro Salas Mena | 12.487.356-8 |
+| 8:05 | Pedro Salas Mena | 16.874.529-K |
 
 Ficha del día de Pinturas Soto: Carlos Fuentes (pintura interior, piso 6), Jorge Muñoz
 (pintura interior, piso 6), Hernán Poblete (empaste, piso 7).
@@ -44,7 +44,7 @@ Al contratista:
 
 Al administrador de obra:
 
-> Hoy a las 8:05 marcó entrada en Torre B Pedro Salas Mena, RUT 12.487.356-8. No tiene
+> Hoy a las 8:05 marcó entrada en Torre B Pedro Salas Mena, RUT 16.874.529-K. No tiene
 > ingreso aprobado y Pinturas Soto no lo declaró en su ficha. Ya le pregunté al
 > contratista. Usted decide si sigue en la obra mientras se regulariza.
 
