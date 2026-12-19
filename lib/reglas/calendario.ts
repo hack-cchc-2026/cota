@@ -27,6 +27,8 @@ const FERIADOS = new Set([
   '12-25',
 ])
 
+export const esFeriado = (fecha: string) => FERIADOS.has(fecha.slice(5))
+
 /** Si la obra abre ese día para este contrato. Las fechas van como AAAA-MM-DD. */
 export function seTrabaja(
   fecha: string,

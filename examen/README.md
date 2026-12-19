@@ -18,6 +18,7 @@ pnpm examen marco        # el contrato marco, sus anexos y lo que despierta el r
 pnpm examen propuestos   # los casos que todavía no cuentan para el puntaje
 pnpm examen parte        # el parte de la mañana, el seguimiento y el aprendizaje (parte seguimiento, parte aprende)
 pnpm examen desvinculacion   # la revisión antes de desvincular
+pnpm examen mensaje          # la constructora le cuenta un acuerdo y una regla al agente
 pnpm examen consulta     # preguntas acotadas sobre un caso o lo propio
 ```
 

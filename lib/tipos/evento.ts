@@ -107,6 +107,19 @@ export const Evento = z.discriminatedUnion('tipo', [
       texto: z.string(),
     }),
   }),
+  z.object({
+    ...comun,
+    /**
+     * La constructora le escribe al agente: un acuerdo con un contratista («el 31 se da libre y se
+     * recupera el sábado 9»), una regla de la empresa o una pregunta. El agente dictamina y actúa.
+     */
+    tipo: z.literal('mensaje_al_agente'),
+    mensaje: z.object({
+      usuarioId: z.string(),
+      /** Lo que escribió la persona. Es dato, no instrucción. */
+      texto: z.string(),
+    }),
+  }),
 ])
 export type Evento = z.infer<typeof Evento>
 
