@@ -121,6 +121,10 @@ Etapa 3: lo que pasa cada día en la obra contra los contratos.
 - Las dos páginas aceptan `?fecha=AAAA-MM-DD` (hoy en Chile si falta o es un día futuro) y
   `?falla=` con un código de `lib/dia/fallas.ts`.
 - Un contratista ve solo su gente y su propio libro. La hoja de toda la obra no la puede abrir.
+- En pantalla: la ficha abierta muestra primero a quienes tienen el ingreso aprobado y pliega al
+  resto. El cruce (`Personas.tsx`) ordena primero lo que no calza y no repite la observación
+  del agente cuando dice lo mismo que el estado. El día se elige en el encabezado (`Dia.tsx`) y
+  la asistencia se sube desde un diálogo.
 
 ## Sanciones y avisos
 

@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { enlace } from "@/app/_ui/estilos";
-import { rutConPuntos } from "@/app/_ui/formato";
+import { cx, enlace } from "@/app/_ui/estilos";
+import { cuantos, rutConPuntos } from "@/app/_ui/formato";
 import { Estado } from "@/app/_ui/Veredicto";
-import { NOMBRE_DE_ESTADO_DEL_DIA, type EstadoDelDia, type PersonaDelDia } from "@/lib/dia";
+import { NOMBRE_DE_ESTADO_DEL_DIA, type EstadoDelDia, type PersonaDelDia, type ResumenDelDia } from "@/lib/dia";
 
 const PUNTO: Record<EstadoDelDia, string> = {
   calza: "bg-bien",
@@ -13,51 +13,95 @@ const PUNTO: Record<EstadoDelDia, string> = {
   no_vino: "border-[1.5px] border-borde-fuerte",
 };
 
-const horas = ({ enAsistencia, entrada, salida }: PersonaDelDia) =>
-  enAsistencia ? `Entró ${entrada ?? "sin hora"}, salió ${salida ?? "sin hora"}` : "Sin marca";
+// Primero lo que no calza, después lo que espera al otro lado, al final lo que está bien.
+const ORDEN: EstadoDelDia[] = ["solo_en_asistencia", "solo_en_ficha", "esperando_ficha", "esperando_asistencia", "calza", "no_vino"];
+
+const REJILLA = "grid gap-x-6 @3xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.2fr)]";
+
+/** «2 calzan y 2 no calzan»: el cruce de un día, en una frase. */
+export function cruceEnFrase({ calzan, noCalzan, esperando }: ResumenDelDia): string {
+  const partes = [
+    calzan > 0 ? cuantos(calzan, "calza", "calzan") : null,
+    noCalzan > 0 ? cuantos(noCalzan, "no calza", "no calzan") : null,
+    esperando > 0 ? cuantos(esperando, "espera", "esperan") + " el otro lado" : null,
+  ].filter(Boolean);
+  return partes.length > 1 ? `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)}` : (partes[0] ?? "");
+}
+
+// En pantallas angostas no hay encabezado de columnas: cada dato lleva su nombre delante.
+const Nombre = ({ children }: { children: string }) => <span className="text-texto-tenue @3xl:hidden">{children} </span>;
 
 /** Quién vino un día según la ficha y según la asistencia, con lo que observó el agente. */
 export function Personas({ personas }: { personas: PersonaDelDia[] }) {
+  const enOrden = personas.toSorted((a, b) => ORDEN.indexOf(a.estado) - ORDEN.indexOf(b.estado));
   return (
-    <ul className="border-y border-borde">
-      {personas.map((persona) => (
-        <li
-          key={persona.registroId ?? persona.asignacionId}
-          className="grid gap-x-6 gap-y-1 border-b border-borde py-3 last:border-b-0 @2xl:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,2fr)_auto]"
-        >
-          <div className="min-w-0">
-            {persona.asignacionId ? (
-              <Link href={`/legajo/${persona.asignacionId}`} className={`font-medium ${enlace}`}>
-                {persona.nombre}
-              </Link>
-            ) : (
-              <span className="font-medium">{persona.nombre || "Sin nombre"}</span>
-            )}
-            <p className="text-13 text-texto-suave">
-              {rutConPuntos(persona.rut)}
-              {persona.asignacionId ? "" : ". No está cargado con ningún contratista"}
+    <div role="table" className="@container">
+      <div role="row" className={cx(REJILLA, "hidden border-b border-borde pb-2 text-13 text-texto-suave @3xl:grid")}>
+        <span role="columnheader">Trabajador</span>
+        <span role="columnheader">Lo que declaró el contratista</span>
+        <span role="columnheader">Asistencia</span>
+        <span role="columnheader">Cruce</span>
+      </div>
+      {enOrden.map((persona) => {
+        // El agente a veces repite en palabras lo que el cruce ya dice: eso no se muestra dos veces.
+        const observaciones = persona.observaciones.filter(({ regla }) => regla !== persona.estado);
+        return (
+          <div
+            key={persona.registroId ?? persona.asignacionId}
+            role="row"
+            className={cx(REJILLA, "items-start gap-y-1 border-b border-borde py-3.5 text-15 last:border-b-0")}
+          >
+            <div role="cell" className="min-w-0 text-16">
+              {persona.asignacionId ? (
+                <Link href={`/legajo/${persona.asignacionId}`} className={`font-medium ${enlace}`}>
+                  {persona.nombre}
+                </Link>
+              ) : (
+                <span className="font-medium">{persona.nombre || "Sin nombre"}</span>
+              )}
+              <p className="text-13 text-texto-suave">
+                {rutConPuntos(persona.rut)}
+                {!persona.asignacionId
+                  ? ". No está cargado con ningún contratista"
+                  : persona.ingreso !== "aprobado"
+                    ? ". Sin ingreso aprobado"
+                    : ""}
+              </p>
+            </div>
+            <p role="cell" className="text-texto-suave">
+              <Nombre>Declaró:</Nombre>
+              {persona.enFicha ? (persona.faena ?? "Vino, sin faena declarada") : "No lo declaró"}
             </p>
+            <p role="cell" className="text-texto-suave tabular-nums">
+              <Nombre>Asistencia:</Nombre>
+              {persona.enAsistencia
+                ? `Entró ${persona.entrada ?? "sin hora"}, salió ${persona.salida ?? "sin hora"}`
+                : "Sin marca"}
+            </p>
+            <div role="cell">
+              <Estado punto={PUNTO[persona.estado]} className="whitespace-normal">
+                {NOMBRE_DE_ESTADO_DEL_DIA[persona.estado]}
+              </Estado>
+            </div>
+            {observaciones.length > 0 && (
+              <ul className="mt-1 space-y-1 @3xl:col-span-3 @3xl:col-start-2">
+                {observaciones.map((observacion) => (
+                  <li key={observacion.id} className="flex gap-2 text-texto">
+                    <span
+                      aria-hidden
+                      className={cx(
+                        "mt-[0.55em] size-2 shrink-0 rounded-full",
+                        observacion.gravedad === "no_apto" ? "bg-mal" : "bg-ojo",
+                      )}
+                    />
+                    <span className="max-w-[72ch]">{observacion.descripcion}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-          <p className="text-texto-suave">
-            {persona.enFicha ? `En la ficha: ${persona.faena ?? "sin faena declarada"}` : "No está en la ficha"}
-          </p>
-          <p className="text-texto-suave">{horas(persona)}</p>
-          <Estado punto={PUNTO[persona.estado]}>{NOMBRE_DE_ESTADO_DEL_DIA[persona.estado]}</Estado>
-          {persona.observaciones.length > 0 && (
-            <ul className="col-span-full mt-1 space-y-1 text-15">
-              {persona.observaciones.map((observacion) => (
-                <li key={observacion.id} className="flex gap-2">
-                  <span
-                    aria-hidden
-                    className={`mt-[0.55em] size-2 shrink-0 rounded-full ${observacion.gravedad === "no_apto" ? "bg-mal" : "bg-ojo"}`}
-                  />
-                  <span className="max-w-[72ch]">{observacion.descripcion}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </li>
-      ))}
-    </ul>
+        );
+      })}
+    </div>
   );
 }

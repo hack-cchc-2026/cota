@@ -28,6 +28,8 @@ const CAMPO =
   "mt-1.5 block w-full rounded-fila border border-borde-fuerte bg-superficie px-3 text-15 font-normal text-texto transition-colors duration-150 placeholder:text-texto-tenue hover:border-texto-tenue focus-visible:border-primario focus-visible:outline-offset-0";
 
 export const campo = cx(CAMPO, "h-11");
+/** Un campo que va en una fila con otros, sin rótulo encima: del ancho de lo que contiene. */
+export const campoEnLinea = cx(CAMPO.replace("mt-1.5 block w-full", "block"), "h-11");
 export const areaDeTexto = cx(CAMPO, "py-2.5 leading-normal");
 
 export const archivo =
