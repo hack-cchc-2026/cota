@@ -807,3 +807,33 @@ model Latido {
   id      String   @id
   vistoEn DateTime
 }
+
+enum EstadoPermisoAgente {
+  // La persona aceptó: el agente hace solo esta clase de acción en la obra y avisa después.
+  concedido
+  // La persona dijo que no a la oferta: el agente vuelve a contar desde cero.
+  declinado
+  // Una persona quitó el permiso. Sigue en la historia.
+  retirado
+}
+
+// Lo que el agente se ganó hacer solo en una obra, después de que una persona le aprobó varias
+// veces seguidas la misma clase de propuesta sin cambiarla. Solo acciones reversibles: la lista
+// está en lib/autonomia/reglas.ts y el servidor rechaza cualquier otra.
+model PermisoDelAgente {
+  id     String              @id @default(cuid())
+  obraId String
+  // `<tipo de caso>:<acción>`, por ejemplo `contrato_por_vencer:enviar_a_firma`.
+  clase  String
+  estado EstadoPermisoAgente
+  // Cuántas aprobaciones seguidas había cuando la persona decidió.
+  aprobacionesSeguidas Int
+
+  decididoPorId String
+  decididoEn    DateTime  @default(now())
+  retiradoPorId String?
+  retiradoEn    DateTime?
+  motivoRetiro  String?
+
+  @@index([obraId, clase])
+}
