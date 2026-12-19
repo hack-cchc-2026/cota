@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { rutConPuntos } from "@/app/_ui/formato";
-import { hojaDe, SE_IMPRIME } from "@/app/_ui/hoja";
+import { hojaDe, sePuedeImprimir } from "@/app/_ui/hoja";
 import { textoDe } from "@/app/legajo/[id]/datos";
 import { db } from "@/lib/db";
 import { alcance } from "@/lib/permisos";
+import { PAPEL_DE_AUSENCIA } from "@/lib/reglas";
 import { inicioDe, sesionActual } from "@/lib/sesion";
 import { Imprimir } from "./Imprimir";
 
@@ -35,7 +36,7 @@ export default async function HojaParaFirmar({ params, searchParams }: PageProps
       contratoMarco: { include: { contratista: true } },
     },
   });
-  if (!documento || !(SE_IMPRIME as readonly string[]).includes(documento.tipo)) notFound();
+  if (!documento || !sePuedeImprimir(documento)) notFound();
   const texto = await textoDe(documento);
   if (texto === null) notFound();
 
@@ -64,7 +65,7 @@ export default async function HojaParaFirmar({ params, searchParams }: PageProps
     <main className="min-h-dvh bg-hundido px-4 py-6 print:bg-transparent print:p-0">
       <div className="mx-auto flex max-w-[21cm] flex-wrap items-center justify-between gap-x-6 gap-y-3 pb-4 print:hidden">
         <p className="max-w-[60ch] text-15 text-texto-suave">
-          En la hoja va solo el documento y el espacio para las firmas. Cuando esté firmado, súbelo a la carpeta del trabajador.
+          En la hoja va solo el documento y el espacio para las firmas. Cuando esté firmado, {documento.papel === PAPEL_DE_AUSENCIA ? "sube una foto en «Permisos y faltas»." : "súbelo a la carpeta del trabajador."}
         </p>
         <Imprimir alEntrar={abrir === "1"} />
       </div>

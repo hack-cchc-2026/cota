@@ -1,3 +1,5 @@
+import { PAPEL_DE_AUSENCIA } from "@/lib/reglas";
+
 // La hoja impresa de un contrato o un anexo, para firmarlo en papel.
 
 /** Solo estos documentos se imprimen para firmar. */
@@ -11,6 +13,10 @@ const TITULO_POR_TIPO: Record<string, string> = {
 // Las líneas de firma del texto («Firma del Trabajador: [sin firma]») se cambian por el espacio
 // para firmar a mano, que va al final de la hoja.
 const LINEA_DE_FIRMA = /^[ \t*_]*firma del (empleador|trabajador)\b.*$/gim;
+
+/** Si se puede imprimir para firmar: un contrato, un anexo o el comprobante de un permiso o una falta. */
+export const sePuedeImprimir = ({ tipo, papel }: { tipo: string; papel: string | null }) =>
+  (SE_IMPRIME as readonly string[]).includes(tipo) || papel === PAPEL_DE_AUSENCIA;
 
 /** El título y el cuerpo que van en la hoja, sin marcas de título ni líneas de firma. */
 export function hojaDe(texto: string, tipo: string): { titulo: string; cuerpo: string } {
