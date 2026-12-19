@@ -19,6 +19,7 @@ const CLASE: Record<ClaseDeMensaje, string> = {
   sugerencia: "Sugerencia del agente",
   solicitud: "Solicitud",
   plazo: "Plazo vencido",
+  falla: "Agente",
 };
 const CADA_MS = 6_000;
 const SEMAFORO_CADA_MS = 60_000;
@@ -29,8 +30,8 @@ const nombreCorto = (razonSocial: string) => razonSocial.replace(/,?\s+(limitada
 const ANCHO = "(min-width: 80rem)";
 const TODAS = "todas";
 const LARGO_MAXIMO = 1000;
-// Pasado este rato sin respuesta, se deja de decir que el agente está respondiendo.
-const ESPERA_DEL_AGENTE_MS = 3 * 60_000;
+// Pasado este rato sin respuesta, se da por perdida y se dice.
+const ESPERA_DEL_AGENTE_MS = 2 * 60_000;
 const PREGUNTAS = [
   "¿Qué falta para el estado de pago?",
   "¿Quién está habilitado hoy?",
@@ -162,9 +163,13 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
       if (!pregunta) setBorrador("");
     });
   }
-  const esperandoAlAgente = visibles.some(
-    (m) => m.alAgente && !m.respondido && Date.now() - Date.parse(m.creadoEn) < ESPERA_DEL_AGENTE_MS,
-  );
+  const sinRespuesta = visibles.filter((m) => m.alAgente && !m.respondido);
+  const reciente = (m: MensajeDelChat) => Date.now() - Date.parse(m.creadoEn) < ESPERA_DEL_AGENTE_MS;
+  const esperandoAlAgente = sinRespuesta.some(reciente);
+  // Solo por la última pregunta: una vieja sin respuesta no deja el aviso pegado para siempre.
+  const ultima = visibles.findLast((m) => m.alAgente);
+  const agenteNoRespondio =
+    !esperandoAlAgente && ultima != null && !ultima.respondido && ultima.esMio && Date.now() - Date.parse(ultima.creadoEn) < 15 * 60_000;
 
   return (
     <>
@@ -242,7 +247,9 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                     className={cx(
                       "rounded-bloque px-3 py-2.5",
                       mensaje.esMio && "ml-6",
-                      mensaje.clase === "escalamiento" || mensaje.clase === "plazo"
+                      mensaje.clase === "falla"
+                        ? "bg-mal-suave"
+                        : mensaje.clase === "escalamiento" || mensaje.clase === "plazo"
                         ? "bg-ojo-suave"
                         : mensaje.esMio || (mensaje.esAviso && mensaje.esParaMi)
                           ? "bg-primario-suave"
@@ -289,7 +296,8 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                 ))}
               </ul>
             )}
-            {esperandoAlAgente && <p className="mt-2.5 px-1 text-13 text-texto-suave">El agente está respondiendo…</p>}
+            {esperandoAlAgente && <p className="mt-2.5 px-1 text-13 text-texto-suave">El agente está revisando…</p>}
+            {agenteNoRespondio && <p className="mt-2.5 px-1 text-13 text-mal">El agente no pudo responder, intenta de nuevo.</p>}
             <div ref={fin} />
           </div>
 

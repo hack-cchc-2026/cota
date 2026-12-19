@@ -13,7 +13,7 @@ const AL_AGENTE = /@agente\b/i;
 const RETIRADO = "Mensaje retirado: traía un dato de salud, que no va en el chat.";
 
 /** Las clases de lo que se ve en el chat: las tres de un aviso del agente y las de lo conversado. */
-export type ClaseDeMensaje = "aviso" | "recordatorio" | "escalamiento" | "mensaje" | "respuesta" | "sugerencia" | "solicitud" | "plazo";
+export type ClaseDeMensaje = "aviso" | "recordatorio" | "escalamiento" | "mensaje" | "respuesta" | "sugerencia" | "solicitud" | "plazo" | "falla";
 
 export type MensajeDelChat = {
   id: string;
