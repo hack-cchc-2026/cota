@@ -22,6 +22,7 @@ import { anotar } from './bucle'
 import { calendarioOSupuesto, hayAsistencia } from './calendario'
 import type { Contexto } from './contexto'
 import { comoFecha } from './dia'
+import { aclararCotizado } from './mes'
 
 // Lo que hace el agente con los permisos, vacaciones, faltas y licencias después de redactar el
 // comprobante: avisa cuando quedan de acuerdo, recuerda lo que falta firmar y el regreso, y pregunta si
@@ -133,6 +134,7 @@ export async function atenderAusencia(contexto: Contexto, documentoId: string) {
   switch (evento.plazo) {
     case 'ausencia_acordada':
       if (a.estado !== 'lista') return
+      await aclararCotizado(a)
       await enviar(
         { paraEmpresaId: marco.obra.mandanteId },
         'aviso',

@@ -23,3 +23,10 @@ El veredicto esperado es criterio de obra; lo confirma legal, como en `examen/ca
 4. Al confirmar, corre la revisión de siempre y deja el aviso, que aparece en el chat.
 
 Todos los datos son inventados. Ningún archivo trae nacionalidad, salud ni antecedentes.
+
+## Un legajo completo en un solo PDF
+
+`Legajo completo en un solo PDF - Felipe Carvajal Mora.pdf` trae los cuatro papeles de Felipe
+Carvajal en un solo archivo, una página por papel, como cuando un contratista escanea todo
+junto. Sirve para probar si el agente separa los documentos de un mismo archivo. Hoy no lo
+hace: trata cada archivo como un solo documento.
