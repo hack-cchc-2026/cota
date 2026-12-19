@@ -129,6 +129,10 @@ function pasoDe(fila: Fila): { texto: string; rechazo?: string } {
       const asunto = texto(entrada.asunto);
       return con(`${verbo} ${aQuien}${asunto ? `: ${asunto}` : ""}`, `Intentó avisar ${aQuien}`);
     }
+    case "resumir_semana": {
+      const para = entrada.para === "contratista" ? "para el contratista" : "de toda la obra";
+      return con(`Escribió el resumen de la semana ${para}`, "Intentó escribir el resumen de la semana");
+    }
     default: {
       const propuesto = PROPUESTO[fila.accion];
       if (propuesto) return con(`Propuso ${propuesto}. La decide una persona`, `Intentó proponer ${propuesto}`);
@@ -168,6 +172,7 @@ function resumenDelAgente(filas: Fila[], trabajador: string | null, contratista:
     avisos.length > 0 ? "avisó al contratista" : null,
     escalados.length > 0 ? "escaló a la constructora" : null,
     ...propuestas.map(({ accion }) => `propuso ${PROPUESTO[accion]}`),
+    de("resumir_semana").length > 0 ? "escribió el resumen de la semana" : null,
   ].filter(Boolean);
 
   const frase = (partes: (string | null)[]) => {
@@ -240,6 +245,8 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
       return `Pidió revisar una desvinculación antes de firmar nada${de}.`;
     case "pedir_parte":
       return "Pidió el parte de la mañana.";
+    case "pedir_resumen_semanal":
+      return "Pidió el resumen de la semana del agente.";
     case "aprobar_caso":
       return `Aprobó lo que el agente proponía en un caso${de}.`;
     case "rechazar_caso":
