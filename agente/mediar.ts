@@ -274,13 +274,33 @@ async function observacion(evento: Mediacion, contexto: Contexto, caso: CasoConT
       },
       select: { id: true, nombre: true },
     })
-    await db.propuesta.update({
-      where: { id: caso.propuestaId! },
-      data: { documentoId: rehecho.id, ...(salida.resumen ? { fundamento: salida.resumen } : {}) },
-    })
   }
-  // Si el caso esperaba que alguien decidiera, sigue así; si estaba abierto, ahora espera al contratista.
-  const espera = caso.estado === 'abierto'
+  // Con el documento rehecho, el contratista vuelve a decidir si lo envía a firma. Si ya había
+  // rechazado la propuesta anterior, esa fila quedó cerrada y hace falta una nueva.
+  let propuestaId = caso.propuestaId
+  if (rehecho) {
+    const resumen = salida.resumen ?? propuesta!.resumen
+    const anterior = caso.propuestaId ? await db.propuesta.findUnique({ where: { id: caso.propuestaId }, select: { estado: true } }) : null
+    if (anterior?.estado === 'pendiente') {
+      await db.propuesta.update({ where: { id: caso.propuestaId! }, data: { documentoId: rehecho.id, fundamento: resumen } })
+    } else {
+      const nueva = await db.propuesta.create({
+        data: {
+          tipo: 'envio_a_firma',
+          obraId: marco.obraId,
+          contratoMarcoId: marco.id,
+          asignacionId: caso.asignacionId,
+          fundamento: resumen,
+          documentoId: rehecho.id,
+          eventoId: evento.id,
+        },
+      })
+      propuestaId = nueva.id
+    }
+  }
+  // Con documento rehecho, el contratista decide si lo envía a firma. Si no, el caso que esperaba
+  // una decisión sigue así, y el que estaba abierto ahora espera al contratista.
+  const espera = !rehecho && caso.estado === 'abierto'
   await db.caso.update({
     where: { id: caso.id },
     data: {
@@ -288,7 +308,18 @@ async function observacion(evento: Mediacion, contexto: Contexto, caso: CasoConT
       textoAdministrativo: salida.textoAdministrativo,
       textoContratista: salida.textoContratista,
       ...(rehecho && propuesta
-        ? { propuesta: { ...propuesta, documentoId: rehecho.id, resumen: salida.resumen ?? propuesta.resumen } }
+        ? {
+            estado: 'esperando_aprobacion' as const,
+            propuesta: {
+              accion: 'enviar_a_firma' as const,
+              decide: 'contratista' as const,
+              documentoId: rehecho.id,
+              resumen: salida.resumen ?? propuesta.resumen,
+            },
+            propuestaId,
+            plazo: new Date(`${plazo}T00:00:00Z`),
+            siguientePaso: `Recordatorio a ${marco.contratista.razonSocial}; si sigue sin respuesta, aviso al administrador de obra.`,
+          }
         : {}),
       ...(espera
         ? {

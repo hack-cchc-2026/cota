@@ -2,17 +2,20 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import { Tooltip } from "@base-ui/react/tooltip";
-import { Bell, CalendarCheck, CalendarRange, FileText, Flag, FolderOpen, LayoutDashboard, ReceiptText, Scale, LogOut, Menu as IconoMenu, PanelLeftClose, PanelLeftOpen, ScanSearch, UserPlus, Users, X } from "lucide-react";
+import { Bell, Building2, CalendarCheck, CalendarRange, DoorOpen, FileText, FileCheck2, Flag, FolderOpen, LayoutDashboard, ReceiptText, Scale, LogOut, Menu as IconoMenu, PanelLeftClose, PanelLeftOpen, ScanSearch, UserPlus, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { cx } from "./estilos";
 import { Marca } from "./Marca";
 
-const ICONOS = { inicio: LayoutDashboard, casos: FolderOpen, gente: Users, dia: CalendarCheck, mes: ReceiptText, sancion: Scale, agente: ScanSearch, cargar: UserPlus, contrato: FileText, alerta: Bell, semana: CalendarRange, meta: Flag } as const;
+const ICONOS = { inicio: LayoutDashboard, casos: FolderOpen, gente: Users, dia: CalendarCheck, mes: ReceiptText, sancion: Scale, agente: ScanSearch, cargar: UserPlus, contrato: FileText, alerta: Bell, semana: CalendarRange, meta: Flag, porteria: DoorOpen, obras: Building2, fiscalizacion: FileCheck2 } as const;
 
-/** `tambien`: otras direcciones que cuentan como estar en este destino. */
-export type Destino = { href: string; nombre: string; icono: keyof typeof ICONOS; tambien?: string[] };
+/**
+ * `tambien`: otras direcciones que cuentan como estar en este destino. `accesorio`: va abajo,
+ * separado de lo que sirve al trabajo de todos los días.
+ */
+export type Destino = { href: string; nombre: string; icono: keyof typeof ICONOS; tambien?: string[]; accesorio?: boolean };
 
 type Props = {
   destinos: Destino[];
@@ -48,8 +51,9 @@ export function Menu({ destinos, nombre, rol, empresa, plegadoAlEntrar, salir }:
   const lista = (angosto: boolean, alElegir?: () => void) => (
     <nav aria-label="Secciones">
       <ul className="space-y-0.5">
-        {destinos.map((destino) => {
+        {destinos.map((destino, indice) => {
           const Icono = ICONOS[destino.icono];
+          const primeroAccesorio = destino.accesorio && !destinos[indice - 1]?.accesorio && indice > 0;
           const esActivo = destino.href === activo;
           const enlace = (
             <Link
@@ -60,7 +64,11 @@ export function Menu({ destinos, nombre, rol, empresa, plegadoAlEntrar, salir }:
               className={cx(
                 "flex h-10 items-center gap-3 rounded-fila text-15 transition-colors duration-150",
                 angosto ? "w-10 justify-center" : "px-3",
-                esActivo ? "bg-primario-suave font-medium text-primario" : "text-texto-suave hover:bg-hundido hover:text-texto",
+                esActivo
+                  ? "bg-primario-suave font-medium text-primario"
+                  : destino.accesorio
+                    ? "text-texto-tenue hover:bg-hundido hover:text-texto"
+                    : "text-texto-suave hover:bg-hundido hover:text-texto",
               )}
             >
               <Icono size={20} strokeWidth={TRAZO} aria-hidden className="shrink-0" />
@@ -68,7 +76,7 @@ export function Menu({ destinos, nombre, rol, empresa, plegadoAlEntrar, salir }:
             </Link>
           );
           return (
-            <li key={destino.href}>
+            <li key={destino.href} className={cx(primeroAccesorio && "mt-3 border-t border-borde pt-3")}>
               {angosto ? (
                 <Tooltip.Root>
                   <Tooltip.Trigger render={enlace} />

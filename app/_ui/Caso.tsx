@@ -61,10 +61,19 @@ function Sello({ caso }: { caso: Caso }) {
 function DePersona({ texto }: { texto: string }) {
   const [, quien, dicho] = texto.match(/^(.*?):\s*«(.*)»\s*$/s) ?? [];
   if (!quien || !dicho) return <span className="text-15 font-medium">{texto}</span>;
+  // Un rechazo con contrapropuesta trae dos citas: lo que dijo y lo que le propuso a la otra parte.
+  const [motivo, contrapropuesta] = dicho.split(/»\s*Propuso a la otra parte:\s*«/);
+  const cita = "mt-1 block border-l-2 border-borde-fuerte pl-2.5 text-texto-suave";
   return (
     <span className="text-15">
       <span className="font-medium">{quien}</span>
-      <span className="mt-1 block border-l-2 border-borde-fuerte pl-2.5 text-texto-suave">{dicho}</span>
+      <span className={cita}>{motivo}</span>
+      {contrapropuesta && (
+        <>
+          <span className="mt-2 block font-medium">Propuso a la otra parte</span>
+          <span className={cita}>{contrapropuesta}</span>
+        </>
+      )}
     </span>
   );
 }

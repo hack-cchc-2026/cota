@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { decidirEntrada, decidirEntreVarias, type EstadoEnLaObra } from "./decidir";
 import { leerRut, reconocer, type Persona } from "./entender";
-import { responder } from "./frases";
+import { horaDicha, nombreDicho, responder } from "./frases";
+import { claveDeAudio } from "./guion";
 
 const soto = { contratistaId: "soto", contratista: "Pinturas Soto SpA" };
 const maipo = { contratistaId: "maipo", contratista: "Enfierraduras Maipo Ltda." };
@@ -105,13 +106,32 @@ test("con dos asignaciones basta una que lo deje entrar", () => {
   assert.deepEqual(decidirEntreVarias([{ ...ESTADO, ingreso: "pendiente" }, ESTADO], HOY), { entra: true });
 });
 
-test("la respuesta siempre trae una salida y no repite datos personales", () => {
-  const no = responder.noAutorizado("Hernán Poblete Garrido", "Pinturas Soto", "falta_firma");
-  assert.match(no, /^Portería, aquí control\./);
-  assert.match(no, /le falta un papel firmado/);
-  assert.match(no, /Ya le avisé a Pinturas Soto\. Que espere en portería\./);
-  assert.match(responder.autorizado("Hernán Poblete Garrido", "Pinturas Soto", "9:02"), /^Portería, aquí control\. Autorizado\. .*Registré su ingreso a las 9:02/);
-  assert.match(responder.noAutorizado("Diego Contreras", "Pinturas Soto", "falta_aprobar_ingreso"), /Ya le avisé a la constructora\./);
-  assert.match(responder.noEncontrado(), /Pídale el RUT/);
-  assert.match(responder.varias(2, ["Pinturas Soto", "Enfierraduras Maipo"]), /de Pinturas Soto y Enfierraduras Maipo/);
+test("la respuesta habla como control por radio y trae una salida", () => {
+  const no = responder.noAutorizado("Sergio Valdés Orellana", "Pinturas Soto", "falta_firma");
+  assert.equal(no, "Portería, aquí control. Negativo, Sergio Valdés no puede entrar: le falta firmar un papel. Ya le avisé a Pinturas Soto. Que espere ahí. Cambio.");
+  assert.match(responder.noAutorizado("Diego Contreras Lillo", "Pinturas Soto", "falta_aprobar_ingreso"), /Ya le avisé a la constructora\./);
+  assert.equal(
+    responder.autorizado("Sergio Valdés Orellana", "Pinturas Soto", "9:02"),
+    "Portería, aquí control. Afirmativo, Sergio Valdés, de Pinturas Soto, puede pasar. Quedó registrado a las nueve y dos. Cambio.",
+  );
+  assert.match(responder.noEncontrado(), /Pídale el carnet/);
+  assert.match(responder.varias(2, ["Pinturas Soto", "Enfierraduras Maipo"]), /Tengo dos con ese nombre, de Pinturas Soto y Enfierraduras Maipo/);
+  // Nunca dice «autorizado» ni «autorizada»: no supone el género.
+  for (const texto of [no, responder.autorizado("Rosa Cárdenas Vidal", "Pinturas Soto", "8:00")]) assert.doesNotMatch(texto, /autorizad/);
+});
+
+test("dice las horas y los nombres como se dicen por radio", () => {
+  assert.equal(horaDicha("9:02"), "las nueve y dos");
+  assert.equal(horaDicha("13:30"), "la una y media");
+  assert.equal(horaDicha("8:00"), "las ocho en punto");
+  assert.equal(horaDicha("12:15"), "las doce y cuarto");
+  assert.equal(horaDicha("17:41"), "las cinco y cuarenta y una");
+  assert.equal(nombreDicho("Sergio Valdés Orellana"), "Sergio Valdés");
+  assert.equal(nombreDicho("Rosa Elena Muñoz Tapia"), "Rosa Muñoz");
+});
+
+test("el audio grabado del guion sirve a cualquier hora", () => {
+  const a = responder.autorizado("Sergio Valdés Orellana", "Pinturas Soto", "9:02");
+  const b = responder.autorizado("Sergio Valdés Orellana", "Pinturas Soto", "16:47");
+  assert.equal(claveDeAudio(a), claveDeAudio(b));
 });

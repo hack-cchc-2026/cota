@@ -9,3 +9,14 @@ Lo que sostiene las reglas del agente:
 - las respuestas a las dudas legales abiertas (ver CLAUDE.md, sección 15).
 
 **Área dueña:** legal.
+
+## Pendiente del abogado
+
+`respaldos.json` tiene 19 respaldos oficiales **por confirmar, uno por uno**. Cómo revisarlos y
+anotar la respuesta está en `CLAUDE.md` de esta misma carpeta.
+
+| Archivo | Qué es |
+|---|---|
+| `respaldos.json` | Los documentos de la Dirección del Trabajo que cita el agente, con su enlace y su estado |
+| `desvinculacion.json` | Las reglas con que el agente revisa un término de contrato |
+| `jornada.json` | Las reglas con que el agente revisa un acuerdo sobre días u horarios |

@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { completarAmonestacion } from "@/prisma/amonestacion";
 import { completarNomina } from "@/prisma/carpeta";
 import { cargarPortero } from "@/prisma/porteria";
+import { completarAromos } from "@/prisma/aromos";
 import { completarCasos } from "@/prisma/casos";
 import { completarHorario } from "@/prisma/horario";
 import { cargarNoviembre } from "@/prisma/noviembre";
@@ -33,6 +34,7 @@ async function cargarSiEstaVacia() {
     if (await completarHorario(db)) console.log("Se agrega el horario de la obra al contrato marco.");
     if (await completarNomina(db)) console.log("Se agrega la nómina de la carpeta de la demo.");
     if (await cargarPortero(db)) console.log("Se agrega el portero de la obra.");
+    if (await completarAromos(db)) console.log("Se agrega la segunda obra, Condominio Los Aromos.");
     for (const agregado of await completarCasos(db)) console.log(`Se agregan ${agregado}.`);
     await db.$disconnect();
     return;

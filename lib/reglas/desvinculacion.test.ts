@@ -24,9 +24,10 @@ const BASE: EntradaDeDesvinculacion = {
   fuero: false,
 }
 
-test('el archivo de reglas se puede leer y todo está por confirmar', () => {
-  assert.ok(REGLAS.causales.every((c) => c.por_confirmar))
-  assert.ok(REGLAS.impedimentos.every((c) => c.por_confirmar))
+// El abogado cambia por_confirmar a medida que confirma: aquí solo se revisa que estén todas.
+test('el archivo de reglas se puede leer y trae las causales y los impedimentos', () => {
+  assert.ok(REGLAS.causales.length >= 5)
+  assert.ok(REGLAS.impedimentos.length >= 3)
 })
 
 test('con cotizaciones pendientes se frena y lo primero es ponerse al día', () => {

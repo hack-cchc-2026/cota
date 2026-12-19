@@ -1,6 +1,6 @@
 import { puede } from "@/lib/permisos";
 import { respuestaDeConsulta } from "@/lib/porteria";
-import { hablar } from "@/lib/porteria/voz";
+import { hablarEnVivo } from "@/lib/porteria/voz";
 import { sesionActual } from "@/lib/sesion";
 
 /**
@@ -15,7 +15,7 @@ export async function GET(_pedido: Request, { params }: RouteContext<"/porteria/
   const { id } = await params;
   const texto = await respuestaDeConsulta(sesion.quien, id);
   if (!texto) return new Response(null, { status: 404 });
-  const audio = await hablar(texto);
+  const audio = await hablarEnVivo(texto);
   if (!audio) return new Response(null, { status: 503 });
   return new Response(audio, {
     headers: { "content-type": "audio/mpeg", "cache-control": "private, max-age=600", "x-content-type-options": "nosniff" },

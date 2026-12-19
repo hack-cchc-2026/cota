@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import { cx, enlace } from "@/app/_ui/estilos";
 import { cuantos, momentoCorto, rutConPuntos } from "@/app/_ui/formato";
-import { Aviso } from "@/app/_ui/Pagina";
 import { Tarjeta } from "@/app/_ui/Tarjeta";
 import type { CierreDelMes } from "@/lib/mes";
 import { fechaLarga, nombreDelMes, pesos } from "@/lib/reglas";
 import { partesDe } from "@/app/_ui/retencion";
+import { estadoDePago, type EstadoDePago } from "@/app/_ui/estadoDePago";
 
 type Retencion = CierreDelMes["retenciones"][number];
 
@@ -18,6 +18,46 @@ const ESTADO = {
 const parte = "text-13 font-medium text-texto-suave";
 
 const dias = (n: number | null) => (n == null ? "Sin dato" : String(n));
+
+const TONO_DEL_PAGO: Record<EstadoDePago["tono"], { barra: string; sello: string; nombre: string }> = {
+  mal: { barra: "before:bg-mal", sello: "bg-mal text-white", nombre: "No se cursa" },
+  bien: { barra: "before:bg-bien", sello: "bg-bien-suave text-texto", nombre: "Se cursa" },
+  espera: { barra: "before:bg-borde-fuerte", sello: "bg-hundido text-texto-suave", nombre: "En revisión" },
+};
+
+/** Lo primero que ve la constructora: si puede pagar este mes, por qué no, cuánto se retiene y qué lo libera. */
+function EstadoDelPago({ estado }: { estado: EstadoDePago }) {
+  const tono = TONO_DEL_PAGO[estado.tono];
+  const filas: [string, ReactNode][] = [
+    ["Por qué", estado.porque.length === 1 ? estado.porque[0] : (
+      <ul className="grid gap-0.5">
+        {estado.porque.map((razon) => (
+          <li key={razon}>{razon}</li>
+        ))}
+      </ul>
+    )],
+    ["Cuánto se retiene", estado.retiene],
+    ...(estado.libera ? [["Qué lo libera", estado.libera] as [string, ReactNode]] : []),
+  ];
+  return (
+    <section aria-labelledby="estado-de-pago" className={cx(TARJETA, tono.barra, "px-5 py-4")}>
+      <span className={cx("inline-flex h-6 items-center rounded-full px-2.5 text-13 font-medium whitespace-nowrap", tono.sello)}>
+        {tono.nombre}
+      </span>
+      <h2 id="estado-de-pago" className="mt-2 text-22 font-medium text-balance">
+        {estado.titulo}
+      </h2>
+      <dl className="mt-3 grid gap-x-6 gap-y-2.5 border-t border-borde pt-3 @2xl:grid-cols-[10rem_minmax(0,1fr)]">
+        {filas.map(([rotulo, valor]) => (
+          <div key={rotulo} className="contents">
+            <dt className={parte}>{rotulo}</dt>
+            <dd className="-mt-2 text-pretty @2xl:mt-0">{valor}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
 
 /**
  * La retención que propone el agente, con la forma de un caso: cuánto, por qué, cómo se calculó
@@ -100,10 +140,22 @@ export function Mes({ cierre, decidir }: { cierre: CierreDelMes; decidir?: (rete
   const noCalzan = personas.filter((p) => p.diasCotizados == null || p.diasCotizados < p.diasTrabajados).length;
   // Lo que espera una decisión va arriba; lo ya decidido, después.
   const enOrden = [...retenciones].sort((a, b) => Number(a.estado !== "pendiente") - Number(b.estado !== "pendiente"));
+  const estado = estadoDePago({
+    mes,
+    contratista: cierre.marco.contratista.razonSocial,
+    faltan: cierre.faltan,
+    personas: personas.length,
+    // Sin planilla de cotizaciones no hay días cotizados que comparar: eso ya lo dice el papel que falta.
+    sinCotizar: personas.filter((p) => p.diasCotizados != null && p.diasCotizados < p.diasTrabajados).length,
+    enRevision: cierre.enRevision,
+    vencido: cierre.vencido,
+    limite: fechaLarga(cierre.limite),
+    retenciones,
+  });
 
   return (
     <div className="mt-5 grid gap-3">
-      {cierre.enRevision && <Aviso tono="neutro">Estoy leyendo los papeles de {mes} y cruzándolos con la asistencia.</Aviso>}
+      <EstadoDelPago estado={estado} />
 
       {enOrden.map((retencion) => (
         <TarjetaDeRetencion

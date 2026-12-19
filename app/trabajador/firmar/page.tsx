@@ -51,9 +51,9 @@ export default async function Firmar({ searchParams }: PageProps<"/trabajador/fi
                 {papel.firmoElEmpleador ? " Tu empleador ya lo firmó." : ""}
               </p>
               <div className="mt-3 flex flex-wrap gap-3">
-                <a href={`/documentos/${papel.documentoId}`} target="_blank" className={boton("secundario")}>
+                <Link href={`/trabajador/documento/${papel.documentoId}?de=firmar`} className={boton("secundario")}>
                   Leerlo
-                </a>
+                </Link>
                 {carpeta.aceptado.firma_electronica && (
                   <form action={firmar.bind(null, papel.documentoId)}>
                     <button className={boton("principal")}>Firmar</button>
@@ -81,9 +81,9 @@ export default async function Firmar({ searchParams }: PageProps<"/trabajador/fi
           <ul className="mt-2 border-t border-borde">
             {firmados.map((papel) => (
               <li key={papel.documentoId} className="border-b border-borde py-3">
-                <a href={`/documentos/${papel.documentoId}`} target="_blank" className={`text-16 ${enlace}`}>
+                <Link href={`/trabajador/documento/${papel.documentoId}?de=firmar`} className={`text-16 ${enlace}`}>
                   {papel.nombre}
-                </a>
+                </Link>
                 <p className="text-15 text-texto-suave">
                   Firmado {momentoCorto(papel.firmadoEn!)}.
                   {papel.copiaEnviadaA ? ` Copia a ${papel.copiaEnviadaA}.` : ""}
