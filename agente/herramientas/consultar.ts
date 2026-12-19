@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { db } from '../../lib/db'
+import { REGLA_DE_LA_EMPRESA } from '../../lib/reglas'
 import { buscarAsignacion, ErrorDeHerramienta } from '../contexto'
 import { evaluar } from '../evaluar'
 import { fichaDeTrabajador, reglasDelMarco } from '../lecturas'
@@ -69,7 +70,7 @@ export const legajoDelTrabajador = definir({
 export const correccionesDeLaObra = definir({
   nombre: 'correcciones_de_la_obra',
   descripcion:
-    'Devuelve los veredictos que una persona cambió antes en esta obra y por qué. Es el criterio de la obra: tenlo en cuenta en tus juicios.',
+    'Devuelve los veredictos que una persona cambió antes en esta obra y por qué, las propuestas que rechazó y las reglas que la constructora pidió respetar siempre. Es el criterio de la obra: tenlo en cuenta en tus juicios y di cuándo lo aplicaste.',
   entrada: z.object({}),
   async ejecutar(_, { marco }) {
     // Solo las de este contratista: un motivo puede nombrar a trabajadores de otro.
@@ -81,6 +82,8 @@ export const correccionesDeLaObra = definir({
           { asignacion: { contratoMarco: { contratistaId: marco.contratistaId } } },
           // Lo que se rechazó de un caso vale como criterio para los casos del mismo tipo.
           { asignacionId: null, caso: { contratoMarco: { contratistaId: marco.contratistaId } } },
+          // Lo que la constructora le dijo al agente que respete siempre.
+          { asignacionId: null, casoId: null, regla: REGLA_DE_LA_EMPRESA },
         ],
       },
       include: { caso: { select: { tipo: true } } },
@@ -90,9 +93,11 @@ export const correccionesDeLaObra = definir({
     return correcciones.map(({ id, creadaEn, estadoAnterior, estadoNuevo, regla, caso, motivo }) => ({
       correccionId: id,
       fecha: creadaEn.toISOString().slice(0, 10),
-      ...(caso
-        ? { propuestaRechazadaEnUnCasoDe: caso.tipo, regla }
-        : { estadoAnterior, estadoNuevo }),
+      ...(regla === REGLA_DE_LA_EMPRESA && !caso
+        ? { reglaDeLaEmpresa: true }
+        : caso
+          ? { propuestaRechazadaEnUnCasoDe: caso.tipo, regla }
+          : { estadoAnterior, estadoNuevo }),
       motivo,
     }))
   },
