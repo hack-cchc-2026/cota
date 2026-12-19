@@ -305,7 +305,15 @@ export async function avisarVencimientos(
     include: { trabajador: true },
   })
   const tocan = resultado.vencimientos.filter((v) => avisoDeVencimiento(v.hasta, evento.fecha) !== null)
-  const porVencer = tocan.filter((v) => v.hasta >= evento.fecha)
+  // Desde diez días antes lo lleva el parte de la mañana: si ya abrió el caso, no se escribe dos veces.
+  const claveDelCaso = (v: (typeof tocan)[number]) => `papel_por_vencer:${asignacionId}:${v.documentoId}:${v.hasta}`
+  const conCaso = await db.caso.findMany({
+    where: { clave: { in: tocan.map(claveDelCaso) } },
+    select: { clave: true },
+  })
+  const porVencer = tocan.filter(
+    (v) => v.hasta >= evento.fecha && !conCaso.some((c) => c.clave === claveDelCaso(v)),
+  )
   if (porVencer.length > 0) {
     const lista = porVencer.map((v) => `el ${v.papel} vale hasta el ${fechaConAno(v.hasta)}`).join(' y ')
     await enviar(evento, 'recordatorio', {

@@ -62,7 +62,23 @@ async function revisarMarco(evento: Parte, contratoMarcoId: string): Promise<Sal
   // Si el borrador ya salió a firma por otro camino (desde el legajo), no hay nada que aprobar.
   const casos: typeof todos = []
   for (const caso of todos) {
-    if (caso.estado === 'esperando_aprobacion' && caso.decision?.documento?.enviadoAFirmaEn) {
+    // Ya no tiene ingreso en la obra: no queda nada que pedir por él ni se renovó ningún papel.
+    if (
+      caso.estado !== 'cerrado' &&
+      CIERRE[caso.tipo] &&
+      caso.asignacion &&
+      caso.asignacion.ingreso !== 'aprobado'
+    ) {
+      await cerrarResuelto(contexto, caso, 'sin_ingreso')
+      casos.push({ ...caso, estado: 'cerrado' as const })
+    } else if (caso.cierre === 'sin_ingreso' && situaciones.has(caso.clave)) {
+      // Le volvieron a aprobar el ingreso y lo que estaba pendiente sigue igual.
+      await db.caso.update({
+        where: { id: caso.id },
+        data: { estado: 'abierto', cerradoEn: null, cierre: null },
+      })
+      casos.push({ ...caso, estado: 'abierto' as const })
+    } else if (caso.estado === 'esperando_aprobacion' && caso.decision?.documento?.enviadoAFirmaEn) {
       await cerrarResuelto(contexto, caso, 'enviado_a_firma')
       casos.push({ ...caso, estado: 'cerrado' as const })
     } else casos.push(caso)
@@ -136,11 +152,13 @@ async function revisarMarco(evento: Parte, contratoMarcoId: string): Promise<Sal
 
 const ENVIADO = (n: string) => `El documento de ${n} ya se envió a firma. Cierro el caso.`
 
+const SIN_INGRESO = (n: string) => `${n} ya no tiene su ingreso aprobado en la obra. Cierro el caso.`
+
 const CIERRE: Record<string, (nombre: string) => string> = {
   contrato_por_vencer: (n) => `Vi que el contrato de ${n} ya tiene otra fecha de término. Cierro el caso.`,
   termino_de_contrato: (n) => `El contrato de ${n} ya no termina en esa fecha. Cierro el caso.`,
   papel_por_vencer: (n) => `Llegó el papel renovado de ${n}. Cierro el caso.`,
-  ausencias_repetidas: (n) => `${n} volvió a marcar asistencia. Cierro el caso.`,
+  ausencias_repetidas: (n) => `${n} volvió a venir a la obra. Cierro el caso.`,
 }
 
 /** Lo que se resolvió solo se cierra sin molestar a nadie, y queda escrito por qué. */
@@ -153,7 +171,9 @@ async function cerrarResuelto(
   const texto =
     motivo === 'enviado_a_firma'
       ? ENVIADO(nombre)
-      : (CIERRE[caso.tipo] ?? (() => 'Ya no hace falta. Cierro el caso.'))(nombre)
+      : motivo === 'sin_ingreso'
+        ? SIN_INGRESO(nombre)
+        : (CIERRE[caso.tipo] ?? (() => 'Ya no hace falta. Cierro el caso.'))(nombre)
   await db.caso.update({
     where: { id: caso.id },
     data: { estado: 'cerrado', cerradoEn: new Date(), cierre: motivo, plazo: null, siguientePaso: null },
@@ -192,7 +212,7 @@ async function entregarParte(evento: Parte, obra: { id: string; nombre: string; 
 
   const linea = (c: (typeof casos)[number]) => {
     const propuesta = PropuestaDelCaso.safeParse(c.propuesta).data
-    const decide = propuesta?.decide === 'mandante' ? 'la decides tú' : `decide ${quien(c)}`
+    const decide = propuesta?.decide === 'mandante' ? 'la decide usted' : `decide ${quien(c)}`
     if (c.estado === 'esperando_aprobacion' && propuesta) return `- ${c.titulo}. ${propuesta.resumen.replace(/\.$/, "")} (${decide}).`
     const plazo = c.plazo ? ` Si no hay respuesta el ${fechaConAno(c.plazo.toISOString().slice(0, 10))}: ${c.siguientePaso ?? 'sigo yo'}` : ''
     return `- ${c.titulo}.${plazo}`
@@ -203,10 +223,10 @@ async function entregarParte(evento: Parte, obra: { id: string; nombre: string; 
   const cuantas = (n: number) => (n === 1 ? 'una' : String(n))
   const partes = [
     cerrados.length > 0 && `${cuantas(cerrados.length)} ya ${cerrados.length === 1 ? 'se resolvió' : 'se resolvieron'}`,
-    enMarcha.length > 0 && `${cuantas(enMarcha.length)} las dejé en marcha`,
+    enMarcha.length > 0 && `${cuantas(enMarcha.length)} ${enMarcha.length === 1 ? 'la' : 'las'} dejé en marcha`,
     porAprobar.length > 0 &&
       `${cuantas(porAprobar.length)} ${porAprobar.length === 1 ? 'necesita' : 'necesitan'} una aprobación, con el documento ya redactado`,
-    escalados.length > 0 && `${cuantas(escalados.length)} ${escalados.length === 1 ? 'necesita' : 'necesitan'} que intervengas`,
+    escalados.length > 0 && `${cuantas(escalados.length)} ${escalados.length === 1 ? 'necesita' : 'necesitan'} que usted intervenga`,
   ].filter(Boolean)
   const cabeza =
     casos.length === 0
@@ -215,7 +235,7 @@ async function entregarParte(evento: Parte, obra: { id: string; nombre: string; 
   const texto = [
     cabeza,
     '',
-    ...bloque('Necesitan que intervengas', escalados),
+    ...bloque('Necesitan que usted intervenga', escalados),
     ...bloque('Esperan aprobación', porAprobar),
     ...bloque('Las dejé en marcha hoy', enMarcha),
     ...bloque('Siguen esperando respuesta', esperando),
