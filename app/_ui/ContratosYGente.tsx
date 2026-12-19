@@ -2,7 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import type { Alcance } from "@/lib/permisos";
 import type { Rol } from "@/prisma/generated/enums";
-import { fechaCorta, NOMBRE_DE_INGRESO, rutConPuntos } from "./formato";
+import { estaEnRevision, fechaCorta, NOMBRE_DE_INGRESO, rutConPuntos } from "./formato";
 import { Veredicto } from "./Veredicto";
 
 /**
@@ -86,12 +86,13 @@ export async function ContratosYGente({ ver, rol }: { ver: Alcance; rol: Rol }) 
                 <tbody className="divide-y divide-stone-100">
                   {contrato.asignaciones.map(({ id, trabajador, documentos, ...asignacion }) => {
                     const { funcion, veredicto, veredictoRazon, veredictoEn, ingreso } = asignacion;
-                    // Hay documentos más nuevos que el último veredicto: el agente todavía no los revisa.
-                    const enRevision = documentos.some((documento) => !veredictoEn || documento.creadoEn > veredictoEn);
+                    const enRevision = estaEnRevision({ veredictoEn, documentos });
                     return (
                     <tr key={id} className="align-top">
                       <td className="px-4 py-2">
-                        <p className="font-medium">{trabajador.nombre}</p>
+                        <Link href={`/legajo/${id}`} className="font-medium hover:underline">
+                          {trabajador.nombre}
+                        </Link>
                         <p className="text-xs text-stone-500">{rutConPuntos(trabajador.rut)}</p>
                       </td>
                       <td className="px-4 py-2 text-stone-700">{funcion ?? (documentos.length > 0 ? "—" : "Sin contrato cargado")}</td>
