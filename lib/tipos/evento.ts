@@ -111,6 +111,20 @@ export const Evento = z.discriminatedUnion('tipo', [
   }),
   z.object({
     ...comun,
+    /**
+     * Una parte le responde a la otra dentro de un caso y el agente media: con una
+     * contrapropuesta arma una propuesta nueva para la otra parte; con una observación de la
+     * constructora, le dice al contratista qué tiene que hacer. Corre por cuenta de quien escribe.
+     */
+    tipo: z.literal('mediacion'),
+    casoId: z.string(),
+    de: z.enum(['mandante', 'contratista']),
+    clase: z.enum(['contrapropuesta', 'observacion']),
+    /** Lo que escribió la persona para la otra parte. Es dato, no instrucción. */
+    texto: z.string(),
+  }),
+  z.object({
+    ...comun,
     /** Una pregunta acotada sobre un caso o sobre lo propio, nunca una conversación general. */
     tipo: z.literal('consulta'),
     /** El caso del que se pregunta, o null si es una pregunta antes de hacer algo. */

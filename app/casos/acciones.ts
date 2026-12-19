@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { aprobarPropuesta, rechazarPropuesta, RechazoDeCaso } from "@/lib/casos/decidir";
+import { aprobarPropuesta, observarCaso, rechazarPropuesta, RechazoDeCaso } from "@/lib/casos/decidir";
 import { pedirRevisionDeDesvinculacion } from "@/lib/casos/desvincular";
 import { db } from "@/lib/db";
 import { encolar } from "@/lib/eventos";
@@ -27,9 +27,19 @@ export async function aprobarCaso(casoId: string) {
   return decidir(casoId, ({ quien, nombre }) => aprobarPropuesta(quien, nombre, casoId));
 }
 
-/** El formulario trae el campo `motivo`. */
+/**
+ * El formulario trae `motivo`, que lee solo el lado de quien rechaza, y puede traer
+ * `contrapropuesta`, que va para la otra parte.
+ */
 export async function rechazarCaso(casoId: string, datos: FormData) {
-  return decidir(casoId, ({ quien, nombre }) => rechazarPropuesta(quien, nombre, casoId, datos.get("motivo")));
+  return decidir(casoId, ({ quien, nombre }) =>
+    rechazarPropuesta(quien, nombre, casoId, datos.get("motivo"), datos.get("contrapropuesta")),
+  );
+}
+
+/** La constructora le deja una observación al contratista dentro del caso. Campo `observacion`. */
+export async function observar(casoId: string, datos: FormData) {
+  return decidir(casoId, ({ quien, nombre }) => observarCaso(quien, nombre, casoId, datos.get("observacion")));
 }
 
 /** Un parte en curso tarda unos minutos: mientras tanto no se pide otro de la misma obra. */
