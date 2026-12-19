@@ -33,15 +33,15 @@ const DIAS = tabla(leer('situaciones/02-f30-no-cubre-a-todos.md'), 'Días trabaj
     return { ...persona, dias: Number(dias) }
   },
 )
-const COTIZADOS = tabla(
+export const COTIZADOS = tabla(
   leer('situaciones/02-f30-no-cubre-a-todos.md'),
   'Planilla de cotizaciones de noviembre',
 ).map(([nombre, dias]) => ({ ...LISTA.find((p) => p.nombre === nombre)!, dias: Number(dias) }))
 
-const f30 = (mes = 'noviembre de 2026') =>
+export const f30 = (mes = 'noviembre de 2026') =>
   `Certificado de cumplimiento de obligaciones laborales y previsionales (F30-1)\n\nEmpresa contratista: Pinturas Soto Limitada, RUT 77.153.294-2\nEmpresa principal: Constructora Andes SpA\nObra: Edificio Torre B\nPeríodo: ${mes}\n\nNo registra deudas previsionales ni reclamos pendientes.`
 
-const planilla = (filas: (Persona & { dias: number })[], conMontos = true) =>
+export const planilla = (filas: (Persona & { dias: number })[], conMontos = true) =>
   `Planilla de cotizaciones previsionales\nEmpleador: Pinturas Soto Limitada, RUT 77.153.294-2\nMes de remuneraciones: noviembre de 2026\n\nTrabajador | RUT | Días cotizados${conMontos ? ' | Total cotizado' : ''}\n${filas
     .map((f) =>
       [f.nombre, f.rut, f.dias, ...(conMontos ? [pesos(f.dias * MONTO_DIARIO)] : [])].join(' | '),
@@ -191,7 +191,8 @@ async function dar(obra: Obra, paso: Paso): Promise<string[]> {
   ]
 }
 
-async function rendir(obra: Obra, { nombre, pasos }: Situacion): Promise<boolean> {
+/** El contrato marco y los días que cada uno trabajó en noviembre. */
+export async function registrarNoviembre(obra: Obra) {
   await subirContratoMarco(obra)
   for (const { dias, ...persona } of DIAS) {
     const { id } = await asignar(obra.marcoId, obra.contratista.id, persona, true)
@@ -210,6 +211,10 @@ async function rendir(obra: Obra, { nombre, pasos }: Situacion): Promise<boolean
       })),
     })
   }
+}
+
+async function rendir(obra: Obra, { nombre, pasos }: Situacion): Promise<boolean> {
+  await registrarNoviembre(obra)
   const lineas: string[] = []
   for (const paso of pasos) lineas.push(...(await dar(obra, paso)))
   const bien = !lineas.some((l) => l.startsWith('  MAL'))
