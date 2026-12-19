@@ -5,10 +5,11 @@ para no detener el trabajo. Cada una dice qué se eligió y por qué, para poder
 
 ## Horario
 
-- **El corte del `CLAUDE.md` (sábado 20:00, «no entra nada nuevo») no se respetó.** La
-  persona pidió seguir con funciones nuevas hasta las 07:00 del domingo. El `CLAUDE.md` dice
-  otra cosa y lo mantiene plataforma: queda anotado aquí para que se actualice o se discuta.
-  El cierre de código sigue siendo el domingo 20 a las 10:00.
+- **La línea del `CLAUDE.md` que pone el corte el sábado a las 20:00 está desactualizada.**
+  Lo confirmó la persona el sábado 19 en la tarde: se sigue subiendo a `main` con normalidad,
+  se congela el domingo 20 a las 07:00 (después solo arreglos) y la entrega es el domingo 20 a
+  las 09:00. **Pendiente para plataforma:** actualizar la sección 14 del `CLAUDE.md` (corte,
+  ficha del proyecto y cierre de código) con estas horas.
 
 ## Subir carpeta de trabajadores
 
