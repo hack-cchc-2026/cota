@@ -1,0 +1,93 @@
+---
+tags: [legal, retencion, subcontratacion, propuesta]
+updated: 2026-12-19
+---
+
+# Cuándo retener: la regla
+
+**Estado:** PROPUESTA, verificada en LeyChile, pendiente de confirmación del abogado. `[POR CONFIRMAR CON EL ABOGADO]`
+**Fecha:** 19 de diciembre de 2026.
+**Código:** `lib/reglas/retencion.ts` (`decidirRetencion`), con 13 pruebas en `lib/reglas/retencion.test.ts`. El código decide; el modelo solo lo cuenta.
+**Verificado hoy en LeyChile:** Código del Trabajo arts. 183-B, 183-C y 183-D (idNorma 207436); Decreto 319 de 2006, arts. 7, 8, 9, 22 y 23 (idNorma 257655); Código Civil art. 1552 (idNorma 172986).
+
+## 1. Por qué la regla puede ser objetiva
+
+El Decreto 319, art. 23, dice que la retención "**sólo podrá hacerse efectivo**" en dos casos, y que "**no podrá tener un fundamento o título distinto**":
+
+1. El contratista **no acredita, oportunamente y en la forma** del reglamento, el **cumplimiento íntegro** de sus obligaciones laborales y previsionales.
+2. La Dirección del Trabajo **notificó a la constructora infracciones** del contratista. En ese caso solo cuentan las de remuneraciones, cotizaciones e indemnizaciones.
+
+Fuera de esos dos casos, retener es ilegal. Dentro de ellos, la ley da el monto, el destino y el efecto. Por eso cada decisión del código cita su artículo y su nivel de certeza.
+
+## 2. "Retener sí o sí": qué significa exactamente
+
+**La ley no obliga a retener:** el art. 183-C dice "podrá retener". Pero si se dan los tres requisitos de abajo y la constructora paga igual, pasan dos cosas, ambas por texto de ley:
+
+- **Responde por todo junto con el contratista** (solidaria, art. 183-B), en vez de solo si él no paga (subsidiaria, art. 183-D). El art. 183-D exige haber hecho efectivos **los dos derechos**, información y retención.
+- **Pierde la plata con qué cubrir la deuda.** Lo que pagó ya no se puede retener.
+
+**Los tres requisitos para "retener sí o sí":**
+1. Hay título legal: uno de los dos casos del art. 23.
+2. El monto consta en un papel: certificado, planilla, liquidación, finiquito o notificación de la DT.
+3. Queda plata por pagar al contratista: la retención se hace "de las obligaciones que tenga a favor de aquél" (art. 183-C inc. 3).
+
+## 3. El árbol de decisión (lo que hace el código)
+
+| Orden | Situación | Decisión | Certeza | Base |
+|---|---|---|---|---|
+| 1 | Ya se retuvo y falta pagar al acreedor | **Pagar lo retenido** (obligatorio) | Ley | 183-C inc. 3: "estará obligado a pagar con ella" |
+| 1 | Ya se retuvo y el contratista acreditó después | **Liberar** | Reglamento | Art. 23: sin título no hay retención |
+| 2 | Certificado sin deuda, de la obra y el mes, que cubre a todos | **No retener**: pagar | Reglamento | Art. 23 |
+| 3 | El certificado no llegó, o no corresponde, y el plazo no vence | **No retener todavía**; no pagar antes del plazo | Reglamento | "Oportunamente" (art. 23) |
+| 3 | No llegó y el contrato no fija plazo | **Revisar con el abogado** | Criterio | La ley no fija el plazo |
+| 4 | Hay título y monto en un papel, y queda plata por pagar | **RETENER** solo ese monto, antes de pagar; pagar el resto | Ley | 183-C inc. 3; 183-B; 183-D |
+| 4 | Hay título y monto, y no queda nada por pagar | **Pago por subrogación** o garantía; revisar | Ley + criterio | 183-C inc. 4 |
+| 4 | Hay título, sin monto, y el contrato condiciona el pago al certificado | **Suspender el pago por contrato** | Contrato | Cl. quinta n.º 2; CC 1552 |
+| 4 | Hay título, sin monto y sin esa cláusula | **Revisar con el abogado** | Criterio | Riesgo de retener de más |
+
+**Cuándo hay "falta de acreditación"** (el título del caso 1 del art. 23):
+- El certificado no llegó al vencer el plazo del contrato (hoy, día 10).
+- Llegó, pero es de otra obra, otro mes u otra empresa: no acredita "en la forma" (art. 183-C inc. 2; Decreto 319 arts. 7 y 9).
+- Declara una deuda: no hay "cumplimiento íntegro".
+- No cubre a alguien que trabajó en la obra ese mes. El art. 7 del Decreto 319 exige que la solicitud nombre a todos los trabajadores de la obra, y los que faltan no quedan acreditados.
+
+**No es falta de acreditación:** que la planilla propia de la constructora no calce con un certificado sin deuda que nombra a todos. Ahí el certificado acredita; se pregunta al contratista, pero no hay título para retener.
+
+## 4. Cuánto retener
+
+- **Tope legal:** "el monto de que es responsable" (183-C inc. 3), es decir, las remuneraciones, cotizaciones e indemnizaciones adeudadas a los trabajadores **por el tiempo que trabajaron en la obra** (183-B). Retener de más no tiene título y deja a la constructora en mora con el contratista.
+- **De dónde sale el monto, en este orden:** (1) las deudas que constan en papeles por trabajador; (2) la deuda que declara el certificado; (3) la de las infracciones notificadas por la DT.
+- **Nunca entra:** multas, garantía, atrasos, calidad o daños. El art. 23 lo prohíbe.
+- **El agente no estima sueldos.** Sin papel no hay monto: se pide el papel, o se suspende el pago si el contrato lo permite.
+
+## 5. Lo comercial y práctico (que la ley no resuelve)
+
+- Retener **solo la deuda** y pagar el resto del estado de pago. Retener todo cuando la deuda es chica asfixia al contratista y aumenta el riesgo de que no pague a nadie.
+- Avisar **por escrito**: monto, título (art. 183-C), papel que lo respalda y plazo para acreditar. Es la prueba del derecho de información.
+- Pagar **rápido** al acreedor. Si el contratista despide con cotizaciones impagas, el despido no pone término al contrato (art. 162) y la Corte Suprema extendió esa sanción a la empresa principal. Cada mes sin pagar suma sueldos.
+- **Cómo pagar cotizaciones de otro empleador** en la práctica (Previred, AFP): no verificado. Preguntar antes de prometerlo en pantalla.
+
+## 6. Hallazgo en el código actual (para agente)
+
+`lib/reglas/mes.ts`, `calcularRetencion`, calcula el monto como **días sin cotizar × valor diario**, y el valor diario es `monto ÷ días cotizados` de la fila de la planilla. Si ese `monto` es la **renta imponible**, la propuesta retiene **el sueldo** de los días, no la cotización adeudada. Eso puede exceder "el monto de que es responsable" (183-C inc. 3) cuando el sueldo sí se pagó y solo falta la cotización.
+
+Propuesta:
+1. Definir qué `monto` lee el lector de la planilla (cotización o renta imponible).
+2. Si es la renta, retener solo la cotización adeudada, o pedir la liquidación para saber si también falta el sueldo.
+3. Llamar a `decidirRetencion` desde `agente/mes.ts` (`cerrarMes`) antes de `proponer_retencion`, y usar su decisión, monto, fundamentos y pasos en la propuesta.
+
+No lo cambié: es código de agente.
+
+## 7. Zonas grises (sin certeza; no afirmar en pantalla)
+
+1. **Plazo de devolución** si el contratista acredita después: la ley no lo fija. El código dice "liberar".
+2. **Pago por subrogación sin retención:** ¿basta para responder solo de forma subsidiaria? El art. 183-D nombra la retención. Revisar con el abogado.
+3. **Usar la retención de garantía** para deudas laborales: depende del contrato (cláusula novena n.º 4).
+4. **La jurisprudencia de "retener sin pagar"** (Rol 3.293-2022) se conoce por prensa: verificar el fallo.
+
+## Relacionado
+
+- `lib/reglas/retencion.ts` y `lib/reglas/retencion.test.ts`: la regla y sus pruebas.
+- `lib/reglas/mes.ts` (`calcularRetencion`) y `agente/mes.ts` (`cerrarMes`): donde se integraría.
+- `contenido/obra/contrato-marco.md`, cláusulas quinta y novena: plazo, condición del pago y garantía.
+- PR #1 (`documentos-derecho-de-informacion.md`): qué papeles pedir para acreditar.
