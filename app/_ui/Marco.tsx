@@ -42,7 +42,7 @@ const DESTINOS: Record<Rol, Destino[]> = {
     { href: "/contratista/cierre", nombre: "Cierre de mes", icono: "mes" },
     { href: "/propuestas", nombre: "Sanciones", icono: "sancion" },
     { href: "/contratista/contratos", nombre: "Mis contratos", icono: "contrato", tambien: ["/contrato-marco"] },
-    { href: "/contratista/cargar", nombre: "Cargar trabajador", icono: "cargar" },
+    { href: "/contratista/cargar", nombre: "Cargar trabajador", icono: "cargar", tambien: ["/contratista/carpeta"] },
     { href: "/alertas", nombre: "Avisos", icono: "alerta" },
     { href: "/semana", nombre: "La semana del agente", icono: "semana" },
   ],

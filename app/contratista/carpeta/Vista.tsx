@@ -2,9 +2,9 @@ import { Check } from "lucide-react";
 import Link from "next/link";
 import { z } from "zod";
 import { boton, campo, cx, enlace, rotulo } from "@/app/_ui/estilos";
-import { conMayuscula, cuantos, momentoCorto, rutConPuntos } from "@/app/_ui/formato";
+import { conMayuscula, cuantos, fechaCorta, momentoCorto, rutConPuntos } from "@/app/_ui/formato";
 import { Iniciales } from "@/app/_ui/Tarjeta";
-import { Veredicto } from "@/app/_ui/Veredicto";
+import { Estado, Veredicto } from "@/app/_ui/Veredicto";
 import { documentosPedidos } from "@/app/legajo/[id]/Subir";
 import type { CarpetaVista } from "@/lib/carpetas";
 import { criteriosDeLaObra } from "@/lib/correcciones";
@@ -13,6 +13,7 @@ import { codigoDePapel } from "@/lib/documentos";
 import { alcance, type Quien } from "@/lib/permisos";
 import { formatearRut, PAPELES_EXIGIDOS, PAPELES_SEGUN_EL_CASO } from "@/lib/reglas";
 import { estaEnRevision } from "@/lib/revision";
+import { ResultadoDeCarpeta } from "@/lib/tipos/carpeta";
 import { TipoDocumento } from "@/prisma/generated/enums";
 import { aceptarNuevo, confirmar, mover } from "./acciones";
 import { BARRA, COLOR, TARJETA } from "./estilo";
@@ -26,6 +27,7 @@ const Clasificacion = z.object({
   papel: z.string().nullable().catch(null),
   motivo: z.string().catch(""),
   trabajadorNuevo: z.object({ nombre: z.string().min(1), rut: z.string() }).nullable().catch(null),
+  cita: z.object({ pagina: z.number(), texto: z.string() }).nullable().catch(null),
 });
 
 const TIPO: Record<TipoDocumento, string> = {
@@ -42,7 +44,8 @@ const TIPO: Record<TipoDocumento, string> = {
 function nombreDePapel(papel: string) {
   const exigido = PAPELES_EXIGIDOS.find(({ nombre }) => codigoDePapel(nombre) === papel);
   const segunElCaso = PAPELES_SEGUN_EL_CASO.find(({ tipo }) => tipo === papel);
-  return exigido?.nombre ?? segunElCaso?.nombre ?? conMayuscula(papel.replaceAll("_", " "));
+  // «Examen de altura física vigente» es lo que se exige; el papel en sí puede estar vencido.
+  return exigido?.nombre ?? segunElCaso?.nombre.replace(/ vigente$/, "") ?? conMayuscula(papel.replaceAll("_", " "));
 }
 
 /** Lo que se sabe de un archivo: lo que ya quedó guardado en él o, si no, lo que propuso el agente. */
@@ -54,6 +57,7 @@ function leer(archivo: Archivo) {
     leido: Boolean(archivo.leidoEn || propuesto),
     queEs: tipo === "papel_legajo" && papel ? nombreDePapel(papel) : TIPO[tipo],
     motivo: propuesto?.motivo ?? "",
+    cita: propuesto?.cita ?? null,
     nuevo: archivo.asignacionId ? null : (propuesto?.trabajadorNuevo ?? null),
   };
 }
@@ -93,7 +97,7 @@ export function Leyendo({ carpeta }: { carpeta: CarpetaVista }) {
       <Refrescar cada={3000} />
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <h2 id="leyendo" className="text-19 font-medium">
-          Estoy leyendo la carpeta
+          {total > 0 && pendientes.length === 0 ? "Ya ordené los archivos; reviso el legajo de cada persona" : "Estoy leyendo la carpeta"}
         </h2>
         <p className="text-15 text-texto-suave tabular-nums">
           {listos.length} de {cuantos(total, "archivo", "archivos")}
@@ -160,21 +164,40 @@ export async function Entendido({ carpeta, quien }: { carpeta: CarpetaVista; qui
     }),
     criteriosDeLaObra(ver),
   ]);
-  const archivos = carpeta.documentos.map((archivo) => ({ archivo, ...leer(archivo) }));
+  // Lo que el agente resumió al ordenar. Si la persona movió archivos después, manda lo que está guardado.
+  const resultado = ResultadoDeCarpeta.safeParse(carpeta.resultado).data;
+  const vencidos = new Map(resultado?.trabajadores.flatMap(({ vencidos }) => vencidos.map(({ documentoId, hasta }) => [documentoId, hasta])));
+  const archivos = carpeta.documentos.map((archivo) => ({ archivo, ...leer(archivo), vencio: vencidos.get(archivo.id) ?? null }));
   const personas = asignaciones
-    .map((asignacion) => ({
-      asignacion,
-      suyos: archivos.filter(({ archivo }) => archivo.asignacionId === asignacion.id),
-      enRevision: estaEnRevision(asignacion),
-      pedidos: documentosPedidos(asignacion.documentos, asignacion.id),
-    }))
+    .map((asignacion) => {
+      const pedidos = documentosPedidos(asignacion.documentos, asignacion.id);
+      const segunElAgente = resultado?.trabajadores.find(({ asignacionId }) => asignacionId === asignacion.id);
+      const exigidos = ["contrato_trabajo", ...PAPELES_EXIGIDOS.map(({ nombre }) => codigoDePapel(nombre))];
+      return {
+        asignacion,
+        suyos: archivos.filter(({ archivo }) => archivo.asignacionId === asignacion.id),
+        enRevision: estaEnRevision(asignacion),
+        resumen: segunElAgente?.resumen ?? null,
+        // Lo exigido a todos se cuenta con lo que hay guardado; lo que depende del caso lo dice el agente.
+        faltan: [
+          !pedidos.hayContrato && "Contrato de trabajo",
+          ...pedidos.papeles.filter(({ esta }) => !esta).map(({ nombre }) => nombre),
+          ...(segunElAgente?.faltan ?? []).filter((codigo) => !exigidos.includes(codigo)).map(nombreDePapel),
+        ].filter((falta): falta is string => Boolean(falta)),
+      };
+    })
     .filter(({ suyos }) => suyos.length > 0);
   const sueltos = archivos.filter(({ archivo }) => !archivo.asignacionId);
   const nuevos = [...new Set(sueltos.flatMap(({ nuevo }) => (nuevo ? [formatearRut(nuevo.rut) ?? nuevo.rut] : [])))].map((rut) => {
     const suyos = sueltos.filter(({ nuevo }) => nuevo && (formatearRut(nuevo.rut) ?? nuevo.rut) === rut);
     return { rut, nombre: suyos[0]!.nuevo!.nombre, suyos };
   });
-  const sinDueno = sueltos.filter(({ nuevo }) => !nuevo);
+  const sinDueno = sueltos
+    .filter(({ nuevo }) => !nuevo)
+    .map((suelto) => ({
+      ...suelto,
+      motivo: suelto.motivo || (resultado?.sinAsignar.find(({ documentoId }) => documentoId === suelto.archivo.id)?.motivo ?? ""),
+    }));
   // Los criterios que salieron de corregir esta carpeta: el motivo empieza con el nombre del archivo.
   const guardados = criterios.vigentes.filter(
     ({ regla, motivo, creadaEn }) =>
@@ -221,14 +244,17 @@ export async function Entendido({ carpeta, quien }: { carpeta: CarpetaVista; qui
     </form>
   );
 
-  const fila = ({ archivo, queEs }: (typeof archivos)[number]) => (
+  const fila = ({ archivo, queEs, motivo, cita, vencio }: (typeof archivos)[number]) => (
     <li key={archivo.id} className="border-b border-borde last:border-b-0">
       <details className="group">
         <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 py-2.5 [&::-webkit-details-marker]:hidden">
-          <span aria-hidden className="size-2 shrink-0 rounded-full bg-bien" />
+          <span aria-hidden className={cx("size-2 shrink-0 rounded-full", vencio ? "bg-mal" : "bg-bien")} />
           <span className="min-w-0 flex-1 basis-52">
             <span className="block text-15">{queEs}</span>
-            <span className="block font-mono text-13 text-texto-suave">{archivo.nombre}</span>
+            <span className="block text-13 text-texto-suave">
+              {vencio && <span className="font-medium text-texto">Venció el {fechaCorta(new Date(vencio))}. </span>}
+              <span className="font-mono">{archivo.nombre}</span>
+            </span>
           </span>
           <Link href={`/documentos/${archivo.id}`} target="_blank" className="text-13 text-texto-suave hover:text-texto">
             Abrir
@@ -236,6 +262,12 @@ export async function Entendido({ carpeta, quien }: { carpeta: CarpetaVista; qui
           <span className="text-13 text-texto-suave underline decoration-borde-fuerte underline-offset-3 group-open:hidden">No es suyo</span>
           <span className="hidden text-13 text-texto-suave group-open:inline">Cerrar</span>
         </summary>
+        {motivo && (
+          <p className="mb-2 text-13 text-texto-suave text-pretty">
+            Por qué lo puse aquí: {motivo}
+            {cita && ` Lo leí en la página ${cita.pagina}: «${cita.texto}».`}
+          </p>
+        )}
         {cambiar(archivo, "Guardar cambio")}
       </details>
     </li>
@@ -251,12 +283,18 @@ export async function Entendido({ carpeta, quien }: { carpeta: CarpetaVista; qui
               Esto fue lo que entendí
             </h2>
             <p className="mt-1 max-w-[72ch] text-16 text-pretty">
+              {resultado?.resumen && guardados.length === 0 ? (
+                resultado.resumen
+              ) : (
+                <>
               Leí {cuantos(archivos.length, "archivo", "archivos")}.
               {personas.length > 0 &&
                 ` Encontré papeles de ${cuantos(personas.length, "persona", "personas")} de tu lista${cuenta.length > 0 ? `: ${cuenta.join(", ")}` : ""}.`}
               {nuevos.length > 0 && ` ${cuantos(nuevos.length, "persona no estaba", "personas no estaban")} en tu lista.`}
               {sinDueno.length > 0 &&
                 ` De ${cuantos(sinDueno.length, "archivo", "archivos")} no supe de quién ${sinDueno.length === 1 ? "es" : "son"}.`}
+                </>
+              )}
             </p>
             <p className="mt-1 text-13 text-texto-suave">
               Si asigné mal un archivo, cámbialo ahí mismo. El ingreso de cada persona lo aprueba la constructora.
@@ -296,10 +334,18 @@ export async function Entendido({ carpeta, quien }: { carpeta: CarpetaVista; qui
       )}
 
       <div className="mt-4 grid items-start gap-4 @4xl:grid-cols-2">
-        {personas.map(({ asignacion, suyos, enRevision, pedidos }) => (
+        {personas.map(({ asignacion, suyos, enRevision, resumen, faltan }) => {
+          // El contrato puede calzar y aun así faltar un papel o haber uno vencido: eso no es estar listo para entrar.
+          const pendiente = !enRevision && asignacion.veredicto === "apto" && (faltan.length > 0 || suyos.some(({ vencio }) => vencio));
+          return (
           <article
             key={asignacion.id}
-            className={cx(TARJETA, BARRA, enRevision || !asignacion.veredicto ? "before:bg-borde-fuerte" : COLOR[asignacion.veredicto], "@container px-5 py-4")}
+            className={cx(
+              TARJETA,
+              BARRA,
+              enRevision || !asignacion.veredicto ? "before:bg-borde-fuerte" : pendiente ? COLOR.observado : COLOR[asignacion.veredicto],
+              "@container px-5 py-4",
+            )}
           >
             <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
               <div className="flex min-w-0 items-center gap-3">
@@ -313,18 +359,22 @@ export async function Entendido({ carpeta, quien }: { carpeta: CarpetaVista; qui
                   <p className="text-13 text-texto-suave tabular-nums">{rutConPuntos(asignacion.trabajador.rut)}</p>
                 </div>
               </div>
-              <Veredicto estado={asignacion.veredicto} enRevision={enRevision} className="text-15" />
+              {pendiente ? (
+                <Estado punto="bg-ojo" className="text-15">
+                  Apto, con algo pendiente
+                </Estado>
+              ) : (
+                <Veredicto estado={asignacion.veredicto} enRevision={enRevision} className="text-15" />
+              )}
             </div>
             <p className="mt-3 text-15 text-pretty">
               {enRevision
                 ? "Estoy revisando su legajo con estos archivos: en unos minutos digo si puede entrar o qué le falta."
-                : (asignacion.veredictoRazon ?? "Todavía no reviso su legajo.")}
+                : (resumen ?? asignacion.veredictoRazon ?? "Todavía no reviso su legajo.")}
             </p>
             <ul className="mt-3 border-t border-borde">
               {suyos.map(fila)}
-              {[!pedidos.hayContrato && "Contrato de trabajo", ...pedidos.papeles.filter(({ esta }) => !esta).map(({ nombre }) => nombre)]
-                .filter((falta): falta is string => Boolean(falta))
-                .map((falta) => (
+              {faltan.map((falta) => (
                   <li key={falta} className="flex items-center gap-3 border-b border-borde py-2.5 last:border-b-0 last:pb-0">
                     <span aria-hidden className="size-2 shrink-0 rounded-full border-[1.5px] border-ojo" />
                     <span className="text-15">
@@ -334,7 +384,8 @@ export async function Entendido({ carpeta, quien }: { carpeta: CarpetaVista; qui
                 ))}
             </ul>
           </article>
-        ))}
+          );
+        })}
       </div>
 
       {nuevos.length > 0 && (
