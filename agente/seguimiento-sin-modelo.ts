@@ -3,10 +3,11 @@ import { fechaEnChile, fechaLarga, sumarDias } from '../lib/reglas'
 import { PropuestaDelCaso } from '../lib/tipos'
 import { anotar } from './bucle'
 import { ErrorDeHerramienta, type Contexto } from './contexto'
+import { quienResponde } from './casos'
 import { darSeguimiento } from './herramientas/casos'
 import { situacionesDe } from './situaciones'
 
-type Caso = { id: string; clave: string; titulo: string; estado: string; propuesta: unknown; pasos: { clave: string | null; creadoEn: Date }[] }
+type Caso = { id: string; clave: string; tipo: string; titulo: string; estado: string; siguientePaso: string | null; propuesta: unknown; pasos: { clave: string | null; creadoEn: Date }[] }
 
 /**
  * Los recordatorios y escalamientos que el modelo no alcanzó a escribir los escribe el código: el
@@ -28,8 +29,13 @@ export async function seguirSinModelo(contexto: Contexto, casos: Map<string, Cas
     if (!caso) continue
     const propuesta = PropuestaDelCaso.safeParse(caso.propuesta).data
     const queFalta = propuesta ? ` Lo que falta: ${propuesta.resumen.replace(/\.$/, '')}.` : ''
-    const responde =
-      caso.estado === 'esperando_aprobacion' && propuesta?.decide === 'mandante' ? marco.obra.mandante.razonSocial : contratista
+    // Al escalar se nombra a quien se le recordó, que el recordatorio dejó anotado.
+    const recordatorio = await db.aviso.findFirst({
+      where: { tipo: 'recordatorio', clave: { startsWith: `caso:${caso.id}:` } },
+      select: { paraEmpresaId: true },
+    })
+    const alMandante = recordatorio ? recordatorio.paraEmpresaId === marco.obra.mandanteId : quienResponde(caso) === 'mandante'
+    const responde = alMandante ? marco.obra.mandante.razonSocial : contratista
     const recordado = caso.pasos.find((p) => p.clave === `recordar:${caso.id}`)?.creadoEn
     const nueva = sumarDias(estado.hoy, 1)
     const entrada =

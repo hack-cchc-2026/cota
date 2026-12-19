@@ -22,12 +22,13 @@ const HERNAN = { nombre: "Hernán Poblete Garrido", contratista: "Pinturas Soto"
 // El agente encuentra que Hernán trabajó sin contrato vigente, la constructora aprueba suspender
 // su ingreso y control se lo dice al portero; después se levanta. El porqué es la primera
 // oración del fundamento de la propuesta.
-export const SUSPENSION_DE_LA_DEMO = { ...HERNAN, porque: "trabajó sin contrato vigente" };
+// Las dos formas en que el agente ha escrito ese porqué; las dos quedan grabadas.
+export const SUSPENSION_DE_LA_DEMO = { ...HERNAN, porques: ["trabajó sin contrato vigente", "trabajó en la obra sin contrato vigente"] };
 
 export function frasesDelGuion(): string[] {
   // La suspensión se dice con su porqué: va aparte, con el caso de la demo.
   const motivos = (Object.keys(MOTIVO) as Motivo[]).filter((m) => m !== "ingreso_suspendido");
-  const { nombre, contratista, porque } = SUSPENSION_DE_LA_DEMO;
+  const { nombre, contratista, porques } = SUSPENSION_DE_LA_DEMO;
   return [
     RECIBIDO,
     ...motivos.map((motivo) => responder.noAutorizado(SERGIO.nombre, SERGIO.contratista, motivo)),
@@ -38,8 +39,10 @@ export function frasesDelGuion(): string[] {
     responder.rutNoValido(),
     responder.sinDatos(),
     responder.varias(2, ["Pinturas Soto"]),
-    responder.suspendido(nombre, porque),
-    responder.noAutorizado(nombre, contratista, "ingreso_suspendido", true, porque),
+    ...porques.flatMap((porque) => [
+      responder.suspendido(nombre, porque),
+      responder.noAutorizado(nombre, contratista, "ingreso_suspendido", true, porque),
+    ]),
     responder.levantado(nombre),
   ].map(textoGrabado);
 }

@@ -6,6 +6,7 @@ import { seguirAcuerdos } from './acuerdos'
 import { abrirContexto, alcanceDe } from './contexto'
 import { correccionesDeLaObra, legajoDelTrabajador } from './herramientas/consultar'
 import { abrirCaso, darSeguimiento, redactarBorrador } from './herramientas/casos'
+import { quienResponde } from './casos'
 import { faltoElModelo } from './modelo'
 import { seguirSinModelo } from './seguimiento-sin-modelo'
 import { sistemaDeCasos } from './sistema-casos'
@@ -120,7 +121,7 @@ async function revisarMarco(evento: Parte, contratoMarcoId: string): Promise<Sal
     const plazo = c.plazo?.toISOString().slice(0, 10)
     if (enPlan.has(c.clave) || !plazo || plazo > evento.fecha) continue
     // «Adelantar un día» sigue cualquier caso que espera algo; el parte normal, solo las firmas.
-    if (evento.soloSeguimiento ? !['esperando_respuesta', 'esperando_aprobacion'].includes(c.estado) : c.estado !== 'esperando_respuesta' || !c.decision?.documento?.enviadoAFirmaEn) continue
+    if (evento.soloSeguimiento ? !['abierto', 'esperando_respuesta', 'esperando_aprobacion'].includes(c.estado) : c.estado !== 'esperando_respuesta' || !c.decision?.documento?.enviadoAFirmaEn) continue
     const recordado = c.pasos.some((p) => p.clave === `recordar:${c.id}`)
     plan.seguir.push({ clave: c.clave, paso: recordado ? 'escalar' : 'recordar', motivo: 'sin_respuesta' })
   }
@@ -172,7 +173,12 @@ async function revisarMarco(evento: Parte, contratoMarcoId: string): Promise<Sal
       })),
       seguimientos: plan.seguir.map((s) => ({
         ...s,
-        toca: s.paso === 'recordar' ? 'recordarle al contratista' : 'avisar al administrador de obra',
+        toca:
+          s.paso === 'escalar'
+            ? 'avisar al administrador de obra'
+            : quienResponde(porClave.get(s.clave)!) === 'mandante'
+              ? 'recordarle a la constructora, que es quien decide'
+              : 'recordarle al contratista',
         caso: resumenDe(porClave.get(s.clave)!),
       })),
     }),

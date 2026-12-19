@@ -1,9 +1,9 @@
 import { z } from 'zod'
 import { db } from '../../lib/db'
 import { copiaUnTrozo } from '../../lib/reglas'
-import { AccionPropuesta, PropuestaDelCaso } from '../../lib/tipos'
+import { AccionPropuesta } from '../../lib/tipos'
 import { actuarPorPermiso } from '../autonomia'
-import { anotarPasos, avisarDelCaso, casoCerrado, guardarCaso, proponerDelCaso } from '../casos'
+import { anotarPasos, avisarDelCaso, casoCerrado, guardarCaso, proponerDelCaso, quienResponde } from '../casos'
 import { ErrorDeHerramienta, type Contexto } from '../contexto'
 import { situacionesDe, type SituacionDelCaso } from '../situaciones'
 import { motivosDeUnLado } from './consultar'
@@ -193,10 +193,8 @@ export const darSeguimiento = definir({
     }
     const { evento, marco } = contexto
     const caso = await db.caso.findUniqueOrThrow({ where: { id: casoId } })
-    // Se le recuerda a quien tiene que responder: si la constructora es la que decide, a ella.
-    const decideLaConstructora =
-      caso.estado === 'esperando_aprobacion' && PropuestaDelCaso.safeParse(caso.propuesta).data?.decide === 'mandante'
-    const recordarA = decideLaConstructora ? 'mandante' : 'contratista'
+    // Se le recuerda a quien tiene que responder, que puede ser la constructora.
+    const recordarA = quienResponde(caso)
     await sinMotivosAjenos(contexto, [{ lee: paso === 'recordar' ? recordarA : 'mandante', texto }])
     const avisoClave = `caso:${casoId}:${evento.id}:${paso}`
     await db.aviso.upsert({
@@ -218,7 +216,7 @@ export const darSeguimiento = definir({
       where: { id: casoId },
       data:
         paso === 'recordar'
-          ? { plazo: new Date(`${nuevaFechaLimite}T00:00:00Z`), siguientePaso: 'Aviso al administrador de obra' }
+          ? { plazo: new Date(`${nuevaFechaLimite}T00:00:00Z`), siguientePaso: 'Aviso al administrador de obra.' }
           : { estado: 'escalado', plazo: null, siguientePaso: null },
     })
     // Un paso por clase: así se sabe si ya se recordó, y un reintento no lo repite.
