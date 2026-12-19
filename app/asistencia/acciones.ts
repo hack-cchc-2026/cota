@@ -168,6 +168,9 @@ export async function simularMarcas(obraId: string, fecha: string) {
     });
     const presentes = habilitados.filter((a) => a.trabajador.rut && enPlazoDelMarco(a.contratoMarco, fecha));
     if (presentes.length === 0) throw new RechazoDelDia("nadie_habilitado");
+    // Las marcas de un día viven en una sola hoja: una simulación no pisa las de verdad.
+    const yaLlegaron = await db.documento.findUnique({ where: { id: `marcas-${obra.id}-${fecha}` }, select: { nombre: true } });
+    if (yaLlegaron && yaLlegaron.nombre !== MARCAS_SIMULADAS) throw new RechazoDelDia("ya_hay_marcas");
     const minutos = (base: number, indice: number) => {
       const total = base + ((indice * 7) % 16);
       return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
@@ -183,7 +186,7 @@ export async function simularMarcas(obraId: string, fecha: string) {
           salida: minutos(17 * 60 + 30, indice),
         })),
       },
-      { nombre: "Marcas del sistema de asistencia (simuladas)", usuarioId: quien.usuarioId },
+      { nombre: MARCAS_SIMULADAS, usuarioId: quien.usuarioId },
     );
   } catch (error) {
     if (!(error instanceof RechazoDelDia)) throw error;
@@ -193,6 +196,7 @@ export async function simularMarcas(obraId: string, fecha: string) {
 }
 
 const RESPUESTA_MINIMA = 10;
+const MARCAS_SIMULADAS = "Marcas del sistema de asistencia (simuladas)";
 
 /**
  * Alguien de la constructora le contesta a un trabajador que dijo que su día no calza. La
