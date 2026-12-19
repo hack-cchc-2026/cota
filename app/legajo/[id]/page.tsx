@@ -464,7 +464,8 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
                     <p>
                       {correccion.usuario.nombre} lo cambió
                       {correccion.estadoAnterior && ` de ${NOMBRE_DE_VEREDICTO[correccion.estadoAnterior].toLowerCase()}`} a{" "}
-                      {NOMBRE_DE_VEREDICTO[correccion.estadoNuevo].toLowerCase()} el {momentoCorto(correccion.creadaEn)}.
+                      {correccion.estadoNuevo ? NOMBRE_DE_VEREDICTO[correccion.estadoNuevo].toLowerCase() : "otro criterio"} el{" "}
+                      {momentoCorto(correccion.creadaEn)}.
                     </p>
                     <p className="mt-0.5 text-texto-suave">«{correccion.motivo}»</p>
                   </li>

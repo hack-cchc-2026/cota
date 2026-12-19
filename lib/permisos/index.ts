@@ -91,6 +91,7 @@ function deMandante(empresaId: string, obra: Prisma.ObraWhereInput) {
     documentos,
     firmas: { documento: documentos },
     hallazgos: { obra },
+    casos: { obra },
     correcciones: { obra },
     propuestas: { obra },
     // Ve que un contratista recibió un aviso, salvo lo que el trabajador le escribió a su
@@ -134,6 +135,7 @@ function deContratista(empresaId: string, obraId: string | null) {
     documentos,
     firmas: { documento: documentos },
     hallazgos: suyo,
+    casos: suyo,
     correcciones: { asignacion },
     // Una sanción la ve recién cuando una persona de la constructora la aprobó.
     propuestas: {
@@ -175,6 +177,8 @@ function deTrabajador(trabajadorId: string) {
     documentos,
     firmas: { documento: documentos },
     hallazgos: NADA,
+    // Un caso suyo lo ve solo si el agente lo escribió también para él.
+    casos: { asignacion, textoTrabajador: { not: null } },
     correcciones: NADA,
     propuestas: NADA,
     avisos: { paraTrabajadorId: trabajadorId },
@@ -197,6 +201,7 @@ type Filtros = {
   documentos: Prisma.DocumentoWhereInput;
   firmas: Prisma.FirmaElectronicaWhereInput;
   hallazgos: Prisma.HallazgoWhereInput;
+  casos: Prisma.CasoWhereInput;
   correcciones: Prisma.CorreccionWhereInput;
   propuestas: Prisma.PropuestaWhereInput;
   avisos: Prisma.AvisoWhereInput;

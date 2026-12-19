@@ -18,11 +18,17 @@ function Fila({ criterio, puedeRetirar }: { criterio: Criterio; puedeRetirar: bo
       </p>
       <p className="mt-0.5 max-w-[72ch]">«{criterio.motivo}»</p>
       <p className="mt-1 text-15 text-texto-suave">
-        Cambió el veredicto de{" "}
-        <Link href={`/legajo/${criterio.asignacionId}`} className={enlace}>
-          {criterio.trabajador}
-        </Link>
-        {criterio.estadoAnterior ? ` de ${VEREDICTO[criterio.estadoAnterior]}` : ""} a {VEREDICTO[criterio.estadoNuevo]}.
+        {criterio.estadoNuevo && criterio.asignacionId ? (
+          <>
+            Cambió el veredicto de{" "}
+            <Link href={`/legajo/${criterio.asignacionId}`} className={enlace}>
+              {criterio.trabajador}
+            </Link>
+            {criterio.estadoAnterior ? ` de ${VEREDICTO[criterio.estadoAnterior]}` : ""} a {VEREDICTO[criterio.estadoNuevo]}.
+          </>
+        ) : (
+          <>Rechazó lo que proponía el agente{criterio.caso ? ` en «${criterio.caso.titulo}»` : ""}.</>
+        )}
         {criterio.retiradaEn ? ` Retirado ${momentoCorto(criterio.retiradaEn)}.` : ""}
       </p>
       {puedeRetirar && !criterio.retiradaEn && (

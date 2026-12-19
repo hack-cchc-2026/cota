@@ -2,7 +2,8 @@ import { db } from "@/lib/db";
 import type { Alcance } from "@/lib/permisos";
 
 /**
- * Los criterios de una obra: cada vez que una persona cambió un veredicto y escribió por qué.
+ * Los criterios de una obra: cada vez que una persona cambió un veredicto, o rechazó lo que el
+ * agente proponía en un caso, y escribió por qué.
  * El agente recibe los vigentes como contexto cuando revisa a la gente de ese contratista.
  */
 export async function criteriosDeLaObra(ver: Alcance) {
@@ -13,6 +14,7 @@ export async function criteriosDeLaObra(ver: Alcance) {
     include: {
       obra: { select: { nombre: true } },
       usuario: { select: { nombre: true } },
+      caso: { select: { id: true, titulo: true, contratoMarco: { select: { contratista: { select: { razonSocial: true } } } } } },
       asignacion: {
         select: {
           id: true,
@@ -25,9 +27,11 @@ export async function criteriosDeLaObra(ver: Alcance) {
   const filas = correcciones.map((c) => ({
     id: c.id,
     obra: c.obra.nombre,
-    contratista: c.asignacion.contratoMarco.contratista.razonSocial,
-    asignacionId: c.asignacion.id,
-    trabajador: c.asignacion.trabajador.nombre,
+    contratista:
+      c.asignacion?.contratoMarco.contratista.razonSocial ?? c.caso?.contratoMarco?.contratista.razonSocial ?? null,
+    asignacionId: c.asignacion?.id ?? null,
+    trabajador: c.asignacion?.trabajador.nombre ?? null,
+    caso: c.caso ? { id: c.caso.id, titulo: c.caso.titulo } : null,
     quien: c.usuario.nombre,
     estadoAnterior: c.estadoAnterior,
     estadoNuevo: c.estadoNuevo,
