@@ -14,6 +14,11 @@ La web no llama al modelo. Cuando alguien sube algo, lo guarda y deja un evento 
   Su empleador lo ve en el legajo y puede crearle uno nuevo (`renovarEnlace`): el anterior deja
   de servir y las sesiones abiertas con él se cierran, porque la sesión guarda una huella del
   enlace con que se entró.
+- `/administrador/obra` («Puesta en marcha»): por cada obra, lo que le falta para funcionar
+  (`puestaEnMarcha(ver)` en `lib/obra`): un contratista, su contrato marco subido y confirmado
+  por las dos partes, gente cargada y una fuente de asistencia. Ahí mismo el administrador de
+  obra crea una obra de su constructora (`crearObra`) y marca quiénes de su empresa trabajan en
+  ella (`colegasDe`, en `lib/permisos`): solo ellos la ven.
 - `/administrador/contratista`: el administrador de obra suma un contratista a su obra
   (`agregarContratista`): la empresa por su RUT, la persona que entra por ella y un contrato
   marco vacío, listo para subirle el documento. En la demostración no se manda una invitación.
@@ -170,7 +175,8 @@ Etapa 3: lo que pasa cada día en la obra contra los contratos.
 - La conexión con el sistema de asistencia de la obra: `conectarAsistencia(obraId, sí o no)`
   la prende o la apaga (`Obra.asistenciaConectadaEn`). Conectada, la obra recibe marcas en
   `POST /api/asistencia?obra=<id>` con la clave de la obra en `Authorization: Bearer`. La clave
-  sale de `SESSION_SECRET` (`claveDeAsistencia`), no se guarda. Las marcas quedan como una hoja
+  sale de `SESSION_SECRET` y del momento en que se conectó (`claveDeAsistencia`): no se guarda,
+  y desconectar y volver a conectar la cambia. Las marcas quedan como una hoja
   ya leída (`recibirMarcas`, en `lib/dia/marcas.ts`) y el agente las cruza igual que una foto.
   `simularMarcas(obraId, fecha)` hace de torniquete: no hay un equipo de verdad en la demo.
   Con la misma clave, `GET /api/asistencia?obra=<id>` le entrega al sistema de acceso quiénes
@@ -264,7 +270,10 @@ Etapa 4. El trabajador entra con su enlace (`/t/<código>`), sin cuenta, desde e
   acuerdo sin firmar (`objetarDocumento`). La firma y la copia al correo son simuladas.
 - `/trabajador/dias`: confirma cada día que le registraron o dice que no calza
   (`responderDia`). Un «no calza» lleva su versión y llega como alerta a la constructora; el
-  empleador no ve la respuesta. La constructora le contesta desde `/asistencia`
+  empleador no ve la respuesta. Si trabajó un día que no aparece en ningún lado, lo dice con
+  `reclamarDiaFaltante`: no crea el día, deja el reclamo a la constructora y la constancia para
+  él; la constructora le responde desde `/alertas` (`responderDiaFaltante`). Un «no calza» se
+  contesta desde `/asistencia`
   (`responderReclamo`): la respuesta queda junto al día y le llega como aviso. No cambia lo
   registrado.
 - Todo sale de `carpetaDelTrabajador(ver)` en `lib/carpeta`. Las fallas llegan como `?falla=`

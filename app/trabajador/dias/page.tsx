@@ -5,9 +5,9 @@ import { Marco } from "@/app/_ui/Marco";
 import { Aviso } from "@/app/_ui/Pagina";
 import { carpetaDelTrabajador, mensajeDeFalla } from "@/lib/carpeta";
 import { alcance } from "@/lib/permisos";
-import { fechaLarga } from "@/lib/reglas";
+import { fechaEnChile, fechaLarga } from "@/lib/reglas";
 import { exigirTrabajador } from "@/lib/sesion";
-import { responderDia } from "../acciones";
+import { reclamarDiaFaltante, responderDia } from "../acciones";
 
 export default async function MisDias({ searchParams }: PageProps<"/trabajador/dias">) {
   const sesion = await exigirTrabajador();
@@ -74,6 +74,24 @@ export default async function MisDias({ searchParams }: PageProps<"/trabajador/d
             </li>
           ))}
         </ul>
+      )}
+
+      {carpeta.contratado && (
+        <details className="mt-7 max-w-md border-t border-borde pt-4">
+          <summary className="cursor-pointer text-primario">¿Trabajaste un día que no aparece aquí?</summary>
+          <form action={reclamarDiaFaltante} className="mt-3 space-y-3">
+            <label className={rotulo}>
+              Qué día
+              <input name="fecha" type="date" required max={fechaEnChile()} className={campo} />
+            </label>
+            <label className={rotulo}>
+              Qué pasó ese día
+              <input name="comentario" required minLength={5} maxLength={500} className={campo} />
+            </label>
+            <button className={boton("secundario")}>Avisar a la constructora</button>
+            <p className="text-13 text-texto-suave">Le llega a la constructora, no a tu empleador. Te queda la constancia en tu carpeta.</p>
+          </form>
+        </details>
       )}
     </Marco>
   );

@@ -1,4 +1,5 @@
-import { boton, campo, cx, rotulo } from "@/app/_ui/estilos";
+import Link from "next/link";
+import { boton, campo, cx, enlace, rotulo } from "@/app/_ui/estilos";
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado } from "@/app/_ui/Pagina";
 import { db } from "@/lib/db";
@@ -9,7 +10,7 @@ import { FALLAS, type Falla } from "./fallas";
 
 export default async function AgregarContratista({ searchParams }: PageProps<"/administrador/contratista">) {
   const sesion = await exigirUsuario("administrador_obra");
-  const [{ falla }, obras] = await Promise.all([
+  const [{ falla, obra: pedida }, obras] = await Promise.all([
     searchParams,
     db.obra.findMany({ where: alcance(sesion.quien).obras, orderBy: { creadaEn: "asc" }, select: { id: true, nombre: true } }),
   ]);
@@ -33,7 +34,7 @@ export default async function AgregarContratista({ searchParams }: PageProps<"/a
         ) : (
           <label className={rotulo}>
             Obra
-            <select name="obraId" required className={campo}>
+            <select name="obraId" required defaultValue={typeof pedida === "string" ? pedida : undefined} className={campo}>
               {obras.map((obra) => (
                 <option key={obra.id} value={obra.id}>
                   {obra.nombre}
@@ -63,6 +64,12 @@ export default async function AgregarContratista({ searchParams }: PageProps<"/a
         </p>
         <button className={cx(boton("principal"))}>Agregar y subir su contrato marco</button>
       </form>
+      <p className="mt-7 text-15 text-texto-suave">
+        ¿Es para una obra que todavía no está en la plataforma?{" "}
+        <Link href="/administrador/obra" className={enlace}>
+          Ver la puesta en marcha y crear una obra
+        </Link>
+      </p>
     </Marco>
   );
 }

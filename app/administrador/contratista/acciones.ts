@@ -48,6 +48,9 @@ export async function agregarContratista(datos: FormData) {
 
       const usuario = await tx.usuario.findUnique({ where: { email } });
       if (usuario && (usuario.empresaId !== empresa.id || usuario.rol !== "contratista")) throw new Rechazo("correo_en_uso");
+      // A una empresa que ya usa la plataforma no se le agrega gente desde afuera: quien lo
+      // hiciera quedaría con una cuenta que ve todo lo de ese contratista, en todas sus obras.
+      if (!usuario && existente) throw new Rechazo("contratista_existente");
       if (!usuario) await tx.usuario.create({ data: { empresaId: empresa.id, rol: "contratista", nombre, email } });
 
       const sinContrato = await tx.contratoMarco.findFirst({

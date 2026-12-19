@@ -12,6 +12,7 @@ export const FALLAS_DEL_DIA = {
   sin_marcas: "No llegó ninguna marca.",
   no_conectada: "El sistema de asistencia de esta obra no está conectado.",
   nadie_habilitado: "No hay nadie con ingreso aprobado para simular sus marcas.",
+  ya_hay_marcas: "Ese día ya tiene las marcas que mandó el sistema de asistencia. Una simulación no las reemplaza.",
   sin_archivo: "Elige la foto o el archivo de la asistencia.",
   falta_respuesta: "Escribe la respuesta al trabajador, con al menos una frase.",
   sin_reclamo: "Ese día no tiene un reclamo por responder.",

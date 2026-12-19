@@ -28,6 +28,8 @@ export async function avisosDeMiEmpresa(quien: Extract<Quien, { tipo: "usuario" 
     contratista: aviso.contratoMarco?.contratista.razonSocial ?? null,
     asignacionId: aviso.asignacion?.id ?? null,
     trabajador: aviso.asignacion?.trabajador.nombre ?? null,
+    /** Un trabajador dijo que trabajó un día que no aparece: la constructora le puede responder. */
+    esDiaFaltante: aviso.clave?.startsWith("dia-faltante:") === true,
   }));
   return { porLeer: filas.filter((a) => !a.leidoEn), leidos: filas.filter((a) => a.leidoEn) };
 }

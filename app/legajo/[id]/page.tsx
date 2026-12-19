@@ -171,6 +171,11 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
             </form>
           </>
         )}
+        {asignacion.ingreso === "rechazado" && asignacion.veredicto === "apto" && !enRevision && puede(quien, "aprobar_ingreso") && (
+          <form action={decidirIngreso.bind(null, asignacion.id, "aprobado")}>
+            <button className={boton("secundario")}>Aprobar ingreso</button>
+          </form>
+        )}
         {esContratista && <Subir asignacionId={asignacion.id} trabajador={trabajador.nombre} documentos={documentos} pideAnexo={pideAnexo(hallazgos)} />}
         {asignacion.ingreso === "aprobado" && puede(quien, "aprobar_ingreso") && (
           <Dialogo

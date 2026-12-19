@@ -254,6 +254,10 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
     }
     case "rechazar_sancion":
       return `Rechazó una sanción propuesta por el agente.${motivo ? ` «${motivo}»` : ""}`;
+    case "reclamar_dia_faltante":
+      return `Dijo que trabajó el ${elDia(entrada.fecha).replace(" del ", "") || "día que indica"} y que ese día no aparece.`;
+    case "crear_obra":
+      return `Creó la obra${texto(entrada.obra) ? ` «${texto(entrada.obra)}»` : ""}.`;
     case "descargar_cierre":
       return `Descargó el cierre de ${texto(entrada.periodo) ?? "un mes"}.`;
     case "descargar_respaldo":

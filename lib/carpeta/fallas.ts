@@ -10,6 +10,8 @@ export const FALLAS_DE_LA_CARPETA = {
   falta_prevision: "Elige tu AFP y tu sistema de salud.",
   cuenta_invalida: "El número de cuenta lleva solo números, entre 4 y 20.",
   falta_comentario: "Cuéntanos en una frase qué no calza.",
+  dia_invalido: "Elige un día de los últimos dos meses, hasta hoy, en que tu empleador haya tenido contrato con la obra.",
+  dia_ya_registrado: "Ese día sí aparece en tu lista. Búscalo más abajo y, si algo no calza, dilo ahí.",
 } as const;
 export type FallaDeLaCarpeta = keyof typeof FALLAS_DE_LA_CARPETA;
 

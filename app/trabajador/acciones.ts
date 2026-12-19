@@ -9,7 +9,8 @@ import { AFP, RechazoDeLaCarpeta, SALUD, TIPOS_DE_CONSENTIMIENTO, TIPOS_DE_CUENT
 import { db } from "@/lib/db";
 import { encolar } from "@/lib/eventos";
 import { alcance } from "@/lib/permisos";
-import { formatearRut } from "@/lib/reglas";
+import { comoDia, enPlazoDelMarco, esDiaUsable } from "@/lib/dia";
+import { fechaEnChile, formatearRut } from "@/lib/reglas";
 import { exigirTrabajador } from "@/lib/sesion";
 import type { Prisma } from "@/prisma/generated/client";
 import type { TipoConsentimiento } from "@/prisma/generated/enums";
@@ -407,6 +408,9 @@ export async function responderDia(registroId: string, respuesta: "confirmado" |
           entrada: { registroDiaId: registro.id, fecha },
         },
       });
+      if (respuesta === "confirmado") {
+        await tx.aviso.updateMany({ where: { clave: `dia-no-calza:${registro.id}`, leidoEn: null }, data: { leidoEn: new Date() } });
+      }
       if (respuesta === "no_calza") {
         const clave = `dia-no-calza:${registro.id}`;
         const aviso = {
@@ -420,6 +424,71 @@ export async function responderDia(registroId: string, respuesta: "confirmado" |
         };
         await tx.aviso.upsert({ where: { clave }, update: { texto: aviso.texto, leidoEn: null }, create: { ...aviso, clave } });
       }
+    });
+  });
+}
+
+// Hasta cuántos días atrás se puede reclamar un día que no aparece.
+const DIAS_PARA_RECLAMAR = 62;
+
+/**
+ * El trabajador dice que trabajó un día que no aparece ni en la ficha de su empleador ni en la
+ * asistencia. No crea el día: deja el reclamo a la constructora, que es quien puede revisarlo,
+ * y la constancia para él. El empleador no lo ve.
+ */
+export async function reclamarDiaFaltante(datos: FormData) {
+  const { quien, nombre } = await exigirTrabajador();
+  await conRechazo("/trabajador/dias", async () => {
+    const fecha = texto(datos, "fecha");
+    const desde = fechaEnChile(new Date(Date.now() - DIAS_PARA_RECLAMAR * 24 * 60 * 60 * 1000));
+    if (!esDiaUsable(fecha) || fecha < desde) throw new RechazoDeLaCarpeta("dia_invalido");
+    const comentario = texto(datos, "comentario").slice(0, 500);
+    if (comentario.length < COMENTARIO_MINIMO) throw new RechazoDeLaCarpeta("falta_comentario");
+
+    const ver = alcance(quien);
+    const asignaciones = await db.asignacion.findMany({
+      where: ver.asignaciones,
+      orderBy: { creadaEn: "desc" },
+      include: { contratoMarco: { include: { obra: true } } },
+    });
+    const asignacion = asignaciones.find((a) => enPlazoDelMarco(a.contratoMarco, fecha));
+    if (!asignacion) throw new RechazoDeLaCarpeta("dia_invalido");
+    const registrado = await db.registroDia.count({
+      where: { AND: [ver.registrosDia, { fecha: comoDia(fecha), OR: [{ enFicha: true }, { enAsistencia: true }] }] },
+    });
+    if (registrado > 0) throw new RechazoDeLaCarpeta("dia_ya_registrado");
+
+    const { obra } = asignacion.contratoMarco;
+    const referencia = { obraId: obra.id, contratoMarcoId: asignacion.contratoMarcoId, asignacionId: asignacion.id };
+    const clave = `dia-faltante:${asignacion.id}:${fecha}`;
+    await db.$transaction(async (tx) => {
+      const paraLaConstructora = {
+        ...referencia,
+        tipo: "escalamiento" as const,
+        paraEmpresaId: obra.mandanteId,
+        asunto: `${nombre} dice que trabajó el ${fecha} y no aparece`,
+        texto: `${nombre} dice que trabajó el ${fecha} en ${obra.nombre}. Ese día no está en la ficha de su empleador ni en la asistencia.\n\nSu versión: «${comentario}»`,
+      };
+      await tx.aviso.upsert({
+        where: { clave },
+        update: { texto: paraLaConstructora.texto, leidoEn: null },
+        create: { ...paraLaConstructora, clave },
+      });
+      const paraEl = {
+        ...referencia,
+        tipo: "aviso" as const,
+        paraTrabajadorId: quien.trabajadorId,
+        asunto: `Tu reclamo por el ${fecha} quedó registrado`,
+        texto: `Dijiste que trabajaste el ${fecha} y que no aparece: «${comentario}». La constructora lo va a revisar.`,
+      };
+      await tx.aviso.upsert({
+        where: { clave: `${clave}:constancia` },
+        update: { texto: paraEl.texto, leidoEn: null },
+        create: { ...paraEl, clave: `${clave}:constancia` },
+      });
+      await tx.bitacora.create({
+        data: { ...referencia, actor: "trabajador", trabajadorId: quien.trabajadorId, accion: "reclamar_dia_faltante", entrada: { fecha } },
+      });
     });
   });
 }

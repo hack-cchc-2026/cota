@@ -1,8 +1,9 @@
 // Punto y coma: así lo abre una planilla configurada en español. Una celda que empieza con un
-// signo de fórmula se antepone con una comilla, para que la planilla no la ejecute.
+// signo de fórmula se antepone con una comilla, para que la planilla no la ejecute. Un número
+// es un número: un negativo no se toca.
 const celda = (valor: string | number | null) => {
   const texto = String(valor ?? "");
-  const seguro = /^[=+\-@\t\r]/.test(texto) ? `'${texto}` : texto;
+  const seguro = typeof valor !== "number" && /^[=+\-@\t\r]/.test(texto) ? `'${texto}` : texto;
   return /[";\n]/.test(seguro) ? `"${seguro.replaceAll('"', '""')}"` : seguro;
 };
 

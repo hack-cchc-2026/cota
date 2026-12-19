@@ -8,6 +8,8 @@ import type { TipoPropuesta } from "@/prisma/generated/enums";
 import type { Falla } from "./fallas";
 
 const SANCIONES: TipoPropuesta[] = ["amonestacion", "multa", "retencion"];
+// La columna es un entero de 32 bits.
+const MONTO_MAXIMO = 2_000_000_000;
 const MOTIVO_MINIMO = 15;
 const BITACORA = { aprobada: "aprobar_sancion", rechazada: "rechazar_sancion" } as const;
 const APROBADA: Partial<Record<TipoPropuesta, string>> = {
@@ -58,8 +60,9 @@ async function guardar(
   const escritoMonto = datos.get("monto");
   let monto = propuesta.monto;
   if (decision === "aprobada" && propuesta.monto != null && typeof escritoMonto === "string" && escritoMonto.trim()) {
-    const pedido = Number(escritoMonto.replace(/[.$\s]/g, ""));
-    if (!Number.isSafeInteger(pedido) || pedido <= 0) return "monto_invalido";
+    const digitos = escritoMonto.replace(/[.$\s]/g, "");
+    const pedido = /^\d{1,10}$/.test(digitos) ? Number(digitos) : 0;
+    if (pedido <= 0 || pedido > MONTO_MAXIMO) return "monto_invalido";
     monto = pedido;
   }
   const cambioElMonto = monto !== propuesta.monto;

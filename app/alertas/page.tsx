@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { marcarAvisoLeido } from "@/app/avisos/acciones";
-import { boton, cx } from "@/app/_ui/estilos";
+import { marcarAvisoLeido, responderDiaFaltante } from "@/app/avisos/acciones";
+import { boton, campo, cx, enlace, rotulo } from "@/app/_ui/estilos";
 import { cuantos, momentoCorto } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { Encabezado, Vacio } from "@/app/_ui/Pagina";
@@ -31,6 +31,20 @@ function Fila({ aviso, esContratista }: { aviso: AvisoDeMiEmpresa; esContratista
         <p className={cx("mt-0.5", sinLeer && "font-medium")}>{aviso.asunto}</p>
         <p className="mt-1 max-w-[72ch] whitespace-pre-line text-15 text-texto-suave">{aviso.texto}</p>
         {aviso.leidoEn && <p className="mt-1.5 text-13 text-texto-tenue">Leído el {momentoCorto(aviso.leidoEn)}</p>}
+        {aviso.esDiaFaltante && sinLeer && (
+          <details className="mt-2">
+            <summary className={cx(enlace, "flex min-h-9 cursor-pointer list-none items-center text-15 [&::-webkit-details-marker]:hidden")}>
+              Responderle
+            </summary>
+            <form action={responderDiaFaltante.bind(null, aviso.id)} className="mt-1 max-w-md space-y-3 pb-1">
+              <label className={rotulo}>
+                Qué le respondes
+                <input name="respuesta" required minLength={10} maxLength={500} className={campo} />
+              </label>
+              <button className={boton("secundario", "chico")}>Enviar la respuesta</button>
+            </form>
+          </details>
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-2 @3xl:justify-end">
         {aviso.asignacionId && (

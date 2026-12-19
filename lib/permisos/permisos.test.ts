@@ -4,7 +4,7 @@ import { after, before, test } from "node:test";
 import { db } from "@/lib/db";
 import { consultarEntrada, habilitadosDeLaObra } from "@/lib/dia";
 import { vencimientos } from "@/lib/vencimientos";
-import { alcance, puede, type Quien } from "./index";
+import { alcance, colegasDe, puede, type Quien } from "./index";
 
 // Corre contra los datos de la demo: antes hay que cargar la base con `pnpm db:seed`.
 
@@ -42,6 +42,9 @@ before(async () => {
   await db.aviso.create({
     data: { id: PRUEBA, tipo: "aviso", obraId: "torre-b", contratoMarcoId: "marco-pintura", paraEmpresaId: "soto", asunto: "Prueba", texto: "Prueba" },
   });
+  await db.bitacora.create({
+    data: { id: PRUEBA, obraId: "torre-b", actor: "trabajador", trabajadorId: "caso-01", accion: "enviar_solicitud", asignacionId: "asignacion-01" },
+  });
   const marca = { obraId: "torre-b", fecha: new Date("2026-09-16"), enFicha: false, enAsistencia: true };
   await db.registroDia.createMany({
     data: [
@@ -53,6 +56,7 @@ before(async () => {
 });
 
 async function limpiar() {
+  await db.bitacora.deleteMany({ where: { id: PRUEBA } });
   await db.aviso.deleteMany({ where: { id: PRUEBA } });
   await db.datosContratacion.deleteMany({ where: { id: PRUEBA } });
   await db.propuesta.deleteMany({ where: { id: PRUEBA } });
@@ -98,6 +102,13 @@ test("la constructora ve a todos los contratistas de su obra", async () => {
     assert.equal(await db.trabajador.count({ where: ver.trabajadores }), 13);
     assert.equal(await db.hallazgo.count({ where: ver.hallazgos }), 6);
   }
+});
+
+test("la constructora no ve en la bitácora que el trabajador mandó su solicitud", async () => {
+  const laFila = { id: PRUEBA };
+  assert.equal(await db.bitacora.count({ where: { AND: [laFila, alcance(administrador).bitacora] } }), 0);
+  assert.equal(await db.bitacora.count({ where: { AND: [laFila, alcance(administrativo).bitacora] } }), 0);
+  assert.equal(await db.bitacora.count({ where: { AND: [laFila, alcance(soto).bitacora] } }), 0);
 });
 
 test("la constructora no ve la solicitud ni los datos de previsión, salud y banco", async () => {
@@ -217,6 +228,13 @@ test("la puerta y los vencimientos respetan el alcance de quien pregunta", async
   assert.ok((await vencimientos(alcance(carlos))).every(({ quien }) => quien === "Carlos Fuentes Araya"));
 });
 
+test("a una obra nueva solo se puede poner gente de la propia constructora", async () => {
+  const colegas = await db.usuario.findMany({ where: colegasDe(administrador), select: { id: true } });
+  assert.deepEqual(colegas.map(({ id }) => id).sort(), ["administrador", "administrativo"]);
+  assert.equal(await db.usuario.count({ where: colegasDe(soto) }), 0);
+  assert.equal(await db.usuario.count({ where: colegasDe(carlos) }), 0);
+});
+
 test("cada rol puede hacer solo lo suyo", () => {
   assert.ok(puede(administrativo, "aprobar_ingreso"));
   assert.ok(!puede(administrador, "aprobar_ingreso"));
@@ -231,6 +249,7 @@ test("cada rol puede hacer solo lo suyo", () => {
   assert.ok(!puede(administrador, "enviar_a_firma") && !puede(administrativo, "enviar_a_firma"));
   assert.ok(puede(administrativo, "conectar_asistencia") && !puede(soto, "conectar_asistencia"));
   assert.ok(puede(administrador, "agregar_contratista") && !puede(administrativo, "agregar_contratista"));
+  assert.ok(puede(administrador, "crear_obra") && !puede(administrativo, "crear_obra") && !puede(soto, "crear_obra"));
   assert.ok(puede(administrativo, "reintentar_evento") && !puede(soto, "reintentar_evento"));
   assert.ok(puede(administrativo, "responder_reclamo") && !puede(soto, "responder_reclamo") && !puede(carlos, "responder_reclamo"));
   assert.ok(puede(administrador, "retirar_criterio"));

@@ -41,9 +41,12 @@ export function huellaDeEnlace(enlace: string): string {
   return hmac("sesion-de-enlace", enlace).slice(0, 16);
 }
 
-/** La clave con que el sistema de asistencia de una obra manda sus marcas. Sale del secreto: no se guarda. */
-export function claveDeAsistencia(obraId: string): string {
-  return hmac("asistencia", obraId);
+/**
+ * La clave con que el sistema de asistencia de una obra manda sus marcas. Sale del secreto y
+ * del momento en que se conectó: no se guarda, y desconectar y volver a conectar la cambia.
+ */
+export function claveDeAsistencia(obraId: string, conectadaEn: Date): string {
+  return hmac("asistencia", `${obraId}:${conectadaEn.toISOString()}`);
 }
 
 /** Compara dos claves sin que el tiempo de respuesta delate cuánto se parecen. */

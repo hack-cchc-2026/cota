@@ -77,7 +77,9 @@ function deMandante(empresaId: string, obra: Prisma.ObraWhereInput) {
     fichasDiarias: { contratoMarco },
     registrosDia: { obra },
     cierresMes: { asignacion: { contratoMarco } },
-    bitacora: { obra },
+    // Lo que el trabajador hizo con su solicitud y sus datos de contratación es entre él y su
+    // empleador: el mandante no ve esos datos, y tampoco el hecho.
+    bitacora: { obra, accion: { notIn: ["enviar_solicitud", "aceptar_consentimiento", "guardar_datos_de_contratacion"] } },
     // La solicitud, los consentimientos y los datos de previsión, salud y banco son entre
     // el trabajador y su empleador.
     solicitudes: NADA,
@@ -190,6 +192,7 @@ const ACCIONES = {
   retirar_criterio: ["administrador_obra"],
   responder_reclamo: ["administrador_obra", "administrativo_obra"],
   agregar_contratista: ["administrador_obra"],
+  crear_obra: ["administrador_obra"],
   reintentar_evento: ["administrador_obra", "administrativo_obra"],
   aprobar_ingreso: ["administrativo_obra"],
   cargar_asistencia: ["administrativo_obra"],
@@ -204,4 +207,13 @@ export type Accion = keyof typeof ACCIONES;
 /** Solo una persona con cuenta hace estas cosas: ni el agente ni el trabajador. */
 export function puede(quien: Quien, accion: Accion): boolean {
   return quien.tipo === "usuario" && (ACCIONES[accion] as Rol[]).includes(quien.rol);
+}
+
+/**
+ * A quiénes puede poner en una obra quien la crea: la gente de su propia constructora. Nunca
+ * alguien de otra empresa, y a nadie si quien pregunta no es de una constructora.
+ */
+export function colegasDe(quien: Quien): Prisma.UsuarioWhereInput {
+  if (quien.tipo !== "usuario" || quien.rol === "contratista") return NADA;
+  return { empresaId: quien.empresaId, rol: { in: ["administrador_obra", "administrativo_obra"] } };
 }
