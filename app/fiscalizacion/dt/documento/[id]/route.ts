@@ -1,5 +1,6 @@
 import { abrir } from "@/lib/almacen";
 import { documentoDelPase, nombreDeArchivo, paseActual, registrar } from "@/lib/fiscalizacion/acceso";
+import { enPdf } from "@/lib/fiscalizacion/pdf";
 
 const noExiste = () => new Response("Este documento no existe o no entra en esta fiscalización.", { status: 404 });
 
@@ -11,7 +12,24 @@ export async function GET(pedido: Request, { params }: RouteContext<"/fiscalizac
   const documento = await documentoDelPase(pase, id);
   if (!documento) return noExiste();
 
-  const descarga = new URL(pedido.url).searchParams.has("descargar");
+  const consulta = new URL(pedido.url).searchParams;
+  // La copia en PDF: un PDF sale tal cual, una foto o un texto se convierten. Si no se puede
+  // convertir, más abajo se entrega el original.
+  if (consulta.has("pdf")) {
+    const contenido = documento.ruta ? await abrir(documento.ruta) : null;
+    const pdf = await enPdf({ nombre: documento.nombre, mime: documento.mime, contenido, texto: documento.texto });
+    if (pdf) {
+      await registrar(pase, "descarga_de_fiscalizacion", { documentoId: documento.id, nombre: documento.nombre, enPdf: true });
+      return new Response(new Uint8Array(pdf), {
+        headers: {
+          "cache-control": "private, no-store",
+          "content-type": "application/pdf",
+          "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(documento.nombre.replace(/\.[a-z0-9]{2,4}$/i, ""))}.pdf`,
+        },
+      });
+    }
+  }
+  const descarga = consulta.has("descargar") || consulta.has("pdf");
   const nombre = encodeURIComponent(nombreDeArchivo(documento));
   const cabeceras = {
     "cache-control": "private, no-store",

@@ -60,7 +60,8 @@ export default async function Fiscalizacion({ searchParams }: PageProps<"/fiscal
       </form>
       <p className="mt-6 text-13 text-texto-suave">
         Cada ingreso queda registrado, con lo que se vea y lo que se descargue, y se avisa a la constructora y al
-        contratista. Es un aviso, no un permiso. El RUT solo no basta para entrar. Demostración con datos inventados.
+        contratista. Es un aviso, no un permiso. El RUT solo no basta para entrar. Criterio por confirmar con el abogado
+        (Dictamen 0789/15). Demostración con datos inventados.
       </p>
     </main>
   );

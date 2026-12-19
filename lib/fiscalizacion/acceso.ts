@@ -163,13 +163,26 @@ export async function archivosDelPase(pase: Pase) {
  */
 export async function carpetaDelPase(pase: Pase) {
   const ver = await alcanceDelPase(pase);
-  const [expediente, marco, documentos, dias] = await Promise.all([
+  const [expediente, marco, documentos, dias, asignaciones, ingresos] = await Promise.all([
     expedienteDeObra(ver, pase.obraId),
     db.contratoMarco.findUniqueOrThrow({ where: { id: pase.contratoMarcoId }, include: { obra: true, contratista: true } }),
     db.documento.findMany({
       where: await documentosDelPase(pase),
       orderBy: [{ fecha: "desc" }, { creadoEn: "desc" }],
-      select: { id: true, tipo: true, nombre: true, origen: true, fecha: true, creadoEn: true, asignacionId: true, ruta: true, texto: true },
+      select: {
+        id: true,
+        tipo: true,
+        nombre: true,
+        origen: true,
+        fecha: true,
+        creadoEn: true,
+        leidoEn: true,
+        asignacionId: true,
+        ruta: true,
+        texto: true,
+        subidoPor: { select: { nombre: true, empresa: { select: { razonSocial: true } } } },
+        firmas: { where: ver.firmas, orderBy: { firmadaEn: "asc" }, select: { firmante: true, firmadaEn: true, simulada: true } },
+      },
     }),
     db.registroDia.groupBy({
       by: ["asignacionId"],
@@ -177,6 +190,16 @@ export async function carpetaDelPase(pase: Pase) {
       _count: true,
       _min: { fecha: true },
       _max: { fecha: true },
+    }),
+    db.asignacion.findMany({
+      where: { AND: [ver.asignaciones, { contratoMarcoId: pase.contratoMarcoId }] },
+      select: { id: true, veredicto: true, veredictoEn: true, ingreso: true, ingresoDecididoEn: true },
+    }),
+    // Quién aprobó o rechazó cada ingreso: lo decide siempre una persona de la constructora.
+    db.propuesta.findMany({
+      where: { AND: [ver.propuestas, { contratoMarcoId: pase.contratoMarcoId, tipo: "ingreso", decididaEn: { not: null } }] },
+      orderBy: { decididaEn: "desc" },
+      select: { asignacionId: true, estado: true, decididaEn: true, decididaPor: { select: { nombre: true } } },
     }),
   ]);
   const grupo = expediente?.grupos.find((g) => g.contratoMarcoId === pase.contratoMarcoId);
@@ -187,16 +210,30 @@ export async function carpetaDelPase(pase: Pase) {
     borrador: d.origen === "redactado",
     fecha: d.fecha,
     subidoEn: d.creadoEn,
+    subidoPor: d.subidoPor ? `${d.subidoPor.nombre}, ${d.subidoPor.empresa.razonSocial}` : null,
+    leidoEn: d.leidoEn,
+    firmas: d.firmas,
     descargable: d.ruta != null || d.texto != null,
   });
   return {
     obra: marco.obra.nombre,
     contratista: { razonSocial: marco.contratista.razonSocial, rut: marco.contratista.rut },
     faena: marco.faena,
+    // El representante legal y la mutual no se guardan todavía: la ficha lo dice.
+    ficha: { representante: null as string | null, mutual: null as string | null, inicio: marco.fechaInicio, termino: marco.fechaTermino },
     columnas: expediente?.columnas ?? [],
     personas: (grupo?.filas ?? []).map((fila) => {
       const asistencia = dias.find((d) => d.asignacionId === fila.asignacionId);
+      const asignacion = asignaciones.find((a) => a.id === fila.asignacionId);
+      const decision = ingresos.find((p) => p.asignacionId === fila.asignacionId);
       return {
+        revision: {
+          veredicto: asignacion?.veredicto ?? null,
+          veredictoEn: asignacion?.veredictoEn ?? null,
+          ingreso: asignacion?.ingreso ?? "pendiente",
+          ingresoDecididoEn: decision?.decididaEn ?? asignacion?.ingresoDecididoEn ?? null,
+          ingresoDecididoPor: decision?.decididaPor?.nombre ?? null,
+        },
         asignacionId: fila.asignacionId,
         trabajador: fila.trabajador,
         funcion: fila.funcion,
@@ -230,4 +267,27 @@ export function movimientosDeFiscalizacion(obraId: string) {
     take: 20,
     include: { contratoMarco: { select: { contratista: { select: { razonSocial: true } } } }, usuario: { select: { nombre: true } } },
   });
+}
+
+export const CRITERIO = "Criterio por confirmar con el abogado (Dictamen 0789/15).";
+const NO_CARGADO = "No cargado";
+const fechaDeFicha = new Intl.DateTimeFormat("es-CL", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
+
+/** La ficha del contratista en la obra. Lo que la plataforma no tiene dice «No cargado». */
+export function fichaDe(carpeta: CarpetaDelPase) {
+  const [numero, verificador] = carpeta.contratista.rut.split("-");
+  return {
+    obra: carpeta.obra,
+    filas: [
+      { rotulo: "Razón social", valor: carpeta.contratista.razonSocial },
+      { rotulo: "RUT", valor: `${Number(numero).toLocaleString("es-CL")}-${verificador}` },
+      { rotulo: "Representante legal", valor: carpeta.ficha.representante ?? NO_CARGADO },
+      { rotulo: "Mutual", valor: carpeta.ficha.mutual ?? NO_CARGADO },
+      { rotulo: "Faena", valor: carpeta.faena ?? NO_CARGADO },
+      { rotulo: "Inicio en la obra", valor: carpeta.ficha.inicio ? fechaDeFicha.format(carpeta.ficha.inicio) : NO_CARGADO },
+      { rotulo: "Término en la obra", valor: carpeta.ficha.termino ? fechaDeFicha.format(carpeta.ficha.termino) : NO_CARGADO },
+      { rotulo: "Trabajadores en la obra", valor: String(carpeta.personas.length) },
+    ],
+    nota: `Solo lectura. Lo registrado en la plataforma al momento de la consulta, con datos inventados para la demostración. ${CRITERIO}`,
+  };
 }

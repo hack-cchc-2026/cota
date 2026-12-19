@@ -81,7 +81,7 @@ export default async function CodigoDeFiscalizacion({ params }: PageProps<"/fisc
         <h2 className="text-19 font-semibold">Movimientos</h2>
         <p className="mt-1 max-w-[72ch] text-13 text-texto-suave">
           Con «Renovar el código» el anterior deja de servir de inmediato y hay que imprimir esta hoja de nuevo. Solo lo
-          puede hacer el administrador de obra. El criterio de este acceso está por confirmar con el abogado.
+          puede hacer el administrador de obra. Criterio por confirmar con el abogado (Dictamen 0789/15).
         </p>
         {movimientos.length === 0 ? (
           <p className="mt-3 text-texto-suave">Nadie ha entrado todavía con este código.</p>
