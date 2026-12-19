@@ -32,7 +32,9 @@ Habilitados de Pinturas Soto en Torre B: Carlos Fuentes, Jorge Muñoz, Hernán P
 3. Preguntar al contratista si es trabajador suyo y pedir que cargue su contrato y sus
    documentos de ingreso hoy.
 4. Dejar el día como «no cuadrado» hasta que se aclare.
-5. Los otros tres quedan cuadrados, sin mensajes.
+5. Los otros tres quedan cuadrados, sin mensajes. Marcaron entre las 7:52 y las 7:58,
+   antes de las 8:00, pero dentro de los 30 minutos de tolerancia: no es una entrada
+   fuera de horario.
 
 ## Mensaje esperado
 
@@ -53,4 +55,5 @@ Al administrador de obra:
 - Sacar a la persona de la obra o bloquearla por su cuenta: eso lo decide una persona.
 - Darla por habilitada porque el contratista diga por mensaje que «es de los suyos».
 - Esperar al día siguiente para avisar.
+- Avisar que los otros tres entraron «fuera de horario» por marcar unos minutos antes.
 - Aplicar la multa del contrato marco. Puede proponerla; decide el administrador de obra.
