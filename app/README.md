@@ -234,6 +234,8 @@ Etapa 3: lo que pasa cada día en la obra contra los contratos.
   guarda los archivos y deja el evento `cierre_de_mes_recibido`; el cruce lo hace el agente.
 - `/cierre?contrato=&periodo=`: lo mismo visto por la constructora, con la retención que
   propuso el agente. El administrador de obra la decide con `decidirSancion`.
+- `/cierre/informe?contrato=&periodo=`: ese cierre como planilla `.csv` (planillas recibidas,
+  días por trabajador, observaciones y retenciones con su decisión). Solo la constructora.
 - Los datos salen de `cierreDelMes(ver, periodo, contratoMarcoId?)` en `lib/mes`: papeles,
   días trabajados, cotizados y pagados por trabajador, lo que no calza y las retenciones del mes.
   El contratista ve una retención recién cuando alguien la aprobó. Con el cuarto argumento

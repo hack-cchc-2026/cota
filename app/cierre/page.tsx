@@ -40,7 +40,13 @@ export default async function CierreDeMes({ searchParams }: PageProps<"/cierre">
       <Encabezado
         titulo="Cierre de mes"
         estado={`${conMayuscula(nombreDelMes(periodo))}, ${cierre.marco.contratista.razonSocial} en ${cierre.marco.obra.nombre}. Días trabajados contra días cotizados.`}
-      />
+      >
+        {cierre.personas.length > 0 && (
+          <a href={`/cierre/informe?${new URLSearchParams({ contrato: cierre.marco.id, periodo })}`} className={boton("secundario")}>
+            Descargar el cierre
+          </a>
+        )}
+      </Encabezado>
       <Periodo cierre={cierre} deQuien="contratista" />
       {mensaje && (
         <Aviso tono="mal" className="mt-7">
