@@ -1,6 +1,7 @@
 import { Building2, ListChecks, Scale, TriangleAlert, UserCheck, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
 import { ParteDeLaManana } from "@/app/casos/Parte";
+import { SemaforoDeContratistas } from "@/app/obras/Semaforo";
 import { db } from "@/lib/db";
 import { estadoDelDiaPorContrato } from "@/lib/dia";
 import { alcance } from "@/lib/permisos";
@@ -11,14 +12,15 @@ import { boton, cx, enlace } from "./estilos";
 import { cuantos, hoyEnChile } from "./formato";
 import { cargarGente, contarPor, Contratos } from "./Gente";
 import { Marco } from "./Marco";
+import { EnRiesgo } from "./EnRiesgo";
 import { Encabezado, Vacio } from "./Pagina";
 import { alertasDe } from "./Tablero";
 import { Indicador, Tarjeta } from "./Tarjeta";
 
 /**
- * El inicio de las dos personas de la constructora: cuántos pueden entrar hoy, qué espera
- * una decisión suya, cómo va cada contratista y lo último que hizo el agente. La lista
- * completa está en «Trabajadores»; aquí solo lo que hay que saber al entrar.
+ * El inicio de las dos personas de la constructora, en el orden de lo que le importa al mandante:
+ * primero el semáforo de contratistas y lo que está en riesgo (pagos, retenciones, revisión y
+ * fiscalización); después el parte del agente, lo que espera una decisión y cada contrato.
  */
 export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
   const { rol } = sesion.quien;
@@ -61,9 +63,14 @@ export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
         </div>
       ) : (
         <>
-          <ParteDeLaManana quien={sesion.quien} className="mt-6" />
+          <div className="mt-6 grid items-start gap-4 @5xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+            <SemaforoDeContratistas quien={sesion.quien} />
+            <EnRiesgo quien={sesion.quien} contratos={contratos} gente={gente} />
+          </div>
 
-          <div className="mt-6 grid gap-4 @2xl:grid-cols-2 @6xl:grid-cols-4 [section+&]:mt-4">
+          <ParteDeLaManana quien={sesion.quien} className="mt-4" />
+
+          <div className="mt-4 grid gap-4 @2xl:grid-cols-2 @6xl:grid-cols-4">
             <Indicador
               rotulo="Pueden entrar hoy"
               icono={UserCheck}
