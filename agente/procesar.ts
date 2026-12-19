@@ -26,6 +26,7 @@ import {
 import { fichaDeAsistencia } from './lecturas'
 import { afectados, recibirMarco } from './marco'
 import { cerrarMes, explicarCalculo, pedidosAnteriores, recibirPapeles } from './mes'
+import { ordenarCarpeta } from './carpeta'
 import { responderConsulta } from './consulta'
 import { revisarPedidoDeDesvinculacion } from './desvinculacion'
 import { perseguirMeta } from './meta'
@@ -103,7 +104,7 @@ async function atender(evento: Evento): Promise<Salida> {
     case 'resumen_semanal':
       return resumenSemanal(evento)
     case 'carpeta_recibida':
-      throw new Error('El agente todavía no ordena carpetas.')
+      return ordenarCarpeta(evento, procesarEvento)
     case 'revision_de_desvinculacion':
       return revisarPedidoDeDesvinculacion(evento)
     case 'consulta':

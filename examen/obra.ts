@@ -40,6 +40,7 @@ export async function borrarObra({ id: obraId, mandante }: Obra) {
     db.fichaDiaria.deleteMany({ where: { contratoMarco: { obraId } } }),
     db.cierreMes.deleteMany({ where: { asignacion: { contratoMarco: { obraId } } } }),
     db.documento.deleteMany({ where: { obraId } }),
+    db.carpeta.deleteMany({ where: { obraId } }),
     db.evento.deleteMany({ where: { obraId } }),
     db.asignacion.deleteMany({ where: { contratoMarco: { obraId } } }),
     db.trabajador.deleteMany({ where: { contratistaId: { in: contratistaIds } } }),

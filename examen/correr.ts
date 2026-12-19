@@ -8,6 +8,7 @@ import { correrCierre } from './cierre'
 import { cargarCasos, cargarPropuestos, type Caso } from './casos'
 import { correrMarcoYReloj } from './marco'
 import { borrarObra, montarObra, procesar, subir, subirContratoMarco, type Obra } from './obra'
+import { correrCarpeta } from './carpeta'
 import { correrConsulta } from './consulta'
 import { correrDesvinculacion } from './desvinculacion'
 import { correrMensaje } from './mensaje'
@@ -118,6 +119,8 @@ async function main() {
               ? await correrConsulta(almacen)
               : pedidos[0] === 'desvinculacion'
               ? await correrDesvinculacion(almacen)
+              : pedidos[0] === 'carpeta'
+              ? await correrCarpeta(almacen)
               : pedidos[0] === 'mensaje'
               ? await correrMensaje(almacen)
               : pedidos[0] === 'parte'

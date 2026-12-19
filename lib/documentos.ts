@@ -1,17 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { borrar, guardar, reconocer } from "@/lib/almacen";
 import { pareceExcel, textoDeExcel } from "@/lib/excel";
-import { contieneFrase, normalizar, PAPELES_EXIGIDOS } from "@/lib/reglas";
 import type { TipoDocumento } from "@/prisma/generated/enums";
 
 export const MAXIMO_POR_ARCHIVO = 10 * 1024 * 1024;
 export const FORMATOS_ACEPTADOS = ".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.xlsx";
 
-/** Código de un papel del legajo, a partir de su nombre. La lista la define lib/reglas. */
-export function codigoDePapel(nombre: string): string | null {
-  const papel = PAPELES_EXIGIDOS.find(({ formas }) => formas.some((forma) => contieneFrase(nombre, forma)));
-  return papel ? normalizar(papel.formas[0]!).toLowerCase().replaceAll(" ", "_") : null;
-}
+/** Código de un papel del legajo, a partir de su nombre. Vive en lib/reglas: lo usa también el agente. */
+export { codigoDePapel } from "@/lib/reglas";
 
 export const FALLAS = {
   sin_archivos: "Elige al menos un archivo.",
