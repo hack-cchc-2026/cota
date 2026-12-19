@@ -78,7 +78,7 @@ const sinFirma = (paraQuien: "contratista" | "constructora"): Caso => ({
 
 const listoParaEntrar: Caso = {
   id: "listo-para-entrar",
-  titulo: "Diego Contreras tiene todo en regla para entrar",
+  titulo: "Diego Contreras tiene sus documentos revisados y sin observaciones",
   detalle: "Su contrato calza con el contrato marco, está firmado por los dos y los tres papeles de ingreso están firmados.",
   tono: "bien",
   sello: "Listo para aprobar",

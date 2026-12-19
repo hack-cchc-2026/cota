@@ -69,7 +69,7 @@ export const CONSECUENCIA: Record<Consecuencia, Textos> = {
     punto: "border-[1.5px] border-bien",
     barra: "bg-bien/45",
     sigue: (rol, varios) =>
-      `${varios ? "Tienen" : "Tiene"} todo en regla. ${
+      `${varios ? "Tienen" : "Tiene"} sus documentos revisados y sin observaciones. ${
         rol === "administrativo_obra"
           ? "Falta tu aprobación."
           : rol === "contratista"

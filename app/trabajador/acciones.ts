@@ -123,7 +123,7 @@ export async function aceptar(tipo: TipoConsentimiento) {
   });
 }
 
-/** Prefiere firmar en papel: vale lo mismo, y queda anotado para su empleador. */
+/** Prefiere firmar en papel: queda anotado para su empleador. */
 export async function firmarEnPapel() {
   const { quien } = await exigirTrabajador();
   await conRechazo("/trabajador/bienvenida", async () => {

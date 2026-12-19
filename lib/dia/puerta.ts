@@ -73,7 +73,7 @@ export async function consultarEntrada(ver: Alcance, escrito: string, dia: strin
         ? "Su ingreso fue rechazado o retirado."
         : asignacion.ingreso === "pendiente"
           ? asignacion.veredicto === "apto"
-            ? "Sus documentos están en regla, pero falta que el administrativo apruebe su ingreso."
+            ? "Sus documentos fueron revisados y no tienen observaciones, pero falta que el administrativo apruebe su ingreso."
             : "Su ingreso todavía no está aprobado: tiene documentos por corregir o en revisión."
           : !vigente(contratoMarco, dia)
             ? "El contrato de su empleador con la obra no está vigente hoy."

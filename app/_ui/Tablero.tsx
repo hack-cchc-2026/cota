@@ -131,8 +131,8 @@ export function alertasDe(gente: Persona[], contratos: Contrato[], dia: EstadoDe
     } else if (consecuencia === "por_aprobar") {
       alertas.push({
         ...base,
-        titulo: `${nombres} ${una ? "tiene" : "tienen"} todo en regla para entrar.`,
-        detalle: sigue(rol, !una).replace(/^Tienen? todo en regla\. /, ""),
+        titulo: `${nombres} ${una ? "tiene" : "tienen"} sus documentos revisados y sin observaciones.`,
+        detalle: sigue(rol, !una).replace(/^Tienen? sus documentos revisados y sin observaciones\. /, ""),
         accion: {
           nombre: rol === "administrativo_obra" ? "Revisar y aprobar" : "Ver",
           href: destino,

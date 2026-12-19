@@ -94,8 +94,8 @@ El agente vigila tres cosas, siempre con evidencia:
 3. **Práctica contra pago.** Lo que se pagó y cotizó a fin de mes tiene que calzar con los
    días realmente trabajados.
 
-Cada parte queda protegida por el mismo registro. Quien no cumple su parte queda en
-evidencia.
+Las partes ven el mismo registro de lo revisado. Lo que falta queda a la vista de quien
+debe corregirlo.
 
 ### Lo que queda fuera, a propósito
 
