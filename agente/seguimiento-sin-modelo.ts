@@ -6,7 +6,7 @@ import { ErrorDeHerramienta, type Contexto } from './contexto'
 import { darSeguimiento } from './herramientas/casos'
 import { situacionesDe } from './situaciones'
 
-type Caso = { id: string; clave: string; titulo: string; propuesta: unknown; pasos: { clave: string | null; creadoEn: Date }[] }
+type Caso = { id: string; clave: string; titulo: string; estado: string; propuesta: unknown; pasos: { clave: string | null; creadoEn: Date }[] }
 
 /**
  * Los recordatorios y escalamientos que el modelo no alcanzó a escribir los escribe el código: el
@@ -28,6 +28,8 @@ export async function seguirSinModelo(contexto: Contexto, casos: Map<string, Cas
     if (!caso) continue
     const propuesta = PropuestaDelCaso.safeParse(caso.propuesta).data
     const queFalta = propuesta ? ` Lo que falta: ${propuesta.resumen.replace(/\.$/, '')}.` : ''
+    const responde =
+      caso.estado === 'esperando_aprobacion' && propuesta?.decide === 'mandante' ? marco.obra.mandante.razonSocial : contratista
     const recordado = caso.pasos.find((p) => p.clave === `recordar:${caso.id}`)?.creadoEn
     const nueva = sumarDias(estado.hoy, 1)
     const entrada =
@@ -37,14 +39,14 @@ export async function seguirSinModelo(contexto: Contexto, casos: Map<string, Cas
             asunto: `Recordatorio: ${caso.titulo}`,
             texto: `Le escribo de nuevo por «${caso.titulo}».${queFalta} Necesito su respuesta antes del ${fechaLarga(nueva)}; si no, se lo paso al administrador de obra.`,
             nuevaFechaLimite: nueva,
-            loQueHice: `Le recordé a ${contratista}, porque no hubo respuesta. Si no responde antes del ${fechaLarga(nueva)}, se lo paso a ${aQuien}.`,
+            loQueHice: `Le recordé a ${responde}, porque no hubo respuesta. Si no responde antes del ${fechaLarga(nueva)}, se lo paso a ${aQuien}.`,
           }
         : {
             clave,
             asunto: `Sin respuesta: ${caso.titulo}`,
-            texto: `${contratista} no ha resuelto «${caso.titulo}»${recordado ? `: se lo recordé el ${fechaLarga(fechaEnChile(recordado))} y no respondió` : ''}.${queFalta} Le paso el caso para que decida cómo seguir.`,
+            texto: `${responde} no ha resuelto «${caso.titulo}»${recordado ? `: se lo recordé el ${fechaLarga(fechaEnChile(recordado))} y no respondió` : ''}.${queFalta} Le paso el caso para que decida cómo seguir.`,
             nuevaFechaLimite: null,
-            loQueHice: `Escalé el caso a ${aQuien}: le recordé a ${contratista}${recordado ? ` el ${fechaLarga(fechaEnChile(recordado))}` : ''} y no respondió.`,
+            loQueHice: `Escalé el caso a ${aQuien}: le recordé a ${responde}${recordado ? ` el ${fechaLarga(fechaEnChile(recordado))}` : ''} y no respondió.`,
           }
     try {
       await anotar(contexto, 'dar_seguimiento', entrada, await darSeguimiento.ejecutar(entrada, contexto))
