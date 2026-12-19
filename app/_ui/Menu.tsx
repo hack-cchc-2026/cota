@@ -2,14 +2,14 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import { Tooltip } from "@base-ui/react/tooltip";
-import { Bell, CalendarCheck, CalendarRange, FileText, LayoutDashboard, ReceiptText, Scale, LogOut, Menu as IconoMenu, PanelLeftClose, PanelLeftOpen, ScanSearch, UserPlus, Users, X } from "lucide-react";
+import { Bell, CalendarCheck, CalendarRange, FileText, Flag, LayoutDashboard, ReceiptText, Scale, LogOut, Menu as IconoMenu, PanelLeftClose, PanelLeftOpen, ScanSearch, UserPlus, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { cx } from "./estilos";
 import { Marca } from "./Marca";
 
-const ICONOS = { inicio: LayoutDashboard, gente: Users, dia: CalendarCheck, mes: ReceiptText, sancion: Scale, agente: ScanSearch, cargar: UserPlus, contrato: FileText, alerta: Bell, semana: CalendarRange } as const;
+const ICONOS = { inicio: LayoutDashboard, gente: Users, dia: CalendarCheck, mes: ReceiptText, sancion: Scale, agente: ScanSearch, cargar: UserPlus, contrato: FileText, alerta: Bell, semana: CalendarRange, meta: Flag } as const;
 
 /** `tambien`: otras direcciones que cuentan como estar en este destino. */
 export type Destino = { href: string; nombre: string; icono: keyof typeof ICONOS; tambien?: string[] };
