@@ -17,6 +17,7 @@
     "demo:carpeta": "tsx prisma/carpeta.ts",
     "test:base": "tsx --test lib/permisos/permisos.test.ts lib/casos/decidir.test.ts lib/autonomia/autonomia.test.ts lib/carpetas/carpetas.test.ts lib/mes/regularizar.test.ts worker/cola.test.ts",
     "postinstall": "prisma generate",
+    "demo:aromos": "tsx prisma/aromos.ts",
     "demo:portero": "tsx prisma/porteria.ts",
     "demo:voces": "tsx prisma/voces-porteria.ts"
   },
