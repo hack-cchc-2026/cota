@@ -1,11 +1,11 @@
 "use client";
 
-import { DoorOpen, X } from "lucide-react";
+import { X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Novedad } from "@/lib/porteria/novedades";
-import { boton, cx } from "./estilos";
+import { boton, cx, enlace } from "./estilos";
 
 const CADA_MS = 5000;
 const MAX_A_LA_VISTA = 3;
@@ -76,36 +76,28 @@ export function AvisosDePorteria() {
 
   const cerrar = (id: string) => setNovedades((antes) => antes.filter((n) => n.id !== id));
 
+  // En el teléfono va bajo la barra del menú y debajo del menú abierto; en pantalla grande, a la
+  // derecha, lejos del menú lateral.
   return (
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 top-0 z-50 flex flex-col items-center gap-2 px-3 pt-3"
+      className="pointer-events-none fixed inset-x-0 top-16 z-20 flex flex-col items-center gap-2 px-3 md:top-3 md:right-3 md:left-auto md:items-end md:px-0"
     >
       {novedades.map((n) => (
         <div
           key={n.id}
-          className={cx(
-            "pointer-events-auto flex w-full max-w-lg gap-3 rounded-grande border bg-superficie p-4 shadow-lg",
-            n.tipo === "entro" ? "border-bien" : "border-mal",
-          )}
+          className="pointer-events-auto relative flex w-full max-w-md gap-2 overflow-hidden rounded-fila border border-borde bg-superficie py-3 pr-2 pl-5 shadow-flota"
         >
-          <span
-            className={cx(
-              "flex size-9 shrink-0 items-center justify-center rounded-full",
-              n.tipo === "entro" ? "bg-bien-suave text-bien" : "bg-mal-suave text-mal",
-            )}
-          >
-            <DoorOpen size={18} aria-hidden />
-          </span>
+          <span aria-hidden className={cx("absolute inset-y-0 left-0 w-[3px]", n.tipo === "entro" ? "bg-bien" : "bg-mal")} />
           <div className="min-w-0 flex-1">
-            <p className="text-15 leading-snug font-medium text-texto text-pretty">{n.titulo}</p>
+            <p className="text-15 font-medium leading-snug text-texto text-pretty">{n.titulo}</p>
             <p className="mt-0.5 text-13 text-texto-suave">{n.detalle}</p>
-            <Link href={n.enlace} onClick={() => cerrar(n.id)} className={cx(boton(n.tipo === "entro" ? "secundario" : "principal", "chico"), "mt-3")}>
+            <Link href={n.enlace} onClick={() => cerrar(n.id)} className={cx(enlace, "mt-1.5 inline-block text-15")}>
               {n.accion}
             </Link>
           </div>
-          <button type="button" onClick={() => cerrar(n.id)} aria-label="Cerrar" className={cx(boton("fantasma", "chico"), "-mt-1 -mr-1 size-8 px-0")}>
+          <button type="button" onClick={() => cerrar(n.id)} aria-label="Cerrar" className={cx(boton("fantasma", "chico"), "size-8 px-0")}>
             <X size={16} aria-hidden />
           </button>
         </div>
