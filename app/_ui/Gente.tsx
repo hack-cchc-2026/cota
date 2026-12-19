@@ -80,7 +80,7 @@ export const contarPor = (gente: Persona[]) => (consecuencia: Consecuencia) =>
   gente.filter((persona) => persona.consecuencia === consecuencia).length;
 
 /** Los hallazgos de una misma regla se leen como una sola falta. */
-function faltasDe(hallazgos: Persona["hallazgos"]) {
+export function faltasDe(hallazgos: Persona["hallazgos"]) {
   const porRegla = new Map<string, string[]>();
   for (const { regla, descripcion } of hallazgos) porRegla.set(regla, [...(porRegla.get(regla) ?? []), descripcion]);
   return [...porRegla].map(([regla, descripciones]) => ({ regla, descripcion: juntar(descripciones) }));

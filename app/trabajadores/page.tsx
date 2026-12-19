@@ -6,6 +6,7 @@ import { Marco } from "@/app/_ui/Marco";
 import { Encabezado, enumerar, Vacio, Vistas } from "@/app/_ui/Pagina";
 import { alcance } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
+import { MiGente } from "./MiGente";
 
 /** La lista completa de trabajadores, para los tres roles con cuenta: cada uno ve la suya. */
 export default async function Trabajadores({ searchParams }: PageProps<"/trabajadores">) {
@@ -22,7 +23,7 @@ export default async function Trabajadores({ searchParams }: PageProps<"/trabaja
   );
 
   return (
-    <Marco sesion={sesion}>
+    <Marco sesion={sesion} lienzo={esContratista && gente.length > 0}>
       <Encabezado
         titulo={esContratista ? "Mi gente" : "Trabajadores"}
         estado={
@@ -32,7 +33,7 @@ export default async function Trabajadores({ searchParams }: PageProps<"/trabaja
               : "Los contratistas todavía no cargan trabajadores."
             : `${cuantos(gente.length, "trabajador", "trabajadores")}${
                 esContratista ? "" : ` de ${cuantos(contratos.length, "contratista", "contratistas")}`
-              } en ${enumerar(obras)}, agrupados por lo que les falta para entrar.`
+              } en ${enumerar(obras)}${esContratista ? "." : ", agrupados por lo que les falta para entrar."}`
         }
       >
         {esContratista ? gente.length > 0 && cargar : gente.length > 0 && <Vistas activa="estado" />}
@@ -44,6 +45,8 @@ export default async function Trabajadores({ searchParams }: PageProps<"/trabaja
             Aquí aparece cada trabajador con lo que le falta para entrar a la obra y el arreglo que preparó el agente.
           </Vacio>
         </div>
+      ) : esContratista ? (
+        <MiGente gente={gente} ver={ver} />
       ) : (
         <Gente gente={gente} rol={rol} base="/trabajadores" ver={ver} className="mt-7" />
       )}

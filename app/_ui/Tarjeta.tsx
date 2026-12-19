@@ -10,27 +10,37 @@ export function Tarjeta({
   id,
   titulo,
   icono: Icono,
+  punto,
   cuenta,
+  detalle,
   accion,
   children,
   className,
 }: {
   id: string;
   titulo: string;
-  icono: LucideIcon;
+  icono?: LucideIcon;
+  /** En vez de ícono, el punto de color de un estado. */
+  punto?: string;
   cuenta?: number;
+  /** Una frase bajo el título: qué significa el bloque o qué toca hacer. */
+  detalle?: string;
   accion?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
   return (
     <section aria-labelledby={id} className={cx(TARJETA, "@container", className)}>
-      <header className="flex min-h-14 items-center justify-between gap-4 px-5 pt-1">
-        <h2 id={id} className="flex items-center gap-2.5 text-16 font-medium">
-          <Icono aria-hidden className="size-[18px] text-texto-tenue" strokeWidth={1.75} />
-          {titulo}
-          {cuenta != null && cuenta > 0 && <span className="text-13 font-normal text-texto-tenue tabular-nums">{cuenta}</span>}
-        </h2>
+      <header className="flex items-start justify-between gap-4 px-5 pt-4 pb-2.5">
+        <div className="min-w-0">
+          <h2 id={id} className="flex items-center gap-2.5 text-16 font-medium">
+            {Icono && <Icono aria-hidden className="size-[18px] text-texto-tenue" strokeWidth={1.75} />}
+            {punto && <span aria-hidden className={cx("size-2 shrink-0 rounded-full", punto)} />}
+            {titulo}
+            {cuenta != null && cuenta > 0 && <span className="text-13 font-normal text-texto-tenue tabular-nums">{cuenta}</span>}
+          </h2>
+          {detalle && <p className="mt-0.5 text-15 text-texto-suave">{detalle}</p>}
+        </div>
         {accion}
       </header>
       <div className="px-5 pb-2">{children}</div>
