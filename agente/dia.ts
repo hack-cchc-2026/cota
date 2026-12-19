@@ -79,7 +79,7 @@ export async function registrarMarcas(obraId: string, fecha: string, { documento
           ...marca,
           obraId,
           fecha: dia,
-          rut: asignacion?.trabajador.rut ?? fila.rut,
+          rut: asignacion?.trabajador.rut ?? rut,
           nombre: asignacion?.trabajador.nombre ?? fila.nombre,
           asignacionId: asignacion?.id,
         },
@@ -123,12 +123,15 @@ async function hojasDelDia(obraId: string, fecha: string) {
     where: { obraId, tipo: 'asistencia', fecha: comoFecha(fecha) },
     orderBy: { creadoEn: 'desc' },
   })
-  const leidas = documentos.filter((d) => d.lectura)
+  // Una hoja de otro día o sin nadie se rechazó al llegar: no cuenta como asistencia de este.
+  const leidas = documentos
+    .filter((d) => d.lectura)
+    .map((d) => ({ documentoId: d.id, marcoId: d.contratoMarcoId, ficha: FichaAsistencia.parse(d.lectura) }))
+    .filter(({ ficha }) => ficha.filas.length > 0 && (!ficha.fecha || ficha.fecha === fecha))
   return Promise.all(
-    leidas.map(async (d) => {
-      const hoja = { documentoId: d.id, ficha: FichaAsistencia.parse(d.lectura) }
+    leidas.map(async ({ marcoId, ...hoja }) => {
       // El libro de un contratista ya dice de quién es; el archivo de toda la obra, no.
-      return { ...hoja, marcoId: d.contratoMarcoId ?? (await duenoDeLaHoja(obraId, hoja)) }
+      return { ...hoja, marcoId: marcoId ?? (await duenoDeLaHoja(obraId, hoja)) }
     }),
   )
 }
