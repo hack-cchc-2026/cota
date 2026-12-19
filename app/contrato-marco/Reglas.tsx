@@ -1,9 +1,13 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { areaDeTexto, boton, cx, enlace, rotulo } from "@/app/_ui/estilos";
 import { conMayuscula, fechaCorta, momentoCorto, nombreDeCampo, valorLegible } from "@/app/_ui/formato";
 import { Tarjeta } from "@/app/_ui/Tarjeta";
+import type { Cita } from "@/app/legajo/[id]/datos";
+import { Visor } from "@/app/legajo/[id]/Visor";
+import { db } from "@/lib/db";
 import type { ReglasDelContrato } from "@/lib/marco";
-import { puede, type Quien } from "@/lib/permisos";
+import { alcance, puede, type Quien } from "@/lib/permisos";
 import { confirmarReglas, objetarReglas } from "./[id]/acciones";
 
 type Usuario = Extract<Quien, { tipo: "usuario" }>;
@@ -75,54 +79,37 @@ function estadoDe(marco: ReglasDelContrato, quien: Usuario) {
   };
 }
 
-/**
- * Un contrato marco en tarjetas: cómo va su confirmación, lo que leyó el agente con la cita de
- * cada dato y lo que exige de los trabajadores. Lo ven igual las dos partes del contrato.
- */
-export function Reglas({ marco, quien }: { marco: ReglasDelContrato; quien: Usuario }) {
-  const esContratista = quien.rol === "contratista";
-  const estado = estadoDe(marco, quien);
-  const miConfirmacion = esContratista ? marco.confirmadoPorContratistaEn : marco.confirmadoPorMandanteEn;
-  const puedeConfirmar = puede(quien, "confirmar_reglas") && marco.reglas !== null && !miConfirmacion;
-  const datos = marco.reglas?.datos ?? [];
-  const condiciones = marco.reglas?.condiciones ?? [];
-  const agrupados = new Set(GRUPOS.flatMap(({ campos }) => campos));
-  const grupos = [
-    ...GRUPOS.map(({ titulo, campos }) => ({ titulo, filas: campos.flatMap((campo) => datos.filter((dato) => dato.campo === campo)) })),
-    { titulo: "Otros datos", filas: datos.filter(({ campo }) => !agrupados.has(campo)) },
-  ].filter(({ filas }) => filas.length > 0);
-  const [documento] = marco.documentos;
-  const pagina = (documentoId: string | undefined, numero: number) => (
-    <a href={`/documentos/${documentoId ?? marco.documentoId}`} target="_blank" rel="noreferrer" className={enlace}>
-      pág. {numero}
-    </a>
-  );
-  const partes = [
-    { nombre: esContratista ? "La constructora" : "Constructora (tu parte)", cuando: marco.confirmadoPorMandanteEn },
-    { nombre: esContratista ? `${marco.contratista} (tu parte)` : marco.contratista, cuando: marco.confirmadoPorContratistaEn },
-  ];
+// Una regla o un dato: al elegirlo queda marcado aquí y en el contrato de al lado.
+const elegible = (elegida: boolean) =>
+  cx("block rounded-fila transition-colors duration-150 focus-visible:-outline-offset-2", elegida ? "bg-primario-suave" : "hover:bg-realce");
 
+/** Cómo va la confirmación de un contrato marco, con lo que le toca hacer a quien lo mira. */
+export function EstadoDelContrato({ marco, quien, children }: { marco: ReglasDelContrato; quien: Usuario; children?: ReactNode }) {
+  const estado = estadoDe(marco, quien);
+  const miConfirmacion = quien.rol === "contratista" ? marco.confirmadoPorContratistaEn : marco.confirmadoPorMandanteEn;
+  const puedeConfirmar = puede(quien, "confirmar_reglas") && marco.reglas !== null && !miConfirmacion;
   return (
-    <>
-      <section
-        className={cx(
-          TARJETA,
-          "relative flex flex-wrap items-center justify-between gap-x-8 gap-y-3 overflow-hidden px-5 py-4 before:absolute before:inset-y-0 before:left-0 before:w-[3px]",
-          estado.marca,
-        )}
-      >
-        <div className="min-w-0">
-          <p className="text-13 text-texto-suave">
-            {marco.obra.nombre}, {marco.contratista}
-            {marco.faena ? `. ${conMayuscula(marco.faena)}` : ""}
-            {marco.fechaInicio && marco.fechaTermino ? `, del ${fechaCorta(marco.fechaInicio)} al ${fechaCorta(marco.fechaTermino)}` : ""}.
-          </p>
-          <h2 className="mt-1 flex items-baseline gap-2.5 text-22 font-medium text-balance">
-            <span aria-hidden className={cx("size-2.5 shrink-0 -translate-y-0.5 rounded-full", estado.punto)} />
-            {estado.titulo}
-          </h2>
-          <p className="mt-1 max-w-[80ch] text-texto-suave">{estado.detalle}</p>
-        </div>
+    <section
+      className={cx(
+        TARJETA,
+        "relative flex flex-wrap items-center justify-between gap-x-8 gap-y-3 overflow-hidden px-5 py-4 before:absolute before:inset-y-0 before:left-0 before:w-[3px]",
+        estado.marca,
+      )}
+    >
+      <div className="min-w-0">
+        <p className="text-13 text-texto-suave">
+          {marco.obra.nombre}, {marco.contratista}
+          {marco.faena ? `. ${conMayuscula(marco.faena)}` : ""}
+          {marco.fechaInicio && marco.fechaTermino ? `, del ${fechaCorta(marco.fechaInicio)} al ${fechaCorta(marco.fechaTermino)}` : ""}.
+        </p>
+        <h2 className="mt-1 flex items-baseline gap-2.5 text-22 font-medium text-balance">
+          <span aria-hidden className={cx("size-2.5 shrink-0 -translate-y-0.5 rounded-full", estado.punto)} />
+          {estado.titulo}
+        </h2>
+        <p className="mt-1 max-w-[80ch] text-texto-suave">{estado.detalle}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {children}
         {puedeConfirmar ? (
           <form action={confirmarReglas.bind(null, marco.id)}>
             <button className={boton("principal", "grande")}>Confirmar que están bien leídas</button>
@@ -136,56 +123,167 @@ export function Reglas({ marco, quien }: { marco: ReglasDelContrato; quien: Usua
             </Link>
           )
         )}
-      </section>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Un contrato marco con el documento sobre la mesa: a un lado el contrato y al otro lo que el
+ * agente leyó en él. Cada regla lleva al pasaje del contrato de donde salió. Lo ven igual las
+ * dos partes. `base` es la dirección de la pantalla que lo muestra: lo elegido viaja en ella.
+ */
+export async function Reglas({
+  marco,
+  quien,
+  base,
+  consulta,
+}: {
+  marco: ReglasDelContrato;
+  quien: Usuario;
+  base: string;
+  consulta: { cita?: string | string[]; doc?: string | string[] };
+}) {
+  const esContratista = quien.rol === "contratista";
+  const datos = (marco.reglas?.datos ?? []).map((dato, indice) => ({ ...dato, clave: `r.${indice}` }));
+  const condiciones = (marco.reglas?.condiciones ?? []).map((condicion, indice) => ({ ...condicion, clave: `c.${indice}` }));
+  const agrupados = new Set(GRUPOS.flatMap(({ campos }) => campos));
+  const grupos = [
+    ...GRUPOS.map(({ titulo, campos }) => ({ titulo, filas: campos.flatMap((campo) => datos.filter((dato) => dato.campo === campo)) })),
+    { titulo: "Otros datos", filas: datos.filter(({ campo }) => !agrupados.has(campo)) },
+  ].filter(({ filas }) => filas.length > 0);
+
+  // Solo se puede elegir lo que trae su frase: sin ella no hay qué marcar en el contrato.
+  const citas: Cita[] = [...datos, ...condiciones].flatMap(({ clave, documentoId, pagina, texto }) => {
+    const deDonde = documentoId ?? marco.documentoId;
+    return texto && deDonde ? [{ clave, documentoId: deDonde, pagina, texto }] : [];
+  });
+  const cita = citas.find(({ clave }) => clave === consulta.cita) ?? null;
+  const pedido = marco.documentos.find(({ id }) => id === consulta.doc)?.id;
+  const documentoId = cita?.documentoId ?? pedido ?? marco.documentoId;
+  const documento = documentoId
+    ? await db.documento.findFirst({ where: { AND: [alcance(quien).documentos, { id: documentoId, tipo: "contrato_marco" }] } })
+    : null;
+  const ver = (clave: string) => `${base}?cita=${clave}`;
+  const sePuedeVer = (clave: string) => documento !== null && citas.some((una) => una.clave === clave);
+
+  const partes = [
+    { nombre: esContratista ? "La constructora" : "Constructora (tu parte)", cuando: marco.confirmadoPorMandanteEn },
+    { nombre: esContratista ? `${marco.contratista} (tu parte)` : marco.contratista, cuando: marco.confirmadoPorContratistaEn },
+  ];
+
+  return (
+    <>
+      <EstadoDelContrato marco={marco} quien={quien} />
 
       {marco.reglas && (
-        <div className="mt-4 grid items-start gap-4 @5xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-          <section aria-label="Lo que leyó el agente" className={cx(TARJETA, "@container overflow-hidden")}>
-            <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-1 px-5 pt-4 pb-3">
-              <div className="min-w-0">
+        <div className="mt-4 grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
+          {documento && (
+            <div className="min-w-0 @4xl:sticky @4xl:top-6 @4xl:self-start">
+              <Visor
+                documento={documento}
+                cita={cita}
+                titulo="El contrato"
+                pestanas={marco.documentos.map(({ id, nombre }) => ({ clave: id, href: `${base}?doc=${id}`, nombre }))}
+              />
+            </div>
+          )}
+
+          <div className={cx("grid min-w-0 content-start gap-4", !documento && "@4xl:col-span-2")}>
+            <Tarjeta
+              id={`exige-${marco.id}`}
+              titulo={esContratista ? "Lo que exige de tus trabajadores" : "Lo que exige de los trabajadores"}
+              cuenta={condiciones.length}
+              detalle={
+                documento
+                  ? "Si una no se cumple, el trabajador no entra o queda con algo por corregir. Toca una para verla en el contrato."
+                  : "Si una de estas no se cumple, el trabajador no entra o queda con algo por corregir."
+              }
+            >
+              {condiciones.length === 0 ? (
+                <p className="pb-3 text-texto-suave">El agente no encontró otras condiciones en el contrato.</p>
+              ) : (
+                <ol className="pb-1">
+                  {condiciones.map((condicion, indice) => {
+                    const contenido = (
+                      <>
+                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-hundido text-13 font-medium tabular-nums">
+                          {indice + 1}
+                        </span>
+                        <span className="min-w-0 flex-1">{condicion.resumen}</span>
+                        <span className="shrink-0 text-13 text-texto-tenue tabular-nums">pág. {condicion.pagina}</span>
+                      </>
+                    );
+                    const forma = "-mx-3 flex items-baseline gap-3 px-3 py-2.5";
+                    return (
+                      <li key={condicion.clave}>
+                        {sePuedeVer(condicion.clave) ? (
+                          <Link
+                            href={ver(condicion.clave)}
+                            scroll={false}
+                            aria-current={cita?.clave === condicion.clave ? "true" : undefined}
+                            className={cx(elegible(cita?.clave === condicion.clave), forma)}
+                          >
+                            {contenido}
+                          </Link>
+                        ) : (
+                          <div className={forma}>{contenido}</div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </Tarjeta>
+
+            <section aria-label="Lo que leyó el agente" className={cx(TARJETA, "@container overflow-hidden")}>
+              <header className="px-5 pt-4 pb-3">
                 <h3 className="text-16 font-medium">Lo que leyó el agente</h3>
                 <p className="mt-0.5 text-15 text-texto-suave">
                   {documento ? documento.nombre : "Contrato marco"}
-                  {documento?.leidoEn ? `, leído el ${momentoCorto(documento.leidoEn)}` : ""}. Cada dato con la frase de donde salió.
+                  {documento?.leidoEn ? `, leído el ${momentoCorto(documento.leidoEn)}` : ""}.
+                  {documento ? " Toca un dato para verlo marcado en el contrato." : ""}
                 </p>
-              </div>
-              {documento && (
-                <a href={`/documentos/${documento.id}`} target="_blank" rel="noreferrer" className={cx(enlace, "shrink-0 text-15")}>
-                  Abrir el contrato
-                </a>
-              )}
-            </header>
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-borde bg-realce px-5 py-2 font-mono text-[0.75rem] text-texto-suave">
-              <span>ficha.contrato_marco</span>
-              <span>{datos.length} campos</span>
-              <span>{condiciones.length} condiciones</span>
-            </p>
-            {grupos.map(({ titulo, filas }) => (
-              <div key={titulo} className="border-b border-borde px-5 py-3 last:border-b-0">
-                <h4 className="text-13 font-medium text-texto-suave">{titulo}</h4>
-                <dl>
-                  {filas.map((dato, indice) => (
-                    <div
-                      key={`${dato.campo}-${indice}`}
-                      className="grid gap-x-4 border-b border-borde py-2.5 last:border-b-0 @xl:grid-cols-[9.5rem_minmax(0,1fr)_auto]"
-                    >
-                      <dt className="text-15 text-texto-suave">{nombreDeCampo(dato.campo)}</dt>
-                      <dd className="min-w-0">
-                        <span className="block font-medium">{conMayuscula(valorLegible(dato.campo, dato.valor)) || "No lo dice"}</span>
-                        {/* Dos datos de la misma frase no repiten la cita. */}
-                        {dato.texto && dato.texto !== filas[indice - 1]?.texto && (
-                          <span className="mt-0.5 block text-13 text-texto-tenue">«{dato.texto}»</span>
-                        )}
-                      </dd>
-                      <dd className="text-13 tabular-nums">{pagina(dato.documentoId, dato.pagina)}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            ))}
-          </section>
+              </header>
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-borde bg-realce px-5 py-2 font-mono text-[0.75rem] text-texto-suave">
+                <span>ficha.contrato_marco</span>
+                <span>{datos.length} campos</span>
+                <span>{condiciones.length} condiciones</span>
+              </p>
+              {grupos.map(({ titulo, filas }) => (
+                <div key={titulo} className="border-b border-borde px-5 py-3 last:border-b-0">
+                  <h4 className="text-13 font-medium text-texto-suave">{titulo}</h4>
+                  <div className="mt-1">
+                    {filas.map((dato) => {
+                      const contenido = (
+                        <>
+                          <span className="text-15 text-texto-suave">{nombreDeCampo(dato.campo)}</span>
+                          <span className="min-w-0 font-medium">{conMayuscula(valorLegible(dato.campo, dato.valor)) || "No lo dice"}</span>
+                          <span className="text-13 text-texto-tenue tabular-nums">pág. {dato.pagina}</span>
+                        </>
+                      );
+                      const forma = "-mx-3 grid grid-cols-[7.5rem_minmax(0,1fr)_auto] items-baseline gap-3 px-3 py-2";
+                      return sePuedeVer(dato.clave) ? (
+                        <Link
+                          key={dato.clave}
+                          href={ver(dato.clave)}
+                          scroll={false}
+                          aria-current={cita?.clave === dato.clave ? "true" : undefined}
+                          className={cx(elegible(cita?.clave === dato.clave), forma)}
+                        >
+                          {contenido}
+                        </Link>
+                      ) : (
+                        <div key={dato.clave} className={forma}>
+                          {contenido}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </section>
 
-          <div className="grid min-w-0 gap-4">
             <Tarjeta
               id={`partes-${marco.id}`}
               titulo="Confirmación de las partes"
@@ -204,7 +302,7 @@ export function Reglas({ marco, quien }: { marco: ReglasDelContrato; quien: Usua
               </ul>
             </Tarjeta>
 
-            {(marco.objeciones.length > 0 || (esContratista && marco.reglas)) && (
+            {(marco.objeciones.length > 0 || esContratista) && (
               <Tarjeta
                 id={`objeciones-${marco.id}`}
                 titulo={esContratista ? "¿Una regla está mal leída?" : "Objeciones del contratista"}
@@ -244,35 +342,6 @@ export function Reglas({ marco, quien }: { marco: ReglasDelContrato; quien: Usua
                 )}
               </Tarjeta>
             )}
-
-            <Tarjeta
-              id={`exige-${marco.id}`}
-              titulo={esContratista ? "Lo que exige de tus trabajadores" : "Lo que exige de los trabajadores"}
-              cuenta={condiciones.length}
-              detalle="Si una de estas no se cumple, el trabajador no entra o queda con algo por corregir."
-            >
-              {condiciones.length === 0 ? (
-                <p className="pb-3 text-texto-suave">El agente no encontró otras condiciones en el contrato.</p>
-              ) : (
-                <ol>
-                  {condiciones.map((condicion, indice) => (
-                    <li key={indice} className="flex gap-3 border-b border-borde py-3 last:border-b-0">
-                      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-hundido text-13 font-medium tabular-nums">
-                        {indice + 1}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block font-medium">{condicion.resumen}</span>
-                        {condicion.texto && (
-                          <span className="mt-0.5 block text-13 text-texto-tenue">
-                            «{condicion.texto}» {pagina(condicion.documentoId, condicion.pagina)}
-                          </span>
-                        )}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </Tarjeta>
           </div>
         </div>
       )}

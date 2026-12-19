@@ -26,11 +26,13 @@ export async function Visor({
   cita,
   pestanas,
   observadas = [],
+  titulo = "Documentos",
 }: {
   documento: Documento;
   cita: Cita | null;
   pestanas: Pildora[];
   observadas?: Observada[];
+  titulo?: string;
 }) {
   const texto = await textoDe(documento);
   // Si lo elegido cae dentro de algo observado, se destaca esa marca en vez de poner otra encima.
@@ -52,7 +54,7 @@ export async function Visor({
     <div className="flex flex-col rounded-bloque border border-borde bg-superficie p-3 @xl:p-4 @4xl:max-h-[calc(100dvh-3rem)]">
       <div className="flex items-center justify-between gap-4 px-1">
         <h2 className="text-16 font-medium">
-          Documentos <span className="text-13 font-normal text-texto-tenue tabular-nums">{pestanas.length}</span>
+          {titulo} {pestanas.length > 1 && <span className="text-13 font-normal text-texto-tenue tabular-nums">{pestanas.length}</span>}
         </h2>
         <a
           href={direccion}
@@ -64,7 +66,7 @@ export async function Visor({
         </a>
       </div>
       <div className="mt-1">
-        <Pildoras rotulo="Documentos de la carpeta" forma="archivo" activa={documento.id} opciones={pestanas} />
+        <Pildoras rotulo={titulo} forma="archivo" activa={documento.id} opciones={pestanas} />
       </div>
 
       {documento.origen === "redactado" && (

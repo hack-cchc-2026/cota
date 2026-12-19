@@ -11,7 +11,8 @@ import { Reglas } from "../Reglas";
 export default async function ReglasDelContratoMarco({ params, searchParams }: PageProps<"/contrato-marco/[id]">) {
   const sesion = await exigirUsuario("administrador_obra", "administrativo_obra", "contratista");
   const { quien } = sesion;
-  const [{ id }, { falla }] = await Promise.all([params, searchParams]);
+  const [{ id }, consulta] = await Promise.all([params, searchParams]);
+  const { falla } = consulta;
   const marco = await reglasDelContrato(alcance(quien), id);
   if (!marco) notFound();
 
@@ -39,7 +40,7 @@ export default async function ReglasDelContratoMarco({ params, searchParams }: P
       )}
 
       <div className="mt-6">
-        <Reglas marco={marco} quien={quien} />
+        <Reglas marco={marco} quien={quien} base={`/contrato-marco/${marco.id}`} consulta={consulta} />
       </div>
     </Marco>
   );
