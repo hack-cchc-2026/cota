@@ -113,3 +113,15 @@ Etapa 3: lo que pasa cada día en la obra contra los contratos.
 - Las dos páginas aceptan `?fecha=AAAA-MM-DD` (hoy en Chile si falta o es un día futuro) y
   `?falla=` con un código de `lib/dia/fallas.ts`.
 - Un contratista ve solo su gente y su propio libro. La hoja de toda la obra no la puede abrir.
+
+## Sanciones y avisos
+
+- `decidirSancion(propuestaId, "aprobada" | "rechazada", formData)` en `app/propuestas/acciones.ts`:
+  solo el administrador de obra, sobre una amonestación, multa o retención pendiente. Rechazar
+  pide `motivo` (15 letras o más). El campo `volver` dice a qué dirección de la plataforma se
+  vuelve; los errores llegan como `?falla=` con un código de `app/propuestas/fallas.ts`.
+- `marcarAvisoLeido(avisoId)` en `app/avisos/acciones.ts`: lo marca alguien de la empresa a la
+  que va dirigido el aviso.
+- `estadoDelDiaPorContrato(ver, fecha?)` en `lib/dia`: por contrato marco, si la ficha está
+  cerrada y si ya se subió la asistencia. `seEspera` es falso cuando nadie tiene ingreso aprobado.
+

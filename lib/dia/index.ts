@@ -295,3 +295,52 @@ export async function asistenciaDelDia(ver: Alcance, fecha: string, obraId?: str
   };
 }
 export type AsistenciaDelDia = NonNullable<Awaited<ReturnType<typeof asistenciaDelDia>>>;
+
+/**
+ * Cómo va un día en cada contrato marco que se puede ver: si el contratista cerró su ficha y
+ * si ya se subió alguna hoja de asistencia. Sirve para recordar lo que falta en el inicio.
+ * Un contratista sabe de la asistencia por su propio libro o por las marcas de su gente: la
+ * hoja de toda la obra no la ve.
+ */
+export async function estadoDelDiaPorContrato(ver: Alcance, fecha: string = fechaEnChile()) {
+  const dia = comoDia(fecha);
+  const [marcos, fichas, hojas, marcas] = await Promise.all([
+    db.contratoMarco.findMany({
+      where: ver.contratosMarco,
+      orderBy: { creadoEn: "asc" },
+      include: {
+        obra: true,
+        contratista: true,
+        _count: { select: { asignaciones: { where: { ingreso: "aprobado" } } } },
+      },
+    }),
+    db.fichaDiaria.findMany({ where: { AND: [{ fecha: dia, cerradaEn: { not: null } }, ver.fichasDiarias] } }),
+    db.documento.findMany({
+      where: { AND: [{ tipo: "asistencia", fecha: dia }, ver.documentos] },
+      select: { obraId: true, contratoMarcoId: true },
+    }),
+    db.registroDia.findMany({
+      where: { AND: [{ fecha: dia, enAsistencia: true }, ver.registrosDia] },
+      select: { asignacion: { select: { contratoMarcoId: true } } },
+    }),
+  ]);
+  return marcos.map((marco) => {
+    const habilitados = marco._count.asignaciones;
+    return {
+      contratoMarcoId: marco.id,
+      obraId: marco.obraId,
+      obra: marco.obra.nombre,
+      contratista: marco.contratista.razonSocial,
+      fecha,
+      habilitados,
+      // Sin nadie con ingreso aprobado no hay ficha ni asistencia que esperar.
+      seEspera: habilitados > 0,
+      fichaCerradaEn: fichas.find((f) => f.contratoMarcoId === marco.id)?.cerradaEn ?? null,
+      asistenciaSubida:
+        hojas.some((h) => h.obraId === marco.obraId && (h.contratoMarcoId == null || h.contratoMarcoId === marco.id)) ||
+        marcas.some((r) => r.asignacion?.contratoMarcoId === marco.id),
+    };
+  });
+}
+export type EstadoDelDiaPorContrato = Awaited<ReturnType<typeof estadoDelDiaPorContrato>>[number];
+
