@@ -1,9 +1,10 @@
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { z } from 'zod'
+import { justificadas } from '../lib/ausencias'
 import { db } from '../lib/db'
 import { cierreDelMes } from '../lib/mes'
 import type { Alcance } from '../lib/permisos'
-import { despiertaAlAgente, fechaEnChile, fechaLarga, mesAnterior, nombreDelMes, reunirMarco } from '../lib/reglas'
+import { despiertaAlAgente, fechaEnChile, fechaLarga, mesAnterior, nombreDelMes, reunirMarco, tramo } from '../lib/reglas'
 import type { Evento, ResultadoDeEvento } from '../lib/tipos'
 import { vencimientos } from '../lib/vencimientos'
 import { instruccionesDeObra } from './contenido'
@@ -113,7 +114,7 @@ const VEREDICTO: Record<string, string> = { apto: 'apto', observado: 'observado'
 /** Lo que se sabe de un contratista en una obra, tal como él mismo lo puede ver. */
 async function hechosDelContratista(ver: Alcance, contratoMarcoId: string, hoy: string): Promise<Hecho[]> {
   const periodo = mesAnterior(hoy)
-  const [asignaciones, hallazgos, cierre, porVencer, retenciones, leido] = await Promise.all([
+  const [asignaciones, hallazgos, cierre, porVencer, retenciones, leido, ausencias] = await Promise.all([
     db.asignacion.findMany({
       where: { AND: [ver.asignaciones, { contratoMarcoId, ingreso: { not: 'rechazado' } }] },
       include: { trabajador: { select: { nombre: true } } },
@@ -132,6 +133,7 @@ async function hechosDelContratista(ver: Alcance, contratoMarcoId: string, hoy: 
       select: { id: true },
     }),
     marcoLeido(contratoMarcoId),
+    justificadas({ AND: [ver.documentos, { asignacion: { contratoMarcoId } }] }),
   ])
 
   const hechos: Hecho[] = []
@@ -148,6 +150,10 @@ async function hechosDelContratista(ver: Alcance, contratoMarcoId: string, hoy: 
       fuente: `Estado de ${a.trabajador.nombre}`,
       texto: `${a.funcion ?? 'sin función registrada'}; veredicto: ${a.veredicto ? VEREDICTO[a.veredicto] : 'sin revisar'}; ${INGRESO[a.ingreso] ?? a.ingreso}.`,
     })
+  }
+  // La conversación la leen las dos partes: van las fechas, nunca de qué se trata.
+  for (const a of ausencias.filter((a) => a.hasta >= hoy)) {
+    hechos.push({ fuente: 'Ausencias justificadas', texto: `${a.nombre} tiene una ausencia justificada ${tramo(a)}: esos días no se le espera en la obra.` })
   }
   for (const h of hallazgos) {
     const de = h.asignacion?.trabajador.nombre

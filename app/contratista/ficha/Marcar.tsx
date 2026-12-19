@@ -5,7 +5,14 @@ import { Check, X } from "lucide-react";
 import { useState } from "react";
 import { boton, cx } from "@/app/_ui/estilos";
 
-export type ParaMarcar = { id: string; nombre: string; detalle: string; bloqueado: boolean };
+export type ParaMarcar = {
+  id: string;
+  nombre: string;
+  detalle: string;
+  bloqueado: boolean;
+  /** Si ese día tiene una ausencia justificada, hasta cuándo. */
+  ausencia: string | null;
+};
 
 const marcablesDe = (personas: ParaMarcar[]) => personas.filter(({ bloqueado }) => !bloqueado).map(({ id }) => id);
 
@@ -30,7 +37,10 @@ function usarMarcas(iniciales: string[]) {
 
 /** El conteo de un grupo y el botón que marca a los que faltan. */
 function Cuenta({ personas, vinieron, enBloque }: { personas: ParaMarcar[]; vinieron: ReadonlySet<string>; enBloque: (ids: string[]) => void }) {
-  const marcables = marcablesDe(personas);
+  // A quien está ausente no se le espera: cuenta solo si lo marcan.
+  const ausentes = new Set(personas.flatMap(({ id, ausencia }) => (ausencia ? [id] : [])));
+  const marcables = marcablesDe(personas).filter((id) => !ausentes.has(id) || vinieron.has(id));
+  const esperados = marcables.filter((id) => !ausentes.has(id));
   const marcados = marcables.filter((id) => vinieron.has(id)).length;
   const faltan = marcables.length - marcados;
   return (
@@ -41,8 +51,8 @@ function Cuenta({ personas, vinieron, enBloque }: { personas: ParaMarcar[]; vini
         </span>{" "}
         presentes
       </p>
-      {marcables.length > 1 && (
-        <button type="button" className={boton("secundario", "chico")} onClick={() => enBloque(marcables)}>
+      {esperados.length > 1 && (
+        <button type="button" className={boton("secundario", "chico")} onClick={() => enBloque(esperados)}>
           {faltan === 0 ? "Desmarcar a todos" : marcados === 0 ? "Marcar a todos" : `Marcar a los ${faltan} que faltan`}
         </button>
       )}
@@ -54,7 +64,7 @@ function Cuenta({ personas, vinieron, enBloque }: { personas: ParaMarcar[]; vini
 function Lista({ personas, vinieron, alternar }: { personas: ParaMarcar[]; vinieron: ReadonlySet<string>; alternar: (id: string) => void }) {
   return (
     <ul className="grid gap-2 @2xl:grid-cols-2">
-      {personas.map(({ id, nombre, detalle, bloqueado }) => {
+      {personas.map(({ id, nombre, detalle, bloqueado, ausencia }) => {
         const vino = vinieron.has(id);
         return (
           <li key={id}>
@@ -89,6 +99,7 @@ function Lista({ personas, vinieron, alternar }: { personas: ParaMarcar[]; vinie
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{nombre}</span>
                 <span className="block text-13 text-texto-suave">{detalle}</span>
+                {ausencia && <span className="block text-13 font-medium">{ausencia}</span>}
               </span>
               {vino && <span className="text-13 font-medium text-primario">Vino</span>}
             </label>
@@ -206,9 +217,10 @@ export function Declarar({
             </Dialog.Description>
             {presentes.length > 0 && (
               <ul className="mt-4 max-h-56 space-y-1.5 overflow-y-auto rounded-fila bg-hundido px-4 py-3">
-                {presentes.map(({ id, nombre }) => (
+                {presentes.map(({ id, nombre, ausencia }) => (
                   <li key={id} className="flex items-center justify-between gap-3">
                     <span className="truncate">{nombre}</span>
+                    {ausencia && <span className="shrink-0 text-13 text-ojo">Con ausencia justificada</span>}
                     {sinPermiso.some((persona) => persona.id === id) && (
                       <span className="shrink-0 text-13 text-mal">Sin ingreso aprobado</span>
                     )}

@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
-import { calendarioOSupuesto } from "@/agente/calendario";
+import { calendarioOSupuesto, terminoDelContrato } from "@/agente/calendario";
 import { ausenciasDe, diasQueVino, ES_AUSENCIA, type Ausencia } from "@/lib/ausencias";
 import { enviarBorradorAFirma } from "@/lib/borradores";
 import { db } from "@/lib/db";
@@ -12,9 +12,12 @@ import { alcance, puede } from "@/lib/permisos";
 import {
   AusenciaGuardada,
   DatosDeAusencia,
+  diaDeRegreso,
   diasDeTrabajo,
   esFecha,
   fechaEnChile,
+  hastaCuandoFalta,
+  hastaSuContrato,
   maquetaDeAusencia,
   NOMBRE_DEL_COMPROBANTE,
   PAPEL_DE_AUSENCIA,
@@ -53,14 +56,20 @@ export async function pedirComprobante(asignacionId: string, pedido: DatosDeAuse
   const { trabajador, contratoMarco: marco } = asignacion;
   const calendario = await calendarioOSupuesto(marco.id);
   const fechas = esFecha(datos.desde) && esFecha(datos.hasta);
+  const contratoHasta = await terminoDelContrato(asignacion.id);
+  const otras = await ausenciasDe({ asignacionId: asignacion.id });
   const { falta, ojo } = revisarAusencia(datos, {
     hoy: fechaEnChile(),
     nombre: trabajador.nombre,
     calendario,
     marcados: fechas ? await diasQueVino(asignacion.id, datos.desde, datos.hasta) : [],
-    otras: await ausenciasDe({ asignacionId: asignacion.id }),
+    otras,
+    contratoHasta,
   });
   if (falta.length > 0) return { falta };
+  // El regreso cuenta lo que sigue pegado a esta ausencia y hasta dónde llega su contrato.
+  const suCalendario = hastaSuContrato(calendario, contratoHasta);
+  const regreso = diaDeRegreso(hastaCuandoFalta(datos, otras.filter((o) => o.estado === "lista"), suCalendario), suCalendario);
 
   const guardada: AusenciaGuardada = { ...datos, dias: diasDeTrabajo(datos.desde, datos.hasta, calendario).length, ojo };
   const id = randomUUID();
@@ -81,6 +90,7 @@ export async function pedirComprobante(asignacionId: string, pedido: DatosDeAuse
           datos,
           { empresa: marco.contratista, trabajador: { nombre: trabajador.nombre, rut: trabajador.rut }, obra: marco.obra.nombre },
           calendario,
+          regreso,
         ),
         subidoPorId: quien.usuarioId,
       },

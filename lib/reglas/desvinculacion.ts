@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { tramo } from './ausencia'
 import { sumarDias } from './calendario'
 import { normalizar } from './texto'
 
@@ -66,6 +67,13 @@ export type EntradaDeDesvinculacion = {
   cotizacionesPendientes: CotizacionPendiente[] | null
   /** null: la plataforma no tiene ese dato y hay que preguntarlo. */
   licenciaMedica: boolean | null
+  /**
+   * Una ausencia justificada que cae entre hoy y el término. La revisión la lee también la constructora: aquí
+   * van las fechas y si conviene esperar, nunca de qué se trata.
+   */
+  ausenciaEnCurso?: { desde: string; hasta: string; impide: boolean } | null
+  /** Los días que su propio empleador ya dejó justificados. */
+  diasYaJustificados?: { desde: string; hasta: string }[]
   fuero: boolean | null
 }
 
@@ -115,7 +123,16 @@ export function revisarDesvinculacion(e: EntradaDeDesvinculacion): RevisionDeDes
       `Pendiente: ${e.cotizacionesPendientes.map((p) => `${p.periodo} (${p.descripcion})`).join('; ')}.`,
     )
   }
-  if (e.licenciaMedica === null) sinDatos.push('No sé si tiene una licencia médica en curso: hay que preguntarlo.')
+  const { ausenciaEnCurso } = e
+  if (ausenciaEnCurso) {
+    const lista = ausenciaEnCurso.impide ? impedimentos : riesgos
+    lista.push({
+      clave: 'ausencia_justificada',
+      texto: `Tiene una ausencia justificada ${tramo(ausenciaEnCurso)}. Si fuera por una licencia médica, terminar el contrato en esos días es riesgoso.`,
+      queHacer: 'Mirar esa ausencia en «Permisos y faltas» y, si es una licencia, esperar a que termine o revisar la causal con el abogado.',
+      porConfirmar: true,
+    })
+  } else if (e.licenciaMedica === null) sinDatos.push('No sé si tiene una licencia médica en curso: hay que preguntarlo.')
   else if (e.licenciaMedica && causal?.no_con_licencia_medica) {
     // Art. 161 inc. final: con licencia no se puede invocar necesidades de la empresa. Frena.
     const r = regla('licencia_medica')
@@ -174,11 +191,19 @@ export function revisarDesvinculacion(e: EntradaDeDesvinculacion): RevisionDeDes
         porConfirmar,
       })
     }
-    if (causal.no_con_licencia_medica && e.licenciaMedica === null) {
+    if (causal.no_con_licencia_medica && e.licenciaMedica === null && !ausenciaEnCurso) {
       riesgos.push({
         clave: 'licencia_sin_revisar',
         texto: 'Con esta causal una licencia médica en curso lo impediría, y no tengo ese dato.',
         queHacer: 'Confirmar que no tiene licencia antes de firmar.',
+        porConfirmar,
+      })
+    }
+    if (causal.clave === 'inasistencia' && e.diasYaJustificados?.length) {
+      riesgos.push({
+        clave: 'dias_ya_justificados',
+        texto: `El propio empleador ya dejó justificada su ausencia ${e.diasYaJustificados.map(tramo).join('; ')}: esos días no son una falta sin justificar.`,
+        queHacer: 'Sacar esos días de los hechos. Si no queda ninguno, elegir otra causal.',
         porConfirmar,
       })
     }

@@ -6,6 +6,8 @@ import {
   avisarQueVino,
   CLASES_DE_AUSENCIA,
   diaDeRegreso,
+  hastaCuandoFalta,
+  hastaSuContrato,
   estadoDeAusencia,
   maquetaDeAusencia,
   noVolvio,
@@ -86,6 +88,32 @@ test('el regreso salta fines de semana y feriados', () => {
   assert.equal(diaDeRegreso('2027-04-30', calendario), null)
 })
 
+test('si una ausencia sigue pegada a otra, el regreso es después de la última', () => {
+  const vacaciones = { desde: '2026-12-14', hasta: '2026-12-18' }
+  const licencia = { desde: '2026-12-21', hasta: '2026-12-23' }
+  assert.equal(hastaCuandoFalta(vacaciones, [licencia, { desde: '2026-12-24', hasta: '2026-12-24' }], calendario), '2026-12-24')
+  // Con un día de trabajo entremedio, vuelve ese día.
+  assert.equal(hastaCuandoFalta(vacaciones, [{ desde: '2026-12-22', hasta: '2026-12-23' }], calendario), '2026-12-18')
+  assert.equal(hastaCuandoFalta(vacaciones, [vacaciones], calendario), '2026-12-18')
+})
+
+test('si su contrato termina durante la ausencia, no hay regreso y se avisa al registrarla', () => {
+  assert.equal(diaDeRegreso('2026-12-22', hastaSuContrato(calendario, '2026-12-22')), null)
+  assert.equal(diaDeRegreso('2026-12-22', hastaSuContrato(calendario, '2028-01-01')), '2026-12-23')
+  assert.equal(diaDeRegreso('2026-12-22', hastaSuContrato(calendario, null)), '2026-12-23')
+  const ojo = (contratoHasta: string | null) => revisarAusencia({ ...permiso, desde: '2026-12-21', hasta: '2026-12-22' }, { ...con, contratoHasta }).ojo.join()
+  assert.match(ojo('2026-12-21'), /contrato de trabajo termina el .*antes de que termine.*anexo/)
+  assert.match(ojo('2026-12-22'), /el mismo día que esta ausencia/)
+  assert.doesNotMatch(ojo('2026-12-31'), /contrato de trabajo/)
+})
+
+test('si la persona reclamó que ese día trabajó, la constructora se entera y el motivo sigue aparte', () => {
+  const a = { nombre: 'Carlos Fuentes', clase: 'licencia' as const, desde: '2026-12-14', hasta: '2026-12-16' }
+  const { asunto, texto } = avisarAusenciaJustificada(a, 'Pinturas Soto SpA', null, ['2026-12-15'])
+  assert.match(texto, /reclamó que trabajó el martes 15/)
+  assert.doesNotMatch(`${asunto} ${texto}`, /licencia|No tiene que hacer nada/)
+})
+
 test('en qué está y cuándo se recuerda', () => {
   const base = { enviada: false, firmoElTrabajador: false, registrada: false, objetada: false }
   assert.equal(estadoDeAusencia(base), 'por_enviar')
@@ -131,7 +159,7 @@ test('ningún mensaje autoriza, ni acusa de abandono, ni dice que algo es legal'
   const textos = CLASES_DE_AUSENCIA.flatMap((clase) => {
     const a = { nombre: 'Carlos Fuentes', clase, desde: '2026-12-21', hasta: '2026-12-22' }
     const firma = (['por_enviar', 'por_firmar', 'objetada'] as const).flatMap((estado) => Object.values(recordarFirma({ ...a, estado }, '2026-12-21')))
-    return [...firma, ...Object.values(recordarRegreso(a, '2026-12-23')), avisarAcuerdo(a), preguntarPorElRegreso(a), avisarQueVino(a, '2026-12-21')]
+    return [...firma, ...Object.values(recordarRegreso(a, '2026-12-23')), avisarAcuerdo(a), preguntarPorElRegreso(a), avisarQueVino(a, '2026-12-21'), avisarQueVino(a, '2026-12-21', false)]
   }).flatMap((m) => (m ? [m.asunto, m.texto] : []))
   for (const texto of textos) {
     assert.ok(texto.length > 0)

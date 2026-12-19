@@ -108,6 +108,26 @@ export function diaDeRegreso(hasta: string, calendario: Calendario): string | nu
   return null
 }
 
+/** El calendario de una persona: el de la obra, hasta donde llega su propio contrato. */
+export const hastaSuContrato = (calendario: Calendario, termino: string | null): Calendario =>
+  termino && esFecha(termino) && !(calendario.hasta && esFecha(calendario.hasta) && calendario.hasta <= termino)
+    ? { ...calendario, hasta: termino }
+    : calendario
+
+/**
+ * Hasta qué día falta de corrido: si al terminar esta empieza otra (una licencia que se renueva, un permiso
+ * pegado a las vacaciones), el regreso es después de la última.
+ */
+export function hastaCuandoFalta(a: { hasta: string }, otras: { desde: string; hasta: string }[], calendario: Calendario): string {
+  let hasta = a.hasta
+  for (;;) {
+    const regreso = diaDeRegreso(hasta, calendario)
+    const sigue = regreso ? otras.filter((o) => cubre(o, regreso)).map((o) => o.hasta).sort().at(-1) : undefined
+    if (!sigue) return hasta
+    hasta = sigue
+  }
+}
+
 /** El último día de trabajo que abarca: ese día se recuerda que vuelve. */
 export const ultimoDiaDeTrabajo = (a: { desde: string; hasta: string }, calendario: Calendario) =>
   diasDeTrabajo(a.desde, a.hasta, calendario).at(-1) ?? null
@@ -140,6 +160,7 @@ export function revisarAusencia(
     calendario,
     marcados,
     otras,
+    contratoHasta = null,
   }: {
     hoy: string
     nombre: string
@@ -148,6 +169,8 @@ export function revisarAusencia(
     marcados: string[]
     /** Sus otras ausencias que siguen en pie. */
     otras: { clase: ClaseDeAusencia; desde: string; hasta: string }[]
+    /** Cuándo termina su contrato de trabajo, si tiene fecha. */
+    contratoHasta?: string | null
   },
 ): RevisionDeAusencia {
   const falta: string[] = []
@@ -185,7 +208,10 @@ export function revisarAusencia(
   if (PUEDE_TENER_DIAS_POR_LEY.includes(datos.motivo) && datos.conGoce === false) {
     ojo.push('Para este motivo la ley puede dar días pagados. Antes de dejarlo sin pago, confírmalo con el abogado.')
   }
-  if (calendario.hasta && esFecha(calendario.hasta) && hasta > calendario.hasta) {
+  const suFin = hastaSuContrato(calendario, contratoHasta).hasta
+  if (suFin && suFin !== calendario.hasta && hasta >= suFin) {
+    ojo.push(`Su contrato de trabajo termina el ${fechaConAno(suFin)}, ${hasta > suFin ? 'antes de que termine esta ausencia' : 'el mismo día que esta ausencia'}. El comprobante no lo alarga: si va a seguir, hace falta un anexo.`)
+  } else if (calendario.hasta && esFecha(calendario.hasta) && hasta > calendario.hasta) {
     ojo.push(`El contrato marco termina el ${fechaConAno(calendario.hasta)}, antes de que termine esta ausencia.`)
   }
   return { falta, ojo }
@@ -209,9 +235,9 @@ export function maquetaDeAusencia(
   datos: DatosDeAusencia,
   partes: { empresa: { razonSocial: string; rut: string }; trabajador: { nombre: string; rut: string | null }; obra: string },
   calendario: Calendario,
+  regreso = diaDeRegreso(datos.hasta, calendario),
 ): string {
   const dias = diasDeTrabajo(datos.desde, datos.hasta, calendario).length
-  const regreso = diaDeRegreso(datos.hasta, calendario)
   const fechas = datos.desde === datos.hasta ? `El ${fechaConAno(datos.desde)}` : `Desde el ${fechaConAno(datos.desde)} hasta el ${fechaConAno(datos.hasta)}, los dos incluidos`
   return [
     TITULO[datos.clase],
@@ -333,10 +359,17 @@ export function preguntarPorElRegreso(a: DelAviso): Mensaje {
 }
 
 /** A la constructora solo le llega que no viene y cuándo vuelve, nunca el motivo ni el tipo. */
-export function avisarAusenciaJustificada(a: DelAviso, contratista: string, regreso: string | null): Mensaje {
+export function avisarAusenciaJustificada(a: DelAviso, contratista: string, regreso: string | null, reclamados: string[] = []): Mensaje {
+  // El trabajador ya dijo que ese día vino: las dos versiones no calzan y lo aclara la constructora, que es
+  // la única que las ve juntas. Al empleador no se le cuenta el reclamo.
+  const choca = reclamados.length > 0 ? reclamados.map(fechaLarga).join(', el ') : null
   return {
-    asunto: `${a.nombre} tiene una ausencia justificada`,
-    texto: `${contratista} dejó justificada la ausencia de ${a.nombre} ${tramo(a)}.${regreso ? ` Vuelve el ${fechaLarga(regreso)}.` : ''} No tiene que hacer nada: esos días no los cuento como falta. El motivo queda entre el trabajador y su empleador.`,
+    asunto: choca ? `La ausencia de ${a.nombre} no calza con lo que esa persona dijo` : `${a.nombre} tiene una ausencia justificada`,
+    texto: `${contratista} dejó justificada la ausencia de ${a.nombre} ${tramo(a)}.${regreso ? ` Vuelve el ${fechaLarga(regreso)}.` : ''} ${
+      choca
+        ? `Pero ${a.nombre} reclamó que trabajó el ${choca}. Revíselo con esa persona antes de dar el día por ausente.`
+        : 'No tiene que hacer nada: esos días no los cuento como falta.'
+    } El motivo queda entre el trabajador y su empleador.`,
   }
 }
 
@@ -353,7 +386,13 @@ export function recordarRegreso(a: DelAviso, regreso: string): { alContratista: 
   }
 }
 
-export function avisarQueVino(a: DelAviso, hoy: string): Mensaje {
+export function avisarQueVino(a: DelAviso, hoy: string, marco = true): Mensaje {
+  if (!marco) {
+    return {
+      asunto: `${a.nombre} está en su ficha de hoy y tiene una ausencia registrada`,
+      texto: `Usted declaró que vino el ${fechaLarga(hoy)}, y ese día está dentro ${deSuAusencia(a)}. Si fue un error, corrija la ficha en «Ficha del día». Si volvió antes, no tiene que hacer nada más: ese día cuenta como trabajado.`,
+    }
+  }
   return {
     asunto: `${a.nombre} marcó hoy y tiene una ausencia registrada`,
     texto: `Marcó el ${fechaLarga(hoy)} y está dentro ${deSuAusencia(a)}. ¿Volvió antes o las fechas están mal? Aclárelo con la persona antes del cierre de mes: los días que marcó cuentan como asistencia.`,

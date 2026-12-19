@@ -67,6 +67,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
   const enviarAlTerminarDeDictar = useRef(false);
   const campo = useRef<HTMLTextAreaElement>(null);
   const [fallaDeCarpeta, setFallaDeCarpeta] = useState<string | null>(null);
+  const [ayudaDeCarga, setAyudaDeCarga] = useState(false);
   const carpeta = useRef<HTMLInputElement>(null);
   const carpetaEntera = useRef<HTMLInputElement>(null);
   const [enviando, enviar] = useTransition();
@@ -531,6 +532,57 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                       {!antesDeDictar.current && !dictado.seguro && !dictado.provisional && <span className="text-texto-tenue">Habla, te escucho…</span>}
                     </p>
                   )}
+                  {esContratista && ayudaDeCarga && (
+                    <div id="ayuda-de-carga" className="rounded-bloque border border-borde bg-realce px-3 py-3 text-13 text-texto">
+                      <p className="text-15 font-medium">Subir papeles de trabajadores</p>
+                      <p className="mt-1 text-texto-suave">
+                        Sube los papeles de una persona o de toda la cuadrilla. El agente lee cada papel, lo asigna a su
+                        trabajador y te muestra lo que entendió. No crea a nadie hasta que confirmes.
+                      </p>
+                      <ul className="mt-2 grid gap-2">
+                        <li>
+                          <button
+                            type="button"
+                            disabled={enviando}
+                            onClick={() => {
+                              setAyudaDeCarga(false);
+                              carpeta.current?.click();
+                            }}
+                            className={boton("secundario", "chico")}
+                          >
+                            <Plus size={14} strokeWidth={2} aria-hidden />
+                            Elegir archivos o un .zip
+                          </button>
+                          <span className="mt-1 block text-texto-suave">
+                            Uno o varios PDF, fotos o planillas, o un .zip con todo. Sirve un solo PDF con todos los papeles de una
+                            persona: el agente lo separa.
+                          </span>
+                        </li>
+                        <li>
+                          <button
+                            type="button"
+                            disabled={enviando}
+                            onClick={() => {
+                              setAyudaDeCarga(false);
+                              carpetaEntera.current?.click();
+                            }}
+                            className={boton("secundario", "chico")}
+                          >
+                            <FolderUp size={14} strokeWidth={2} aria-hidden />
+                            Elegir una carpeta entera
+                          </button>
+                          <span className="mt-1 block text-texto-suave">
+                            La carpeta de tu cuadrilla, con o sin subcarpetas por trabajador. El navegador te va a preguntar si
+                            quieres subir todos sus archivos.
+                          </span>
+                        </li>
+                      </ul>
+                      <p className="mt-2 text-texto-tenue">
+                        Hasta 80 archivos, de 10 MB cada uno. No subas certificados de antecedentes ni papeles con datos de salud. Los
+                        papeles tienen que ser de trabajadores de esta obra.
+                      </p>
+                    </div>
+                  )}
                   <div className="flex flex-wrap items-center gap-1">
                     {esContratista && (
                       <>
@@ -547,9 +599,11 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                         <button
                           type="button"
                           disabled={enviando}
-                          onClick={() => carpeta.current?.click()}
-                          aria-label="Subir archivos de trabajadores o un .zip"
-                          title="Subir archivos de trabajadores o un .zip"
+                          onClick={() => setAyudaDeCarga((abierta) => !abierta)}
+                          aria-expanded={ayudaDeCarga}
+                          aria-controls="ayuda-de-carga"
+                          aria-label="Subir papeles de trabajadores"
+                          title="Subir papeles de trabajadores"
                           className={cx(boton("fantasma", "chico"), "size-9! p-0! text-texto! max-xl:size-11! [&_svg]:shrink-0")}
                         >
                           {enviando ? (
@@ -569,16 +623,6 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                           {...{ webkitdirectory: "" }}
                           onChange={(evento) => subirCarpeta(evento.target.files)}
                         />
-                        <button
-                          type="button"
-                          disabled={enviando}
-                          onClick={() => carpetaEntera.current?.click()}
-                          aria-label="Subir una carpeta entera de trabajadores"
-                          title="Subir una carpeta entera de trabajadores"
-                          className={cx(boton("fantasma", "chico"), "size-9! p-0! text-texto! max-xl:size-11! [&_svg]:shrink-0")}
-                        >
-                          <FolderUp size={22} strokeWidth={2} aria-hidden />
-                        </button>
                       </>
                     )}
                     <button

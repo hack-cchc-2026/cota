@@ -1,5 +1,6 @@
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { z } from 'zod'
+import { ausenciasDe } from '../lib/ausencias'
 import { casoDe } from '../lib/casos'
 import { db } from '../lib/db'
 import { alcance, puede, type Quien } from '../lib/permisos'
@@ -13,6 +14,7 @@ import {
   PAPELES_EXIGIDOS,
   respaldosPara,
   reunirMarco,
+  type EstadoDeAusencia,
 } from '../lib/reglas'
 import { Evidencia, FichaTrabajador, type EstadoCaso, type Evento, type ResultadoDeEvento } from '../lib/tipos'
 import { marcoLeido } from './lecturas'
@@ -118,6 +120,13 @@ const EN_QUE_ESTA: Record<EstadoCaso, string> = {
   cerrado: 'ya está resuelto.',
 }
 
+const EN_QUE_ESTA_SU_AUSENCIA: Record<EstadoDeAusencia, string> = {
+  por_enviar: 'tu empleador todavía no te lo envía.',
+  por_firmar: 'falta que lo leas y lo firmes en «Firmar».',
+  objetada: 'dijiste que no estás de acuerdo; tu empleador tiene que corregirlo contigo.',
+  lista: 'quedó registrado y esos días están justificados.',
+}
+
 /** Lo propio de un trabajador: sus contratos, sus días y lo que se cotizó. Nada de otros. */
 async function hechosDelTrabajador(quien: Extract<Quien, { tipo: 'trabajador' }>): Promise<Hecho[]> {
   const ver = alcance(quien)
@@ -154,6 +163,9 @@ async function hechosDelTrabajador(quien: Extract<Quien, { tipo: 'trabajador' }>
       where: { AND: [ver.registrosDia, { asignacionId: a.id, enAsistencia: true }] },
     })
     hechos.push({ fuente: 'Tus días', texto: `Tienes ${marcados} días con asistencia registrada en ${obra.nombre}.` })
+  }
+  for (const a of await ausenciasDe(ver.documentos)) {
+    hechos.push({ fuente: 'Tus permisos y ausencias', texto: `${a.documento}: ${EN_QUE_ESTA_SU_AUSENCIA[a.estado]}` })
   }
   const casos = await db.caso.findMany({
     where: { AND: [ver.casos, { textoTrabajador: { not: null }, estado: { not: 'cerrado' } }] },

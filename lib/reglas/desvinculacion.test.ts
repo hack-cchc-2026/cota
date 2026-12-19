@@ -51,6 +51,23 @@ test('lo que no se sabe queda dicho y no se da por bueno', () => {
   assert.equal(r.sinDatos.length, 3)
 })
 
+test('una ausencia justificada en curso se mira antes de firmar, sin decir de qué se trata', () => {
+  const enCurso = { desde: '2026-12-14', hasta: '2026-12-23' }
+  const conLicencia = revisarDesvinculacion({ ...BASE, licenciaMedica: null, ausenciaEnCurso: { ...enCurso, impide: true } })
+  assert.equal(conLicencia.conclusion, 'frenar')
+  const otra = revisarDesvinculacion({ ...BASE, licenciaMedica: null, ausenciaEnCurso: { ...enCurso, impide: false } })
+  assert.equal(otra.conclusion, 'con_riesgos')
+  // El texto es el mismo en los dos casos: la constructora también lo lee.
+  assert.equal(conLicencia.impedimentos[0]?.texto, otra.riesgos[0]?.texto)
+  assert.deepEqual(conLicencia.sinDatos, [])
+})
+
+test('los días que el empleador ya justificó no sirven para la causal de inasistencia', () => {
+  const pedir = (causal: string) => revisarDesvinculacion({ ...BASE, causal, diasYaJustificados: [{ desde: '2026-12-14', hasta: '2026-12-15' }] })
+  assert.match(pedir('inasistencia').riesgos.find((x) => x.clave === 'dias_ya_justificados')?.texto ?? '', /lunes 14 al martes 15/)
+  assert.equal(pedir('vencimiento_plazo').riesgos.length, 0)
+})
+
 test('vencimiento del plazo en otra fecha que la del contrato es un riesgo', () => {
   const r = revisarDesvinculacion({ ...BASE, fechaTermino: '2026-12-22' })
   assert.ok(r.riesgos.some((x) => x.clave === 'fecha_distinta_del_contrato'))

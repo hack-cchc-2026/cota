@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { justificadas } from '../lib/ausencias'
 import { db } from '../lib/db'
 import {
   avanceDe,
@@ -12,7 +13,7 @@ import {
   type AvanceDePersona,
   type Seguimiento,
 } from '../lib/metas'
-import { fechaLarga } from '../lib/reglas'
+import { cubre, fechaLarga } from '../lib/reglas'
 import type { Evento, Evidencia, ResultadoDeEvento } from '../lib/tipos'
 import { Prisma } from '../prisma/generated/client'
 import { anotar, correrBucle } from './bucle'
@@ -37,6 +38,7 @@ Para cada persona que trae «toca» abre o actualiza su caso con seguir_persona_
 - Según «toca»: abrir es el primer aviso; recordar, el plazo es hoy o mañana; atraso, ya pasó un plazo pero aún llega si entrega antes del límite; no_llega, ya no alcanza para la fecha.
 - Al trabajador escríbele solo si una de sus cosas la entrega él (por ejemplo, firmar), tuteando y sin contarle problemas entre empresas. Si no, null.
 - Si lo único que falta es que la constructora apruebe el ingreso, el caso es para el administrativo de obra: pídele que lo apruebe antes del plazo y dile cuántos entran si no. Al contratista no le pidas nada.
+- Si alguien trae ausenteEseDia, dilo en el plan: ese día tiene una ausencia justificada y no hay que contar con esa persona. No digas de qué se trata.
 - loQueHice: solo lo que hiciste en esta revisión (revisé, pedí, avisé). No digas que propusiste, aprobaste o enviaste algo que no hiciste con tus herramientas.
 Un cupo «sin datos» es una persona que el contratista todavía no carga: pídele sus datos, su contrato y sus papeles.
 
@@ -63,7 +65,12 @@ export async function perseguirMeta(evento: Revision): Promise<Salida> {
 
   const hoy = evento.fecha
   const fecha = meta.fecha.toISOString().slice(0, 10)
-  const avance = await avanceDe(alcanceDe(evento), { ...meta, fecha }, hoy)
+  const completo = await avanceDe(alcanceDe(evento), { ...meta, fecha }, hoy)
+  // Quien tiene ese día justificado no viene: ni reemplaza a nadie ni se cuenta con esa persona.
+  const ausentes = new Set(
+    (await justificadas({ asignacion: { contratoMarcoId: contexto.marco.id } })).filter((a) => cubre(a, fecha)).map((a) => a.asignacionId),
+  )
+  const avance = { ...completo, alternativas: completo.alternativas.filter((a) => a.tipo !== 'reemplazar' || !ausentes.has(a.asignacionId)) }
   // Gente que el contratista cargó después de declarar la meta: ocupa los cupos sin datos.
   if (avance.nuevas.length > 0) {
     await db.meta.update({ where: { id: meta.id }, data: { asignaciones: [...meta.asignaciones, ...avance.nuevas] } })
@@ -304,6 +311,7 @@ export async function perseguirMeta(evento: Revision): Promise<Salida> {
       personas: conClave.map(({ persona: p, clave }) => ({
         clave,
         ...persona(p),
+        ausenteEseDia: p.asignacionId !== null && ausentes.has(p.asignacionId),
         toca: claves.get(clave)?.toca ?? null,
         siNoLlegaEntran: siNoLlega(avance, p),
       })),

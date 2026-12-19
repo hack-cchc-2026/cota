@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import { ausenciasParaElTermino } from '../agente/ausencias'
 import type { Contexto } from '../agente/contexto'
 import { cerrarMes } from '../agente/mes'
 import { eventoDesdeFila, procesarEvento } from '../agente/procesar'
@@ -14,10 +15,18 @@ import { borrarObra, montarObra, type Obra } from './obra'
 // Unas vacaciones de principio a fin, y una licencia: qué dice el agente en cada momento, a quién, y qué
 // no alcanza a ver la constructora. Sin el modelo.
 
-const en = (dia: string, hora: string) => new Date(`2026-12-${dia}T${hora}:00-03:00`)
+const en = (dia: string, hora: string) => new Date(`${dia.length > 2 ? dia : `2026-12-${dia}`}T${hora}:00-03:00`)
+const CONTRATO_HASTA = (valor: string) => ({
+  tipo: 'contrato_trabajo',
+  titulo: 'Contrato de trabajo',
+  datos: [{ campo: 'fecha_termino', valor, pagina: 1, texto: valor }],
+  firmas: [],
+  ilegibles: [],
+})
+const CIERRES_QUE_SE_MIRAN = ['2026-12-14', '2027-01-06']
 
 async function dar(obra: Obra, momento: Date, ademas: { evento: EventoNuevo; clave: string }[] = []) {
-  const vencidos = (await plazosVencidos(momento, obra.id)).filter((v) => 'plazo' in v.evento && (v.evento.plazo.startsWith('ausencia_') || (v.evento.plazo === 'cierre_del_dia' && v.evento.fecha === '2026-12-14')))
+  const vencidos = (await plazosVencidos(momento, obra.id)).filter((v) => 'plazo' in v.evento && (v.evento.plazo.startsWith('ausencia_') || (v.evento.plazo === 'cierre_del_dia' && CIERRES_QUE_SE_MIRAN.includes(v.evento.fecha))))
   const ids: string[] = []
   for (const { evento, clave } of [...ademas, ...vencidos]) {
     const { id } = await encolar(db, evento, clave)
@@ -67,8 +76,8 @@ async function recorrer(obra: Obra, nota: (linea: string, bien?: boolean) => voi
       },
     })
   }
-  const marcar = (asignacionId: string, nombre: string, dia: string) =>
-    db.registroDia.create({ data: { obraId: obra.id, asignacionId, rut: asignacionId, nombre, fecha: new Date(`2026-12-${dia}T00:00:00Z`), enFicha: false, enAsistencia: true } })
+  const marcar = (asignacionId: string, nombre: string, dia: string, soloFicha = false) =>
+    db.registroDia.create({ data: { obraId: obra.id, asignacionId, rut: asignacionId, nombre, fecha: new Date(`${dia.length > 2 ? dia : `2026-12-${dia}`}T00:00:00Z`), enFicha: soloFicha, enAsistencia: !soloFicha } })
   const acordada = (documentoId: string, asignacionId: string, fecha: string) => ({
     clave: `ausencia_acordada:${documentoId}`,
     evento: { tipo: 'plazo_vencido', plazo: 'ausencia_acordada', obraId: obra.id, porCuentaDe: { rol: 'contratista', empresaId: obra.contratista.id }, contratoMarcoId: obra.marcoId, asignacionId, documentoId, fecha } as const,
@@ -109,7 +118,9 @@ async function recorrer(obra: Obra, nota: (linea: string, bien?: boolean) => voi
   const vino = await dar(obra, en('16', '12:00'))
   nota('si marca estando ausente, le pregunta al contratista', vino.length === 1 && vino[0]!.paraEmpresaId === obra.contratista.id && (await sinLaConstructora(vino)))
   mostrar(vino)
-  const regreso = await dar(obra, en('18', '09:00'))
+  nota('si el último día con asistencia vino, ya volvió: no le recuerda que vuelve', (await dar(obra, en('18', '09:00'))).length === 0)
+  await marcar(ana.id, 'Ana Rivas Lagos', '17')
+  const regreso = await dar(obra, en('18', '09:01'))
   nota('el último día recuerda el regreso del lunes', regreso.length === 2 && regreso.every((a) => /lunes 21/.test(a.asunto)))
   mostrar(regreso)
   nota('el lunes, sin asistencia todavía, no supone nada', (await dar(obra, en('21', '11:30'))).length === 0)
@@ -132,6 +143,41 @@ async function recorrer(obra: Obra, nota: (linea: string, bien?: boolean) => voi
     const tardia = await registrar(carlos.id, 'Carlos Fuentes Muñoz', { clase: 'licencia', desde: '2026-11-02', hasta: '2026-11-30', folio: '3-7654321', dias: 20, registradaEn: en('23', '10:00').toISOString() }, en('23', '10:00'), null)
     await dar(obra, en('23', '10:01'), [acordada(tardia.id, carlos.id, '2026-12-23')])
   })
+
+  // Enero: vacaciones pegadas a un permiso, y lo demás que se cruza con una ausencia.
+  const marta = await crear('Marta Díaz Pino', '22222222-2')
+  const enPapel = { folio: '', enPapel: true, registradaEn: en('30', '10:00').toISOString() }
+  const suyas = await registrar(marta.id, 'Marta Díaz Pino', { ...enPapel, clase: 'vacaciones', desde: '2027-01-04', hasta: '2027-01-08', dias: 5 }, en('30', '10:00'), null)
+  await registrar(marta.id, 'Marta Díaz Pino', { ...enPapel, clase: 'permiso', desde: '2027-01-11', hasta: '2027-01-12', dias: 2 }, en('30', '10:00'), null)
+  await db.aviso.create({
+    data: { clave: `dia-faltante:${marta.id}:2027-01-04`, tipo: 'escalamiento', obraId: obra.id, contratoMarcoId: obra.marcoId, asignacionId: marta.id, paraEmpresaId: obra.mandante.id, asunto: 'Reclamo', texto: 'Reclamo' },
+  })
+  const pegadas = await dar(obra, en('2027-01-05', '09:00'), [acordada(suyas.id, marta.id, '2027-01-05')])
+  nota('con un permiso pegado a las vacaciones, el regreso es después de los dos', pegadas.length === 1 && /Vuelve el miércoles 13/.test(pegadas[0]!.texto))
+  nota('y le dice a la constructora que no calza con el día que la persona reclamó', /reclamó que trabajó el lunes 4/.test(pegadas[0]!.texto))
+  mostrar(pegadas)
+  await marcar(marta.id, 'Marta Díaz Pino', '2027-01-05', true)
+  const declarada = await dar(obra, en('2027-01-05', '10:30'))
+  nota('si el contratista la declara en la ficha estando ausente, se lo pregunta', declarada.length === 1 && /está en su ficha/.test(declarada[0]!.asunto) && (await sinLaConstructora(declarada)))
+  mostrar(declarada)
+  await marcar(ana.id, 'Ana Rivas Lagos', '2027-01-06')
+  const enero = await dar(obra, en('2027-01-06', '18:00'))
+  nota('el cierre del día dice hasta cuándo falta de corrido', /Marta Díaz Pino \(hasta el martes 12 de enero\)/.test(enero[0]?.texto ?? ''))
+  nota('al terminar las vacaciones no dice que vuelve', (await dar(obra, en('2027-01-08', '09:00'))).length === 0)
+  const ingreso = (estado: 'aprobado' | 'rechazado') => db.asignacion.update({ where: { id: marta.id }, data: { ingreso: estado } })
+  await ingreso('rechazado')
+  nota('a quien ya no está habilitada no se le escribe que vuelve', (await dar(obra, en('2027-01-12', '09:00'))).length === 0)
+  await ingreso('aprobado')
+  const contrato = await db.documento.create({
+    data: { obraId: obra.id, contratoMarcoId: obra.marcoId, asignacionId: marta.id, tipo: 'contrato_trabajo', nombre: 'Contrato', leidoEn: new Date(), lectura: CONTRATO_HASTA('2027-01-12') },
+  })
+  nota('si su contrato termina ese día, tampoco', (await dar(obra, en('2027-01-12', '09:01'))).length === 0)
+  await db.documento.delete({ where: { id: contrato.id } })
+  const vuelve = await dar(obra, en('2027-01-12', '09:02'))
+  nota('al terminar la última, sí', vuelve.length === 2 && vuelve.every((a) => /miércoles 13/.test(a.asunto)))
+  mostrar(vuelve)
+  const termino = await ausenciasParaElTermino(carlos.id, '2026-12-22', '2026-12-31')
+  nota('al revisar una desvinculación mira la licencia en curso y lo ya justificado', termino.ausenciaEnCurso?.impide === true && termino.diasYaJustificados.length === 3)
 
   const bitacora = await db.bitacora.findMany({ where: { AND: [laConstructora.bitacora, { obraId: obra.id }] } })
   nota('la bitácora que lee la constructora no dice de qué se trata', !/vacaciones|licencia|folio/i.test(JSON.stringify(bitacora)))
@@ -171,7 +217,12 @@ async function cerrarNoviembre(
   }
   const abiertos = () => db.hallazgo.count({ where: { obraId: obra.id, regla: 'cotizado_sin_asistencia', estado: 'abierto' } })
   nota('cotizado y sin marcar en todo noviembre: se pregunta', (await cruzar(1)).includes('cotizado_sin_asistencia') && (await abiertos()) === 1)
+  // Ese mes había plata retenida y la pregunta por la licencia era lo único abierto.
+  const { eventoId } = await db.hallazgo.findFirstOrThrow({ where: { obraId: obra.id, regla: 'cotizado_sin_asistencia' } })
+  await db.hallazgo.updateMany({ where: { obraId: obra.id, cruce: 'practica_pago', regla: { not: 'cotizado_sin_asistencia' } }, data: { estado: 'resuelto' } })
+  await db.propuesta.create({ data: { tipo: 'retencion', estado: 'aprobada', obraId: obra.id, contratoMarcoId: obra.marcoId, monto: 100000, fundamento: 'Examen', eventoId } })
   await registrarLicencia()
+  nota('como era lo último del mes, queda pedido proponer que se devuelva lo retenido', (await db.evento.count({ where: { obraId: obra.id, tipo: 'retencion_regularizada' } })) === 1)
   nota('llega la licencia de ese mes y la pregunta se cierra sola', (await abiertos()) === 0)
   nota('al volver a cruzar el mes no se pregunta de nuevo', !(await cruzar(2)).includes('cotizado_sin_asistencia'))
 }
