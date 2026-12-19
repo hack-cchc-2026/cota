@@ -4,7 +4,7 @@ import { FolderUp, MessageSquare, ScanSearch, Send, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { enviarMensaje, marcarCumplida } from "@/app/chat/acciones";
+import { enviarMensaje, marcarCumplida, subirCarpetaAlChat } from "@/app/chat/acciones";
 import type { ChatDeLaObra, ClaseDeMensaje, MensajeDelChat } from "@/lib/chat";
 import type { Color } from "@/lib/semaforo";
 import { boton, cx, enlace } from "./estilos";
@@ -55,6 +55,8 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
   const [colores, setColores] = useState<Record<string, Color>>({});
   const [riesgos, setRiesgos] = useState<Record<string, number>>({});
   const [borrador, setBorrador] = useState("");
+  const [fallaDeCarpeta, setFallaDeCarpeta] = useState<string | null>(null);
+  const carpeta = useRef<HTMLInputElement>(null);
   const [enviando, enviar] = useTransition();
   const conocidos = useRef(new Set(inicial.mensajes.map((m) => m.id)));
   const fin = useRef<HTMLDivElement>(null);
@@ -197,6 +199,20 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
       if (!pregunta) setBorrador("");
     });
   }
+  /** El contratista elige los papeles de su gente, sueltos o en un .zip, y van al agente sin salir del chat. */
+  function subirCarpeta(archivos: FileList | null) {
+    if (!archivos || archivos.length === 0 || actual === TODAS || enviando) return;
+    const datos = new FormData();
+    for (const archivo of archivos) datos.append("archivos", archivo);
+    datos.set("envio", crypto.randomUUID());
+    setFallaDeCarpeta(null);
+    enviar(async () => {
+      const resultado = await subirCarpetaAlChat(actual, datos);
+      if ("falla" in resultado) setFallaDeCarpeta(resultado.falla);
+      else ponerAlDia(resultado);
+      if (carpeta.current) carpeta.current.value = "";
+    });
+  }
   const sinRespuesta = visibles.filter((m) => m.alAgente && !m.respondido);
   const reciente = (m: MensajeDelChat) => Date.now() - Date.parse(m.creadoEn) < ESPERA_DEL_AGENTE_MS;
   const esperandoAlAgente = agenteEncendido && sinRespuesta.some(reciente);
@@ -325,6 +341,11 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                         className={cx("mt-0.5 text-15", mensaje.esAviso ? "text-texto-suave" : "text-texto")}
                       />
                     )}
+                    {mensaje.enlace && (
+                      <Link href={mensaje.enlace.href} onClick={() => setAbierto(false)} className={cx(enlace, "mt-1 inline-block text-15")}>
+                        {mensaje.enlace.nombre}
+                      </Link>
+                    )}
                     {mensaje.clase === "solicitud" &&
                       (mensaje.resuelta ? (
                         <p className="mt-1 text-13 font-medium text-texto-suave">Cumplida</p>
@@ -404,10 +425,22 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                 </label>
                 <div className="flex flex-wrap justify-end gap-2">
                   {esContratista && (
-                    <Link href="/contratista/carpeta" onClick={() => setAbierto(false)} className={cx(boton("fantasma", "chico"), "mr-auto")}>
-                      <FolderUp size={14} strokeWidth={1.75} aria-hidden />
-                      Subir carpeta de trabajadores
-                    </Link>
+                    <>
+                      <input
+                        ref={carpeta}
+                        type="file"
+                        multiple
+                        accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.xlsx,.zip"
+                        className="sr-only"
+                        tabIndex={-1}
+                        aria-hidden
+                        onChange={(evento) => subirCarpeta(evento.target.files)}
+                      />
+                      <button type="button" disabled={enviando} onClick={() => carpeta.current?.click()} className={cx(boton("fantasma", "chico"), "mr-auto")}>
+                        <FolderUp size={14} strokeWidth={1.75} aria-hidden />
+                        {enviando ? "Subiendo…" : "Subir carpeta de trabajadores"}
+                      </button>
+                    </>
                   )}
                   <button
                     type="button"
@@ -426,6 +459,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                 </div>
               </form>
             )}
+            {fallaDeCarpeta && <p className="mt-2 px-1 text-13 text-mal">{fallaDeCarpeta}</p>}
             <p className="mt-2 px-1 text-13 text-texto-tenue">
               No escribas sueldos ni datos de salud. El chat no reemplaza cartas, anexos ni avisos formales.{" "}
               <Link href="/alertas" className={enlace} onClick={() => setAbierto(false)}>

@@ -1,6 +1,8 @@
 "use server";
 
-import { chatDe, cumplirSolicitud, escribirEnElChat, type ChatDeLaObra } from "@/lib/chat";
+import { recibirCarpeta } from "@/lib/carpetas";
+import { anunciarCarpeta, chatDe, cumplirSolicitud, escribirEnElChat, type ChatDeLaObra } from "@/lib/chat";
+import { Rechazo } from "@/lib/documentos";
 import { exigirUsuario } from "@/lib/sesion";
 
 /**
@@ -19,5 +21,22 @@ export async function enviarMensaje(contratoMarcoId: string, texto: string, alAg
 export async function marcarCumplida(mensajeId: string): Promise<ChatDeLaObra> {
   const sesion = await exigirUsuario("administrador_obra", "administrativo_obra");
   if (typeof mensajeId === "string") await cumplirSolicitud(sesion.quien, mensajeId);
+  return chatDe(sesion.quien);
+}
+
+/**
+ * El contratista sube desde el chat la carpeta de sus trabajadores: archivos sueltos o un .zip,
+ * en el campo `archivos`. Es la misma carga de «Cargar una carpeta»: el agente la lee, la ordena
+ * y espera la confirmación antes de crear a nadie. Devuelve el chat al día, o por qué no se pudo.
+ */
+export async function subirCarpetaAlChat(contratoMarcoId: string, datos: FormData): Promise<ChatDeLaObra | { falla: string }> {
+  const sesion = await exigirUsuario("contratista");
+  try {
+    const carpetaId = await recibirCarpeta(sesion.quien, contratoMarcoId, datos);
+    if (carpetaId) await anunciarCarpeta(sesion.quien, sesion.nombre, contratoMarcoId, carpetaId);
+  } catch (error) {
+    if (!(error instanceof Rechazo)) throw error;
+    return { falla: error.message };
+  }
   return chatDe(sesion.quien);
 }
