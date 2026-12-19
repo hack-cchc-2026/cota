@@ -208,7 +208,7 @@ export function Dictar({
         className={cx(
           boton(grabando ? "peligro" : "fantasma", "chico"),
           // Solo el micrófono, junto al campo de escribir.
-          "size-9! touch-none px-0 select-none max-xl:size-11!",
+          "size-9! touch-none p-0! select-none max-xl:size-11! [&_svg]:shrink-0",
           !grabando && "text-texto!",
           grabando && "bg-mal-suave",
         )}

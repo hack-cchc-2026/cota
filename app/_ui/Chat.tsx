@@ -499,7 +499,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                           onClick={() => carpeta.current?.click()}
                           aria-label="Subir carpeta de trabajadores"
                           title="Subir carpeta de trabajadores"
-                          className={cx(boton("fantasma", "chico"), "size-9! px-0 text-texto! max-xl:size-11!")}
+                          className={cx(boton("fantasma", "chico"), "size-9! p-0! text-texto! max-xl:size-11! [&_svg]:shrink-0")}
                         >
                           {enviando ? (
                             <LoaderCircle size={22} strokeWidth={2} aria-hidden className="motion-safe:animate-spin" />
@@ -532,7 +532,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                       disabled={enviando || !borrador.trim()}
                       aria-label="Enviar"
                       title="Enviar"
-                      className={cx(boton("principal", "chico"), "size-9! px-0 max-xl:size-11!")}
+                      className={cx(boton("principal", "chico"), "size-9! p-0! max-xl:size-11! [&_svg]:shrink-0")}
                     >
                       <ArrowUp size={22} strokeWidth={2.25} aria-hidden />
                     </button>
