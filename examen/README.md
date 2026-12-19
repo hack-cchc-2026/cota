@@ -11,8 +11,11 @@ Lote de prueba del agente y el comando que lo corre.
 ```
 pnpm examen          # todos los casos
 pnpm examen 05 08    # solo esos
+pnpm examen asistencia   # el control diario
 ```
 
 Necesita `ANTHROPIC_API_KEY` y `DATABASE_URL` en `.env`, con la base al día. Crea una obra de prueba, corre cada caso con el agente de verdad y borra lo que creó. Termina con error si algún caso falla.
 
 Al agente le llegan solo los documentos del caso, como texto: el examen no mide la lectura de fotos ni de PDF. El caso dice qué papeles del legajo hay y si están firmados, pero no trae su texto; `casos.ts` arma uno mínimo.
+
+El control diario usa la situación 01 de `contenido/obra/situaciones/` y la hoja y la ficha de ejemplo, más una hoja inventada con dos contratistas. No mide un veredicto: revisa qué encuentra el agente, a quién le avisa y que a un contratista no le nombre gente de otro.
