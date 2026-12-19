@@ -14,6 +14,7 @@ import {
   type PasoDePlazo,
   type ResultadoDeReglas,
 } from '../lib/reglas'
+import { ausenciasPorMover } from './ausencias'
 import { enviar, type PlazoVencido } from './avisos'
 import { hayAsistencia, hayFicha, marcosQueTrabajan, obrasConGente } from './calendario'
 import { alcanceDe, type Contexto } from './contexto'
@@ -45,6 +46,7 @@ export async function plazosVencidos(ahora = new Date(), obraId?: string): Promi
     avisosDeCalendario(ahora, obraId),
     urgentesPorInsistir(ahora, obraId),
     ingresosPorMover(ahora, obraId),
+    ausenciasPorMover(ahora, obraId),
   ])
   const todos = listas.flat()
   const yaEstan = await db.evento.findMany({

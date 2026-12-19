@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { db } from '../lib/db'
 import { correrAsistencia } from './asistencia'
+import { correrAusencias } from './ausencias'
 import { correrCierre } from './cierre'
 import { cargarCasos, cargarPropuestos, type Caso } from './casos'
 import { correrMarcoYReloj } from './marco'
@@ -152,6 +153,8 @@ async function main() {
               ? await correrMensaje(almacen)
               : pedidos[0] === 'ingreso'
               ? await correrIngreso(almacen)
+              : pedidos[0] === 'ausencias'
+              ? await correrAusencias(almacen)
               : pedidos[0] === 'iniciativas'
               ? await correrIniciativas(almacen)
               : pedidos[0] === 'parte'

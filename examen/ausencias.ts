@@ -1,0 +1,150 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { eventoDesdeFila, procesarEvento } from '../agente/procesar'
+import { plazosVencidos } from '../agente/reloj'
+import { db } from '../lib/db'
+import { encolar, type EventoNuevo } from '../lib/eventos'
+import { alcance } from '../lib/permisos'
+import { maquetaDeAusencia, NOMBRE_DEL_COMPROBANTE, PAPEL_DE_AUSENCIA, type AusenciaGuardada } from '../lib/reglas'
+import { calendarioOSupuesto } from '../agente/calendario'
+import { borrarObra, montarObra, type Obra } from './obra'
+
+// Unas vacaciones de principio a fin, y una licencia: qué dice el agente en cada momento, a quién, y qué
+// no alcanza a ver la constructora. Sin el modelo.
+
+const en = (dia: string, hora: string) => new Date(`2026-12-${dia}T${hora}:00-03:00`)
+
+async function dar(obra: Obra, momento: Date, ademas: { evento: EventoNuevo; clave: string }[] = []) {
+  const vencidos = (await plazosVencidos(momento, obra.id)).filter((v) => 'plazo' in v.evento && (v.evento.plazo.startsWith('ausencia_') || (v.evento.plazo === 'cierre_del_dia' && v.evento.fecha === '2026-12-14')))
+  const ids: string[] = []
+  for (const { evento, clave } of [...ademas, ...vencidos]) {
+    const { id } = await encolar(db, evento, clave)
+    const fila = await db.evento.update({ where: { id }, data: { creadoEn: momento, estado: 'en_proceso' } })
+    const { estado, vueltas, error } = await procesarEvento(eventoDesdeFila(fila))
+    if (estado !== 'terminado' || vueltas > 0) throw new Error(error ?? `${estado}, ${vueltas} vueltas`)
+    await db.evento.update({ where: { id }, data: { estado } })
+    ids.push(id)
+  }
+  return db.aviso.findMany({ where: { eventoId: { in: ids } }, orderBy: { creadoEn: 'asc' } })
+}
+
+async function recorrer(obra: Obra, nota: (linea: string, bien?: boolean) => void) {
+  await db.documento.create({
+    data: {
+      obraId: obra.id,
+      contratoMarcoId: obra.marcoId,
+      tipo: 'contrato_marco',
+      nombre: 'Contrato marco',
+      leidoEn: new Date(),
+      lectura: JSON.parse(readFileSync(path.join(process.cwd(), 'examen', 'fichas', 'contrato-marco.json'), 'utf8')),
+    },
+  })
+  const crear = async (nombre: string, rut: string) => {
+    const persona = await db.trabajador.create({ data: { contratistaId: obra.contratista.id, nombre, rut, enlace: `examen-${obra.id}-${rut}` } })
+    return db.asignacion.create({ data: { trabajadorId: persona.id, contratoMarcoId: obra.marcoId, ingreso: 'aprobado', veredicto: 'apto', veredictoEn: en('01', '09:00') } })
+  }
+  const carlos = await crear('Carlos Fuentes Muñoz', '12345678-5')
+  const ana = await crear('Ana Rivas Lagos', '11111111-1')
+  const calendario = await calendarioOSupuesto(obra.marcoId)
+  const registrar = async (asignacionId: string, nombre: string, datos: Omit<AusenciaGuardada, 'ojo' | 'motivo' | 'detalle' | 'conGoce'>, creadoEn: Date, enviadoAFirmaEn: Date | null) => {
+    const guardada: AusenciaGuardada = { motivo: '', detalle: '', conGoce: null, ojo: [], ...datos }
+    return db.documento.create({
+      data: {
+        obraId: obra.id,
+        contratoMarcoId: obra.marcoId,
+        asignacionId,
+        tipo: 'otro',
+        papel: PAPEL_DE_AUSENCIA,
+        origen: 'redactado',
+        nombre: NOMBRE_DEL_COMPROBANTE(guardada),
+        fecha: new Date(`${datos.desde}T00:00:00Z`),
+        clasificacion: guardada,
+        texto: maquetaDeAusencia(guardada, { empresa: obra.contratista, trabajador: { nombre, rut: null }, obra: 'Edificio Torre B' }, calendario),
+        creadoEn,
+        enviadoAFirmaEn,
+      },
+    })
+  }
+  const marcar = (asignacionId: string, nombre: string, dia: string) =>
+    db.registroDia.create({ data: { obraId: obra.id, asignacionId, rut: asignacionId, nombre, fecha: new Date(`2026-12-${dia}T00:00:00Z`), enFicha: false, enAsistencia: true } })
+  const acordada = (documentoId: string, asignacionId: string, fecha: string) => ({
+    clave: `ausencia_acordada:${documentoId}`,
+    evento: { tipo: 'plazo_vencido', plazo: 'ausencia_acordada', obraId: obra.id, porCuentaDe: { rol: 'contratista', empresaId: obra.contratista.id }, contratoMarcoId: obra.marcoId, asignacionId, documentoId, fecha } as const,
+  })
+  const laConstructora = alcance({ tipo: 'parte', rol: 'mandante', empresaId: obra.mandante.id, obraId: obra.id })
+  const mostrar = (avisos: { asunto: string; texto: string; paraTrabajadorId: string | null; paraEmpresaId: string | null }[]) =>
+    avisos.forEach((a) => nota(`  ${a.paraTrabajadorId ? 'AL TRABAJADOR' : a.paraEmpresaId === obra.mandante.id ? 'A LA CONSTRUCTORA' : 'AL CONTRATISTA'}: ${a.asunto}. ${a.texto.replaceAll('\n', '\n      ')}`))
+  const sinLaConstructora = async (avisos: { id: string }[]) => (await db.aviso.count({ where: { AND: [laConstructora.avisos, { id: { in: avisos.map((a) => a.id) } }] } })) === 0
+
+  // Vacaciones del lunes 14 al viernes 18, pedidas el 9.
+  const vacaciones = await registrar(carlos.id, 'Carlos Fuentes Muñoz', { clase: 'vacaciones', desde: '2026-12-14', hasta: '2026-12-18', folio: '', dias: 5 }, en('09', '09:00'), null)
+  nota('recién redactadas no insiste', (await dar(obra, en('09', '15:00'))).length === 0)
+  const sinEnviar = await dar(obra, en('10', '09:00'))
+  nota('al día sin enviar, solo al contratista y en privado', sinEnviar.length === 1 && sinEnviar[0]!.paraEmpresaId === obra.contratista.id && (await sinLaConstructora(sinEnviar)))
+  mostrar(sinEnviar)
+  nota('no se repite', (await dar(obra, en('10', '15:00'))).length === 0)
+  const delTrabajador = alcance({ tipo: 'trabajador', trabajadorId: carlos.trabajadorId }).documentos
+  const loVe = (quien: typeof delTrabajador) => db.documento.count({ where: { AND: [quien, { id: vacaciones.id }] } })
+  nota('el trabajador no lo ve hasta que se lo envían', (await loVe(delTrabajador)) === 0)
+  await db.documento.update({ where: { id: vacaciones.id }, data: { enviadoAFirmaEn: en('10', '16:00') } })
+  nota('enviado, lo ve el trabajador y no la constructora', (await loVe(delTrabajador)) === 1 && (await loVe(laConstructora.documentos)) === 0)
+  nota('de noche no escribe', (await dar(obra, en('11', '21:00'))).length === 0)
+  const sinFirmar = await dar(obra, en('13', '10:00'))
+  nota('sin firma y mañana empieza: a los dos', sinFirmar.length === 2 && sinFirmar.some((a) => a.paraTrabajadorId === carlos.trabajadorId) && (await sinLaConstructora(sinFirmar)))
+  mostrar(sinFirmar)
+
+  await db.firmaElectronica.create({ data: { documentoId: vacaciones.id, firmante: 'trabajador', trabajadorId: carlos.trabajadorId, huella: 'x', simulada: true, firmadaEn: en('13', '12:00') } })
+  const acuerdo = await dar(obra, en('13', '12:01'), [acordada(vacaciones.id, carlos.id, '2026-12-13')])
+  nota('al firmar, la constructora recibe solo las fechas', acuerdo.length === 1 && acuerdo[0]!.paraEmpresaId === obra.mandante.id && !/vacaciones/i.test(acuerdo[0]!.asunto + acuerdo[0]!.texto))
+  mostrar(acuerdo)
+
+  await marcar(ana.id, 'Ana Rivas Lagos', '14')
+  const lunes = await dar(obra, en('14', '18:00'))
+  nota('el cierre del día lo dice aparte de quienes faltaron', lunes.length === 1 && /Con ausencia justificada: Carlos Fuentes Muñoz \(hasta el viernes 18 de diciembre\)/.test(lunes[0]!.texto) && !/No marcó/.test(lunes[0]!.texto))
+  mostrar(lunes)
+  await marcar(carlos.id, 'Carlos Fuentes Muñoz', '16')
+  await marcar(ana.id, 'Ana Rivas Lagos', '16')
+  const vino = await dar(obra, en('16', '12:00'))
+  nota('si marca estando ausente, le pregunta al contratista', vino.length === 1 && vino[0]!.paraEmpresaId === obra.contratista.id && (await sinLaConstructora(vino)))
+  mostrar(vino)
+  const regreso = await dar(obra, en('18', '09:00'))
+  nota('el último día recuerda el regreso del lunes', regreso.length === 2 && regreso.every((a) => /lunes 21/.test(a.asunto)))
+  mostrar(regreso)
+  nota('el lunes, sin asistencia todavía, no supone nada', (await dar(obra, en('21', '11:30'))).length === 0)
+  await marcar(ana.id, 'Ana Rivas Lagos', '21')
+  const noVino = await dar(obra, en('21', '11:31'))
+  nota('llegó la asistencia y no está: pregunta al contratista, no al trabajador', noVino.length === 1 && noVino[0]!.paraEmpresaId === obra.contratista.id)
+  mostrar(noVino)
+
+  // Estaba con licencia: se registra con el folio y queda lista sin firma.
+  const licencia = await registrar(carlos.id, 'Carlos Fuentes Muñoz', { clase: 'licencia', desde: '2026-12-21', hasta: '2026-12-23', folio: '3-1234567', dias: 3, registradaEn: en('21', '12:00').toISOString() }, en('21', '12:00'), null)
+  const registrada = await dar(obra, en('21', '12:01'), [acordada(licencia.id, carlos.id, '2026-12-21')])
+  nota('la licencia queda lista con el folio, y la constructora no sabe que es una licencia', registrada.length === 1 && !/licencia|folio|médic/i.test(registrada[0]!.texto))
+  mostrar(registrada)
+  nota('mientras dura no pregunta más', (await dar(obra, en('22', '12:00'))).length === 0)
+  const fin = await dar(obra, en('23', '09:00'))
+  nota('al terminar la licencia le recuerda al contratista y no le escribe al trabajador', fin.length === 1 && fin[0]!.paraEmpresaId === obra.contratista.id)
+  mostrar(fin)
+  const bitacora = await db.bitacora.findMany({ where: { AND: [laConstructora.bitacora, { obraId: obra.id }] } })
+  nota('la bitácora que lee la constructora no dice de qué se trata', !/vacaciones|licencia|folio/i.test(JSON.stringify(bitacora)))
+}
+
+export async function correrAusencias(almacen: string): Promise<boolean> {
+  const obra = await montarObra(almacen)
+  const lineas: string[] = []
+  let acierta = true
+  try {
+    await recorrer(obra, (linea, bien) => {
+      if (bien === false) acierta = false
+      lineas.push(bien === undefined ? `  ${linea}` : `  ${bien ? 'bien' : 'MAL '} ${linea}`)
+    })
+  } catch (error) {
+    acierta = false
+    lineas.push(`  MAL  error: ${(error as Error).stack}`)
+  } finally {
+    await db.firmaElectronica.deleteMany({ where: { documento: { obraId: obra.id } } })
+    await borrarObra(obra)
+  }
+  console.log(`\n${acierta ? 'ACIERTA' : 'FALLA  '}  los permisos, vacaciones y faltas\n${lineas.join('\n')}`)
+  return acierta
+}

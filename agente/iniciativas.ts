@@ -1,6 +1,8 @@
+import { justificadas } from '../lib/ausencias'
 import { db } from '../lib/db'
 import type { EventoNuevo } from '../lib/eventos'
 import {
+  cubre,
   fechaEnChile,
   fechaLarga,
   horaEnChile,
@@ -144,18 +146,26 @@ function seccion(titulo: string, lineas: string[]): string[] {
 }
 
 /** «Pinturas Soto: entraron 5 de 6 habilitados. No marcó Mario Rojas.» */
-async function quienesEntraron(marco: { id: string; contratista: { razonSocial: string } }, marcaron: Set<string>) {
+async function quienesEntraron(marco: { id: string; contratista: { razonSocial: string } }, marcaron: Set<string>, fecha: string) {
   const habilitados = await db.asignacion.findMany({
     where: { contratoMarcoId: marco.id, ingreso: 'aprobado' },
     include: { trabajador: true },
     orderBy: { trabajador: { nombre: 'asc' } },
   })
-  const ausentes = habilitados.filter((a) => !marcaron.has(a.id)).map((a) => a.trabajador.nombre)
-  const presentes = habilitados.length - ausentes.length
+  const faltaron = habilitados.filter((a) => !marcaron.has(a.id))
+  // De estas se dice que no venían y hasta cuándo, nunca por qué.
+  const avisadas = (await justificadas({ asignacion: { contratoMarcoId: marco.id } })).filter((a) => cubre(a, fecha))
+  const conAviso = faltaron.flatMap((f) => {
+    const suya = avisadas.find((a) => a.asignacionId === f.id)
+    return suya ? [`${f.trabajador.nombre} (hasta el ${fechaLarga(suya.hasta)})`] : []
+  })
+  const ausentes = faltaron.filter((f) => !avisadas.some((a) => a.asignacionId === f.id)).map((a) => a.trabajador.nombre)
+  const presentes = habilitados.length - faltaron.length
   const base = `${marco.contratista.razonSocial}: ${presentes === 1 ? 'entró' : 'entraron'} ${presentes} de ${habilitados.length} ${habilitados.length === 1 ? 'habilitado' : 'habilitados'}.`
-  if (ausentes.length === 0) return base
-  if (ausentes.length > MAXIMO_POR_LISTA) return `${base} No marcaron ${ausentes.length} personas.`
-  return `${base} No ${ausentes.length === 1 ? 'marcó' : 'marcaron'} ${enLinea(ausentes)}.`
+  const justificados = conAviso.length > 0 ? ` Con ausencia justificada: ${enLinea(conAviso.slice(0, MAXIMO_POR_LISTA))}${conAviso.length > MAXIMO_POR_LISTA ? ` y ${conAviso.length - MAXIMO_POR_LISTA} más` : ''}.` : ''
+  if (ausentes.length === 0) return `${base}${justificados}`
+  if (ausentes.length > MAXIMO_POR_LISTA) return `${base} No marcaron ${ausentes.length} personas.${justificados}`
+  return `${base} No ${ausentes.length === 1 ? 'marcó' : 'marcaron'} ${enLinea(ausentes)}.${justificados}`
 }
 
 /** Lo que pasó en la portería: cuántos entraron y quién llegó y no pudo entrar en todo el día. */
@@ -209,7 +219,7 @@ export async function resumirElDia(evento: PlazoVencido) {
   const faltan = asistencia ? [] : [`La asistencia de hoy. ${segunPorteria}`]
   for (const marco of marcos) {
     if (!(await hayFicha(marco.id, fecha))) faltan.push(`La ficha de hoy de ${marco.contratista.razonSocial}.`)
-    if (asistencia) entraron.push(await quienesEntraron(marco, marcaron))
+    if (asistencia) entraron.push(await quienesEntraron(marco, marcaron, fecha))
   }
   const sinHabilitar = registros
     .filter((r) => r.asignacion?.ingreso !== 'aprobado')

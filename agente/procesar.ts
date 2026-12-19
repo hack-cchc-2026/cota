@@ -26,6 +26,7 @@ import {
 import { fichaDeAsistencia } from './lecturas'
 import { afectados, recibirMarco } from './marco'
 import { cerrarMes, explicarCalculo, pedidosAnteriores, recibirPapeles } from './mes'
+import { atenderAusencia } from './ausencias'
 import { ordenarCarpeta } from './carpeta'
 import { conversarEnElChat } from './chat'
 import { proponerSuspensiones } from './suspension'
@@ -106,7 +107,7 @@ async function atender(evento: Evento): Promise<Salida> {
       return revisarMes(contexto, evento.periodo)
     }
     case 'plazo_vencido': {
-      const { plazo, contratoMarcoId, asignacionId, pedido, paso, avisoId } = evento
+      const { plazo, contratoMarcoId, asignacionId, pedido, paso, avisoId, documentoId } = evento
       if (plazo === 'cierre_del_dia') {
         await resumirElDia(evento)
         return { estado: 'terminado', vueltas: 0 }
@@ -129,6 +130,10 @@ async function atender(evento: Evento): Promise<Salida> {
       }
       if (contratoMarcoId && asignacionId && plazo === 'ingreso_detenido') {
         await avisarIngresoDetenido(await abrirContexto(evento, contratoMarcoId), asignacionId)
+        return { estado: 'terminado', vueltas: 0 }
+      }
+      if (contratoMarcoId && documentoId && plazo.startsWith('ausencia_')) {
+        await atenderAusencia(await abrirContexto(evento, contratoMarcoId), documentoId)
         return { estado: 'terminado', vueltas: 0 }
       }
       if (contratoMarcoId && plazo === 'papeles_del_mes') {
