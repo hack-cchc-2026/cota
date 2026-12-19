@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { db } from '../lib/db'
 import { cierreDelMes } from '../lib/mes'
 import type { Alcance } from '../lib/permisos'
-import { despiertaAlAgente, fechaEnChile, fechaLarga, mesAnterior, nombreDelMes, pesos, reunirMarco } from '../lib/reglas'
+import { despiertaAlAgente, fechaEnChile, fechaLarga, mesAnterior, nombreDelMes, reunirMarco } from '../lib/reglas'
 import type { Evento, ResultadoDeEvento } from '../lib/tipos'
 import { vencimientos } from '../lib/vencimientos'
 import { instruccionesDeObra } from './contenido'
@@ -129,7 +129,7 @@ async function hechosDelContratista(ver: Alcance, contratoMarcoId: string, hoy: 
     vencimientos(ver, hoy),
     db.propuesta.findMany({
       where: { AND: [ver.propuestas, { contratoMarcoId, tipo: 'retencion', estado: 'aprobada', liberadaEn: null }] },
-      select: { monto: true },
+      select: { id: true },
     }),
     marcoLeido(contratoMarcoId),
   ])
@@ -178,8 +178,8 @@ async function hechosDelContratista(ver: Alcance, contratoMarcoId: string, hoy: 
     })
   }
   if (retenciones.length > 0) {
-    const monto = retenciones.reduce((total, r) => total + (r.monto ?? 0), 0)
-    hechos.push({ fuente: 'Retenciones', texto: `Hay ${retenciones.length} retención vigente por ${pesos(monto)} en total, aprobada por la constructora.` })
+    // Esta conversación la lee también el administrativo de obra, que no ve la parte económica.
+    hechos.push({ fuente: 'Retenciones', texto: `Hay ${retenciones.length === 1 ? '1 retención vigente, aprobada' : `${retenciones.length} retenciones vigentes, aprobadas`} por la constructora. El monto no se dice en el chat: está en «Sanciones».` })
   }
   const marco = reunirMarco(leido)
   for (const campo of ['faena', 'fecha_inicio', 'fecha_termino', 'horario_obra'] as const) {

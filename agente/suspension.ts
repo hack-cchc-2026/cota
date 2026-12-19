@@ -64,16 +64,22 @@ export async function proponerSuspensiones(contexto: Contexto, fecha: string, nu
       propuesta: { accion: 'suspender_ingreso', decide: 'mandante', resumen, documentoId: null },
       siNadieResponde: {
         fechaLimite: sumarDias(fecha, 1),
-        siguientePaso: 'Recordatorio a la constructora para que decida la suspensión.',
+        siguientePaso: 'Recordatorio a la constructora para que decida sobre su ingreso.',
       },
       textos: {
         administrativo: `${hallazgo.descripcion} Le propongo suspender su ingreso hasta que se regularice: la portería no lo dejará pasar. Se levanta ${SE_LEVANTA[regla]}. La decisión es suya.`,
-        contratista: `${nombre} trabajó en la obra sin estar habilitado: ${POR_QUE[regla].toLowerCase()} Regularícelo para que pueda volver a entrar: se levanta ${SE_LEVANTA[regla]}.`,
+        contratista: `${nombre} trabajó en la obra sin estar habilitado: ${POR_QUE[regla].toLowerCase()} Hay que regularizarlo: queda en regla ${SE_LEVANTA[regla]}.`,
         trabajador: null,
       },
       evidencias: hallazgo.evidencias,
       criterioAplicado: null,
-      pasos: [`Detecté que ${nombre} trabajó el ${fechaLarga(fecha)} sin estar habilitado. Le propuse a la constructora suspender su ingreso hasta que ${contratista} lo regularice.`],
+      // El contratista conoce la suspensión solo si la constructora la aprueba: hasta entonces lee
+      // que hay que regularizar a la persona.
+      pasos: [
+        `Detecté que ${nombre} trabajó el ${fechaLarga(fecha)} sin estar habilitado.`,
+        { soloPara: 'mandante', texto: `Le propuse a la constructora suspender su ingreso hasta que ${contratista} lo regularice.` },
+        { soloPara: 'contratista', texto: `Falta que ${contratista} lo regularice.` },
+      ],
     })
     const fila = await db.propuesta.create({
       data: {

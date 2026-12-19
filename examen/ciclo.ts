@@ -170,6 +170,8 @@ async function suspender(obra: Obra, nota: Nota, administradorId: string) {
   const casos = await db.caso.count({ where: { asignacionId, tipo: 'suspension_de_ingreso' } })
   nota(`detecta que trabajó sin estar habilitado y propone suspender su ingreso (${caso.estado})`, caso.estado === 'esperando_aprobacion' && casos === 1 && caso.decision?.tipo === 'suspension' && caso.decision.estado === 'pendiente')
   nota(`  la radio dirá: «${caso.decision?.fundamento.split('. ')[0]}»`)
+  const leeElContratista = [caso.textoContratista, caso.siguientePaso ?? '', ...caso.pasos.filter((p) => p.soloPara !== 'mandante').map((p) => p.texto)].join(' ')
+  nota('sin aprobar, lo que escribe el agente no le adelanta la suspensión al contratista', !/suspen/i.test(leeElContratista))
   nota('sin aprobar, la portería todavía no la aplica', !(await suspensionesVigentes([asignacionId])).has(asignacionId))
 
   const admin = { tipo: 'usuario' as const, usuarioId: administradorId, rol: 'administrador_obra' as const, empresaId: obra.mandante.id }

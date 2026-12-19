@@ -14,6 +14,9 @@ import type { Contexto } from './contexto'
 // Un caso se guarda por su clave: el mismo problema visto otra mañana actualiza el caso que ya
 // existe y le suma un paso, no abre otro.
 
+/** Un paso del caso. Con `soloPara`, lo lee solo ese lado. */
+export type PasoNuevo = string | { texto: string; soloPara: 'mandante' | 'contratista' }
+
 export type CasoNuevo = {
   clave: string
   tipo: TipoCaso
@@ -27,7 +30,7 @@ export type CasoNuevo = {
   evidencias: Evidencia[]
   criterioAplicado: CriterioAplicado | null
   /** Lo que hizo el agente en esta ejecución, en primera persona. */
-  pasos: string[]
+  pasos: PasoNuevo[]
 }
 
 export function estadoInicial(caso: Pick<CasoNuevo, 'propuesta'>): EstadoCaso {
@@ -70,13 +73,14 @@ export async function guardarCaso(contexto: Contexto, caso: CasoNuevo) {
   return guardado
 }
 
-export async function anotarPasos(contexto: Contexto, casoId: string, pasos: string[]) {
-  for (const [i, texto] of pasos.entries()) {
+export async function anotarPasos(contexto: Contexto, casoId: string, pasos: PasoNuevo[]) {
+  for (const [i, paso] of pasos.entries()) {
+    const { texto, soloPara } = typeof paso === 'string' ? { texto: paso, soloPara: null } : paso
     const clave = `${contexto.evento.id}:${casoId}:${i}`
     await db.pasoCaso.upsert({
       where: { clave },
       update: {},
-      create: { casoId, texto, clave, eventoId: contexto.evento.id },
+      create: { casoId, texto, soloPara, clave, eventoId: contexto.evento.id },
     })
   }
 }
