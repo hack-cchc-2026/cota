@@ -7,6 +7,7 @@ import { estadoDelDia, resumirDia, type EstadoDelDia } from "./cruce";
 import { abreLaObra } from "./trabajo";
 
 export * from "./cruce";
+export * from "./marcas";
 export * from "./fallas";
 export * from "./trabajo";
 
@@ -69,6 +70,8 @@ export type PersonaDelDia = {
   enAsistencia: boolean;
   entrada: string | null;
   salida: string | null;
+  confirmacion: "pendiente" | "confirmado" | "no_calza" | null;
+  comentarioDelTrabajador: string | null;
   estado: EstadoDelDia;
   observaciones: Observacion[];
 };
@@ -83,6 +86,8 @@ type Registro = {
   enAsistencia: boolean;
   horaEntrada: string | null;
   horaSalida: string | null;
+  confirmacion: "pendiente" | "confirmado" | "no_calza" | null;
+  comentarioTrabajador: string | null;
 };
 type Asignada = {
   id: string;
@@ -117,6 +122,9 @@ function persona(
     enAsistencia: registro?.enAsistencia ?? false,
     entrada: registro?.horaEntrada ?? null,
     salida: registro?.horaSalida ?? null,
+    // Lo que respondió el trabajador sobre ese día. Solo llega a la constructora.
+    confirmacion: registro?.confirmacion ?? null,
+    comentarioDelTrabajador: registro?.comentarioTrabajador ?? null,
     estado: estadoDelDia(registro && { ...registro, habilitado: asignacion?.ingreso === "aprobado" }, hay),
     observaciones: registro
       ? hallazgos
@@ -189,9 +197,11 @@ export async function fichaDelDia(ver: Alcance, fecha: string, contratoMarcoId?:
   const cerrada = ficha?.cerradaEn != null;
   // Mientras la ficha está abierta no se muestra la asistencia ni lo que el agente observó de
   // ella: el contratista declara lo que sabe, no lo que ya marcó el control de acceso.
+  // Lo que el trabajador respondió sobre su día es para la constructora, no para su empleador.
+  const sinRespuesta = marcados.map((r) => ({ ...r, confirmacion: null, comentarioTrabajador: null }));
   const registros = cerrada
-    ? marcados
-    : marcados.map((r) => ({ ...r, enAsistencia: false, horaEntrada: null, horaSalida: null }));
+    ? sinRespuesta
+    : sinRespuesta.map((r) => ({ ...r, enAsistencia: false, horaEntrada: null, horaSalida: null }));
   const hallazgos = cerrada ? observados : [];
   const propias = cerrada ? hojas.filter((h) => h.contratoMarcoId === marco.id) : [];
   const hay = {
@@ -344,6 +354,7 @@ export async function asistenciaDelDia(ver: Alcance, fecha: string, obraId?: str
     obras,
     obra,
     fecha,
+    conectadaEn: obra.asistenciaConectadaEn,
     hojas,
     contratistas,
     sinContratista,

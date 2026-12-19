@@ -1,8 +1,9 @@
-import { CalendarRange, MapPin, PaintRoller, PenLine } from "lucide-react";
+import { CalendarRange, Link2, MapPin, PaintRoller, PenLine } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { boton, campo, rotulo } from "@/app/_ui/estilos";
-import { conMayuscula, fechaCorta } from "@/app/_ui/formato";
+import { Copiar } from "@/app/_ui/Copiar";
+import { boton, campo, cx, rotulo } from "@/app/_ui/estilos";
+import { conMayuscula, fechaCorta, haceDias } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado, Vacio } from "@/app/_ui/Pagina";
 import { Tarjeta } from "@/app/_ui/Tarjeta";
@@ -11,7 +12,7 @@ import { db } from "@/lib/db";
 import { FALLAS, type Falla } from "@/lib/documentos";
 import { alcance } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
-import { enviarDocumentos } from "./acciones";
+import { enviarDocumentos, invitarTrabajador } from "./acciones";
 
 // Lo que pasa con un trabajador desde que se cargan sus documentos hasta que entra a la obra.
 const PASOS = [
@@ -23,7 +24,7 @@ const PASOS = [
 export default async function CargarTrabajador({ searchParams }: PageProps<"/contratista/cargar">) {
   const sesion = await exigirUsuario("contratista");
   const ver = alcance(sesion.quien);
-  const { asignacion: asignacionId, falla } = await searchParams;
+  const { asignacion: asignacionId, falla, invitado } = await searchParams;
 
   const asignacion =
     typeof asignacionId === "string"
@@ -43,6 +44,15 @@ export default async function CargarTrabajador({ searchParams }: PageProps<"/con
     include: { obra: true },
   });
   const mensaje = typeof falla === "string" && falla in FALLAS ? FALLAS[falla as Falla] : null;
+  // Los invitados por enlace que todavía no mandan sus datos, con su enlace para volver a pasárselo.
+  const invitados = asignacion
+    ? []
+    : await db.asignacion.findMany({
+        where: { AND: [ver.asignaciones, { solicitud: { estado: "invitada" } }] },
+        orderBy: { creadaEn: "desc" },
+        include: { trabajador: true },
+      });
+  const recien = invitados.find(({ id }) => id === invitado);
   const faena = (contrato: { faena: string | null }) => (contrato.faena ? conMayuscula(contrato.faena) : "Faena sin leer todavía");
   const pedidos = documentosPedidos(asignacion?.documentos ?? [], asignacion?.id ?? null);
   // Lo que el agente compara: con un trabajador elegido, su contrato marco; si no, todos los del contratista.
@@ -80,7 +90,20 @@ export default async function CargarTrabajador({ searchParams }: PageProps<"/con
         </Aviso>
       )}
 
+      {recien && (
+        <section className="relative mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 overflow-hidden rounded-bloque border border-borde bg-superficie px-5 py-4 before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-bien">
+          <div className="min-w-0">
+            <h2 className="text-19 font-medium">Enlace creado para {recien.trabajador.nombre}</h2>
+            <p className="mt-0.5 text-texto-suave">
+              Cópialo y pásaselo: con él completa sus datos y firma desde su teléfono, sin crear una cuenta.
+            </p>
+          </div>
+          <Copiar ruta={`/t/${recien.trabajador.enlace}`} />
+        </section>
+      )}
+
       <div className="mt-6 grid items-start gap-4 @5xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+        <div className="grid min-w-0 gap-4">
         <form action={enviarDocumentos} className="grid min-w-0 gap-4">
           {asignacion ? (
             <input type="hidden" name="asignacionId" value={asignacion.id} />
@@ -137,6 +160,69 @@ export default async function CargarTrabajador({ searchParams }: PageProps<"/con
             </Link>
           </div>
         </form>
+
+        {!asignacion && (
+          <Tarjeta
+            id="invitar"
+            icono={Link2}
+            titulo="¿Todavía no tienes sus papeles? Invítalo por enlace"
+            detalle="Anota su nombre y se crea un enlace personal: completa sus datos y firma desde su teléfono, sin crear una cuenta. Si no tiene teléfono, abre tú el enlace con él presente."
+          >
+            <form action={invitarTrabajador} className="grid items-end gap-x-5 gap-y-4 pt-1 pb-3 @2xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto]">
+              <label className={rotulo}>
+                Nombre completo
+                <input name="nombre" required maxLength={120} className={campo} autoComplete="off" />
+              </label>
+              <label className={rotulo}>
+                Teléfono <span className="font-normal text-texto-tenue">(si tiene)</span>
+                <input name="telefono" type="tel" maxLength={30} className={campo} autoComplete="off" />
+              </label>
+              {contratos.length > 1 ? (
+                <label className={`${rotulo} @2xl:col-span-2 @2xl:row-start-2`}>
+                  Obra y faena
+                  <select name="contratoMarcoId" className={campo} required>
+                    {contratos.map((contrato) => (
+                      <option key={contrato.id} value={contrato.id}>
+                        {contrato.obra.nombre}, {faena(contrato).toLowerCase()}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <input type="hidden" name="contratoMarcoId" value={contratos[0]!.id} />
+              )}
+              <button className={boton("secundario")}>Crear su enlace</button>
+            </form>
+
+            {invitados.length > 0 && (
+              <div className="border-t border-borde pt-3 pb-2">
+                <h3 className="text-13 font-medium text-texto-suave">Invitados que todavía no responden</h3>
+                <ul>
+                  {invitados.map(({ id, trabajador, creadaEn }) => (
+                    <li
+                      key={id}
+                      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-borde py-3 last:border-b-0"
+                    >
+                      <div className="min-w-0">
+                        <Link href={`/legajo/${id}`} className={cx("font-medium hover:underline", id === invitado && "text-primario")}>
+                          {trabajador.nombre}
+                        </Link>
+                        <p className="text-13 break-all text-texto-suave">
+                          {conMayuscula(haceDias(creadaEn))}. /t/{trabajador.enlace}
+                        </p>
+                      </div>
+                      <Copiar ruta={`/t/${trabajador.enlace}`} />
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-13 text-texto-suave">
+                  En esta demostración el enlace no se manda por mensaje: cópialo y pásaselo tú.
+                </p>
+              </div>
+            )}
+          </Tarjeta>
+        )}
+        </div>
 
         <div className="grid min-w-0 gap-4">
           {marcos.map((contrato) => (

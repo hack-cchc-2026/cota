@@ -1,0 +1,248 @@
+"use server";
+
+import { createHash } from "node:crypto";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { abrir } from "@/lib/almacen";
+import { RechazoDeLaCarpeta, TIPOS_DE_CONSENTIMIENTO, VERSION_DE_TEXTOS } from "@/lib/carpeta";
+import { db } from "@/lib/db";
+import { alcance } from "@/lib/permisos";
+import { formatearRut } from "@/lib/reglas";
+import { exigirTrabajador } from "@/lib/sesion";
+import type { TipoConsentimiento } from "@/prisma/generated/enums";
+
+const texto = (datos: FormData, campo: string) => {
+  const valor = datos.get(campo);
+  return typeof valor === "string" ? valor.trim() : "";
+};
+
+/** Corre el cambio y vuelve a la pantalla; si no se puede, vuelve con el motivo. */
+async function conRechazo(vuelta: string, cambio: () => Promise<void>): Promise<never> {
+  try {
+    await cambio();
+  } catch (error) {
+    if (!(error instanceof RechazoDeLaCarpeta)) throw error;
+    redirect(`${vuelta}${vuelta.includes("?") ? "&" : "?"}falla=${error.falla}`);
+  }
+  redirect(vuelta);
+}
+
+/** Desde dónde se hizo: queda junto a cada aceptación y cada firma. */
+async function evidencia() {
+  const cabeceras = await headers();
+  return {
+    direccion: cabeceras.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
+    navegador: cabeceras.get("user-agent"),
+  };
+}
+
+/** La obra donde anotar algo del trabajador en la bitácora: la de su primera asignación. */
+async function suAsignacion(trabajadorId: string) {
+  return db.asignacion.findFirst({
+    where: { trabajadorId },
+    orderBy: { creadaEn: "asc" },
+    include: { contratoMarco: true, solicitud: true },
+  });
+}
+
+/**
+ * El trabajador acepta una cosa: firmar desde el teléfono o el uso de sus datos. Cada una es
+ * una fila aparte, con la versión del texto que leyó.
+ */
+export async function aceptar(tipo: TipoConsentimiento) {
+  const { quien } = await exigirTrabajador();
+  await conRechazo("/trabajador/bienvenida", async () => {
+    if (!TIPOS_DE_CONSENTIMIENTO.includes(tipo)) throw new RechazoDeLaCarpeta("no_existe");
+    const { trabajadorId } = quien;
+    const asignacion = await suAsignacion(trabajadorId);
+    const yaAcepto = await db.consentimiento.findFirst({ where: { trabajadorId, tipo, versionTexto: VERSION_DE_TEXTOS } });
+    if (yaAcepto) return;
+    await db.$transaction(async (tx) => {
+      await tx.consentimiento.create({
+        data: {
+          trabajadorId,
+          tipo,
+          versionTexto: VERSION_DE_TEXTOS,
+          solicitudId: asignacion?.solicitud?.id,
+          evidencia: await evidencia(),
+        },
+      });
+      // Aceptar la firma en el teléfono es elegirla; quien no acepta firma en papel.
+      if (tipo === "firma_electronica" && asignacion?.solicitud) {
+        await tx.solicitud.update({ where: { id: asignacion.solicitud.id }, data: { modalidadFirma: "electronica" } });
+      }
+      if (asignacion) {
+        await tx.bitacora.create({
+          data: {
+            obraId: asignacion.contratoMarco.obraId,
+            actor: "trabajador",
+            trabajadorId,
+            accion: "aceptar_consentimiento",
+            contratoMarcoId: asignacion.contratoMarcoId,
+            asignacionId: asignacion.id,
+            entrada: { tipo, version: VERSION_DE_TEXTOS },
+          },
+        });
+      }
+    });
+  });
+}
+
+/** Prefiere firmar en papel: vale lo mismo, y queda anotado para su empleador. */
+export async function firmarEnPapel() {
+  const { quien } = await exigirTrabajador();
+  await conRechazo("/trabajador/bienvenida", async () => {
+    const asignacion = await suAsignacion(quien.trabajadorId);
+    if (!asignacion?.solicitud) return;
+    await db.solicitud.update({ where: { id: asignacion.solicitud.id }, data: { modalidadFirma: "papel" } });
+  });
+}
+
+/** Lo mínimo de la solicitud: RUT y cómo avisarle. Previsión, salud y banco no van aquí. */
+export async function guardarDatos(datos: FormData) {
+  const { quien } = await exigirTrabajador();
+  await conRechazo("/trabajador/datos", async () => {
+    const { trabajadorId } = quien;
+    const trabajador = await db.trabajador.findUniqueOrThrow({ where: { id: trabajadorId } });
+    // El RUT que ya salió de un contrato leído no se cambia desde aquí.
+    const rut = trabajador.rut ?? formatearRut(texto(datos, "rut"));
+    if (!rut) throw new RechazoDeLaCarpeta("rut_invalido");
+    const telefono = texto(datos, "telefono").slice(0, 30) || null;
+    const email = texto(datos, "email").toLowerCase().slice(0, 120) || null;
+    if (!telefono && !email) throw new RechazoDeLaCarpeta("falta_contacto");
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new RechazoDeLaCarpeta("correo_invalido");
+
+    const repetido = await db.trabajador.findFirst({
+      where: { contratistaId: trabajador.contratistaId, rut, id: { not: trabajadorId } },
+    });
+    if (repetido) throw new RechazoDeLaCarpeta("rut_repetido");
+
+    const asignacion = await suAsignacion(trabajadorId);
+    await db.$transaction(async (tx) => {
+      await tx.trabajador.update({ where: { id: trabajadorId }, data: { rut, telefono, email } });
+      if (asignacion?.solicitud?.estado === "invitada") {
+        await tx.solicitud.update({
+          where: { id: asignacion.solicitud.id },
+          data: { estado: "enviada", enviadaEn: new Date() },
+        });
+      }
+      if (asignacion) {
+        await tx.bitacora.create({
+          data: {
+            obraId: asignacion.contratoMarco.obraId,
+            actor: "trabajador",
+            trabajadorId,
+            accion: "enviar_solicitud",
+            contratoMarcoId: asignacion.contratoMarcoId,
+            asignacionId: asignacion.id,
+          },
+        });
+      }
+    });
+  });
+}
+
+/**
+ * El trabajador firma un documento que su empleador le envió. En la demostración la firma es
+ * simulada: queda la huella del contenido, la hora y desde dónde, pero no es una firma
+ * electrónica avanzada ni se manda un correo de verdad.
+ */
+export async function firmar(documentoId: string) {
+  const { quien } = await exigirTrabajador();
+  await conRechazo("/trabajador/firmar", async () => {
+    const { trabajadorId } = quien;
+    const documento = await db.documento.findFirst({
+      where: { AND: [{ id: documentoId, enviadoAFirmaEn: { not: null } }, alcance(quien).documentos] },
+      include: { firmas: true, asignacion: { include: { contratoMarco: true } } },
+    });
+    if (!documento?.asignacion) throw new RechazoDeLaCarpeta("no_existe");
+    if (documento.firmas.some((f) => f.firmante === "trabajador")) throw new RechazoDeLaCarpeta("ya_firmado");
+    const acepto = await db.consentimiento.findFirst({ where: { trabajadorId, tipo: "firma_electronica" } });
+    if (!acepto) throw new RechazoDeLaCarpeta("falta_aceptar");
+
+    const contenido = documento.ruta ? await abrir(documento.ruta) : Buffer.from(documento.texto ?? "", "utf8");
+    const { email } = await db.trabajador.findUniqueOrThrow({ where: { id: trabajadorId } });
+    const { asignacion } = documento;
+    await db.$transaction(async (tx) => {
+      await tx.firmaElectronica.create({
+        data: {
+          documentoId: documento.id,
+          firmante: "trabajador",
+          trabajadorId,
+          huella: createHash("sha256").update(contenido).digest("hex"),
+          simulada: true,
+          evidencia: await evidencia(),
+          copiaEnviadaA: email,
+          copiaEnviadaEn: email ? new Date() : null,
+        },
+      });
+      await tx.bitacora.create({
+        data: {
+          obraId: asignacion.contratoMarco.obraId,
+          actor: "trabajador",
+          trabajadorId,
+          accion: "firmar_documento",
+          contratoMarcoId: asignacion.contratoMarcoId,
+          asignacionId: asignacion.id,
+          entrada: { documentoId: documento.id, simulada: true },
+        },
+      });
+    });
+  });
+}
+
+const COMENTARIO_MINIMO = 5;
+
+/**
+ * El trabajador dice si un día que le registraron es cierto. Un «no calza» lleva su versión
+ * escrita y avisa a la constructora: la plataforma no decide quién tiene la razón.
+ */
+export async function responderDia(registroId: string, respuesta: "confirmado" | "no_calza", datos: FormData) {
+  const { quien, nombre } = await exigirTrabajador();
+  await conRechazo("/trabajador/dias", async () => {
+    const registro = await db.registroDia.findFirst({
+      where: { AND: [{ id: registroId }, alcance(quien).registrosDia] },
+      include: { obra: true, asignacion: true },
+    });
+    if (!registro?.asignacion) throw new RechazoDeLaCarpeta("no_existe");
+    const comentario = texto(datos, "comentario").slice(0, 500);
+    if (respuesta === "no_calza" && comentario.length < COMENTARIO_MINIMO) throw new RechazoDeLaCarpeta("falta_comentario");
+
+    const { asignacion } = registro;
+    const fecha = registro.fecha.toISOString().slice(0, 10);
+    await db.$transaction(async (tx) => {
+      await tx.registroDia.update({
+        where: { id: registro.id },
+        data: {
+          confirmacion: respuesta,
+          comentarioTrabajador: respuesta === "no_calza" ? comentario : null,
+          respondidoEn: new Date(),
+        },
+      });
+      await tx.bitacora.create({
+        data: {
+          obraId: registro.obraId,
+          actor: "trabajador",
+          trabajadorId: quien.trabajadorId,
+          accion: respuesta === "no_calza" ? "reclamar_dia" : "confirmar_dia",
+          contratoMarcoId: asignacion.contratoMarcoId,
+          asignacionId: asignacion.id,
+          entrada: { registroDiaId: registro.id, fecha },
+        },
+      });
+      if (respuesta === "no_calza") {
+        const clave = `dia-no-calza:${registro.id}`;
+        const aviso = {
+          tipo: "escalamiento" as const,
+          obraId: registro.obraId,
+          contratoMarcoId: asignacion.contratoMarcoId,
+          asignacionId: asignacion.id,
+          paraEmpresaId: registro.obra.mandanteId,
+          asunto: `${nombre} dice que su día ${fecha} no calza`,
+          texto: `${nombre} revisó el día ${fecha} en ${registro.obra.nombre} y dice que no calza con lo registrado.\n\nSu versión: «${comentario}»\n\nRegistrado: ${registro.enFicha ? "su empleador lo declaró en la ficha" : "su empleador no lo declaró en la ficha"}; ${registro.enAsistencia ? `marcó asistencia${registro.horaEntrada ? ` a las ${registro.horaEntrada}` : ""}` : "no marcó asistencia"}.`,
+        };
+        await tx.aviso.upsert({ where: { clave }, update: { texto: aviso.texto, leidoEn: null }, create: { ...aviso, clave } });
+      }
+    });
+  });
+}

@@ -33,6 +33,17 @@ export function verificar(valor: string): unknown {
   }
 }
 
+/** La clave con que el sistema de asistencia de una obra manda sus marcas. Sale del secreto: no se guarda. */
+export function claveDeAsistencia(obraId: string): string {
+  return hmac("asistencia", obraId);
+}
+
+/** Compara dos claves sin que el tiempo de respuesta delate cuánto se parecen. */
+export function mismaClave(esperada: string, recibida: string): boolean {
+  const [a, b] = [Buffer.from(esperada), Buffer.from(recibida)];
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 /** Código del enlace personal de un trabajador: no se puede adivinar sin el secreto. */
 export function codigoDeEnlace(trabajadorId: string): string {
   return hmac("enlace", trabajadorId).slice(0, 24);

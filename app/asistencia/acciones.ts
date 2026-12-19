@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { borrar } from "@/lib/almacen";
-import { comoDia, enPlazoDelMarco, esDiaUsable, RechazoDelDia } from "@/lib/dia";
+import { comoDia, enPlazoDelMarco, esDiaUsable, recibirMarcas, RechazoDelDia } from "@/lib/dia";
 import { archivosDe, Rechazo, recibir } from "@/lib/documentos";
 import { encolar } from "@/lib/eventos";
 import { alcance, puede } from "@/lib/permisos";
@@ -123,5 +123,71 @@ export async function quitarAsistencia(documentoId: string) {
   });
   if (quitada) await borrar(documento.ruta);
   else destino.set("falla", "hoja_con_marcas");
+  redirect(`/asistencia?${destino}`);
+}
+
+/** Conecta o desconecta el sistema de asistencia de la obra. Conectada, la obra acepta marcas por /api/asistencia. */
+export async function conectarAsistencia(obraId: string, conectar: boolean) {
+  const { quien } = await exigirUsuario("administrador_obra", "administrativo_obra");
+  if (!puede(quien, "conectar_asistencia")) redirect("/asistencia");
+  const obra = await db.obra.findFirst({ where: { AND: [{ id: obraId }, alcance(quien).obras] } });
+  if (!obra) redirect("/asistencia?falla=no_existe");
+  await db.$transaction([
+    db.obra.update({ where: { id: obra.id }, data: { asistenciaConectadaEn: conectar ? new Date() : null } }),
+    db.bitacora.create({
+      data: {
+        obraId: obra.id,
+        actor: "persona",
+        usuarioId: quien.usuarioId,
+        accion: conectar ? "conectar_asistencia" : "desconectar_asistencia",
+      },
+    }),
+  ]);
+  redirect(`/asistencia?obra=${obra.id}`);
+}
+
+/**
+ * Simulado: hace de torniquete para un día. Manda una marca por cada persona con ingreso
+ * aprobado, por el mismo camino que usaría el sistema de la obra. Sirve para mostrar la
+ * conexión sin un equipo de verdad.
+ */
+export async function simularMarcas(obraId: string, fecha: string) {
+  const { quien } = await exigirUsuario("administrador_obra", "administrativo_obra");
+  const destino = new URLSearchParams({ obra: obraId, fecha });
+  try {
+    if (!puede(quien, "conectar_asistencia")) throw new RechazoDelDia("no_existe");
+    const ver = alcance(quien);
+    const obra = await db.obra.findFirst({ where: { AND: [{ id: obraId }, ver.obras] } });
+    if (!obra) throw new RechazoDelDia("no_existe");
+    if (!obra.asistenciaConectadaEn) throw new RechazoDelDia("no_conectada");
+    if (!esDiaUsable(fecha)) throw new RechazoDelDia("fecha_invalida");
+    const habilitados = await db.asignacion.findMany({
+      where: { AND: [{ contratoMarco: { obraId: obra.id }, ingreso: "aprobado" }, ver.asignaciones] },
+      include: { trabajador: true, contratoMarco: true },
+      orderBy: { trabajador: { nombre: "asc" } },
+    });
+    const presentes = habilitados.filter((a) => a.trabajador.rut && enPlazoDelMarco(a.contratoMarco, fecha));
+    if (presentes.length === 0) throw new RechazoDelDia("nadie_habilitado");
+    const minutos = (base: number, indice: number) => {
+      const total = base + ((indice * 7) % 16);
+      return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+    };
+    await recibirMarcas(
+      obra,
+      {
+        fecha,
+        marcas: presentes.map(({ trabajador }, indice) => ({
+          rut: trabajador.rut!,
+          nombre: trabajador.nombre,
+          entrada: minutos(7 * 60 + 45, indice),
+          salida: minutos(17 * 60 + 30, indice),
+        })),
+      },
+      { nombre: "Marcas del sistema de asistencia (simuladas)", usuarioId: quien.usuarioId },
+    );
+  } catch (error) {
+    if (!(error instanceof RechazoDelDia)) throw error;
+    destino.set("falla", error.falla);
+  }
   redirect(`/asistencia?${destino}`);
 }

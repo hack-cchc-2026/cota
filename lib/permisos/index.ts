@@ -126,7 +126,12 @@ function deContratista(empresaId: string, obraId: string | null) {
 
 function deTrabajador(trabajadorId: string) {
   const asignacion: Prisma.AsignacionWhereInput = { trabajadorId };
-  const documentos: Prisma.DocumentoWhereInput = { asignacion, tipo: { in: DOCUMENTOS_DEL_TRABAJADOR } };
+  // Un borrador del agente no es suyo todavía: lo ve cuando su empleador aprueba enviárselo a firma.
+  const documentos: Prisma.DocumentoWhereInput = {
+    asignacion,
+    tipo: { in: DOCUMENTOS_DEL_TRABAJADOR },
+    OR: [{ origen: "subido" }, { enviadoAFirmaEn: { not: null } }],
+  };
   return {
     empresas: {
       OR: [
@@ -184,8 +189,10 @@ const ACCIONES = {
   corregir_veredicto: ["administrador_obra", "administrativo_obra"],
   aprobar_ingreso: ["administrativo_obra"],
   cargar_asistencia: ["administrativo_obra"],
+  conectar_asistencia: ["administrador_obra", "administrativo_obra"],
   cargar_trabajador: ["contratista"],
   cerrar_ficha_del_dia: ["contratista"],
+  enviar_a_firma: ["contratista"],
   cargar_cierre_de_mes: ["contratista"],
 } satisfies Record<string, Rol[]>;
 export type Accion = keyof typeof ACCIONES;

@@ -358,9 +358,11 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
                 </>
               ) : (
                 <p className="mt-2 text-texto-suave">
-                  {elegido.origen === "redactado"
-                    ? "Es un borrador redactado por el agente. Falta firmarlo."
-                    : "El agente todavía no lo ha leído."}
+                  {elegido.origen !== "redactado"
+                    ? "El agente todavía no lo ha leído."
+                    : elegido.enviadoAFirmaEn
+                      ? "Lo redactó el agente y ya se envió a firma al trabajador."
+                      : "Es un borrador redactado por el agente. Falta firmarlo."}
                 </p>
               )}
             </details>

@@ -15,6 +15,7 @@ import {
 } from "@/app/_ui/formato";
 import { Pildora } from "@/app/_ui/Tarjeta";
 import type { Documento } from "@/prisma/generated/client";
+import { enviarAFirma } from "./acciones";
 import { fichaDe, type Cita, type Legajo } from "./datos";
 import { Subir } from "./Subir";
 
@@ -141,7 +142,11 @@ export function ParaCorregir({
         {problemas.length > 0 && (
           <ul className="border-t border-borde">
             {problemas.map((problema) => {
-              const hayBorrador = documentos.some(({ id }) => id === problema.borradorId);
+              const borrador = documentos.find(({ id }) => id === problema.borradorId);
+              const hayBorrador = borrador != null;
+              const enviado = borrador?.enviadoAFirmaEn ?? null;
+              // El borrador se lee antes de enviarlo: el botón de enviar aparece recién al tenerlo a la vista.
+              const viendoBorrador = hayBorrador && elegido?.id === borrador.id;
               return (
                 <li key={problema.regla} className="border-b border-borde px-5 py-4 last:border-b-0">
                   <h3 className="text-16 font-medium">{nombreDeRegla(problema.regla)}</h3>
@@ -180,10 +185,15 @@ export function ParaCorregir({
                       <p className="text-13 font-medium text-primario">Cómo se corrige</p>
                       <p className="mt-1 font-medium">{problema.solucion}</p>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        {hayBorrador && (
+                        {hayBorrador && !enviado && !viendoBorrador && (
                           <Link href={`${carpeta}?doc=${problema.borradorId}`} scroll={false} className={boton("principal")}>
                             Ver el anexo listo
                           </Link>
+                        )}
+                        {hayBorrador && !enviado && viendoBorrador && (
+                          <form action={enviarAFirma.bind(null, asignacion.id, borrador.id)}>
+                            <button className={boton("principal")}>Enviar a firma</button>
+                          </form>
                         )}
                         <Subir
                           {...subir}
@@ -191,6 +201,18 @@ export function ParaCorregir({
                           variante={hayBorrador ? "secundario" : "principal"}
                         />
                       </div>
+                      {enviado ? (
+                        <p className="mt-2.5 text-15 text-texto-suave">
+                          Enviado a firma el {momentoCorto(enviado)}. Falta que el trabajador lo firme en su carpeta.
+                        </p>
+                      ) : (
+                        viendoBorrador && (
+                          <p className="mt-2.5 text-13 text-texto-suave">
+                            Si estás de acuerdo con el texto, envíalo a firma: firmas tú como empleador y al trabajador le
+                            aparece en su carpeta. Después ya no se cambia. La firma es simulada en esta demostración.
+                          </p>
+                        )
+                      )}
                     </div>
                   )}
                 </li>
@@ -214,9 +236,11 @@ export function ParaCorregir({
             <p className="mt-0.5 text-13 text-texto-suave">
               {ficha
                 ? `${elegido.tipo === "contrato_marco" ? "Contrato marco" : elegido.nombre}${elegido.leidoEn ? `, leído el ${momentoCorto(elegido.leidoEn)}` : ""}. Toca un dato para verlo marcado en el documento.`
-                : elegido.origen === "redactado"
-                  ? "Es un borrador redactado por el agente. Falta firmarlo."
-                  : "El agente todavía no lo ha leído."}
+                : elegido.origen !== "redactado"
+                  ? "El agente todavía no lo ha leído."
+                  : elegido.enviadoAFirmaEn
+                    ? "Lo redactó el agente y ya se envió a firma al trabajador."
+                    : "Es un borrador redactado por el agente. Falta firmarlo."}
             </p>
           </header>
           {ficha && (
