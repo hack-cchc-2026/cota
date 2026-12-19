@@ -19,6 +19,7 @@ const COOKIE = "fiscalizacion";
 const HORAS = 2;
 const RENOVAR = "renovar_codigo_de_fiscalizacion";
 export const ACCIONES_DE_FISCALIZACION = ["ingreso_de_fiscalizacion", "consulta_de_fiscalizacion", "descarga_de_fiscalizacion"] as const;
+const FRENO = "freno_de_fiscalizacion";
 type Accion = (typeof ACCIONES_DE_FISCALIZACION)[number];
 
 const Pase = z.object({ obraId: z.string(), contratoMarcoId: z.string(), codigo: z.string(), vence: z.number() });
@@ -202,10 +203,22 @@ export async function carpetaDelPase(pase: Pase) {
 }
 export type CarpetaDelPase = Awaited<ReturnType<typeof carpetaDelPase>>;
 
+/**
+ * Deja en la bitácora de cada obra que el ingreso de fiscalización se frenó por demasiados
+ * intentos fallidos. Va a todas porque quien prueba códigos no dice a qué obra apunta. No se
+ * guarda la dirección de quien lo intentó.
+ */
+export async function registrarFreno(intentos: number) {
+  const obras = await db.obra.findMany({ select: { id: true } });
+  await db.bitacora.createMany({
+    data: obras.map(({ id }) => ({ obraId: id, actor: "persona" as const, accion: FRENO, entrada: { fiscalizacion: true, intentos } })),
+  });
+}
+
 /** Los últimos movimientos de fiscalización de una obra, para que la administración los vea. */
 export function movimientosDeFiscalizacion(obraId: string) {
   return db.bitacora.findMany({
-    where: { obraId, accion: { in: [...ACCIONES_DE_FISCALIZACION, RENOVAR] } },
+    where: { obraId, accion: { in: [...ACCIONES_DE_FISCALIZACION, RENOVAR, FRENO] } },
     orderBy: { creadaEn: "desc" },
     take: 20,
     include: { contratoMarco: { select: { contratista: { select: { razonSocial: true } } } }, usuario: { select: { nombre: true } } },

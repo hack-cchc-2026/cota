@@ -1,7 +1,9 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { cerrarPase, guardarPase, pedirPase, registrarIngreso, renovarCodigo } from "@/lib/fiscalizacion/acceso";
+import { cerrarPase, guardarPase, pedirPase, registrarFreno, registrarIngreso, renovarCodigo } from "@/lib/fiscalizacion/acceso";
+import { anotarFallo, direccionDe, estaFrenada, INTENTOS } from "@/lib/fiscalizacion/freno";
 import { exigirUsuario } from "@/lib/sesion";
 
 /**
@@ -9,9 +11,17 @@ import { exigirUsuario } from "@/lib/sesion";
  * nadie: si los dos datos calzan, entra, y el ingreso queda registrado y avisado.
  */
 export async function entrarAFiscalizar(datos: FormData) {
+  // Cinco fallas desde la misma dirección en quince minutos y hay que esperar, aunque después
+  // se escriban bien los datos.
+  const direccion = direccionDe(await headers());
+  if (estaFrenada(direccion)) redirect("/fiscalizacion?falla=espera");
   const [codigo, rut] = [datos.get("codigo"), datos.get("rut")];
   const pase = typeof codigo === "string" && typeof rut === "string" ? await pedirPase(codigo, rut) : null;
-  if (!pase) redirect("/fiscalizacion?falla=1");
+  if (!pase) {
+    const frenada = anotarFallo(direccion);
+    if (frenada) await registrarFreno(INTENTOS);
+    redirect(`/fiscalizacion?falla=${frenada ? "espera" : "datos"}`);
+  }
   await guardarPase(pase);
   await registrarIngreso(pase);
   redirect("/fiscalizacion/dt");

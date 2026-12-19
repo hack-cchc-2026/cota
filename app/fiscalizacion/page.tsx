@@ -34,8 +34,9 @@ export default async function Fiscalizacion({ searchParams }: PageProps<"/fiscal
       </p>
       {falla && (
         <Aviso tono="mal" className="mt-5">
-          El código de la obra o el RUT del contratista no calzan. Revisa los dos: el código está en la hoja de
-          fiscalización de la obra.
+          {falla === "espera"
+            ? "Demasiados intentos, espera unos minutos."
+            : "El código de la obra o el RUT del contratista no calzan. Revisa los dos: el código está en la hoja de fiscalización de la obra."}
         </Aviso>
       )}
       <form action={entrarAFiscalizar} className="mt-6 space-y-4">

@@ -17,6 +17,7 @@ const MOVIMIENTO: Record<string, string> = {
   consulta_de_fiscalizacion: "Vio la carpeta",
   descarga_de_fiscalizacion: "Descargó",
   renovar_codigo_de_fiscalizacion: "Se renovó el código",
+  freno_de_fiscalizacion: "Se frenó el ingreso por demasiados intentos fallidos",
 };
 
 /**
