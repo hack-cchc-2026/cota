@@ -21,12 +21,13 @@ import { Estado as Punto, Veredicto } from "@/app/_ui/Veredicto";
 import { alcance, puede } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
 import { Estado } from "@/lib/tipos";
-import { corregirVeredicto, decidirIngreso } from "./acciones";
+import { corregirVeredicto, decidirIngreso, reintentarRevision } from "./acciones";
 import { cargarLegajo, fichaDe } from "./datos";
 import { FALLAS, type Falla } from "./fallas";
 import { ParaCorregir, pideAnexo } from "./ParaCorregir";
 import { Subir } from "./Subir";
 import { Visor } from "./Visor";
+import { ultimaRevision } from "@/lib/eventos";
 import { estaEnRevision } from "@/lib/revision";
 
 // Una ausencia que la descripción del hallazgo ya nombra no se repite debajo.
@@ -69,6 +70,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
   const falla = typeof consulta.falla === "string" && consulta.falla in FALLAS ? FALLAS[consulta.falla as Falla] : null;
 
   const enRevision = estaEnRevision(asignacion);
+  const revision = enRevision ? await ultimaRevision(contratoMarco.obraId, asignacion.id) : null;
   // El veredicto vigente es de una persona si coincide con la última corrección.
   const ultima = asignacion.correcciones[0];
   const corregidoPor =
@@ -128,6 +130,14 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
       {falla && (
         <Aviso tono="mal" className="mt-7">
           {falla}
+        </Aviso>
+      )}
+      {revision?.noTermino && (
+        <Aviso tono="mal" className="mt-7">
+          <p>El agente no pudo terminar de revisar estos documentos. No hace falta subirlos otra vez.</p>
+          <form action={reintentarRevision.bind(null, asignacion.id)} className="mt-3">
+            <button className={boton("secundario")}>Pedirle que revise de nuevo</button>
+          </form>
         </Aviso>
       )}
 

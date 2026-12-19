@@ -213,6 +213,17 @@ export default async function FichaDelDia({ searchParams }: PageProps<"/contrati
               </Aviso>
             )}
 
+            <Tarjeta
+              id="faena"
+              titulo="En qué trabajaron"
+              detalle="El agente revisa que calce con el contrato de cada uno. Cámbialo solo si ese día trabajaron en algo distinto de la faena del contrato."
+            >
+              <label className={cx(rotulo, "max-w-md pb-3")}>
+                Faena del día
+                <input name="faenaDelDia" defaultValue={marco.faena ? conMayuscula(marco.faena) : ""} maxLength={80} className={campo} />
+              </label>
+            </Tarjeta>
+
             <Declarar
               formulario="ficha"
               dia={fechaLarga(fecha)}

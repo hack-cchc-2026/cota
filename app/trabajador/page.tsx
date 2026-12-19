@@ -1,5 +1,6 @@
 import { Check, ChevronRight, FileText } from "lucide-react";
 import { boton, cx } from "@/app/_ui/estilos";
+import { momentoCorto } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { enumerar } from "@/app/_ui/Pagina";
 import Link from "next/link";
@@ -131,6 +132,23 @@ export default async function InicioDeTrabajador() {
         <section className={cx(TARJETA, "mt-6 px-5 py-4 before:bg-bien")}>
           <h2 className="text-19 font-medium">Estás al día</h2>
           <p className="mt-1 text-15 text-texto-suave">No tienes nada pendiente. Si llega un documento o un día por revisar, aparece aquí.</p>
+        </section>
+      )}
+
+      {carpeta && carpeta.avisos.length > 0 && (
+        <section aria-labelledby="avisos" className="mt-4 rounded-bloque bg-hundido px-5 py-3.5">
+          <h2 id="avisos" className="text-15 font-medium">
+            Lo último que te avisaron
+          </h2>
+          <ul className="mt-1.5">
+            {carpeta.avisos.slice(0, 3).map((aviso) => (
+              <li key={aviso.id} className="border-b border-borde py-2 last:border-b-0">
+                <p className="text-13 text-texto-tenue">{momentoCorto(aviso.creadoEn)}</p>
+                <p className="font-medium">{aviso.asunto}</p>
+                <p className="text-15 text-texto-suave">{aviso.texto}</p>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

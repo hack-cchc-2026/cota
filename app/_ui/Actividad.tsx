@@ -198,6 +198,8 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
           : "";
       return `Corrigió el veredicto${de}${cambio}.${motivo ? ` «${motivo}»` : ""}`;
     }
+    case "reintentar_revision":
+      return `Le pidió al agente revisar de nuevo${trabajador ? ` a ${trabajador}` : ""}.`;
     case "subir_contrato_marco":
       return "Subió el contrato marco.";
     case "confirmar_reglas":
@@ -243,6 +245,8 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
       return "Entregó sus datos para el contrato.";
     case "firmar_documento":
       return "Firmó un documento. Firma simulada.";
+    case "objetar_documento":
+      return "Dijo que no está de acuerdo con un documento y no lo firmó.";
     case "confirmar_dia":
       return `Confirmó su día${elDia(entrada.fecha)}.`;
     case "reclamar_dia":

@@ -22,6 +22,11 @@ Lo que comparten las pantallas está en `_ui/`.
 - `/contratista/cargar`: el contratista carga un trabajador con su legajo, o agrega
   documentos a uno que ya tiene.
 - `/administrador/contrato-marco/<id>`: el administrador sube el contrato marco.
+- `/contrato-marco/<id>`: las reglas que el agente leyó del contrato marco, cada una con su
+  cita, para las dos partes. Cada parte confirma por su lado con `confirmarReglas`
+  (el administrador de obra por la constructora, el contratista por la suya). Si se sube otro
+  contrato, el agente borra las dos confirmaciones. Datos: `reglasDelContrato(ver, id)` en
+  `lib/marco`.
 
 Las dos guardan los archivos con `lib/documentos.ts`, crean las filas de `Documento` y
 dejan un evento con `lib/eventos.ts`. El formato se reconoce por el contenido del archivo.
@@ -108,15 +113,27 @@ indicador que se desliza entre filtros) y `lucide-react` (íconos).
 Etapa 3: lo que pasa cada día en la obra contra los contratos.
 
 - `/contratista/ficha` — el contratista marca quién vino y en qué trabajó, y cierra la ficha
-  (`cerrarFicha`). Una ficha cerrada no se vuelve a abrir. Después muestra el cruce de su gente.
+  (`cerrarFicha`). Una ficha cerrada no se vuelve a abrir, pero se corrige con un motivo
+  (`corregirFicha`, campos `vino-<asignacionId>` y `motivo` de 15 letras o más): queda escrito
+  cuándo y por qué, y el agente cruza el día de nuevo. Después muestra el cruce de su gente.
 - `/asistencia` — la constructora ve el día de la obra. El administrativo sube la foto del libro
-  de un contratista o el archivo de toda la obra (`subirAsistencia`).
+  de un contratista o el archivo de toda la obra (`subirAsistencia`; acepta también `.csv`). No
+  se acepta un día fuera del plazo de los contratos. Una hoja que no sirvió (otra fecha, sin
+  nadie, no se pudo leer) no cuenta como asistencia y se quita con `quitarAsistencia`, siempre
+  que no haya dejado marcas.
+- La conexión con el sistema de asistencia de la obra: `conectarAsistencia(obraId, sí o no)`
+  la prende o la apaga (`Obra.asistenciaConectadaEn`). Conectada, la obra recibe marcas en
+  `POST /api/asistencia?obra=<id>` con la clave de la obra en `Authorization: Bearer`. La clave
+  sale de `SESSION_SECRET` (`claveDeAsistencia`), no se guarda. Las marcas quedan como una hoja
+  ya leída (`recibirMarcas`, en `lib/dia/marcas.ts`) y el agente las cruza igual que una foto.
+  `simularMarcas(obraId, fecha)` hace de torniquete: no hay un equipo de verdad en la demo.
 - Las dos acciones solo guardan y dejan un evento (`ficha_diaria_recibida`,
   `asistencia_recibida`): quien lee la hoja, la cruza con la ficha y deja los hallazgos es el
   agente.
 - Los datos salen de `lib/dia/`: `fichaDelDia(ver, fecha, contratoMarcoId?)` y
   `asistenciaDelDia(ver, fecha, obraId?)`. Cada persona trae su estado (`calza`,
-  `solo_en_ficha`, `solo_en_asistencia`, `esperando_asistencia`, `esperando_ficha`, `no_vino`)
+  `solo_en_ficha`, `solo_en_asistencia`, `sin_ingreso`, `esperando_asistencia`, `esperando_ficha`,
+  `no_vino`)
   y las observaciones abiertas del agente. El estado se calcula en `lib/dia/cruce.ts`, sin base.
 - Las dos páginas aceptan `?fecha=AAAA-MM-DD` (hoy en Chile si falta o es un día futuro) y
   `?falla=` con un código de `lib/dia/fallas.ts`.
@@ -130,8 +147,7 @@ Etapa 3: lo que pasa cada día en la obra contra los contratos.
 - En pantalla: la ficha abierta muestra primero a quienes tienen el ingreso aprobado y pliega al
   resto. Se marca con un toque por persona (`Marcar.tsx`) y por ahora no pide la faena: la
   acción la guarda vacía. La asistencia ofrece a la vista sus tres orígenes: foto del libro,
-  archivo del control de acceso y conexión con el sistema de la obra (esta última no está
-  hecha y la pantalla lo dice). El cruce (`Personas.tsx`) ordena primero lo que no calza y no repite la observación
+  archivo del control de acceso y conexión con el sistema de la obra (con su simulador). El cruce (`Personas.tsx`) ordena primero lo que no calza y no repite la observación
   del agente cuando dice lo mismo que el estado. El día se elige en el encabezado (`Dia.tsx`) y
   la asistencia se sube desde un diálogo.
 
@@ -145,8 +161,15 @@ Etapa 3: lo que pasa cada día en la obra contra los contratos.
   solo el administrador de obra, sobre una amonestación, multa o retención pendiente. Rechazar
   pide `motivo` (15 letras o más). El campo `volver` dice a qué dirección de la plataforma se
   vuelve; los errores llegan como `?falla=` con un código de `app/propuestas/fallas.ts`.
-- `marcarAvisoLeido(avisoId)` en `app/avisos/acciones.ts`: lo marca alguien de la empresa a la
-  que va dirigido el aviso.
+- `/alertas` («Alertas» para la constructora, «Avisos» para el contratista): lo que el agente
+  le escribió o le escaló a la empresa de quien mira, lo por leer primero. Datos:
+  `avisosDeMiEmpresa(quien)` en `lib/avisos`; el menú muestra cuántos hay por leer
+  (`avisosPorLeer`). `marcarAvisoLeido(avisoId)` en `app/avisos/acciones.ts`: lo marca alguien de
+  la empresa a la que va dirigido el aviso.
+- Al aprobar una sanción, el contratista recibe un aviso con el fundamento.
+- `/expediente/<obra>/informe`: el expediente como planilla `.csv` para descargar
+  (`informeEnCsv`, en `lib/expediente/informe.ts`). Solo la constructora; queda en la bitácora
+  quién lo bajó.
 - `estadoDelDiaPorContrato(ver, fecha?)` en `lib/dia`: por contrato marco, si la ficha está
   cerrada y si ya se subió la asistencia. `seTrabaja` dice si la obra abre ese día según el
   horario y las fechas del contrato marco y los feriados (`abreLaObra`, en `lib/dia/trabajo.ts`);
@@ -167,3 +190,36 @@ Etapa 3: lo que pasa cada día en la obra contra los contratos.
 - La carga de datos trae la asistencia de noviembre de 2026 (`prisma/noviembre.ts`), que es
   contra lo que se cruzan las planillas.
 
+
+## La carpeta del trabajador
+
+Etapa 4. El trabajador entra con su enlace (`/t/<código>`), sin cuenta, desde el teléfono.
+
+- `/trabajador`: sus pasos, con lo pendiente marcado, y la copia de sus documentos.
+- `/trabajador/bienvenida`: acepta por separado cómo se usan sus datos y firmar desde el
+  teléfono (`aceptar(tipo)`; `firmarEnPapel()` si prefiere papel). Cada aceptación es una fila
+  de `Consentimiento` con la versión del texto. Los textos están en `lib/carpeta/textos.ts` y
+  son provisorios: los tiene que escribir legal.
+- `/trabajador/datos`: lo mínimo de la solicitud, RUT y cómo avisarle (`guardarDatos`). Con
+  eso la solicitud de un invitado pasa a «enviada».
+- `/trabajador/contratacion`: previsión, salud y banco (`guardarContratacion`). Se piden recién
+  cuando el empleador aceptó la solicitud. Los ve el empleador y nadie más.
+- `/trabajador/firmar`: firma lo que su empleador le envió (`firmar`), o dice que no está de
+  acuerdo sin firmar (`objetarDocumento`). La firma y la copia al correo son simuladas.
+- `/trabajador/dias`: confirma cada día que le registraron o dice que no calza
+  (`responderDia`). Un «no calza» lleva su versión y llega como alerta a la constructora; el
+  empleador no ve la respuesta.
+- Todo sale de `carpetaDelTrabajador(ver)` en `lib/carpeta`. Las fallas llegan como `?falla=`
+  con un código de `lib/carpeta/fallas.ts`.
+
+Del lado del contratista:
+
+- `/contratista/cargar`: además de cargar el legajo, invita por enlace (`invitarTrabajador`),
+  responde la solicitud que mandó el invitado (`responderSolicitud`; rechazar pide motivo) y ve
+  a los aceptados que todavía no tienen contrato cargado. Aceptar una solicitud no deja entrar
+  a nadie a la obra.
+- En el legajo, un borrador que redactó el agente se completa (`completarBorrador`: el agente
+  deja en blanco lo que no sabe) y después se envía a firma (`enviarAFirma`, que no acepta un
+  texto con espacios por llenar). Con la firma del empleador y la del trabajador, el borrador
+  pasa al legajo con su constancia de firma y el agente revisa de nuevo al trabajador.
+- El trabajador ve un borrador recién cuando su empleador lo envió a firma.

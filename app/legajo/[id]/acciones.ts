@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { reintentar, ultimaRevision } from "@/lib/eventos";
 import { alcance, puede, type Quien } from "@/lib/permisos";
 import { estaEnRevision } from "@/lib/revision";
 import { exigirUsuario } from "@/lib/sesion";
@@ -156,6 +157,30 @@ export async function corregirVeredicto(asignacionId: string, datos: FormData) {
         },
       }),
     ]);
+  });
+}
+
+/**
+ * Cuando el agente no pudo terminar de revisar a un trabajador (se cortó la conexión con el
+ * modelo, por ejemplo), cualquiera que vea el legajo le pide que lo revise de nuevo.
+ */
+export async function reintentarRevision(asignacionId: string) {
+  const { quien } = await exigirUsuario("administrador_obra", "administrativo_obra", "contratista");
+  await conRechazo(asignacionId, async () => {
+    const asignacion = await buscar(quien, asignacionId);
+    const revision = await ultimaRevision(asignacion.contratoMarco.obraId, asignacion.id);
+    if (!revision?.noTermino || !(await reintentar(revision.id))) throw new Rechazo("no_se_puede");
+    await db.bitacora.create({
+      data: {
+        obraId: asignacion.contratoMarco.obraId,
+        actor: "persona",
+        usuarioId: quien.usuarioId,
+        accion: "reintentar_revision",
+        contratoMarcoId: asignacion.contratoMarcoId,
+        asignacionId: asignacion.id,
+        entrada: { eventoId: revision.id },
+      },
+    });
   });
 }
 

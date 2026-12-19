@@ -31,6 +31,9 @@ export async function cerrarFicha(datos: FormData) {
   redirect(`/contratista/ficha?${destino}`);
 }
 
+const faenaDe = (texto: (campo: string) => string, asignacionId: string) =>
+  (texto(`faena-${asignacionId}`) || texto("faenaDelDia")).slice(0, LARGO_DE_FAENA) || null;
+
 async function guardar(
   quien: Awaited<ReturnType<typeof exigirUsuario>>["quien"],
   texto: (campo: string) => string,
@@ -49,11 +52,10 @@ async function guardar(
     where: { AND: [{ contratoMarcoId: marco.id }, ver.asignaciones] },
     include: { trabajador: true },
   });
-  // Sin RUT no hay cómo cruzar a la persona con la asistencia.
+  // Sin RUT no hay cómo cruzar a la persona con la asistencia. La faena se declara para todo el
+  // día (`faenaDelDia`) y, si alguien trabajó en otra cosa, por persona (`faena-<id>`).
   const vinieron = asignaciones.flatMap(({ id, trabajador: { rut, nombre } }) =>
-    rut && texto(`vino-${id}`) === "si"
-      ? [{ asignacionId: id, rut, nombre, faena: texto(`faena-${id}`).slice(0, LARGO_DE_FAENA) || null }]
-      : [],
+    rut && texto(`vino-${id}`) === "si" ? [{ asignacionId: id, rut, nombre, faena: faenaDe(texto, id) }] : [],
   );
 
   if (vinieron.length === 0 && texto("sinNadie") !== "si") throw new RechazoDelDia("sin_nadie");
@@ -146,7 +148,7 @@ export async function corregirFicha(datos: FormData) {
 
     await db.$transaction(async (tx) => {
       for (const { id, trabajador } of agregados) {
-        const declarado = { enFicha: true, fichaDiariaId: ficha.id, asignacionId: id };
+        const declarado = { enFicha: true, fichaDiariaId: ficha.id, asignacionId: id, faenaDeclarada: faenaDe(texto, id) };
         await tx.registroDia.upsert({
           where: { obraId_fecha_rut: { obraId: marco.obraId, fecha: dia, rut: trabajador.rut! } },
           update: declarado,
