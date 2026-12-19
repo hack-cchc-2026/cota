@@ -40,6 +40,7 @@ export function Dictar({
   alEmpezar,
   alDictar,
   alEscuchar,
+  alEnter,
   deshabilitado,
 }: {
   /** Antes de dictar: el campo guarda lo que ya tenía escrito. */
@@ -48,6 +49,8 @@ export function Dictar({
   alDictar: (seguro: string, provisional: string) => void;
   /** Empieza o termina el dictado en vivo, para que el campo lo muestre. */
   alEscuchar?: (escuchando: boolean) => void;
+  /** Enter mientras se dicta en vivo: termina el dictado para enviar lo dicho. */
+  alEnter?: () => void;
   deshabilitado?: boolean;
 }) {
   const [estado, setEstado] = useState<Estado>("listo");
@@ -71,6 +74,22 @@ export function Dictar({
     },
     [],
   );
+
+  // Mientras se dicta, el campo de escribir no tiene el foco: Enter termina y envía, Escape solo termina.
+  const grabando = estado === "grabando";
+  useEffect(() => {
+    if (!grabando) return;
+    const teclas = (e: KeyboardEvent) => {
+      if (!reconocedor.current) return;
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        alEnter?.();
+        terminar();
+      } else if (e.key === "Escape") terminar();
+    };
+    window.addEventListener("keydown", teclas);
+    return () => window.removeEventListener("keydown", teclas);
+  });
 
   function empezar() {
     setAviso(null);
@@ -184,7 +203,6 @@ export function Dictar({
     }
   }
 
-  const grabando = estado === "grabando";
   return (
     <>
       <button
@@ -206,6 +224,7 @@ export function Dictar({
         }}
         onKeyDown={(e) => {
           if (e.key !== "Enter" && e.key !== " ") return;
+          if (grabando && reconocedor.current && e.key === "Enter") return;
           e.preventDefault();
           if (grabando) terminar();
           else empezar();

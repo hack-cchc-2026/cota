@@ -63,6 +63,8 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
   const antesDeDictar = useRef("");
   // Mientras se dicta en vivo: lo ya escrito y lo dicho, aparte de lo que el reconocedor aún puede corregir.
   const [dictado, setDictado] = useState<{ seguro: string; provisional: string } | null>(null);
+  const enviarAlTerminarDeDictar = useRef(false);
+  const campo = useRef<HTMLTextAreaElement>(null);
   const [fallaDeCarpeta, setFallaDeCarpeta] = useState<string | null>(null);
   const carpeta = useRef<HTMLInputElement>(null);
   const [enviando, enviar] = useTransition();
@@ -209,6 +211,23 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
       panel.current?.style.removeProperty("top");
     };
   }, [abierto]);
+
+  // Al terminar de dictar, el cursor vuelve al campo; si se terminó con Enter, se envía lo dicho.
+  const estabaDictando = useRef(false);
+  useEffect(() => {
+    if (dictado) {
+      estabaDictando.current = true;
+      return;
+    }
+    if (!estabaDictando.current) return;
+    estabaDictando.current = false;
+    if (enviarAlTerminarDeDictar.current) {
+      enviarAlTerminarDeDictar.current = false;
+      if (borrador.trim()) mandar();
+      return;
+    }
+    campo.current?.focus();
+  }, [dictado]);
 
   function mandar(alAgente = false, pregunta?: string) {
     const texto = (pregunta ?? borrador).trim();
@@ -473,6 +492,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                   <label className="block">
                     <span className="sr-only">Escribe un mensaje</span>
                     <textarea
+                      ref={campo}
                       value={borrador}
                       onChange={(evento) => setBorrador(evento.target.value)}
                       onKeyDown={(evento) => {
@@ -546,6 +566,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                     <Dictar
                       deshabilitado={enviando}
                       alEmpezar={() => (antesDeDictar.current = borrador.trimEnd())}
+                      alEnter={() => (enviarAlTerminarDeDictar.current = true)}
                       alEscuchar={(escuchando) => setDictado(escuchando ? { seguro: "", provisional: "" } : null)}
                       alDictar={(seguro, provisional) => {
                         setDictado((d) => d && { seguro, provisional });
