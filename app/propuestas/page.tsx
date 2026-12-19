@@ -69,7 +69,20 @@ export default async function Sanciones({ searchParams }: PageProps<"/propuestas
       },
     }),
     db.contratoMarco.findMany({ where: ver.contratosMarco, orderBy: { creadoEn: "asc" }, include: { contratista: true } }),
-    db.aviso.findMany({ where: ver.avisos, select: { paraEmpresaId: true } }),
+    db.aviso.findMany({
+      where: ver.avisos,
+      orderBy: { creadoEn: "desc" },
+      select: {
+        id: true,
+        paraEmpresaId: true,
+        asunto: true,
+        texto: true,
+        creadoEn: true,
+        leidoEn: true,
+        asignacionId: true,
+        asignacion: { select: { trabajador: { select: { nombre: true } } } },
+      },
+    }),
   ]);
 
   const pendientes = propuestas.filter(({ estado }) => estado === "pendiente");
@@ -176,6 +189,46 @@ export default async function Sanciones({ searchParams }: PageProps<"/propuestas
               De menos a más grave. Los avisos del agente no son sanciones: son lo que conviene corregir antes de llegar a una.
             </p>
           </section>
+
+          {avisos.length > 0 && (
+            <Tarjeta
+              id="avisos"
+              titulo="Avisos del agente"
+              punto="bg-ojo"
+              cuenta={avisos.length}
+              detalle="Lo que el agente te pidió corregir. Si sigue sin respuesta, puede terminar en una sanción."
+              accion={
+                <Link href="/alertas" className={cx(enlace, "shrink-0 text-15")}>
+                  Ver todos
+                </Link>
+              }
+              className="mt-4"
+            >
+              <ul>
+                {avisos.slice(0, 5).map((aviso) => (
+                  <li
+                    key={aviso.id}
+                    className="grid gap-x-6 gap-y-2 border-b border-borde py-3 last:border-b-0 @3xl:grid-cols-[minmax(0,1fr)_auto] @3xl:items-start"
+                  >
+                    <div className="min-w-0">
+                      <p className="flex flex-wrap items-center gap-x-2 text-13 text-texto-tenue">
+                        {!aviso.leidoEn && <span aria-hidden className="size-2 shrink-0 rounded-full bg-primario" />}
+                        {momentoCorto(aviso.creadoEn)}
+                        {!aviso.leidoEn && <span className="sr-only"> (sin leer)</span>}
+                      </p>
+                      <p className={cx("mt-0.5", !aviso.leidoEn && "font-medium")}>{aviso.asunto}</p>
+                      <p className="mt-0.5 line-clamp-2 max-w-[80ch] text-15 text-texto-suave">{aviso.texto}</p>
+                    </div>
+                    {aviso.asignacionId && (
+                      <Link href={`/legajo/${aviso.asignacionId}`} className={boton("secundario", "chico")}>
+                        {aviso.asignacion ? `Abrir la carpeta de ${aviso.asignacion.trabajador.nombre.split(" ")[0]}` : "Abrir su carpeta"}
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </Tarjeta>
+          )}
         </>
       )}
 
