@@ -4,6 +4,7 @@ import { Barra } from "@/app/_ui/Barra";
 import { CONSECUENCIA, ORDEN, type Consecuencia } from "@/app/_ui/consecuencia";
 import { boton, cx, enlace } from "@/app/_ui/estilos";
 import { conMayuscula, cuantos, fechaCorta, hoyEnChile, momentoCorto, nombreDeRegla } from "@/app/_ui/formato";
+import { marcarAvisoLeido } from "@/app/avisos/acciones";
 import { cargarGente, contarPor, type Persona } from "@/app/_ui/Gente";
 import { Marco } from "@/app/_ui/Marco";
 import { Encabezado, enumerar, Vacio } from "@/app/_ui/Pagina";
@@ -90,13 +91,18 @@ export default async function InicioDeContratista() {
   const orden = ORDEN.contratista;
   const enOrden = [...gente].sort((a, b) => orden.indexOf(a.consecuencia) - orden.indexOf(b.consecuencia));
   const [recientes, anteriores] = [avisos.slice(0, AVISOS_A_LA_VISTA), avisos.slice(AVISOS_A_LA_VISTA)];
+  const sinLeer = avisos.filter(({ leidoEn }) => !leidoEn).length;
 
   const aviso = (unAviso: (typeof avisos)[number]) => (
     <li key={unAviso.id} className="border-b border-borde last:border-b-0">
       <details className="group">
         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 py-2 [&::-webkit-details-marker]:hidden">
+          {!unAviso.leidoEn && <span aria-hidden className="size-2 shrink-0 rounded-full bg-primario" />}
           <span className="min-w-0 flex-1">
-            <span className="block text-15">{unAviso.asunto}</span>
+            <span className={cx("block text-15", !unAviso.leidoEn && "font-medium")}>
+              {unAviso.asunto}
+              {!unAviso.leidoEn && <span className="sr-only"> (sin leer)</span>}
+            </span>
             <span className="block text-13 text-texto-tenue tabular-nums">{momentoCorto(unAviso.creadoEn)}</span>
           </span>
           <span className={cx(enlace, "text-13 group-open:hidden")}>Leer</span>
@@ -110,6 +116,11 @@ export default async function InicioDeContratista() {
                 Abrir la carpeta{unAviso.asignacion ? ` de ${unAviso.asignacion.trabajador.nombre}` : ""}
               </Link>
             </p>
+          )}
+          {!unAviso.leidoEn && (
+            <form action={marcarAvisoLeido.bind(null, unAviso.id)} className="mt-2">
+              <button className={boton("secundario", "chico")}>Marcar como leído</button>
+            </form>
           )}
         </div>
       </details>
@@ -135,7 +146,11 @@ export default async function InicioDeContratista() {
           valor={esperadas.length === 0 ? "No hace falta" : fichaLista ? "Cerrada" : "Sin cerrar"}
         >
           {esperadas.length === 0 ? (
-            "Hoy nadie tiene el ingreso aprobado."
+            dia.some(({ seTrabaja }) => seTrabaja) ? (
+              "Hoy nadie tiene el ingreso aprobado."
+            ) : (
+              "Según el contrato marco, la obra no abre hoy."
+            )
           ) : fichaLista ? (
             <Link href="/contratista/ficha" className={enlace}>
               Ver el cruce con la asistencia
@@ -241,7 +256,13 @@ export default async function InicioDeContratista() {
         </div>
 
         <div className="grid min-w-0 gap-4">
-          <Tarjeta id="avisos" titulo="Avisos del agente" icono={Mail} cuenta={avisos.length}>
+          <Tarjeta
+            id="avisos"
+            titulo="Avisos del agente"
+            icono={Mail}
+            cuenta={avisos.length}
+            detalle={sinLeer === 0 ? undefined : sinLeer === 1 ? "1 sin leer." : `${sinLeer} sin leer.`}
+          >
             {avisos.length === 0 ? (
               <p className="pb-3 text-texto-suave">El agente todavía no te ha escrito.</p>
             ) : (
@@ -285,6 +306,13 @@ export default async function InicioDeContratista() {
                         <Estado punto="bg-ojo">Reglas del contrato marco sin confirmar</Estado>
                       )}
                     </p>
+                    {contrato.documentos.length > 0 && !leyendo && (
+                      <p className="mt-1 text-15">
+                        <Link href={`/contrato-marco/${contrato.id}`} className={enlace}>
+                          {confirmadas ? "Ver las reglas" : "Revisar y confirmar"}
+                        </Link>
+                      </p>
+                    )}
                   </li>
                 );
               })}

@@ -140,8 +140,8 @@ export function alertasDe(gente: Persona[], contratos: Contrato[], dia: EstadoDe
       alertas.push({
         ...base,
         titulo: `${nombres} no ${una ? "puede" : "pueden"} entrar.`,
-        detalle: `${reglas ? `Falla: ${reglas}. ` : ""}${esContratista ? "Te toca corregirlo: el arreglo ya viene preparado." : "Le toca corregirlo al contratista."}`,
-        accion: { nombre: esContratista ? "Ver el arreglo" : "Ver qué falla", href: destino },
+        detalle: `${reglas ? `Falla: ${reglas}. ` : ""}${esContratista ? "Te toca corregirlo." : "Le toca corregirlo al contratista."}`,
+        accion: { nombre: esContratista ? "Ver qué corregir" : "Ver qué falla", href: destino },
       });
     } else if (consecuencia === "falta") {
       alertas.push({

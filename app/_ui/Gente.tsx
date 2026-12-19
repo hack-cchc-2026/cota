@@ -51,6 +51,7 @@ export async function cargarGente(ver: Alcance) {
         asunto: true,
         texto: true,
         creadoEn: true,
+        leidoEn: true,
         paraEmpresaId: true,
         asignacionId: true,
         asignacion: { select: { trabajador: { select: { nombre: true } } } },
