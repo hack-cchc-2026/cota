@@ -25,6 +25,24 @@ obra y con lo que pasa cada día, y avisa con evidencia.
 | 4:20 | **Examen.** Los 10 casos y cuántos acierta | — | «No le pedimos que nos crean: estos son los 10 casos y este es el puntaje.» |
 | 4:40 | **Límites.** Lo que el agente nunca hace | — | «No aprueba ingresos, no retiene, no opina de despidos. Lee, cruza, avisa y deja el arreglo hecho.» |
 
+## Cuatro momentos del chat
+
+El chat no es para preguntarle cosas al agente: es donde el agente avisa primero. Se
+muestran sobre los pasos de arriba, sin alargar la demo.
+
+| Momento | Dentro del paso | Qué aparece en el chat |
+|---|---|---|
+| **Llegan contratos** | Lote de contratos (1:15) | Al rol administrativo: «Llegaron 6 contratos de Pinturas Soto. 4 aptos, 2 observados. Revisar y dar de alta: [link]» |
+| **Alguien sin habilitar** | Control diario (3:00) | Directo al administrador: «URGENTE: Pedro Salas marcó entrada a las 8:05 en Torre B y no está habilitado» |
+| **Cambio del 31 de diciembre** | Control diario (3:00) | A todos: «El jueves 31 no se trabaja. El medio día se recupera el sábado 26, de 8:00 a 12:00». El 31 no hay alertas de ausencia |
+| **Resumen diario** | Antes del examen (4:20) | Al administrador: «Cierre de hoy. Entraron 5 de 6 habilitados. Falta un anexo. Alertas abiertas: 1» |
+
+Qué se dice: «Nadie le preguntó nada. Avisó a quien tenía que decidir, y en el grupo no
+aparece ningún sueldo ni ninguna licencia».
+
+Si el chat no alcanza a estar construido, estos cuatro mensajes se muestran como avisos en
+las pantallas que ya existen. El CLAUDE.md pone el chat como lo primero que se sacrifica.
+
 ## Las cinco preguntas del jurado
 
 | Pregunta | Respuesta corta, con ejemplo de la demo |
