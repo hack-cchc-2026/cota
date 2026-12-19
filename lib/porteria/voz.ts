@@ -5,10 +5,12 @@
 const API = "https://api.elevenlabs.io/v1";
 // Transcripción rápida; los nombres de la obra van como términos clave para que los escriba bien.
 const MODELO_TRANSCRIPCION = "scribe_v2";
-// Texto a voz de baja latencia que habla español.
-const MODELO_VOZ = "eleven_flash_v2_5";
-// «Daniel», voz de locutor. Se puede cambiar con ELEVENLABS_VOICE_ID.
-const VOZ_POR_DEFECTO = "onwK4e9ZLuTAKqWW03F9";
+// Texto a voz rápido y más natural que flash; se cambia con ELEVENLABS_MODEL_ID.
+const MODELO_VOZ = "eleven_v4_turbo";
+// «Cristian Cornejo», voz chilena de la biblioteca compartida. Se cambia con ELEVENLABS_VOICE_ID.
+const VOZ_POR_DEFECTO = "ClNifCEVq1smkl4M3aTk";
+// Menos estabilidad para que no suene leído; sin estilo ni refuerzo, que suman latencia.
+const AJUSTES = { stability: 0.4, similarity_boost: 0.75, style: 0, use_speaker_boost: false, speed: 1.05 };
 const ESPERA_MS = 8000;
 const MAX_TERMINOS = 100;
 
@@ -50,30 +52,53 @@ export async function transcribir(audio: Blob, terminos: string[]): Promise<stri
   }
 }
 
-/** El audio MP3 de un texto, o null si no se pudo generar. */
-export async function hablar(texto: string, formato = "mp3_44100_64"): Promise<ArrayBuffer | null> {
+function pedirVoz(texto: string, formato: string, enVivo: boolean) {
   const llave = clave();
   if (!llave) return null;
   const voz = process.env.ELEVENLABS_VOICE_ID?.trim() || VOZ_POR_DEFECTO;
+  const modelo = process.env.ELEVENLABS_MODEL_ID?.trim() || MODELO_VOZ;
+  const ruta = `${API}/text-to-speech/${encodeURIComponent(voz)}${enVivo ? "/stream" : ""}?output_format=${formato}`;
+  return fetch(ruta, {
+    method: "POST",
+    headers: { "xi-api-key": llave, "content-type": "application/json", accept: "audio/mpeg" },
+    body: JSON.stringify({
+      text: texto,
+      model_id: modelo,
+      language_code: "es",
+      // Para que diga bien las horas y los números.
+      apply_text_normalization: "on",
+      voice_settings: AJUSTES,
+    }),
+    signal: AbortSignal.timeout(ESPERA_MS),
+  });
+}
+
+/** El audio MP3 completo de un texto, o null si no se pudo generar. Lo usa la grabación del guion. */
+export async function hablar(texto: string, formato = "mp3_44100_64"): Promise<ArrayBuffer | null> {
   try {
-    const respuesta = await fetch(`${API}/text-to-speech/${encodeURIComponent(voz)}?output_format=${formato}`, {
-      method: "POST",
-      headers: { "xi-api-key": llave, "content-type": "application/json", accept: "audio/mpeg" },
-      body: JSON.stringify({
-        text: texto,
-        model_id: MODELO_VOZ,
-        language_code: "es",
-        // Flash no dice bien las horas si no se le pide normalizar el texto.
-        apply_text_normalization: "on",
-        voice_settings: { stability: 0.6, similarity_boost: 0.75, speed: 1.05 },
-      }),
-      signal: AbortSignal.timeout(ESPERA_MS),
-    });
+    const respuesta = await pedirVoz(texto, formato, false);
+    if (!respuesta) return null;
     if (!respuesta.ok) {
       console.error(`El texto a voz respondió ${respuesta.status}.`);
       return null;
     }
     return await respuesta.arrayBuffer();
+  } catch (error) {
+    console.error("El texto a voz no respondió:", error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
+/** El audio MP3 a medida que se genera, para empezar a sonar con el primer trozo. */
+export async function hablarEnVivo(texto: string, formato = "mp3_44100_64"): Promise<ReadableStream<Uint8Array> | null> {
+  try {
+    const respuesta = await pedirVoz(texto, formato, true);
+    if (!respuesta) return null;
+    if (!respuesta.ok || !respuesta.body) {
+      console.error(`El texto a voz respondió ${respuesta.status}.`);
+      return null;
+    }
+    return respuesta.body;
   } catch (error) {
     console.error("El texto a voz no respondió:", error instanceof Error ? error.message : error);
     return null;
