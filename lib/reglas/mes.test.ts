@@ -59,6 +59,13 @@ test('un mes cuadrado no tiene hallazgos ni retención', () => {
   assert.deepEqual(cierres.map((c) => c.diasCotizados), [21, 16, 11])
 })
 
+test('si toda su gente estaba ausente y falta la planilla, se pide la planilla y no la asistencia', () => {
+  assert.deepEqual(cruzar([papel('f30_1')], [], [CARLOS]).reglas, ['falta_planilla:'])
+  assert.deepEqual(cruzar([papel('f30_1')], []).reglas, ['falta_planilla:', 'sin_asistencia:'])
+  // Si la planilla trae a alguien más, ahí sí falta saber si vino.
+  assert.deepEqual(cruzar([papel('f30_1'), planilla([fila(CARLOS, 16), fila(JORGE, 21)])], [], [CARLOS]).reglas, ['sin_asistencia:'])
+})
+
 test('situación 02: uno con menos días y otro que no aparece', () => {
   const { reglas, retencion, hallazgos } = cruzar([
     papel('f30_1'),

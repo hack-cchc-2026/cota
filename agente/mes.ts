@@ -107,16 +107,22 @@ async function diasTrabajados({ marco }: Contexto, periodo: string) {
   return [...porPersona.values()]
 }
 
-/** Quienes tienen justificados todos los días del mes en que la obra abrió para su empresa. */
-async function ausentesTodoElMes(contratoMarcoId: string, periodo: string) {
+/** Cuántos días de trabajo del mes tiene justificados cada persona, y si fueron todos. */
+export async function ausentesDelMes(contratoMarcoId: string, periodo: string) {
   const primero = `${periodo}-01`
   const ultimo = sumarDias(`${sumarDias(primero, 31).slice(0, 7)}-01`, -1)
   const ausencias = (await justificadas({ contratoMarcoId })).filter((a) => a.desde <= ultimo && a.hasta >= primero)
   if (ausencias.length === 0) return []
   const dias = diasDeTrabajo(primero, ultimo, await calendarioOSupuesto(contratoMarcoId))
-  const ids = [...new Set(ausencias.map((a) => a.asignacionId))].filter(
-    (id) => dias.length > 0 && diasJustificados(ausencias, id, dias).length === dias.length,
-  )
+  return [...new Set(ausencias.map((a) => a.asignacionId))].flatMap((asignacionId) => {
+    const suyos = diasJustificados(ausencias, asignacionId, dias).length
+    return suyos > 0 ? [{ asignacionId, todoElMes: suyos === dias.length }] : []
+  })
+}
+
+/** Quienes tienen justificados todos los días del mes en que la obra abrió para su empresa. */
+async function ausentesTodoElMes(contratoMarcoId: string, periodo: string) {
+  const ids = (await ausentesDelMes(contratoMarcoId, periodo)).filter((a) => a.todoElMes).map((a) => a.asignacionId)
   const asignaciones = await db.asignacion.findMany({ where: { id: { in: ids } }, include: { trabajador: true } })
   return asignaciones.map(({ id, trabajador }) => ({ asignacionId: id, nombre: trabajador.nombre, rut: trabajador.rut ?? '' }))
 }
