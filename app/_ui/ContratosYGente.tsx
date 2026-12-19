@@ -2,15 +2,16 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import type { Alcance } from "@/lib/permisos";
 import type { Rol } from "@/prisma/generated/enums";
-import { estaEnRevision, fechaCorta, NOMBRE_DE_INGRESO, rutConPuntos } from "./formato";
-import { Veredicto } from "./Veredicto";
+import { boton, cx, enlace } from "./estilos";
+import { conMayuscula, fechaCorta, NOMBRE_DE_INGRESO, rutConPuntos } from "./formato";
+import { Estado, Veredicto } from "./Veredicto";
+import { estaEnRevision } from "@/lib/revision";
 
 /**
- * Los contratos marco y los trabajadores que alcanza a ver quien mira. Es la misma lista
+ * Los contratos marco y los trabajadores que alcanza a ver quien mira. Es la misma consulta
  * para la constructora y para el contratista: lo único que cambia es el alcance.
  */
-export async function ContratosYGente({ ver, rol }: { ver: Alcance; rol: Rol }) {
-  const esContratista = rol === "contratista";
+export async function cargarContratosYGente(ver: Alcance) {
   const contratos = await db.contratoMarco.findMany({
     where: ver.contratosMarco,
     orderBy: { creadoEn: "asc" },
@@ -34,93 +35,145 @@ export async function ContratosYGente({ ver, rol }: { ver: Alcance; rol: Rol }) 
       },
     },
   });
-  if (contratos.length === 0) {
-    return <p className="mt-6 text-stone-600">Todavía no hay contratos marco para mostrar.</p>;
-  }
+  return contratos.map((contrato) => ({
+    ...contrato,
+    asignaciones: contrato.asignaciones.map((asignacion) => ({
+      ...asignacion,
+      enRevision: estaEnRevision(asignacion),
+    })),
+  }));
+}
+
+export type ContratosConGente = Awaited<ReturnType<typeof cargarContratosYGente>>;
+
+/** Las cuentas que usan el resumen y la franja de cifras de quien mira esta lista. */
+export function contarGente(contratos: ContratosConGente) {
+  const gente = contratos.flatMap((contrato) => contrato.asignaciones);
+  const revisados = gente.filter((asignacion) => !asignacion.enRevision && asignacion.documentos.length > 0);
+  const con = (estado: "apto" | "observado" | "no_apto") => revisados.filter(({ veredicto }) => veredicto === estado);
+  return {
+    gente,
+    obras: [...new Set(contratos.map((contrato) => contrato.obra.nombre))],
+    aptos: con("apto"),
+    observados: con("observado"),
+    noAptos: con("no_apto"),
+    enRevision: gente.filter((asignacion) => asignacion.enRevision),
+    sinDocumentos: gente.filter((asignacion) => !asignacion.enRevision && asignacion.documentos.length === 0),
+    adentro: gente.filter(({ ingreso }) => ingreso === "aprobado"),
+  };
+}
+
+const COLUMNAS = {
+  constructora: "@3xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.6fr)_7.5rem]",
+  contratista: "@3xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.6fr)_7.5rem_10.5rem]",
+};
+
+export function ContratosYGente({ contratos, rol }: { contratos: ContratosConGente; rol: Rol }) {
+  const esContratista = rol === "contratista";
+  const columnas = cx("grid gap-x-6", esContratista ? COLUMNAS.contratista : COLUMNAS.constructora);
 
   return (
-    <div className="mt-6 space-y-6">
+    <div className="space-y-10">
       {contratos.map((contrato) => {
         const confirmadas = contrato.reglasConfirmadasPorMandanteEn && contrato.reglasConfirmadasPorContratistaEn;
         const leyendo = contrato.documentos[0] && !contrato.documentos[0].leidoEn;
         return (
-          <section key={contrato.id} className="overflow-hidden rounded-lg border border-stone-200 bg-white">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-stone-200 px-4 py-3">
-              <div>
-                <h2 className="font-semibold">{contrato.contratista.razonSocial}</h2>
-                <p className="text-sm text-stone-600">
-                  {contrato.obra.nombre} · {contrato.faena ?? "Faena sin leer todavía"}
+          <section key={contrato.id} aria-labelledby={`contrato-${contrato.id}`}>
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+              <div className="min-w-0">
+                <h2 id={`contrato-${contrato.id}`} className="text-19 font-medium">
+                  {esContratista ? contrato.obra.nombre : contrato.contratista.razonSocial}
+                </h2>
+                <p className="mt-0.5 text-15 text-texto-suave">
+                  {contrato.faena ? conMayuscula(contrato.faena) : "Faena sin leer todavía"}
+                  {!esContratista && ` en ${contrato.obra.nombre}`}
+                  {contrato.fechaInicio
+                    ? `, del ${fechaCorta(contrato.fechaInicio)} al ${fechaCorta(contrato.fechaTermino)}`
+                    : ", plazo sin leer todavía"}
+                </p>
+                <p className="mt-1.5 text-15">
+                  {leyendo ? (
+                    <Estado punto="border-[1.5px] border-texto-tenue border-r-transparent" className="text-texto-suave">
+                      El agente está leyendo el contrato marco
+                    </Estado>
+                  ) : confirmadas ? (
+                    <Estado punto="bg-bien" className="text-texto-suave">
+                      Reglas confirmadas por las dos partes
+                    </Estado>
+                  ) : (
+                    <Estado punto="bg-ojo">Reglas sin confirmar</Estado>
+                  )}
                 </p>
               </div>
-              <p className="text-sm text-stone-600">
-                {contrato.fechaInicio
-                  ? `${fechaCorta(contrato.fechaInicio)} al ${fechaCorta(contrato.fechaTermino)}`
-                  : "Plazo sin leer todavía"}
-                {" · "}
-                {leyendo
-                  ? "El agente está leyendo el contrato marco"
-                  : confirmadas
-                    ? "Reglas confirmadas por las dos partes"
-                    : "Reglas sin confirmar"}
-                {rol === "administrador_obra" && (
-                  <>
-                    {" · "}
-                    <Link className="text-sky-700 underline" href={`/administrador/contrato-marco/${contrato.id}`}>
-                      {contrato.documentos.length > 0 ? "Subir otro contrato marco" : "Subir contrato marco"}
-                    </Link>
-                  </>
-                )}
-              </p>
+              {rol === "administrador_obra" && (
+                <Link className={boton("secundario", "chico")} href={`/administrador/contrato-marco/${contrato.id}`}>
+                  {contrato.documentos.length > 0 ? "Subir otro contrato marco" : "Subir contrato marco"}
+                </Link>
+              )}
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="text-xs text-stone-500">
-                  <tr>
-                    <th className="px-4 py-2 font-medium">Trabajador</th>
-                    <th className="px-4 py-2 font-medium">Función</th>
-                    <th className="px-4 py-2 font-medium">Veredicto</th>
-                    <th className="px-4 py-2 font-medium">Ingreso</th>
-                    {esContratista && <th className="px-4 py-2 font-medium" />}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stone-100">
-                  {contrato.asignaciones.map(({ id, trabajador, documentos, ...asignacion }) => {
-                    const { funcion, veredicto, veredictoRazon, veredictoEn, ingreso } = asignacion;
-                    const enRevision = estaEnRevision({ veredictoEn, documentos });
-                    return (
-                    <tr key={id} className="align-top">
-                      <td className="px-4 py-2">
-                        <Link href={`/legajo/${id}`} className="font-medium hover:underline">
+
+            {contrato.asignaciones.length === 0 ? (
+              <p className="mt-4 border-t border-borde pt-4 text-15 text-texto-suave">
+                {esContratista
+                  ? "Todavía no cargas trabajadores en este contrato."
+                  : "El contratista todavía no carga trabajadores en este contrato."}
+              </p>
+            ) : (
+              <div className="mt-4" role="table" aria-labelledby={`contrato-${contrato.id}`}>
+                <div role="row" className={cx(columnas, "hidden border-b border-borde pb-2 text-13 text-texto-tenue @3xl:grid")}>
+                  <span role="columnheader">Trabajador</span>
+                  <span role="columnheader">Función</span>
+                  <span role="columnheader">Veredicto</span>
+                  <span role="columnheader">Ingreso</span>
+                  {esContratista && <span role="columnheader" className="sr-only">Acciones</span>}
+                </div>
+                {contrato.asignaciones.map(({ id, trabajador, documentos, enRevision, ...asignacion }) => {
+                  const { funcion, veredicto, veredictoRazon, ingreso } = asignacion;
+                  return (
+                    <div
+                      key={id}
+                      role="row"
+                      className={cx(
+                        columnas,
+                        "relative -mx-3 items-start gap-y-1 rounded-fila border-b border-borde px-3 py-3 transition-colors duration-150 last:border-b-0 hover:bg-realce",
+                      )}
+                    >
+                      <div role="cell">
+                        <Link href={`/legajo/${id}`} className="font-medium after:absolute after:inset-0 after:rounded-fila">
                           {trabajador.nombre}
                         </Link>
-                        <p className="text-xs text-stone-500">{rutConPuntos(trabajador.rut)}</p>
-                      </td>
-                      <td className="px-4 py-2 text-stone-700">{funcion ?? (documentos.length > 0 ? "—" : "Sin contrato cargado")}</td>
-                      <td className="max-w-xs px-4 py-2">
+                        <p className="text-13 text-texto-tenue tabular-nums">{rutConPuntos(trabajador.rut)}</p>
+                      </div>
+                      <p role="cell" className="text-texto-suave">
+                        {funcion ? conMayuscula(funcion) : documentos.length > 0 ? "Sin leer todavía" : "Sin contrato cargado"}
+                      </p>
+                      <div role="cell">
                         <Veredicto estado={veredicto} enRevision={enRevision} />
                         {!enRevision && veredicto && veredicto !== "apto" && (
-                          <p className="mt-1 text-xs text-stone-600">{veredictoRazon}</p>
+                          <p className="mt-0.5 line-clamp-2 text-13 text-texto-suave">{veredictoRazon}</p>
                         )}
-                      </td>
-                      <td className="px-4 py-2 whitespace-nowrap text-stone-700">
-                        {!enRevision && (veredicto === "apto" || ingreso !== "pendiente") ? NOMBRE_DE_INGRESO[ingreso] : "—"}
-                      </td>
+                      </div>
+                      <p role="cell" className="text-texto-suave">
+                        <span className="text-texto-tenue @3xl:hidden">Ingreso: </span>
+                        {!enRevision && (veredicto === "apto" || ingreso !== "pendiente")
+                          ? NOMBRE_DE_INGRESO[ingreso]
+                          : "Todavía no"}
+                      </p>
                       {esContratista && (
-                        <td className="space-y-1 px-4 py-2 whitespace-nowrap">
-                          <Link className="block text-sky-700 underline" href={`/contratista/cargar?asignacion=${id}`}>
+                        <div role="cell" className="relative z-10 flex flex-wrap gap-x-4 gap-y-1 text-13 @3xl:flex-col @3xl:items-end">
+                          <Link className={enlace} href={`/contratista/cargar?asignacion=${id}`}>
                             Agregar documentos
                           </Link>
-                          <a className="block text-sky-700 underline" href={`/t/${trabajador.enlace}`}>
+                          <a className={enlace} href={`/t/${trabajador.enlace}`}>
                             Abrir su carpeta
                           </a>
-                        </td>
+                        </div>
                       )}
-                    </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </section>
         );
       })}

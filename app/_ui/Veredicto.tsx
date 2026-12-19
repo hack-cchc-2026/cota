@@ -1,21 +1,49 @@
 import type { EstadoVeredicto } from "@/prisma/generated/enums";
+import { cx } from "./estilos";
 import { NOMBRE_DE_VEREDICTO } from "./formato";
 
-const COLOR: Record<EstadoVeredicto, string> = {
-  apto: "bg-emerald-50 text-emerald-800 ring-emerald-200",
-  observado: "bg-amber-50 text-amber-800 ring-amber-200",
-  no_apto: "bg-red-50 text-red-800 ring-red-200",
+const PUNTO: Record<EstadoVeredicto, string> = {
+  apto: "bg-bien",
+  observado: "bg-ojo",
+  no_apto: "bg-mal",
 };
 
-export function Veredicto({ estado, enRevision = false }: { estado: EstadoVeredicto | null; enRevision?: boolean }) {
-  const [color, texto] = enRevision
-    ? ["bg-sky-50 text-sky-800 ring-sky-200", "En revisión"]
-    : estado
-      ? [COLOR[estado], NOMBRE_DE_VEREDICTO[estado]]
-      : ["bg-stone-100 text-stone-600 ring-stone-200", "Sin revisar"];
+/** Un estado: un punto de color y la palabra, en texto normal. */
+export function Estado({ punto, children, className }: { punto: string; children: string; className?: string }) {
   return (
-    <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ${color}`}>
-      {texto}
+    <span className={cx("inline-flex items-center gap-2 whitespace-nowrap text-texto", className)}>
+      <span aria-hidden className={cx("size-2 shrink-0 rounded-full", punto)} />
+      {children}
     </span>
+  );
+}
+
+export function Veredicto({
+  estado,
+  enRevision = false,
+  className,
+}: {
+  estado: EstadoVeredicto | null;
+  enRevision?: boolean;
+  className?: string;
+}) {
+  if (enRevision) {
+    return (
+      <Estado punto="border-[1.5px] border-texto-tenue border-r-transparent" className={className}>
+        En revisión
+      </Estado>
+    );
+  }
+  if (!estado) {
+    return (
+      <Estado punto="border-[1.5px] border-borde-fuerte" className={cx("text-texto-suave", className)}>
+        Sin revisar
+      </Estado>
+    );
+  }
+  return (
+    <Estado punto={PUNTO[estado]} className={className}>
+      {NOMBRE_DE_VEREDICTO[estado]}
+    </Estado>
   );
 }
