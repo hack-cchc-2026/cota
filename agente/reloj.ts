@@ -5,6 +5,7 @@ import {
   fechaEnChile,
   fechaLarga,
   fechaConAno,
+  horaEnChile,
   leerHorario,
   limiteDelMes,
   mesAnterior,
@@ -35,6 +36,7 @@ export async function plazosVencidos(ahora = new Date(), obraId?: string): Promi
     delDia(ahora, obraId),
     papelesPorVencer(ahora, obraId),
     cierresDeMes(ahora, obraId),
+    partesDeLaManana(ahora, obraId),
   ])
   const todos = listas.flat()
   const yaEstan = await db.evento.findMany({
@@ -56,6 +58,46 @@ const obrasConGente = (obraId?: string) =>
       },
     },
   })
+
+async function marcosQueTrabajan<M extends { id: string }>(marcos: M[], hoy: string): Promise<M[]> {
+  const conTrabajo: M[] = []
+  for (const marco of marcos) {
+    const reglas = reunirMarco(await marcoLeido(marco.id))
+    const valor = (campo: string) => reglas?.ficha.datos.find((d) => d.campo === campo)
+    const horario = valor('horario_obra')
+    const trabaja =
+      horario !== undefined &&
+      seTrabaja(hoy, {
+        horario: leerHorario(horario.texto),
+        desde: valor('fecha_inicio')?.valor,
+        hasta: valor('fecha_termino')?.valor,
+      })
+    if (trabaja) conTrabajo.push(marco)
+  }
+  return conTrabajo
+}
+
+const PARTE_A_LAS = 8
+
+/** A las 8:00 de cada día de trabajo, el parte de la mañana de cada obra con gente. */
+async function partesDeLaManana(ahora: Date, obraId?: string): Promise<Vencido[]> {
+  if (Number(horaEnChile(ahora).split(':')[0]) < PARTE_A_LAS) return []
+  const hoy = fechaEnChile(ahora)
+  const vencidos: Vencido[] = []
+  for (const obra of await obrasConGente(obraId)) {
+    if ((await marcosQueTrabajan(obra.contratosMarco, hoy)).length === 0) continue
+    vencidos.push({
+      clave: `parte:${obra.id}:${hoy}`,
+      evento: {
+        tipo: 'parte_de_la_manana',
+        obraId: obra.id,
+        porCuentaDe: { rol: 'mandante', empresaId: obra.mandanteId },
+        fecha: hoy,
+      },
+    })
+  }
+  return vencidos
+}
 
 /** Si ya llegó la hoja del día, aunque todavía esté en la cola. */
 async function hayAsistencia(obraId: string, hoy: string): Promise<boolean> {
@@ -86,20 +128,7 @@ async function delDia(ahora: Date, obraId?: string): Promise<Vencido[]> {
   const hoy = fechaEnChile(ahora)
   const vencidos: Vencido[] = []
   for (const obra of await obrasConGente(obraId)) {
-    const conTrabajo = []
-    for (const marco of obra.contratosMarco) {
-      const reglas = reunirMarco(await marcoLeido(marco.id))
-      const valor = (campo: string) => reglas?.ficha.datos.find((d) => d.campo === campo)
-      const horario = valor('horario_obra')
-      const trabaja =
-        horario !== undefined &&
-        seTrabaja(hoy, {
-          horario: leerHorario(horario.texto),
-          desde: valor('fecha_inicio')?.valor,
-          hasta: valor('fecha_termino')?.valor,
-        })
-      if (trabaja) conTrabajo.push(marco)
-    }
+    const conTrabajo = await marcosQueTrabajan(obra.contratosMarco, hoy)
     const comun = {
       tipo: 'plazo_vencido',
       obraId: obra.id,

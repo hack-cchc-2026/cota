@@ -1,0 +1,167 @@
+import { db } from '../lib/db'
+import type {
+  CriterioAplicado,
+  EstadoCaso,
+  Evidencia,
+  PropuestaDelCaso,
+  SiNadieResponde,
+  TextosDelCaso,
+  TipoCaso,
+} from '../lib/tipos'
+import type { Prisma } from '../prisma/generated/client'
+import type { Contexto } from './contexto'
+
+// Un caso se guarda por su clave: el mismo problema visto otra mañana actualiza el caso que ya
+// existe y le suma un paso, no abre otro.
+
+export type CasoNuevo = {
+  clave: string
+  tipo: TipoCaso
+  asignacionId: string | null
+  titulo: string
+  quePasa: string
+  consecuencia: string
+  propuesta: PropuestaDelCaso | null
+  siNadieResponde: SiNadieResponde | null
+  textos: TextosDelCaso
+  evidencias: Evidencia[]
+  criterioAplicado: CriterioAplicado | null
+  /** Lo que hizo el agente en esta ejecución, en primera persona. */
+  pasos: string[]
+}
+
+export function estadoInicial(caso: Pick<CasoNuevo, 'propuesta'>): EstadoCaso {
+  if (!caso.propuesta || caso.propuesta.accion === 'no_hacer_nada') return 'abierto'
+  return caso.propuesta.accion === 'enviar_a_firma' ? 'esperando_aprobacion' : 'esperando_respuesta'
+}
+
+/** Guarda o actualiza el caso y sus pasos. Un evento reintentado no repite pasos. */
+export async function guardarCaso(contexto: Contexto, caso: CasoNuevo) {
+  const { evento, marco } = contexto
+  const datos = {
+    tipo: caso.tipo,
+    titulo: caso.titulo,
+    quePasa: caso.quePasa,
+    consecuencia: caso.consecuencia,
+    propuesta: (caso.propuesta ?? undefined) as Prisma.InputJsonValue | undefined,
+    plazo: caso.siNadieResponde ? new Date(`${caso.siNadieResponde.fechaLimite}T00:00:00Z`) : null,
+    siguientePaso: caso.siNadieResponde?.siguientePaso ?? null,
+    textoAdministrativo: caso.textos.administrativo,
+    textoContratista: caso.textos.contratista,
+    textoTrabajador: caso.textos.trabajador,
+    evidencias: caso.evidencias as Prisma.InputJsonValue,
+    criterioAplicado: (caso.criterioAplicado ?? undefined) as Prisma.InputJsonValue | undefined,
+  }
+  const guardado = await db.caso.upsert({
+    where: { clave: caso.clave },
+    update: { ...datos, estado: estadoInicial(caso) },
+    create: {
+      ...datos,
+      clave: caso.clave,
+      estado: estadoInicial(caso),
+      obraId: marco.obraId,
+      contratoMarcoId: marco.id,
+      asignacionId: caso.asignacionId,
+      eventoId: evento.id,
+    },
+  })
+  await anotarPasos(contexto, guardado.id, caso.pasos)
+  return guardado
+}
+
+export async function anotarPasos(contexto: Contexto, casoId: string, pasos: string[]) {
+  for (const [i, texto] of pasos.entries()) {
+    const clave = `${contexto.evento.id}:${casoId}:${i}`
+    await db.pasoCaso.upsert({
+      where: { clave },
+      update: {},
+      create: { casoId, texto, clave, eventoId: contexto.evento.id },
+    })
+  }
+}
+
+/** Un caso cerrado no se reabre por la misma clave: si vuelve a pasar, es otra fecha y otra clave. */
+export async function casoCerrado(clave: string): Promise<boolean> {
+  const caso = await db.caso.findUnique({ where: { clave }, select: { estado: true } })
+  return caso?.estado === 'cerrado'
+}
+
+/** Deja la propuesta que decide una persona, ligada al caso. Si ya hay una pendiente, es esa. */
+export async function proponerDelCaso(
+  contexto: Contexto,
+  casoId: string,
+  asignacionId: string | null,
+  propuesta: PropuestaDelCaso,
+) {
+  const caso = await db.caso.findUniqueOrThrow({ where: { id: casoId } })
+  if (caso.propuestaId) {
+    const anterior = await db.propuesta.findUnique({ where: { id: caso.propuestaId } })
+    if (anterior?.estado === 'pendiente') return anterior
+  }
+  const nueva = await db.propuesta.create({
+    data: {
+      tipo: 'envio_a_firma',
+      obraId: contexto.marco.obraId,
+      contratoMarcoId: contexto.marco.id,
+      asignacionId,
+      fundamento: propuesta.resumen,
+      documentoId: propuesta.documentoId,
+      eventoId: contexto.evento.id,
+    },
+  })
+  await db.caso.update({ where: { id: casoId }, data: { propuestaId: nueva.id } })
+  return nueva
+}
+
+/** Avisa a cada parte con su propio texto. La clave impide repetir el aviso si el evento se reintenta. */
+export async function avisarDelCaso(
+  contexto: Contexto,
+  caso: { id: string; titulo: string; asignacionId: string | null },
+  textos: TextosDelCaso,
+  para: ('contratista' | 'trabajador')[],
+) {
+  const { evento, marco } = contexto
+  const avisados: string[] = []
+  const comun = {
+    tipo: 'aviso' as const,
+    obraId: marco.obraId,
+    contratoMarcoId: marco.id,
+    asignacionId: caso.asignacionId,
+    eventoId: evento.id,
+  }
+  if (para.includes('contratista')) {
+    const clave = `caso:${caso.id}:${evento.id}:contratista`
+    await db.aviso.upsert({
+      where: { clave },
+      update: {},
+      create: {
+        ...comun,
+        clave,
+        paraEmpresaId: marco.contratistaId,
+        asunto: caso.titulo,
+        texto: textos.contratista,
+      },
+    })
+    avisados.push(marco.contratista.razonSocial)
+  }
+  if (para.includes('trabajador') && textos.trabajador && caso.asignacionId) {
+    const { trabajador } = await db.asignacion.findUniqueOrThrow({
+      where: { id: caso.asignacionId },
+      include: { trabajador: true },
+    })
+    const clave = `caso:${caso.id}:${evento.id}:trabajador`
+    await db.aviso.upsert({
+      where: { clave },
+      update: {},
+      create: {
+        ...comun,
+        clave,
+        paraTrabajadorId: trabajador.id,
+        asunto: caso.titulo,
+        texto: textos.trabajador,
+      },
+    })
+    avisados.push(trabajador.nombre.split(' ')[0] ?? trabajador.nombre)
+  }
+  return avisados
+}

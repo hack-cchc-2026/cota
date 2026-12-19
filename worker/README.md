@@ -39,9 +39,10 @@ clave única, así que entra a la cola una sola vez aunque haya dos procesos cor
 - Un evento que quedó «en proceso» más de 30 minutos vuelve a la cola; si ya gastó sus tres
   intentos, queda fallido.
 - El final de un evento lo anota solo quien todavía lo tiene tomado.
-- Al arrancar no se recuperan los eventos «en proceso»: en local puede haber más de un
-  proceso sobre la misma base. Tras un reinicio esperan esos 30 minutos, o se reintentan a
-  mano desde `/agente`.
+- En el despliegue corre un solo proceso, así que al arrancar (`worker/produccion.ts`) todo
+  lo que quedó «en proceso» vuelve a la cola de inmediato. En local no: puede haber más de un
+  proceso sobre la misma base, y ahí un evento a medias espera los 30 minutos. El botón de
+  reintento de `/agente` solo sirve para los que terminaron fallidos.
 
 ## Señal de vida
 

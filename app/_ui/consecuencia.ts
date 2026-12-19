@@ -52,7 +52,7 @@ export const CONSECUENCIA: Record<Consecuencia, Textos> = {
     barra: "bg-mal",
     sigue: (rol, varios) =>
       `${varios ? "Tienen" : "Tiene"} un problema que impide el ingreso. ${
-        deContratista(rol) ? "Te toca corregirlo: el arreglo ya viene preparado." : "Le toca corregirlo al contratista."
+        deContratista(rol) ? "Te toca corregirlo." : "Le toca corregirlo al contratista."
       }`,
   },
   falta: {

@@ -8,6 +8,9 @@ import { correrCierre } from './cierre'
 import { cargarCasos, cargarPropuestos, type Caso } from './casos'
 import { correrMarcoYReloj } from './marco'
 import { borrarObra, montarObra, procesar, subir, subirContratoMarco, type Obra } from './obra'
+import { correrConsulta } from './consulta'
+import { correrDesvinculacion } from './desvinculacion'
+import { correrParte } from './parte'
 import { correrPlazos } from './plazos'
 
 // Corre los casos con el agente de verdad, sobre una obra que se crea y se borra aquí mismo.
@@ -110,6 +113,12 @@ async function main() {
             ? await correrPlazos(almacen)
             : pedidos[0] === 'marco'
               ? await correrMarcoYReloj(almacen)
+              : pedidos[0] === 'consulta'
+              ? await correrConsulta(almacen)
+              : pedidos[0] === 'desvinculacion'
+              ? await correrDesvinculacion(almacen)
+              : pedidos[0] === 'parte'
+              ? await correrParte(almacen)
               : pedidos[0] === 'propuestos'
               ? await correrPropuestos(almacen)
               : await correrCasos(cargarCasos(pedidos), almacen)

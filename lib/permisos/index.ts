@@ -92,6 +92,7 @@ function deMandante(empresaId: string, obra: Prisma.ObraWhereInput) {
     documentos,
     firmas: { documento: documentos },
     hallazgos: { obra },
+    casos: { obra },
     correcciones: { obra },
     propuestas: { obra },
     // Ve que un contratista recibió un aviso, salvo lo que el trabajador le escribió a su
@@ -135,6 +136,7 @@ function deContratista(empresaId: string, obraId: string | null) {
     documentos,
     firmas: { documento: documentos },
     hallazgos: suyo,
+    casos: suyo,
     correcciones: { asignacion },
     // Una sanción la ve recién cuando una persona de la constructora la aprobó.
     propuestas: {
@@ -176,6 +178,8 @@ function deTrabajador(trabajadorId: string) {
     documentos,
     firmas: { documento: documentos },
     hallazgos: NADA,
+    // Un caso suyo lo ve solo si el agente lo escribió también para él.
+    casos: { asignacion, textoTrabajador: { not: null } },
     correcciones: NADA,
     propuestas: NADA,
     avisos: { paraTrabajadorId: trabajadorId },
@@ -198,6 +202,7 @@ type Filtros = {
   documentos: Prisma.DocumentoWhereInput;
   firmas: Prisma.FirmaElectronicaWhereInput;
   hallazgos: Prisma.HallazgoWhereInput;
+  casos: Prisma.CasoWhereInput;
   correcciones: Prisma.CorreccionWhereInput;
   propuestas: Prisma.PropuestaWhereInput;
   avisos: Prisma.AvisoWhereInput;
@@ -221,12 +226,14 @@ const ACCIONES = {
   agregar_contratista: ["administrador_obra"],
   crear_obra: ["administrador_obra"],
   reintentar_evento: ["administrador_obra", "administrativo_obra"],
+  pedir_parte: ["administrador_obra", "administrativo_obra"],
   aprobar_ingreso: ["administrativo_obra"],
   cargar_asistencia: ["administrativo_obra"],
   conectar_asistencia: ["administrador_obra", "administrativo_obra"],
   cargar_trabajador: ["contratista"],
   cerrar_ficha_del_dia: ["contratista"],
   enviar_a_firma: ["contratista"],
+  decidir_caso: ["administrador_obra", "administrativo_obra", "contratista"],
   cargar_cierre_de_mes: ["contratista"],
 } satisfies Record<string, Rol[]>;
 export type Accion = keyof typeof ACCIONES;

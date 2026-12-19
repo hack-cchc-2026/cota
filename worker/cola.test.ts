@@ -4,7 +4,7 @@ import { after, beforeEach, test } from "node:test";
 import { db } from "@/lib/db";
 import { encolar } from "@/lib/eventos";
 import type { ProcesarEvento } from "@/lib/tipos";
-import { atender, recuperarAbandonados, tomar } from "./cola";
+import { atender, recuperarAbandonados, recuperarTrasReinicio, tomar } from "./cola";
 
 // Corre contra los datos de la demo (`pnpm db:seed`), con un agente de mentira.
 
@@ -113,4 +113,11 @@ test("quien ya no tiene tomado el evento no escribe su final", async () => {
   assert.equal((await db.evento.findUniqueOrThrow({ where: { id } })).estado, "en_proceso");
   await atender(segunda, async (evento) => ({ eventoId: evento.id, estado: "terminado", vueltas: 1, error: null }));
   assert.equal((await db.evento.findUniqueOrThrow({ where: { id } })).estado, "terminado");
+});
+
+test("tras un reinicio del servicio, lo que quedó a medias vuelve a la cola sin esperar", async () => {
+  const { id } = await nuevo("a-medias-en-el-reinicio");
+  await db.evento.update({ where: { id }, data: { estado: "en_proceso", intentos: 1, tomadoEn: new Date() } });
+  assert.ok((await recuperarTrasReinicio()) >= 1);
+  assert.equal((await db.evento.findUniqueOrThrow({ where: { id } })).estado, "pendiente");
 });

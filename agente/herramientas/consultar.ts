@@ -77,14 +77,22 @@ export const correccionesDeLaObra = definir({
       where: {
         obraId: marco.obraId,
         retiradaEn: null,
-        asignacion: { contratoMarco: { contratistaId: marco.contratistaId } },
+        OR: [
+          { asignacion: { contratoMarco: { contratistaId: marco.contratistaId } } },
+          // Lo que se rechazó de un caso vale como criterio para los casos del mismo tipo.
+          { asignacionId: null, caso: { contratoMarco: { contratistaId: marco.contratistaId } } },
+        ],
       },
+      include: { caso: { select: { tipo: true } } },
       orderBy: { creadaEn: 'desc' },
       take: 30,
     })
-    return correcciones.map(({ estadoAnterior, estadoNuevo, motivo }) => ({
-      estadoAnterior,
-      estadoNuevo,
+    return correcciones.map(({ id, creadaEn, estadoAnterior, estadoNuevo, regla, caso, motivo }) => ({
+      correccionId: id,
+      fecha: creadaEn.toISOString().slice(0, 10),
+      ...(caso
+        ? { propuestaRechazadaEnUnCasoDe: caso.tipo, regla }
+        : { estadoAnterior, estadoNuevo }),
       motivo,
     }))
   },

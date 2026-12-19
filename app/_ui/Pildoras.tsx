@@ -1,15 +1,25 @@
 "use client";
 
+import { FileText } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useId, useRef } from "react";
 import { cx } from "./estilos";
 
-export type Pildora = { clave: string; href: string; nombre: string; cuenta?: number };
+export type Pildora = {
+  clave: string;
+  href: string;
+  nombre: string;
+  cuenta?: number;
+  /** En un archivo: una palabra que dice qué es («Borrador»). */
+  nota?: string;
+  /** En un archivo: un punto rojo si en él hay algo observado. */
+  alerta?: boolean;
+};
 
 /**
- * Opciones en una fila: como píldoras para filtrar una lista o como pestañas para cambiar de
- * documento. La marca de la elegida se desliza hasta la siguiente.
+ * Opciones en una fila: como píldoras para filtrar una lista, como pestañas o como archivos
+ * para cambiar de documento. La marca de la elegida se desliza hasta la siguiente.
  */
 export function Pildoras({
   opciones,
@@ -20,10 +30,11 @@ export function Pildoras({
   opciones: Pildora[];
   activa: string;
   rotulo: string;
-  forma?: "pildora" | "pestana";
+  forma?: "pildora" | "pestana" | "archivo";
 }) {
   const grupo = useId();
   const pestana = forma === "pestana";
+  const archivo = forma === "archivo";
   const fila = useRef<HTMLElement>(null);
 
   // Si las opciones no caben, la fila se desliza sola hasta la elegida.
@@ -39,7 +50,7 @@ export function Pildoras({
 
   return (
     <nav ref={fila} aria-label={rotulo} className={cx("overflow-x-auto", pestana ? "border-b border-borde" : "-mx-1 px-1 py-1")}>
-      <ul className={cx("flex w-max", pestana ? "gap-5" : "gap-1")}>
+      <ul className={cx("flex w-max", pestana ? "gap-5" : archivo ? "gap-2" : "gap-1")}>
         {opciones.map((opcion) => {
           const elegida = opcion.clave === activa;
           return (
@@ -50,20 +61,39 @@ export function Pildoras({
                 aria-current={elegida ? "true" : undefined}
                 className={cx(
                   "relative flex items-center gap-2 text-15 whitespace-nowrap transition-colors duration-150",
-                  pestana ? "h-10 focus-visible:-outline-offset-2" : "h-9 rounded-full px-3.5",
-                  elegida ? (pestana ? "text-texto" : "text-primario") : "text-texto-suave hover:text-texto",
+                  pestana ? "h-10 focus-visible:-outline-offset-2" : archivo ? "h-10 rounded-fila border px-3" : "h-9 rounded-full px-3.5",
+                  archivo &&
+                    (elegida ? "border-primario bg-primario-suave font-medium" : "border-borde bg-superficie hover:border-borde-fuerte"),
+                  elegida ? (pestana || archivo ? "text-texto" : "text-primario") : "text-texto-suave hover:text-texto",
                 )}
               >
-                {elegida && (
+                {archivo && (
+                  <FileText
+                    size={16}
+                    strokeWidth={1.75}
+                    aria-hidden
+                    className={cx("shrink-0", elegida ? "text-primario" : "text-texto-tenue")}
+                  />
+                )}
+                {elegida && !archivo && (
                   <motion.span
                     layoutId={grupo}
                     className={pestana ? "absolute inset-x-0 bottom-0 h-0.5 bg-primario" : "absolute inset-0 rounded-full bg-primario-suave"}
                     transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                   />
                 )}
-                <span className={cx("relative", pestana && "max-w-56 truncate")} title={pestana ? opcion.nombre : undefined}>
+                <span
+                  className={cx("relative", (pestana || archivo) && "max-w-56 truncate")}
+                  title={pestana || archivo ? opcion.nombre : undefined}
+                >
                   {opcion.nombre}
                 </span>
+                {opcion.nota && <span className="rounded-full bg-ojo-suave px-2 py-0.5 text-13 font-normal text-texto">{opcion.nota}</span>}
+                {opcion.alerta && (
+                  <span className="size-2 shrink-0 rounded-full bg-mal">
+                    <span className="sr-only">Tiene algo observado</span>
+                  </span>
+                )}
                 {opcion.cuenta !== undefined && (
                   <span className={cx("relative text-13 tabular-nums", elegida ? "text-primario" : "text-texto-tenue")}>
                     {opcion.cuenta}

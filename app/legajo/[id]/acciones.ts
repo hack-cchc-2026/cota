@@ -2,6 +2,7 @@
 
 import { createHash, randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
+import { enviarBorradorAFirma } from "@/lib/borradores";
 import { db } from "@/lib/db";
 import { reintentar, ultimaRevision } from "@/lib/eventos";
 import { alcance, puede, type Quien } from "@/lib/permisos";
@@ -349,43 +350,8 @@ export async function enviarAFirma(asignacionId: string, documentoId: string) {
     }
     if (tieneEspacios(documento.texto)) throw new Rechazo("faltan_espacios");
     await db.$transaction(async (tx) => {
-      const { count } = await tx.documento.updateMany({
-        where: { id: documento.id, enviadoAFirmaEn: null },
-        data: { enviadoAFirmaEn: new Date() },
-      });
-      if (count === 0) throw new Rechazo("no_es_borrador");
-      await tx.firmaElectronica.create({
-        data: {
-          documentoId: documento.id,
-          firmante: "empleador",
-          usuarioId: quien.usuarioId,
-          huella: createHash("sha256").update(documento.texto!, "utf8").digest("hex"),
-          simulada: true,
-        },
-      });
-      await tx.aviso.create({
-        data: {
-          tipo: "aviso",
-          obraId: asignacion.contratoMarco.obraId,
-          contratoMarcoId: asignacion.contratoMarcoId,
-          asignacionId: asignacion.id,
-          paraTrabajadorId: asignacion.trabajadorId,
-          asunto: "Tienes un documento para firmar",
-          texto: `Tu empleador te envió «${documento.nombre}» para que lo leas y lo firmes en tu carpeta.`,
-          clave: `a-firma:${documento.id}`,
-        },
-      });
-      await tx.bitacora.create({
-        data: {
-          obraId: asignacion.contratoMarco.obraId,
-          actor: "persona",
-          usuarioId: quien.usuarioId,
-          accion: "enviar_a_firma",
-          contratoMarcoId: asignacion.contratoMarcoId,
-          asignacionId: asignacion.id,
-          entrada: { documentoId: documento.id },
-        },
-      });
+      const enviado = await enviarBorradorAFirma(tx, { documento: { ...documento, texto: documento.texto! }, asignacion, usuarioId: quien.usuarioId });
+      if (!enviado) throw new Rechazo("no_es_borrador");
     });
   });
 }

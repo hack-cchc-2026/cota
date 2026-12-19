@@ -31,7 +31,7 @@ export async function retirarCriterio(correccionId: string, datos: FormData) {
         actor: "persona",
         usuarioId: quien.usuarioId,
         accion: "retirar_criterio",
-        contratoMarcoId: correccion.asignacion.contratoMarcoId,
+        contratoMarcoId: correccion.asignacion?.contratoMarcoId,
         asignacionId: correccion.asignacionId,
         entrada: { correccionId: correccion.id, ...(motivo ? { motivo } : {}) },
       },

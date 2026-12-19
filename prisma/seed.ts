@@ -6,6 +6,7 @@ import { codigoDePapel as codigoDelPapel } from "@/lib/documentos";
 import { citaExiste, estadoSegun, formatearRut } from "@/lib/reglas";
 import { codigoDeEnlace as enlace } from "@/lib/sesion/firma";
 import { cargarAmonestacion } from "./amonestacion";
+import { cargarCotizacionesPendientes, cargarPorVencer } from "./casos";
 import { HORARIO_DE_LA_OBRA } from "./horario";
 import { cargarNoviembre } from "./noviembre";
 import {
@@ -598,6 +599,8 @@ async function cargar() {
 
   await cargarNoviembre(db);
   await cargarAmonestacion(db);
+  await cargarPorVencer(db);
+  await cargarCotizacionesPendientes(db);
 
   return casos;
 }
@@ -614,6 +617,7 @@ async function main() {
   console.log(`  Ingreso aprobado: ${INGRESO_APROBADO.size}. Por aprobar: ${cuenta("apto") - INGRESO_APROBADO.size}.`);
   console.log("  Asistencia de noviembre de 2026 cargada: Jorge Muñoz 21 días, Carlos Fuentes 16, Hernán Poblete 11.");
   console.log("  Una amonestación a Pinturas Soto espera la decisión del administrador de obra.");
+  console.log("  Para el parte de la mañana: tres pintores con contrato que vence en cinco días y Hernán Poblete sin cotizar noviembre.");
   console.log("  Usuarios de prueba:");
   for (const usuario of await db.usuario.findMany({ orderBy: { creadoEn: "asc" } })) {
     console.log(`    ${usuario.rol.padEnd(20)} ${usuario.email}`);

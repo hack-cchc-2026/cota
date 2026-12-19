@@ -57,13 +57,17 @@ Firma del Mandante: [firmado] Rodrigo Ibáñez Morales, por Constructora Andes S
 
 Firma del Contratista: ${firmaContratista}`
 
+// El parte de la mañana se prueba en examen/parte.ts: aquí solo cuentan los plazos.
+const sinParte = async (momento: Date, obraId: string) =>
+  (await plazosVencidos(momento, obraId)).filter((v) => v.evento.tipo !== 'parte_de_la_manana')
+
 /** Pone en la cola lo que toca a esa hora y lo atiende. */
 async function pasaLaHora(obra: Obra, momento: Date) {
-  const vencidos = await plazosVencidos(momento, obra.id)
+  const vencidos = await sinParte(momento, obra.id)
   const avisos = []
   for (const { evento, clave } of vencidos) {
     const { id } = await encolar(db, evento, clave)
-    const fila = await db.evento.update({ where: { id }, data: { creadoEn: momento } })
+    const fila = await db.evento.update({ where: { id }, data: { creadoEn: momento, estado: 'en_proceso' } })
     const { estado, error } = await procesarEvento(eventoDesdeFila(fila))
     if (estado !== 'terminado') throw new Error(error ?? estado)
     await db.evento.update({ where: { id }, data: { estado } })
@@ -143,9 +147,10 @@ const SITUACIONES: Situacion[] = [
       await subirContratoMarco(obra)
       await asignar(obra.marcoId, obra.contratista.id, cargarCasos(['01'])[0]!.trabajador, true)
       const lunes = '2026-12-14'
-      const toca = async (dia: string, hora: string) =>
-        (await plazosVencidos(en(dia, hora), obra.id)).length
+      const toca = async (dia: string, hora: string) => (await sinParte(en(dia, hora), obra.id)).length
       nota('a las 8:59 no toca', (await toca(lunes, '08:59')) === 0)
+      const ocho = await plazosVencidos(en(lunes, '08:00'), obra.id)
+      nota('a las 8:00 toca el parte de la mañana', ocho.map((v) => v.evento.tipo).join() === 'parte_de_la_manana')
       nota('el sábado no toca', (await toca('2026-12-12', '10:30')) === 0)
       nota('en Navidad no toca', (await toca('2026-12-25', '10:30')) === 0)
       nota('terminada la faena no toca', (await toca('2027-05-03', '10:30')) === 0)
@@ -189,7 +194,7 @@ const SITUACIONES: Situacion[] = [
         nota(`${dia}: ${plazos}`, plazos.includes('papel_por_vencer'))
         const suyos = avisos.filter((a) => a.asignacionId === id)
         nota('un recordatorio al contratista, con la fecha', suyos.length === 1 && suyos[0]!.paraEmpresaId === obra.contratista.id && /10 de enero de 2027/.test(suyos[0]!.texto))
-        nota('no se repite', (await plazosVencidos(en(dia, '08:30'), obra.id)).length === 0)
+        nota('no se repite', (await sinParte(en(dia, '08:30'), obra.id)).length === 0)
       }
       const { avisos } = await pasaLaHora(obra, en('2027-01-11', '08:00'))
       const ahora = await db.asignacion.findUniqueOrThrow({ where: { id } })
