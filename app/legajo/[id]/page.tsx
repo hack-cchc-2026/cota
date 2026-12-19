@@ -92,7 +92,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
   // Cuando una acción resulta, el legajo cambia y sus diálogos vuelven cerrados.
   const version = `${asignacion.veredicto}-${asignacion.ingreso}-${asignacion.correcciones.length}`;
   // Arriba va lo que su estado significa para entrar a la obra; el veredicto es la razón.
-  const estado = consecuenciaDe({ ...asignacion, enRevision, documentos: asignacion.documentos.filter(({ origen }) => origen === "subido") });
+  const estado = consecuenciaDe({ ...asignacion, enRevision, documentos: asignacion.documentos.filter(({ origen, tipo }) => origen === "subido" || tipo === "contrato_trabajo") });
   // Si la última revisión falló, los documentos nuevos no los está leyendo nadie.
   const detenida = enRevision && Boolean(revision?.noTermino);
   const consecuencia = detenida ? REVISION_DETENIDA : CONSECUENCIA[estado];
