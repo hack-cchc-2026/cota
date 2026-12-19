@@ -55,7 +55,18 @@ export function Soltar({
   const [encima, setEncima] = useState(false);
   const [elegidos, setElegidos] = useState<string[]>([]);
   const entrada = useRef<HTMLInputElement>(null);
+  const carpeta = useRef<HTMLInputElement>(null);
   const sobran = elegidos.length > maximo;
+
+  /** Deja en el formulario los archivos que sirven: sin los ocultos ni los de un formato que no se lee. */
+  const poner = (archivos: File[]) => {
+    const sirven = archivos.filter(({ name }) => !name.startsWith(".") && formatos.split(",").some((formato) => name.toLowerCase().endsWith(formato)));
+    if (sirven.length === 0 || !entrada.current) return;
+    const lote = new DataTransfer();
+    for (const archivo of sirven) lote.items.add(archivo);
+    entrada.current.files = lote.files;
+    setElegidos(sirven.map(({ name }) => name));
+  };
 
   const soltar = async (evento: DragEvent) => {
     evento.preventDefault();
@@ -146,6 +157,20 @@ export function Soltar({
           className={boton(elegidos.length > 0 ? "secundario" : "principal", "grande")}
         >
           {elegidos.length > 0 ? "Elegir otros" : "Elegir archivos"}
+        </button>
+        {/* El explorador de archivos no deja marcar una carpeta: para eso va este otro botón. */}
+        <input
+          ref={carpeta}
+          type="file"
+          multiple
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden
+          {...{ webkitdirectory: "" }}
+          onChange={(evento) => poner([...(evento.target.files ?? [])])}
+        />
+        <button type="button" onClick={() => carpeta.current?.click()} className={boton("secundario", "grande")}>
+          Elegir una carpeta
         </button>
       </div>
     </form>

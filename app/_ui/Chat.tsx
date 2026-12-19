@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, LoaderCircle, MessageSquare, Plus, ScanSearch, X } from "lucide-react";
+import { ArrowUp, LoaderCircle, MessageSquare, Plus, ScanSearch, X, FolderUp } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -35,6 +35,7 @@ const ANCHO_CHAT = { normal: 400, min: 320, max: 760, clave: "chat:ancho" } as c
 const ajustarAncho = (px: number) => Math.round(Math.min(ANCHO_CHAT.max, Math.max(ANCHO_CHAT.min, px)));
 const TODAS = "todas";
 const LARGO_MAXIMO = 1000;
+const FORMATOS_DE_CARPETA = ".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.xlsx,.zip";
 // Pasado este rato sin respuesta, se da por perdida y se dice.
 const ESPERA_DEL_AGENTE_MS = 2 * 60_000;
 const PREGUNTAS = [
@@ -63,6 +64,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
   const antesDeDictar = useRef("");
   const [fallaDeCarpeta, setFallaDeCarpeta] = useState<string | null>(null);
   const carpeta = useRef<HTMLInputElement>(null);
+  const carpetaEntera = useRef<HTMLInputElement>(null);
   const [enviando, enviar] = useTransition();
   const conocidos = useRef(new Set(inicial.mensajes.map((m) => m.id)));
   const fin = useRef<HTMLDivElement>(null);
@@ -217,8 +219,13 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
     });
   }
   /** El contratista elige los papeles de su gente, sueltos o en un .zip, y van al agente sin salir del chat. */
-  function subirCarpeta(archivos: FileList | null) {
-    if (!archivos || archivos.length === 0 || actual === TODAS || enviando) return;
+  function subirCarpeta(elegidos: FileList | null) {
+    // De una carpeta entera llegan también archivos ocultos y de otros formatos: esos no van.
+    const archivos = [...(elegidos ?? [])].filter(
+      ({ name }) => !name.startsWith(".") && FORMATOS_DE_CARPETA.split(",").some((formato) => name.toLowerCase().endsWith(formato)),
+    );
+    if (elegidos && elegidos.length > 0 && archivos.length === 0) setFallaDeCarpeta("En esa carpeta no hay archivos que se puedan leer: PDF, fotos, planillas o un .zip.");
+    if (archivos.length === 0 || actual === TODAS || enviando) return;
     const datos = new FormData();
     for (const archivo of archivos) datos.append("archivos", archivo);
     datos.set("envio", crypto.randomUUID());
@@ -228,6 +235,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
       if ("falla" in resultado) setFallaDeCarpeta(resultado.falla);
       else ponerAlDia(resultado);
       if (carpeta.current) carpeta.current.value = "";
+      if (carpetaEntera.current) carpetaEntera.current.value = "";
     });
   }
   const sinRespuesta = visibles.filter((m) => m.alAgente && !m.respondido);
@@ -487,7 +495,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                           ref={carpeta}
                           type="file"
                           multiple
-                          accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.xlsx,.zip"
+                          accept={FORMATOS_DE_CARPETA}
                           className="sr-only"
                           tabIndex={-1}
                           aria-hidden
@@ -497,8 +505,8 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                           type="button"
                           disabled={enviando}
                           onClick={() => carpeta.current?.click()}
-                          aria-label="Subir carpeta de trabajadores"
-                          title="Subir carpeta de trabajadores"
+                          aria-label="Subir archivos de trabajadores o un .zip"
+                          title="Subir archivos de trabajadores o un .zip"
                           className={cx(boton("fantasma", "chico"), "size-9! p-0! text-texto! max-xl:size-11! [&_svg]:shrink-0")}
                         >
                           {enviando ? (
@@ -506,6 +514,27 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                           ) : (
                             <Plus size={24} strokeWidth={2} aria-hidden />
                           )}
+                        </button>
+                        {/* El explorador de archivos no deja marcar una carpeta: para eso va este otro botón. */}
+                        <input
+                          ref={carpetaEntera}
+                          type="file"
+                          multiple
+                          className="sr-only"
+                          tabIndex={-1}
+                          aria-hidden
+                          {...{ webkitdirectory: "" }}
+                          onChange={(evento) => subirCarpeta(evento.target.files)}
+                        />
+                        <button
+                          type="button"
+                          disabled={enviando}
+                          onClick={() => carpetaEntera.current?.click()}
+                          aria-label="Subir una carpeta entera de trabajadores"
+                          title="Subir una carpeta entera de trabajadores"
+                          className={cx(boton("fantasma", "chico"), "size-9! p-0! text-texto! max-xl:size-11! [&_svg]:shrink-0")}
+                        >
+                          <FolderUp size={22} strokeWidth={2} aria-hidden />
                         </button>
                       </>
                     )}
