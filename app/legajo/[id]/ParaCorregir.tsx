@@ -13,10 +13,12 @@ import {
   resumirFalta,
   valorLegible,
 } from "@/app/_ui/formato";
+import { plantillaDe } from "@/app/_ui/campos";
 import { SE_IMPRIME } from "@/app/_ui/hoja";
 import { Pildora } from "@/app/_ui/Tarjeta";
 import type { Documento } from "@/prisma/generated/client";
 import { completarBorrador, enviarAFirma } from "./acciones";
+import { CompletarConCampos } from "./CompletarConCampos";
 import { fichaDe, type Cita, type Legajo } from "./datos";
 import { tieneEspacios } from "./fallas";
 import { Subir } from "./Subir";
@@ -170,6 +172,7 @@ export function ParaCorregir({
               const viendoBorrador = hayBorrador && elegido?.id === borrador.id;
               // El agente deja en blanco lo que no sabe: con espacios sin llenar no se puede enviar.
               const porCompletar = Boolean(borrador?.texto && tieneEspacios(borrador.texto));
+              const que = borrador?.tipo === "contrato_trabajo" ? "contrato" : borrador?.tipo === "anexo" ? "anexo" : "documento";
               // Un contrato al que le falta una firma se puede imprimir para firmarlo en papel.
               const porFirmar = documentos.find(
                 ({ id, tipo, texto, mime }) =>
@@ -215,7 +218,7 @@ export function ParaCorregir({
                       <div className="mt-3 flex flex-wrap gap-2">
                         {hayBorrador && !enviado && !viendoBorrador && (
                           <Link href={`${carpeta}?doc=${problema.borradorId}`} scroll={false} className={boton("principal")}>
-                            {porCompletar ? "Completar el anexo" : "Ver el anexo listo"}
+                            {porCompletar ? `Completar el ${que}` : `Ver el ${que} listo`}
                           </Link>
                         )}
                         {hayBorrador && !enviado && viendoBorrador && !porCompletar && (
@@ -248,13 +251,20 @@ export function ParaCorregir({
                           <>
                             <p className="mt-2.5 text-13 text-texto-suave">
                               {porCompletar
-                                ? "El agente dejó en blanco lo que no sabe y no lo inventa: llena las líneas, guarda el texto y después envíalo a firma."
-                                : "Si estás de acuerdo con el texto, envíalo a firma: firmas tú como empleador y al trabajador le aparece en su carpeta. Después ya no se cambia. La firma es simulada en esta demostración."}
+                                ? `El agente escribió lo que dice el contrato marco y dejó en blanco lo que decides tú. Llena estos datos: el ${que} se arma solo. Después envíalo a firma o imprímelo para firmarlo en papel.`
+                                : "Si estás de acuerdo con el texto, envíalo a firma: firmas tú como empleador y al trabajador le aparece en su carpeta. Después ya no se cambia. La firma es simulada en esta demostración. También puedes imprimirlo y subirlo firmado."}
                             </p>
+                            {borrador.texto && porCompletar && (
+                              <CompletarConCampos
+                                plantilla={plantillaDe(borrador.texto)}
+                                que={que}
+                                guardar={completarBorrador.bind(null, asignacion.id, borrador.id)}
+                              />
+                            )}
                             {borrador.texto && (
-                              <details open={porCompletar} className="mt-2">
+                              <details className="mt-3">
                                 <summary className={cx(enlace, "flex min-h-9 cursor-pointer list-none items-center text-15 [&::-webkit-details-marker]:hidden")}>
-                                  {porCompletar ? "Completar el texto del anexo" : "Cambiar el texto del anexo"}
+                                  {`Cambiar el texto completo del ${que}`}
                                 </summary>
                                 <form action={completarBorrador.bind(null, asignacion.id, borrador.id)} className="mt-1">
                                   <textarea
@@ -262,10 +272,10 @@ export function ParaCorregir({
                                     required
                                     rows={14}
                                     defaultValue={borrador.texto}
-                                    aria-label="Texto del anexo"
+                                    aria-label={`Texto del ${que}`}
                                     className={cx(areaDeTexto, "bg-superficie font-mono text-13")}
                                   />
-                                  <button className={cx(boton(porCompletar ? "principal" : "secundario"), "mt-2")}>Guardar el texto</button>
+                                  <button className={cx(boton("secundario"), "mt-2")}>Guardar el texto</button>
                                 </form>
                               </details>
                             )}
