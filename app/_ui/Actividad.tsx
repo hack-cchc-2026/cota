@@ -200,6 +200,8 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
     }
     case "retirar_criterio":
       return `Retiró un criterio de la obra: el agente deja de aplicarlo.${motivo ? ` «${motivo}»` : ""}`;
+    case "reintentar_evento":
+      return "Le pidió al agente intentar de nuevo un trabajo que no pudo terminar.";
     case "reintentar_revision":
       return `Le pidió al agente revisar de nuevo${trabajador ? ` a ${trabajador}` : ""}.`;
     case "subir_contrato_marco":

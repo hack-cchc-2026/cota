@@ -188,6 +188,7 @@ const ACCIONES = {
   decidir_sancion: ["administrador_obra"],
   corregir_veredicto: ["administrador_obra", "administrativo_obra"],
   retirar_criterio: ["administrador_obra"],
+  reintentar_evento: ["administrador_obra", "administrativo_obra"],
   aprobar_ingreso: ["administrativo_obra"],
   cargar_asistencia: ["administrativo_obra"],
   conectar_asistencia: ["administrador_obra", "administrativo_obra"],

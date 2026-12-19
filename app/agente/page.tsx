@@ -3,9 +3,11 @@ import { cargarActividad, type Hecho } from "@/app/_ui/Actividad";
 import { boton, cx, enlace } from "@/app/_ui/estilos";
 import { cuantos } from "@/app/_ui/formato";
 import { Marca } from "@/app/_ui/Marca";
+import { Cola } from "./Cola";
 import { Marco } from "@/app/_ui/Marco";
 import { Cifras, Encabezado, Vacio } from "@/app/_ui/Pagina";
 import { Pildoras } from "@/app/_ui/Pildoras";
+import { estadoDeLaCola } from "@/lib/eventos";
 import { alcance } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
 
@@ -46,7 +48,11 @@ const conMayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.sl
 
 export default async function Agente({ searchParams }: PageProps<"/agente">) {
   const sesion = await exigirUsuario("administrador_obra", "administrativo_obra");
-  const [{ ver }, hechos] = await Promise.all([searchParams, cargarActividad(alcance(sesion.quien))]);
+  const [{ ver }, hechos, cola] = await Promise.all([
+    searchParams,
+    cargarActividad(alcance(sesion.quien)),
+    estadoDeLaCola(alcance(sesion.quien)),
+  ]);
 
   const filtro = FILTROS.find(({ clave }) => clave === ver);
   const visibles = filtro ? hechos.filter(filtro.pasa) : hechos;
@@ -72,6 +78,8 @@ export default async function Agente({ searchParams }: PageProps<"/agente">) {
           Criterios de la obra
         </Link>
       </Encabezado>
+
+      <Cola cola={cola} />
 
       <dl className="mt-7 grid gap-x-8 gap-y-4 border-y border-borde py-5 @3xl:grid-cols-3">
         {ALCANCES.map((alcanceDelAgente) => (
