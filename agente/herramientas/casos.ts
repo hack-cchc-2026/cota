@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { db } from '../../lib/db'
-import { copiaUnTrozo } from '../../lib/reglas'
+import { copiaUnTrozo, ordenarBorrador } from '../../lib/reglas'
 import { AccionPropuesta } from '../../lib/tipos'
 import { actuarPorPermiso } from '../autonomia'
 import { anotarPasos, avisarDelCaso, casoCerrado, guardarCaso, proponerDelCaso, quienResponde } from '../casos'
@@ -27,7 +27,8 @@ export const redactarBorrador = definir({
     nombre: z.string().describe('Título del documento, por ejemplo «Anexo de prórroga de contrato»'),
     texto: z.string(),
   }),
-  async ejecutar({ clave, nombre, texto }, contexto) {
+  async ejecutar({ clave, nombre, texto: escrito }, contexto) {
+    const texto = ordenarBorrador(escrito)
     const s = situacion(contexto, clave)
     const tipo = s.borrador
     if (!tipo) throw new ErrorDeHerramienta('Esta situación no se resuelve con un documento.')

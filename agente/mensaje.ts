@@ -18,6 +18,7 @@ import {
   revisarDiasDelAcuerdo,
   sumarDias,
   type PuntoDelAcuerdo,
+  ordenarBorrador,
 } from '../lib/reglas'
 import type { Evento, Evidencia, ResultadoDeEvento } from '../lib/tipos'
 import { avisarDelCaso, guardarCaso } from './casos'
@@ -349,6 +350,7 @@ async function registrarAcuerdo(
   cita: Evidencia | null,
   nombre: string,
 ): Promise<string[]> {
+  acuerdo.constancia.texto = ordenarBorrador(acuerdo.constancia.texto)
   if (ESPACIO.test(acuerdo.constancia.texto)) {
     throw new Error('La constancia quedó con espacios en blanco.')
   }
