@@ -33,3 +33,12 @@ código mide distinto con las reglas nuevas. Un anexo sin firmar o un archivo qu
 cambia nada.
 
 Antes de integrar cualquier cambio aquí se corre el examen.
+
+## Casos
+
+El agente se hace cargo de cada cosa que encuentra hasta que se cierra: un `Caso` (`lib/tipos/caso.ts`) con qué pasa, la consecuencia, lo que ya hizo, lo que propone con el documento redactado, qué hace si nadie responde y un texto para cada rol.
+
+- `parte.ts`: el parte de la mañana. El reloj lo deja a las 8:00 de cada día de trabajo. Detecta en código (`lib/reglas/parte.ts`), decide qué hacer con cada caso en código (`lib/reglas/seguimiento.ts`: abrir, esperar, recordar, escalar o cerrar) y el modelo redacta.
+- `desvinculacion.ts`: revisión antes de desvincular. Reglas por confirmar en `contenido/legal/desvinculacion.json`; el código decide si frena (`lib/reglas/desvinculacion.ts`).
+- `consulta.ts`: una pregunta, una respuesta, con los hechos que quien pregunta puede ver y sus fuentes.
+- `herramientas/casos.ts`: `redactar_borrador`, `abrir_caso`, `dar_seguimiento`. Las situaciones de la ejecución viven en `situaciones.ts`.
