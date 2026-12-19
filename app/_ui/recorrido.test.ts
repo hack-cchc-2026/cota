@@ -7,6 +7,9 @@ const dia = (n: number) => new Date(2026, 11, n, 10);
 test("cada verbo marca su etapa, con o sin tilde", () => {
   assert.equal(etapaDe("Detecté que no nombra la obra."), "detecte");
   assert.equal(etapaDe("Redacté el anexo de prórroga."), "prepare");
+  assert.equal(etapaDe("Te preparé el anexo para que quedes en orden."), "prepare");
+  assert.equal(etapaDe("Le recordé a Pinturas Soto que falta la firma."), "recorde");
+  assert.equal(etapaDe("Escalé el caso a Rodrigo Ibáñez."), "escale");
   assert.equal(etapaDe("Le propuse a Pinturas Soto enviarlo a firma."), "pedi");
   assert.equal(etapaDe("Dejé su ingreso propuesto para aprobación."), "pedi");
   assert.equal(etapaDe("Dejé un recordatorio para el 22 de diciembre."), "recorde");

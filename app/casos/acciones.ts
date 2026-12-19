@@ -1,6 +1,8 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { adelantarUnDia as adelantar, NoSePuedeAdelantar } from "@/agente/adelantar";
 import { aprobarPropuesta, observarCaso, rechazarPropuesta, RechazoDeCaso } from "@/lib/casos/decidir";
 import { pedirRevisionDeDesvinculacion } from "@/lib/casos/desvincular";
 import { db } from "@/lib/db";
@@ -97,4 +99,22 @@ export async function pedirDesvinculacion(asignacionId: string, datos: FormData)
     redirect(`/legajo/${asignacionId}?falla=${error.falla}`);
   }
   redirect("/casos?desvinculacion=pedida");
+}
+
+/**
+ * Demostración: hace como si hubiera pasado un día en los casos abiertos de la obra, para ver al
+ * agente recordar y escalar sin esperar. Vuelve a `/casos?adelantado=<casos>`, o con `falla`.
+ */
+export async function adelantarUnDia(obraId: string) {
+  const { quien } = await exigirUsuario("administrador_obra");
+  let casos: number;
+  try {
+    ({ casos } = await adelantar(quien, obraId));
+  } catch (error) {
+    if (!(error instanceof NoSePuedeAdelantar)) throw error;
+    redirect("/casos?falla=no_se_puede_adelantar");
+  }
+  revalidatePath("/casos");
+  revalidatePath("/");
+  redirect(`/casos?adelantado=${casos}`);
 }
