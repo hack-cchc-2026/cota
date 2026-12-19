@@ -3,3 +3,38 @@
 Proceso de fondo: toma los eventos de la cola, corre el agente y revisa cada minuto si venció algún plazo.
 
 **Área dueña:** plataforma.
+
+```bash
+pnpm worker
+```
+
+## Cómo circula un evento
+
+1. La web guarda lo que alguien subió y deja una fila en la tabla `Evento` con
+   `encolar()` de `lib/eventos.ts`. La web nunca llama al modelo.
+2. Este proceso toma el evento pendiente más antiguo, lo marca «en proceso» y llama a
+   `procesarEvento` de `agente/procesar.ts`. Es lo único que conoce del agente.
+3. Según lo que devuelve, el evento queda `terminado`, `tope_de_vueltas` o `fallido`.
+
+- Atiende hasta tres eventos a la vez.
+- Si el agente falla, el evento vuelve a la cola y se reintenta más tarde, hasta tres
+  veces. Después queda `fallido`, con el error anotado.
+- Un evento que lleva media hora «en proceso» es de un proceso que se cayó: vuelve a la cola.
+- Con Ctrl+C termina lo que tiene tomado y se detiene.
+
+Necesita `ANTHROPIC_API_KEY` y la misma `ALMACEN_DIR` que la web, porque el agente lee
+de ahí los archivos subidos.
+
+## Lo que falta
+
+El reloj de los plazos (las 9:00 sin asistencia, dos días de ausencia, un contratista que
+no responde, el cierre del mes). Llega con la ficha del día.
+
+## Pruebas
+
+Con un agente de mentira, contra los datos de la demo:
+
+```bash
+pnpm db:seed
+pnpm exec tsx --test worker/cola.test.ts
+```

@@ -27,6 +27,7 @@ pnpm db:up             # Postgres local en el puerto 5435
 pnpm db:push           # aplica el modelo de datos
 pnpm db:seed           # carga los datos inventados de la demo; borra lo que haya
 pnpm dev               # http://localhost:3000
+pnpm worker            # en otra terminal: toma los eventos y corre el agente (pide ANTHROPIC_API_KEY)
 ```
 
 Antes de integrar a `main`: `pnpm type-check`.
