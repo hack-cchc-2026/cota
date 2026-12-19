@@ -1,8 +1,16 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import type { z } from 'zod'
-import { FichaContratoMarco, FichaTrabajador } from '../lib/tipos'
-import { clienteDelModelo, MODELO } from './modelo'
+import { fechaEnChile } from '../lib/reglas'
+import {
+  FichaAsistencia,
+  FichaContratoMarco,
+  FichaMensual,
+  LecturaDeTrabajador,
+  type FichaTrabajador,
+} from '../lib/tipos'
+import { clienteDelModelo, conReintento, MODELO } from './modelo'
+import { resguardar } from './resguardo'
 
 export type Archivo = { contenido: Buffer; mime: string }
 
@@ -38,13 +46,15 @@ function comoBloque({ contenido, mime }: Archivo): Anthropic.ContentBlockParam {
 }
 
 async function leer<F>(archivo: Archivo, ficha: z.ZodType<F>, pedido: string): Promise<F> {
-  const respuesta = await clienteDelModelo().messages.parse({
-    model: MODELO,
-    max_tokens: 16000,
-    system: INSTRUCCIONES,
-    output_config: { effort: 'medium', format: zodOutputFormat(ficha) },
-    messages: [{ role: 'user', content: [comoBloque(archivo), { type: 'text', text: pedido }] }],
-  })
+  const respuesta = await conReintento(() =>
+    clienteDelModelo().messages.parse({
+      model: MODELO,
+      max_tokens: 16000,
+      system: INSTRUCCIONES,
+      output_config: { effort: 'medium', format: zodOutputFormat(ficha) },
+      messages: [{ role: 'user', content: [comoBloque(archivo), { type: 'text', text: pedido }] }],
+    }),
+  )
   if (respuesta.stop_reason !== 'end_turn' || !respuesta.parsed_output) {
     throw new Error(`El lector no terminó de leer el documento (${respuesta.stop_reason}).`)
   }
@@ -52,8 +62,16 @@ async function leer<F>(archivo: Archivo, ficha: z.ZodType<F>, pedido: string): P
 }
 
 /** Contrato de trabajo, anexo o papel del legajo. */
-export function leerDeTrabajador(archivo: Archivo): Promise<FichaTrabajador> {
-  return leer(archivo, FichaTrabajador, 'Llena la ficha de este documento del trabajador.')
+export async function leerDeTrabajador(archivo: Archivo): Promise<FichaTrabajador> {
+  const lectura = await leer(
+    archivo,
+    LecturaDeTrabajador,
+    `Llena la ficha de este documento del trabajador.
+
+- La nacionalidad, la fecha de nacimiento, el pasaporte, el estado civil, la salud y los antecedentes no van en datos, ni en el texto de otro dato. Para el nombre y el RUT copia solo el nombre y solo el número.
+- Si es un certificado de antecedentes, anota solo eso en acredita y deja datos y firmas vacíos.`,
+  )
+  return resguardar(lectura, fechaEnChile())
 }
 
 /** Contrato entre el mandante y el contratista. */
@@ -61,6 +79,31 @@ export function leerContratoMarco(archivo: Archivo): Promise<FichaContratoMarco>
   return leer(
     archivo,
     FichaContratoMarco,
-    'Llena la ficha de este contrato entre la constructora (mandante) y el contratista.',
+    `Llena la ficha de este contrato entre la constructora (mandante) y el contratista, o de un anexo suyo.
+
+- El tipo es contrato_marco si es el contrato completo, anexo si modifica uno anterior y otro si no es ninguno de los dos. De un anexo anota solo lo que cambia, con su valor nuevo: no lo que cita del contrato anterior.
+- alcance_faena es qué incluye y qué no incluye la faena. incluye_precio es si el contratista pone materiales o solo mano de obra, y qué aporta la constructora.
+- entrega_terreno es la fecha de entrega. monto es el precio neto y modalidad, si es a suma alzada, por precios unitarios u otra.
+- documentos_estado_pago son los que se exigen para pagar y hasta qué día se entregan. retenciones incluye el porcentaje, cómo se devuelve y cuándo se puede retener un pago.
+- multas es por qué se aplican y de cuánto son. termino_anticipado son las causales.
+- condiciones_pago, alcance_faena, incluye_precio, documentos_estado_pago, retenciones, multas y termino_anticipado pueden estar en varias cláusulas: anota una fila por cada una, con su cita. Los demás campos van una sola vez.`,
+  )
+}
+
+/** Hoja del libro de asistencia o archivo del control biométrico. */
+export function leerAsistencia(archivo: Archivo): Promise<FichaAsistencia> {
+  return leer(
+    archivo,
+    FichaAsistencia,
+    'Anota la asistencia de esta hoja, una fila por persona. Si un nombre, un RUT o una hora no se lee con seguridad, anótalo en ilegibles: no lo adivines. No anotes diagnósticos ni motivos de salud.',
+  )
+}
+
+/** Papel del cierre de mes: certificado F30-1, planilla de cotizaciones o de pago. */
+export function leerMensual(archivo: Archivo): Promise<FichaMensual> {
+  return leer(
+    archivo,
+    FichaMensual,
+    'Llena la ficha de este papel del cierre de mes. Copia los días y los montos tal como están: no los calcules ni los completes. Si un nombre, un RUT, los días o un monto no se leen con seguridad, anótalo en ilegibles.',
   )
 }

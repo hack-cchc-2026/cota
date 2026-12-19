@@ -7,22 +7,30 @@
     "build": "next build",
     "start": "next start",
     "worker": "tsx worker/index.ts",
+    "produccion": "prisma db push && tsx worker/produccion.ts",
     "type-check": "next typegen && tsc --noEmit",
     "db:up": "docker compose up -d --wait",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
     "examen": "tsx examen/correr.ts",
+    "test": "tsx --test agente/*.test.ts app/_ui/*.test.ts examen/*.test.ts lib/*.test.ts lib/dia/*.test.ts lib/expediente/*.test.ts lib/reglas/*.test.ts lib/vencimientos/*.test.ts",
+    "test:base": "tsx --test lib/permisos/permisos.test.ts worker/cola.test.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
+    "@base-ui/react": "^1.10.0",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "dotenv": "^18.0.10",
+    "lucide-react": "^1.94.0",
+    "motion": "^15.0.3",
     "next": "^16.5.3",
     "pg": "^8.23.1",
+    "prisma": "7.10.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "tsx": "^4.23.16",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -32,9 +40,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "postcss": "^8.5.35",
-    "prisma": "7.10.1",
     "tailwindcss": "^4.3.5",
-    "tsx": "^4.23.16",
     "typescript": "^7.1.2"
   },
   "pnpm": {

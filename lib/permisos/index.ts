@@ -51,25 +51,61 @@ export function alcance(quien: Quien) {
 }
 export type Alcance = ReturnType<typeof alcance>;
 
+// Lo que pasa entre el trabajador y su empleador antes de que haya contrato: la constructora
+// no ve esos hechos en la bitácora ni los avisos que el trabajador le deja a su empleador
+// (las claves son las que escribe `app/trabajador/acciones.ts`).
+const ENTRE_TRABAJADOR_Y_EMPLEADOR = [
+  "enviar_solicitud",
+  "aceptar_consentimiento",
+  "guardar_datos_de_contratacion",
+  "invitar_trabajador",
+  "aceptar_solicitud",
+  "rechazar_solicitud",
+  "renovar_enlace",
+];
+const DEL_TRABAJADOR_A_SU_EMPLEADOR = ["solicitud-enviada:", "objetado:"];
+
 function deMandante(empresaId: string, obra: Prisma.ObraWhereInput) {
   const contratoMarco: Prisma.ContratoMarcoWhereInput = { obra };
-  const documentos: Prisma.DocumentoWhereInput = { obra, tipo: { in: DOCUMENTOS_DEL_MANDANTE } };
+  const documentos: Prisma.DocumentoWhereInput = {
+    obra,
+    OR: [
+      { tipo: { in: DOCUMENTOS_DEL_MANDANTE } },
+      // El certificado F30-1 se guarda como «otro» papel del contrato marco, fuera de la carpeta
+      // de un trabajador. Se emite justamente para que lo vea la empresa principal.
+      { tipo: "otro", asignacionId: null, contratoMarcoId: { not: null } },
+    ],
+  };
+  // Quien solo postuló, o no siguió, todavía no es trabajador del contratista: la constructora
+  // lo ve recién cuando su empleador aceptó la solicitud o lo cargó él mismo.
+  const asignaciones: Prisma.AsignacionWhereInput = {
+    contratoMarco,
+    OR: [{ solicitud: null }, { solicitud: { estado: "aceptada" } }],
+  };
   return {
     empresas: { OR: [{ id: empresaId }, { contratosMarco: { some: contratoMarco } }] },
     obras: obra,
     contratosMarco: contratoMarco,
-    asignaciones: { contratoMarco },
-    trabajadores: { asignaciones: { some: { contratoMarco } } },
+    asignaciones,
+    trabajadores: { asignaciones: { some: asignaciones } },
     documentos,
     firmas: { documento: documentos },
     hallazgos: { obra },
     correcciones: { obra },
     propuestas: { obra },
-    avisos: { obra, paraTrabajadorId: null },
+    // Ve que un contratista recibió un aviso, salvo lo que el trabajador le escribió a su
+    // empleador: que mandó su solicitud o que no está de acuerdo con un documento.
+    avisos: {
+      obra,
+      paraTrabajadorId: null,
+      OR: [{ clave: null }, { NOT: { OR: DEL_TRABAJADOR_A_SU_EMPLEADOR.map((inicio) => ({ clave: { startsWith: inicio } })) } }],
+    },
     fichasDiarias: { contratoMarco },
     registrosDia: { obra },
     cierresMes: { asignacion: { contratoMarco } },
-    bitacora: { obra },
+    // Lo que el trabajador hizo con su solicitud y sus datos de contratación es entre él y su
+    // empleador: el mandante no ve esos datos, y tampoco el hecho.
+    bitacora: { obra, accion: { notIn: [...ENTRE_TRABAJADOR_Y_EMPLEADOR] } },
     // La solicitud, los consentimientos y los datos de previsión, salud y banco son entre
     // el trabajador y su empleador.
     solicitudes: NADA,
@@ -118,7 +154,12 @@ function deContratista(empresaId: string, obraId: string | null) {
 
 function deTrabajador(trabajadorId: string) {
   const asignacion: Prisma.AsignacionWhereInput = { trabajadorId };
-  const documentos: Prisma.DocumentoWhereInput = { asignacion, tipo: { in: DOCUMENTOS_DEL_TRABAJADOR } };
+  // Un borrador del agente no es suyo todavía: lo ve cuando su empleador aprueba enviárselo a firma.
+  const documentos: Prisma.DocumentoWhereInput = {
+    asignacion,
+    tipo: { in: DOCUMENTOS_DEL_TRABAJADOR },
+    OR: [{ origen: "subido" }, { enviadoAFirmaEn: { not: null } }],
+  };
   return {
     empresas: {
       OR: [
@@ -174,10 +215,17 @@ const ACCIONES = {
   confirmar_reglas: ["administrador_obra", "contratista"],
   decidir_sancion: ["administrador_obra"],
   corregir_veredicto: ["administrador_obra", "administrativo_obra"],
+  retirar_criterio: ["administrador_obra"],
+  responder_reclamo: ["administrador_obra", "administrativo_obra"],
+  agregar_contratista: ["administrador_obra"],
+  crear_obra: ["administrador_obra"],
+  reintentar_evento: ["administrador_obra", "administrativo_obra"],
   aprobar_ingreso: ["administrativo_obra"],
   cargar_asistencia: ["administrativo_obra"],
+  conectar_asistencia: ["administrador_obra", "administrativo_obra"],
   cargar_trabajador: ["contratista"],
   cerrar_ficha_del_dia: ["contratista"],
+  enviar_a_firma: ["contratista"],
   cargar_cierre_de_mes: ["contratista"],
 } satisfies Record<string, Rol[]>;
 export type Accion = keyof typeof ACCIONES;
@@ -185,4 +233,13 @@ export type Accion = keyof typeof ACCIONES;
 /** Solo una persona con cuenta hace estas cosas: ni el agente ni el trabajador. */
 export function puede(quien: Quien, accion: Accion): boolean {
   return quien.tipo === "usuario" && (ACCIONES[accion] as Rol[]).includes(quien.rol);
+}
+
+/**
+ * A quiénes puede poner en una obra quien la crea: la gente de su propia constructora. Nunca
+ * alguien de otra empresa, y a nadie si quien pregunta no es de una constructora.
+ */
+export function colegasDe(quien: Quien): Prisma.UsuarioWhereInput {
+  if (quien.tipo !== "usuario" || quien.rol === "contratista") return NADA;
+  return { empresaId: quien.empresaId, rol: { in: ["administrador_obra", "administrativo_obra"] } };
 }

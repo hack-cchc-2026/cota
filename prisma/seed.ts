@@ -2,8 +2,12 @@ import "dotenv/config";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { db } from "@/lib/db";
+import { codigoDePapel as codigoDelPapel } from "@/lib/documentos";
 import { citaExiste, estadoSegun, formatearRut } from "@/lib/reglas";
 import { codigoDeEnlace as enlace } from "@/lib/sesion/firma";
+import { cargarAmonestacion } from "./amonestacion";
+import { HORARIO_DE_LA_OBRA } from "./horario";
+import { cargarNoviembre } from "./noviembre";
 import {
   Estado,
   FichaContratoMarco,
@@ -192,12 +196,10 @@ const RECETAS: Record<string, Receta> = {
   "10": { regla: "firmas_presentes", origen: "codigo", arreglo: "pedir_firma", evidencia: { falta: "firma_trabajador" } },
 };
 
-// Códigos provisorios de los papeles, hasta que exista contenido/legal/legajo.md.
 function codigoDePapel(nombre: string): string {
-  if (/derecho a saber/i.test(nombre)) return "derecho_a_saber";
-  if (/protección personal/i.test(nombre)) return "entrega_epp";
-  if (/reglamento interno/i.test(nombre)) return "reglamento_interno";
-  throw new Error(`Papel del legajo sin código: ${nombre}`);
+  const codigo = codigoDelPapel(nombre);
+  if (!codigo) throw new Error(`Papel del legajo que lib/reglas no conoce: ${nombre}`);
+  return codigo;
 }
 
 // ───────── El contrato marco ─────────
@@ -235,6 +237,7 @@ function leerMarco(texto: string): FichaContratoMarco {
       ),
       dato("fecha_inicio", "2026-11-02", plazo),
       dato("fecha_termino", "2027-04-30", plazo),
+      dato(HORARIO_DE_LA_OBRA.campo, HORARIO_DE_LA_OBRA.valor, HORARIO_DE_LA_OBRA.texto),
       dato("condiciones_pago", "estados de pago mensuales", "El precio se paga por estados de pago mensuales"),
     ],
     condiciones: [
@@ -397,6 +400,7 @@ async function cargar() {
       texto: textoMarco,
       lectura: fichaMarco,
       leidoEn: momento("2026-10-27T09:30:00"),
+      creadoEn: momento("2026-10-27T09:25:00"),
       subidoPorId: "administrador",
     },
   });
@@ -481,6 +485,7 @@ async function cargar() {
           texto: documento.texto,
           lectura: documento.ficha,
           leidoEn: momento("2026-11-05T08:55:00"),
+          creadoEn: momento("2026-11-05T08:50:00"),
           subidoPorId: "contratista",
         })),
         ...caso.papeles
@@ -492,6 +497,7 @@ async function cargar() {
             tipo: "papel_legajo" as const,
             papel: codigoDePapel(papel.nombre),
             nombre: papel.nombre,
+            creadoEn: momento("2026-11-05T08:50:00"),
             subidoPorId: "contratista",
           })),
       ],
@@ -590,6 +596,9 @@ async function cargar() {
     },
   });
 
+  await cargarNoviembre(db);
+  await cargarAmonestacion(db);
+
   return casos;
 }
 
@@ -603,6 +612,8 @@ async function main() {
     `  ${casos.length} casos del examen: ${cuenta("apto")} aptos, ${cuenta("observado")} observados, ${cuenta("no_apto")} no aptos.`,
   );
   console.log(`  Ingreso aprobado: ${INGRESO_APROBADO.size}. Por aprobar: ${cuenta("apto") - INGRESO_APROBADO.size}.`);
+  console.log("  Asistencia de noviembre de 2026 cargada: Jorge Muñoz 21 días, Carlos Fuentes 16, Hernán Poblete 11.");
+  console.log("  Una amonestación a Pinturas Soto espera la decisión del administrador de obra.");
   console.log("  Usuarios de prueba:");
   for (const usuario of await db.usuario.findMany({ orderBy: { creadoEn: "asc" } })) {
     console.log(`    ${usuario.rol.padEnd(20)} ${usuario.email}`);

@@ -4,10 +4,16 @@ import type {
   CampoDeTrabajador,
   Cita,
   Evidencia,
-  FichaContratoMarco,
   FichaTrabajador,
   Hallazgo,
+  ReglasDelMarco,
 } from '../tipos'
+import {
+  elegirAcreditacion,
+  esEnAltura,
+  PAPELES_SEGUN_EL_CASO,
+  type PapelSegunElCaso,
+} from './acreditaciones'
 import { cubreFaena, type Faena } from './faenas'
 import { esFecha } from './fechas'
 import { cabeEn, HORAS_SEMANALES_MAXIMAS, horasSemanales, leerHorario } from './jornada'
@@ -28,6 +34,9 @@ export const REGLAS_FIJAS = [
   'jornada_en_horario',
   'firmas_presentes',
   'legajo_completo',
+  'edad_minima',
+  'permiso_trabajo',
+  'examen_altura',
 ] as const
 export type ReglaFija = (typeof REGLAS_FIJAS)[number]
 
@@ -43,12 +52,14 @@ export type ResultadoDeReglas = {
   pendientes: Pendiente[]
   /** Lo que la razón del veredicto tiene que decir aunque no sea un problema. */
   notas: string[]
+  /** Los papeles que exige el caso y valen hasta una fecha, vencidos o no. */
+  vencimientos: { papel: string; documentoId: string; hasta: string }[]
 }
 
 export type Leido<F> = { documentoId: string; ficha: F }
 
 export type Entrada = {
-  marco: Leido<FichaContratoMarco>
+  marco: Leido<ReglasDelMarco>
   /** null si no hay un contrato de trabajo en el legajo. */
   contrato: Leido<FichaTrabajador> | null
   /** Del más nuevo al más antiguo. */
@@ -57,18 +68,22 @@ export type Entrada = {
   otros: Leido<FichaTrabajador>[]
   papeles: Papel[]
   faenas: Faena[]
+  /** AAAA-MM-DD: un papel vencido no sirve aunque cubriera el primer día. */
+  hoy: string
 }
 
 type Encontrado = { valor: string; cita: Cita }
 
 function buscar<C extends string>(
-  leido: Leido<{ datos: { campo: C; valor: string; pagina: number; texto: string }[] }>,
+  leido: Leido<{
+    datos: { campo: C; valor: string; pagina: number; texto: string; documentoId?: string }[]
+  }>,
   campo: C,
 ): Encontrado | null {
   const dato = leido.ficha.datos.find((d) => d.campo === campo)
   if (!dato) return null
-  const { valor, pagina, texto } = dato
-  return { valor, cita: { clase: 'cita', documentoId: leido.documentoId, pagina, texto } }
+  const { valor, pagina, texto, documentoId = leido.documentoId } = dato
+  return { valor, cita: { clase: 'cita', documentoId, pagina, texto } }
 }
 
 const firmoCon = (ficha: FichaTrabajador, quien: 'trabajador' | 'empleador') =>
@@ -79,13 +94,14 @@ export function aplicarReglasFijas(entrada: Entrada): ResultadoDeReglas {
   const hallazgos: Hallazgo[] = []
   const pendientes: Pendiente[] = []
   const notas: string[] = []
+  const vencimientos: ResultadoDeReglas['vencimientos'] = []
 
   const observar = (
     regla: ReglaFija,
     gravedad: Hallazgo['gravedad'],
     descripcion: string,
     evidencias: Evidencia[],
-    arreglo: Omit<Arreglo, 'documentoId'>,
+    arreglo: Omit<Arreglo, 'documentoId'> | null,
   ) =>
     hallazgos.push({
       origen: 'codigo',
@@ -93,7 +109,7 @@ export function aplicarReglasFijas(entrada: Entrada): ResultadoDeReglas {
       gravedad,
       descripcion,
       evidencias,
-      arreglo: { ...arreglo, documentoId: null },
+      arreglo: arreglo && { ...arreglo, documentoId: null },
     })
   const preguntar = (
     regla: ReglaFija,
@@ -110,7 +126,7 @@ export function aplicarReglasFijas(entrada: Entrada): ResultadoDeReglas {
       [{ clase: 'ausencia', documentoId: null, falta: 'Contrato de trabajo' }],
       { tipo: 'pedir_documento', resumen: 'Pedir al contratista el contrato de trabajo.' },
     )
-    return { hallazgos, pendientes, notas }
+    return { hallazgos, pendientes, notas, vencimientos }
   }
 
   const delMarco = (campo: CampoDeMarco) => buscar(marco, campo)
@@ -141,6 +157,8 @@ export function aplicarReglasFijas(entrada: Entrada): ResultadoDeReglas {
   revisarFuncion()
   revisarSueldo()
   revisarJornada()
+  revisarEdad()
+  revisarAcreditaciones()
 
   for (const quien of ['trabajador', 'empleador'] as const) {
     if (firmoCon(contrato.ficha, quien)) continue
@@ -152,7 +170,7 @@ export function aplicarReglasFijas(entrada: Entrada): ResultadoDeReglas {
       { tipo: 'pedir_firma', resumen: `Pedir la firma del ${quien}.` },
     )
   }
-  return { hallazgos, pendientes, notas }
+  return { hallazgos, pendientes, notas, vencimientos }
 
   function pedirDato(campo: CampoDeTrabajador, nombre: string) {
     const documentoId = contrato!.documentoId
@@ -328,6 +346,76 @@ export function aplicarReglasFijas(entrada: Entrada): ResultadoDeReglas {
       `¿La jornada queda dentro del horario de la obra y no pasa de ${HORAS_SEMANALES_MAXIMAS} horas semanales, sin contar la colación? Si una parte queda fuera, solo cumple con autorización escrita del administrador de obra; si no, observado.`,
       [jornada, horario],
     )
+  }
+
+  function revisarEdad() {
+    const documento = [contrato!, ...entrada.anexos, ...entrada.otros].find(
+      ({ ficha }) => ficha.cumpleEdadMinima === false,
+    )
+    if (!documento) return
+    const { documentoId } = documento
+    observar(
+      'edad_minima',
+      'no_apto',
+      'No cumple la edad mínima para la faena. No se arregla con un anexo.',
+      [{ clase: 'ausencia', documentoId, falta: 'Edad mínima para la faena' }],
+      null,
+    )
+  }
+
+  function revisarAcreditaciones() {
+    const documentos = [contrato!, ...entrada.anexos, ...entrada.otros]
+    const funcion = vigente('funcion')
+    const enAltura = funcion && esEnAltura(`${funcion.valor} ${funcion.cita.texto}`)
+    const [altura, permiso] = PAPELES_SEGUN_EL_CASO
+    if (enAltura) exigir(altura, 'La función es en altura', [funcion.cita])
+    if (documentos.some(({ ficha }) => ficha.exigePermiso)) {
+      exigir(permiso, 'Tiene que acreditar que puede trabajar', [])
+    }
+  }
+
+  function exigir({ tipo, nombre, formas }: PapelSegunElCaso, motivo: string, citas: Cita[]) {
+    const papel = nombre.replace(' vigente', '').toLowerCase()
+    const pedir = { tipo: 'pedir_documento', resumen: `Pedir el ${papel} vigente.` } as const
+    const elegido = elegirAcreditacion(
+      entrada.otros.flatMap(({ documentoId, ficha: { acredita } }) =>
+        acredita ? [{ documentoId, acredita }] : [],
+      ),
+      tipo,
+    )
+    if (!elegido) {
+      const llego = buscarPapel(entrada.papeles, [...formas])
+      observar(
+        tipo,
+        'no_apto',
+        llego
+          ? `${motivo} y el archivo que llegó no acredita el ${papel} o no se puede leer.`
+          : `${motivo} y falta el ${papel} vigente.`,
+        [...citas, { clase: 'ausencia', documentoId: llego?.documentoId ?? null, falta: nombre }],
+        pedir,
+      )
+      return
+    }
+    const { documentoId, acredita } = elegido
+    const { favorable, hasta, pagina, texto } = acredita
+    const cita: Evidencia = texto
+      ? { clase: 'cita', documentoId, pagina, texto }
+      : { clase: 'ausencia', documentoId, falta: 'Fecha de vigencia' }
+    if (favorable === 'no') {
+      observar(tipo, 'no_apto', `El ${papel} no lo habilita para esta faena.`, [...citas, cita], pedir)
+    } else if (favorable === 'no_dice' || !esFecha(hasta)) {
+      const falta = favorable === 'no_dice' ? 'si lo habilita' : 'hasta cuándo vale'
+      observar(tipo, 'no_apto', `El ${papel} no dice ${falta}.`, [...citas, cita], pedir)
+    } else {
+      vencimientos.push({ papel, documentoId, hasta })
+      const inicio = buscar(traslado ?? contrato!, 'fecha_inicio')?.valor ?? ''
+      const desde = inicio > entrada.hoy ? inicio : entrada.hoy
+      if (hasta < desde) {
+        observar(tipo, 'no_apto', `El ${papel} venció el ${hasta.split('-').reverse().join('-')}.`, [...citas, cita], pedir)
+      } else {
+        notas.push(`El ${papel} vale hasta el ${hasta}: queda habilitado solo hasta ese día.`)
+      }
+    }
   }
 
   function revisarPapeles() {

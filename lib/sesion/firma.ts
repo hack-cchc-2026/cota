@@ -33,6 +33,28 @@ export function verificar(valor: string): unknown {
   }
 }
 
+/**
+ * Lo que la sesión de un trabajador guarda de su enlace, sin guardar el enlace: si su empleador
+ * le crea un enlace nuevo, las sesiones abiertas con el anterior dejan de valer.
+ */
+export function huellaDeEnlace(enlace: string): string {
+  return hmac("sesion-de-enlace", enlace).slice(0, 16);
+}
+
+/**
+ * La clave con que el sistema de asistencia de una obra manda sus marcas. Sale del secreto y
+ * del momento en que se conectó: no se guarda, y desconectar y volver a conectar la cambia.
+ */
+export function claveDeAsistencia(obraId: string, conectadaEn: Date): string {
+  return hmac("asistencia", `${obraId}:${conectadaEn.toISOString()}`);
+}
+
+/** Compara dos claves sin que el tiempo de respuesta delate cuánto se parecen. */
+export function mismaClave(esperada: string, recibida: string): boolean {
+  const [a, b] = [Buffer.from(esperada), Buffer.from(recibida)];
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 /** Código del enlace personal de un trabajador: no se puede adivinar sin el secreto. */
 export function codigoDeEnlace(trabajadorId: string): string {
   return hmac("enlace", trabajadorId).slice(0, 24);

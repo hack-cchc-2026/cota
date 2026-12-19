@@ -1,1 +1,142 @@
 @import "tailwindcss";
+
+/*
+ * Tres capas: valores crudos, variables con nombre de uso y componentes.
+ * Los componentes usan solo las de uso (bg-superficie, text-texto-suave…), nunca un
+ * valor crudo. Para cambiar de marca se toca solo este archivo.
+ */
+
+/* 1. Valores crudos. El azul es el de la tinta de un timbre; los grises llevan un tinte suyo. */
+:root {
+  --tinta-50: oklch(0.985 0.003 265);
+  --tinta-100: oklch(0.968 0.006 265);
+  --tinta-150: oklch(0.952 0.007 265);
+  --tinta-200: oklch(0.918 0.008 265);
+  --tinta-300: oklch(0.84 0.012 265);
+  --tinta-500: oklch(0.52 0.018 265);
+  --tinta-600: oklch(0.44 0.02 265);
+  --tinta-texto: oklch(0.22 0.025 265);
+
+  --timbre-600: oklch(0.46 0.2 266);
+  --timbre-700: oklch(0.4 0.2 266);
+
+  --verde-500: oklch(0.58 0.14 152);
+  --ambar-500: oklch(0.74 0.15 75);
+  --rojo-500: oklch(0.57 0.21 27);
+}
+
+/* 2. Variables de uso. La plataforma se ve siempre en modo día. */
+:root {
+  color-scheme: light;
+  --fondo: var(--tinta-100);
+  --superficie: oklch(1 0 0);
+  --papel: oklch(1 0 0);
+  --hundido: var(--tinta-150);
+  --realce: var(--tinta-50);
+  --borde: var(--tinta-200);
+  --borde-fuerte: var(--tinta-300);
+  --texto: var(--tinta-texto);
+  --texto-suave: var(--tinta-600);
+  --texto-tenue: var(--tinta-500);
+  --primario: var(--timbre-600);
+  --primario-fuerte: var(--timbre-700);
+  --primario-suave: oklch(0.46 0.2 266 / 0.08);
+  --sobre-primario: oklch(1 0 0);
+  --bien: var(--verde-500);
+  --bien-suave: oklch(0.58 0.14 152 / 0.1);
+  --ojo: var(--ambar-500);
+  --ojo-suave: oklch(0.74 0.15 75 / 0.14);
+  --mal: var(--rojo-500);
+  --mal-suave: oklch(0.57 0.21 27 / 0.08);
+  --velo: oklch(0.2 0.03 265 / 0.32);
+  --sombra-flota: 0 28px 64px -24px oklch(0.2 0.05 265 / 0.28), 0 2px 8px oklch(0.2 0.05 265 / 0.06);
+}
+
+/* 3. Lo que ven los componentes. */
+@theme inline {
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-papel: var(--papel);
+  --color-hundido: var(--hundido);
+  --color-realce: var(--realce);
+  --color-borde: var(--borde);
+  --color-borde-fuerte: var(--borde-fuerte);
+  --color-texto: var(--texto);
+  --color-texto-suave: var(--texto-suave);
+  --color-texto-tenue: var(--texto-tenue);
+  --color-primario: var(--primario);
+  --color-primario-fuerte: var(--primario-fuerte);
+  --color-primario-suave: var(--primario-suave);
+  --color-sobre-primario: var(--sobre-primario);
+  --color-bien: var(--bien);
+  --color-bien-suave: var(--bien-suave);
+  --color-ojo: var(--ojo);
+  --color-ojo-suave: var(--ojo-suave);
+  --color-mal: var(--mal);
+  --color-mal-suave: var(--mal-suave);
+  --color-velo: var(--velo);
+
+  --font-sans: var(--fuente), ui-sans-serif, system-ui, sans-serif;
+  /* El documento se muestra como papel: es lo único que no va en la letra de la aplicación. */
+  --font-papel: Charter, "Bitstream Charter", "Iowan Old Style", "Sitka Text", Cambria, Georgia, serif;
+
+  --shadow-flota: var(--sombra-flota);
+}
+
+@theme {
+  /* Escala corta: 13, 15, 16, 19, 22, 28, 34. */
+  --text-13: 0.8125rem;
+  --text-13--line-height: 1.45;
+  --text-15: 0.9375rem;
+  --text-15--line-height: 1.5;
+  --text-16: 1rem;
+  --text-16--line-height: 1.55;
+  --text-19: 1.1875rem;
+  --text-19--line-height: 1.35;
+  --text-22: 1.375rem;
+  --text-22--line-height: 1.25;
+  --text-22--letter-spacing: -0.015em;
+  --text-28: 1.75rem;
+  --text-28--line-height: 1.15;
+  --text-28--letter-spacing: -0.02em;
+  --text-34: 2.125rem;
+  --text-34--line-height: 1.1;
+  --text-34--letter-spacing: -0.025em;
+
+  /* El radio sigue al tamaño de la pieza. */
+  --radius-chico: 8px;
+  --radius-fila: 12px;
+  --radius-bloque: 20px;
+  --radius-grande: 26px;
+
+  /* Una sola curva: rápida al inicio y suave al final. */
+  --ease-salida: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  body {
+    background: var(--fondo);
+    color: var(--texto);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primario);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--primario-suave);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

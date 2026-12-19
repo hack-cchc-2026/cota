@@ -12,6 +12,6 @@ export async function GET(_pedido: Request, { params }: RouteContext<"/t/[enlace
       headers: { "content-type": "text/plain; charset=utf-8" },
     });
   }
-  await abrirSesion("trabajador", trabajador.id);
+  await abrirSesion("trabajador", trabajador.id, enlace);
   redirect("/trabajador");
 }

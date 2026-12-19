@@ -1,11 +1,33 @@
 import { db } from '../lib/db'
-import { fechaEnChile } from '../lib/reglas'
-import { Evento, type ProcesarEvento, type ResultadoDeEvento } from '../lib/tipos'
+import {
+  fechaEnChile,
+  fechaLarga,
+  horaEnChile,
+  limiteDelMes,
+  mesAnterior,
+  nombreDelMes,
+} from '../lib/reglas'
+import {
+  Evento,
+  FichaContratoMarco,
+  type ProcesarEvento,
+  type ResultadoDeEvento,
+} from '../lib/tipos'
 import type { Evento as FilaDeEvento } from '../prisma/generated/client'
 import { anotar, correrBucle } from './bucle'
-import { abrirContexto } from './contexto'
-import { HERRAMIENTAS } from './herramientas'
-import { reglasDelMarco } from './lecturas'
+import { abrirContexto, alcanceDe, buscarAsignacion, type Contexto } from './contexto'
+import { comoFecha, cruzarYGuardar, registrarMarcas, repartoDelDia } from './dia'
+import {
+  HERRAMIENTAS,
+  HERRAMIENTAS_DEL_DIA,
+  HERRAMIENTAS_DEL_MES,
+  HERRAMIENTAS_DEL_PLAZO,
+} from './herramientas'
+import { fichaDeAsistencia } from './lecturas'
+import { afectados, recibirMarco } from './marco'
+import { cerrarMes, explicarCalculo, pedidosAnteriores, recibirPapeles } from './mes'
+import { reunirPedido } from './plazos'
+import { avisarVencimientos, pedirAsistencia, pedirFicha } from './reloj'
 import { sistema } from './sistema'
 
 type EventoDe<T extends Evento['tipo']> = Extract<Evento, { tipo: T }>
@@ -39,17 +61,61 @@ async function atender(evento: Evento): Promise<Salida> {
       return leerMarco(evento)
     case 'documentos_recibidos':
       return revisarDocumentos(evento)
-    default:
-      throw new Error(`El agente todavía no atiende eventos de tipo ${evento.tipo}.`)
+    case 'asistencia_recibida':
+      return revisarAsistencia(evento)
+    case 'ficha_diaria_recibida':
+      return revisarFicha(evento)
+    case 'cierre_de_mes_recibido': {
+      const contexto = await abrirContexto(evento, evento.contratoMarcoId)
+      await recibirPapeles(contexto, evento.documentos, evento.periodo)
+      return revisarMes(contexto, evento.periodo)
+    }
+    case 'plazo_vencido': {
+      const { plazo, contratoMarcoId, asignacionId, pedido, paso } = evento
+      if (plazo === 'sin_asistencia' && paso) {
+        await pedirAsistencia(evento, paso)
+        return { estado: 'terminado', vueltas: 0 }
+      }
+      if (contratoMarcoId && plazo === 'sin_ficha' && paso) {
+        await pedirFicha(await abrirContexto(evento, contratoMarcoId), evento, paso)
+        return { estado: 'terminado', vueltas: 0 }
+      }
+      if (contratoMarcoId && asignacionId && plazo === 'papel_por_vencer') {
+        return revisarVencimiento(await abrirContexto(evento, contratoMarcoId), evento, asignacionId)
+      }
+      if (contratoMarcoId && plazo === 'cierre_de_mes') {
+        const contexto = await abrirContexto(evento, contratoMarcoId)
+        return revisarMes(contexto, mesAnterior(evento.fecha))
+      }
+      if (contratoMarcoId && plazo === 'contratista_no_responde' && pedido) {
+        return insistir(await abrirContexto(evento, contratoMarcoId), pedido)
+      }
+      throw new Error(`El agente todavía no atiende el plazo ${plazo} de este evento.`)
+    }
   }
 }
 
-// Extraer las reglas no necesita decisiones: basta el lector, sin pasar por el bucle.
 async function leerMarco(evento: EventoDe<'contrato_marco_recibido'>): Promise<Salida> {
   const contexto = await abrirContexto(evento, evento.contratoMarcoId)
-  const { documentoId, ficha } = await reglasDelMarco(contexto, evento.documentoId)
-  await anotar(contexto, 'leer_contrato_marco', { documentoId }, ficha)
-  return { estado: 'terminado', vueltas: 0 }
+  const { documentoId } = evento
+  const lectura = await recibirMarco(contexto, documentoId)
+  const revisar = lectura ? await afectados(contexto, lectura) : []
+  const ids = revisar.map((a) => a.id)
+  const cambios = lectura?.cambios ?? []
+  await anotar(contexto, 'leer_contrato_marco', { documentoId }, { cambios, afectados: ids })
+  if (ids.length === 0) return { estado: 'terminado', vueltas: 0 }
+
+  return dictaminar(contexto, ids, {
+    evento: 'Cambió el contrato marco',
+    cambios: cambios.map(({ nombre, antes, ahora }) => ({ dato: nombre, antes, ahora })),
+    trabajadores: revisar.map(({ id, trabajador, veredicto, veredictoRazon, ingreso }) => ({
+      asignacionId: id,
+      nombre: trabajador.nombre,
+      veredictoAnterior: veredicto,
+      razonAnterior: veredictoRazon,
+      ingreso,
+    })),
+  })
 }
 
 async function revisarDocumentos(evento: EventoDe<'documentos_recibidos'>): Promise<Salida> {
@@ -63,11 +129,8 @@ async function revisarDocumentos(evento: EventoDe<'documentos_recibidos'>): Prom
     throw new Error('El evento trae trabajadores que no son de este contrato marco.')
   }
 
-  const pedido = JSON.stringify({
+  return dictaminar(contexto, ids, {
     evento: 'Llegaron documentos de trabajadores',
-    hoy: fechaEnChile(),
-    obra: contexto.marco.obra.nombre,
-    contratista: contexto.marco.contratista.razonSocial,
     trabajadores: asignaciones.map(({ id, trabajador }) => ({
       asignacionId: id,
       nombre: trabajador.nombre,
@@ -76,15 +139,265 @@ async function revisarDocumentos(evento: EventoDe<'documentos_recibidos'>): Prom
         .map((d) => d.documentoId),
     })),
   })
+}
 
+async function revisarVencimiento(
+  contexto: Contexto,
+  evento: EventoDe<'plazo_vencido'>,
+  asignacionId: string,
+): Promise<Salida> {
+  const vencidos = await avisarVencimientos(contexto, evento, asignacionId)
+  await anotar(contexto, 'revisar_vencimientos', { asignacionId }, { vencidos })
+  if (vencidos.length === 0) return { estado: 'terminado', vueltas: 0 }
+
+  const { trabajador, veredicto } = await buscarAsignacion(contexto, asignacionId)
+  contexto.porAvisar.add('contratista')
+  return dictaminar(contexto, [asignacionId], {
+    evento: 'Venció un papel de un trabajador que ya está en la obra',
+    trabajadores: [
+      { asignacionId, nombre: trabajador.nombre, veredictoAnterior: veredicto, vencidos },
+    ],
+  })
+}
+
+/** Deja un veredicto por trabajador, con sus arreglos y avisos. */
+function dictaminar(contexto: Contexto, ids: string[], pedido: object): Promise<Salida> {
   return correrBucle({
     contexto,
     herramientas: HERRAMIENTAS,
     sistema: sistema(),
-    pedido,
+    pedido: JSON.stringify({
+      hoy: fechaEnChile(new Date(contexto.evento.creadoEn)),
+      obra: contexto.marco.obra.nombre,
+      contratista: contexto.marco.contratista.razonSocial,
+      ...pedido,
+    }),
     loQueFalta: () => {
       const faltan = ids.filter((id) => !contexto.dictaminadas.has(id))
-      return faltan.length > 0 ? `Falta registrar el veredicto de: ${faltan.join(', ')}.` : null
+      if (faltan.length > 0) return `Falta registrar el veredicto de: ${faltan.join(', ')}.`
+      const sinAvisar = [...contexto.porAvisar].filter((quien) => !contexto.avisados.has(quien))
+      if (sinAvisar.includes('mandante')) {
+        return 'Falta avisar hoy al administrador de obra, con escalar, de quienes lo pide la nota de su veredicto.'
+      }
+      return sinAvisar.length > 0 ? 'Falta avisar al contratista con enviar_aviso.' : null
+    },
+  })
+}
+
+// La hoja es de toda la obra: se reparte entre los contratos marco y cada cruce corre aparte, para
+// que a un contratista nunca le llegue gente de otro.
+async function revisarAsistencia(evento: EventoDe<'asistencia_recibida'>): Promise<Salida> {
+  const { obraId, fecha, porCuentaDe } = evento
+  const documento = await db.documento.findFirst({
+    where: { AND: [{ id: evento.documentoId, tipo: 'asistencia', obraId }, alcanceDe(evento).documentos] },
+    include: { obra: true },
+  })
+  if (!documento || porCuentaDe.rol !== 'mandante') {
+    throw new Error('La asistencia no existe o no es de una obra de esta constructora.')
+  }
+  const ficha = await fichaDeAsistencia(documento)
+  if (ficha.fecha && ficha.fecha !== fecha) {
+    throw new Error(`La hoja es del ${ficha.fecha} y se subió como la del ${fecha}.`)
+  }
+  if (ficha.filas.length === 0) {
+    throw new Error('El archivo no trae a ninguna persona: no parece una hoja de asistencia.')
+  }
+  await db.documento.update({ where: { id: documento.id }, data: { fecha: comoFecha(fecha) } })
+  await registrarMarcas(obraId, fecha, { documentoId: documento.id, ficha })
+
+  const { marcoIds, sinContratista } = await repartoDelDia(obraId, fecha)
+  if (sinContratista.length > 0) {
+    const clave = `${evento.id}:sin-contratista`
+    const personas = sinContratista.map(
+      (r) => `- ${r.nombre}, RUT ${r.rut}${r.horaEntrada ? `, entrada a las ${r.horaEntrada}` : ''}`,
+    )
+    await db.aviso.upsert({
+      where: { clave },
+      update: {},
+      create: {
+        clave,
+        tipo: 'escalamiento',
+        obraId,
+        eventoId: evento.id,
+        paraEmpresaId: documento.obra.mandanteId,
+        asunto: 'Marcaron asistencia sin estar registrados',
+        texto: `El ${fechaLarga(fecha)} estas personas marcaron entrada en ${documento.obra.nombre} y no están registradas con ningún contratista:\n${personas.join('\n')}\n\nLa hoja no permite saber con quién vienen. Usted decide si siguen en la obra mientras se aclara.`,
+      },
+    })
+  }
+  const salidas = await Promise.all(marcoIds.map((id) => cruzarMarco(evento, id)))
+  return {
+    estado: salidas.some((s) => s.estado !== 'terminado') ? 'tope_de_vueltas' : 'terminado',
+    vueltas: salidas.reduce((total, s) => total + s.vueltas, 0),
+  }
+}
+
+async function revisarFicha(evento: EventoDe<'ficha_diaria_recibida'>): Promise<Salida> {
+  const ficha = await db.fichaDiaria.findFirst({
+    where: {
+      AND: [
+        {
+          id: evento.fichaDiariaId,
+          contratoMarcoId: evento.contratoMarcoId,
+          fecha: comoFecha(evento.fecha),
+          cerradaEn: { not: null },
+        },
+        alcanceDe(evento).fichasDiarias,
+      ],
+    },
+  })
+  if (!ficha) throw new Error('La ficha del día no existe o todavía no está cerrada.')
+  return cruzarMarco(evento, evento.contratoMarcoId)
+}
+
+async function cruzarMarco(
+  evento: EventoDe<'asistencia_recibida' | 'ficha_diaria_recibida'>,
+  contratoMarcoId: string,
+): Promise<Salida> {
+  const contexto = await abrirContexto(evento, contratoMarcoId)
+  const { hayFicha, nuevos, pendientes } = await cruzarYGuardar(contexto, evento.fecha)
+  await anotar(contexto, 'cruzar_dia', { fecha: evento.fecha }, { nuevos, pendientes })
+  // Un día cuadrado no molesta a nadie: ni siquiera hace falta el modelo.
+  if (nuevos.length === 0 && pendientes.length === 0) return { estado: 'terminado', vueltas: 0 }
+
+  const pedido = JSON.stringify({
+    evento: 'Se cruzó la asistencia del día',
+    fecha: evento.fecha,
+    hoy: fechaEnChile(),
+    obra: contexto.marco.obra.nombre,
+    contratista: contexto.marco.contratista.razonSocial,
+    fichaDelContratista: hayFicha ? 'ya llegó' : 'todavía no llega',
+    hallazgos: nuevos.map(({ regla, registroDiaId, descripcion, arreglo }) => ({
+      regla,
+      registroDiaId,
+      descripcion,
+      arreglo: arreglo?.resumen ?? null,
+    })),
+    pendientes,
+    avisarA: [...contexto.porAvisar],
+  })
+  return correrBucle({
+    contexto,
+    herramientas: HERRAMIENTAS_DEL_DIA,
+    sistema: sistema(),
+    pedido,
+    loQueFalta: () => {
+      const faltan = [...contexto.porAvisar].filter((quien) => !contexto.avisados.has(quien))
+      if (contexto.pendientesDelDia.size > 0) {
+        return `Falta juzgar: ${[...contexto.pendientesDelDia.keys()].join(', ')}.`
+      }
+      return faltan.length > 0 ? `Falta avisar a: ${faltan.join(', ')}.` : null
+    },
+  })
+}
+
+async function revisarMes(contexto: Contexto, periodo: string): Promise<Salida> {
+  const { evento, marco } = contexto
+  // Manda el día en que llegó el evento: si se atiende tarde, el contratista no pierde su plazo.
+  const hoy = fechaEnChile(new Date(evento.creadoEn))
+  const mes = nombreDelMes(periodo)
+  const { cierres, hallazgos, vencido, pendiente } = await cerrarMes(contexto, periodo, hoy)
+  await anotar(contexto, 'cruzar_mes', { periodo }, { cierres, hallazgos, retencion: contexto.retencion })
+
+  if (hallazgos.length === 0) {
+    // Al vencer el plazo no se repite lo que ya se dijo cuando llegaron los papeles.
+    if (evento.tipo !== 'plazo_vencido') await avisarMesCuadrado(contexto, mes, cierres.length, pendiente)
+    return { estado: 'terminado', vueltas: 0 }
+  }
+  if (contexto.porAvisar.size === 0) return { estado: 'terminado', vueltas: 0 }
+
+  const { retencion } = contexto
+  return correrBucle({
+    contexto,
+    herramientas: HERRAMIENTAS_DEL_MES,
+    sistema: sistema(),
+    pedido: JSON.stringify({
+      evento:
+        evento.tipo === 'plazo_vencido'
+          ? 'Venció el plazo para entregar los papeles del mes'
+          : 'Llegaron papeles del cierre de mes',
+      mes,
+      hoy,
+      plazoDelContratista: limiteDelMes(periodo),
+      plazoVencido: vencido,
+      pedidosAnterioresAlContratista: await pedidosAnteriores(contexto, periodo),
+      obra: marco.obra.nombre,
+      contratista: marco.contratista.razonSocial,
+      hallazgos: hallazgos.map(({ regla, descripcion, arreglo }) => ({
+        regla,
+        descripcion,
+        arreglo: arreglo?.resumen ?? null,
+      })),
+      retencionPorProponer: retencion && {
+        monto: retencion.monto,
+        calculo: explicarCalculo(retencion),
+        loQueDiceElContrato: FichaContratoMarco.safeParse(marco.reglas)
+          .data?.datos
+          .filter((d) => d.campo === 'retenciones')
+          .map((d) => d.texto),
+      },
+      avisarA: [...contexto.porAvisar],
+    }),
+    loQueFalta: () => {
+      if (retencion && !contexto.retencionPropuesta) return 'Falta proponer la retención.'
+      const faltan = [...contexto.porAvisar].filter((quien) => !contexto.avisados.has(quien))
+      return faltan.length > 0 ? `Falta avisar a: ${faltan.join(', ')}.` : null
+    },
+  })
+}
+
+async function insistir(
+  contexto: Contexto,
+  pedido: NonNullable<EventoDe<'plazo_vencido'>['pedido']>,
+): Promise<Salida> {
+  const { evento, marco } = contexto
+  const { paso } = pedido
+  const resumen = await reunirPedido(contexto, pedido)
+  await anotar(contexto, 'revisar_pedido', pedido, resumen)
+  // Se respondió mientras tanto: no se recuerda algo ya resuelto.
+  if (!resumen) return { estado: 'terminado', vueltas: 0 }
+
+  const destinatario = paso === 'recordar' ? 'contratista' : 'mandante'
+  const ahora = new Date(evento.creadoEn)
+  return correrBucle({
+    contexto,
+    herramientas: HERRAMIENTAS_DEL_PLAZO[paso],
+    sistema: sistema(),
+    pedido: JSON.stringify({
+      evento: 'El contratista no ha respondido un pedido',
+      ahora: `${fechaLarga(fechaEnChile(ahora))}, ${horaEnChile(ahora)}`,
+      toca: paso === 'recordar' ? 'recordarle al contratista' : 'avisar al administrador de obra',
+      obra: marco.obra.nombre,
+      contratista: marco.contratista.razonSocial,
+      ...resumen,
+    }),
+    loQueFalta: () => (contexto.avisados.has(destinatario) ? null : 'Falta enviar el mensaje.'),
+  })
+}
+
+async function avisarMesCuadrado(
+  { evento, marco }: Contexto,
+  mes: string,
+  personas: number,
+  hayRetencionPendiente: boolean,
+) {
+  const clave = `${evento.id}:mes-cuadrado`
+  const gente = personas === 1 ? 'La persona que marcó' : `Las ${personas} personas que marcaron`
+  const texto = `${marco.contratista.razonSocial} entregó el F30-1 y las planillas de ${mes} de ${marco.obra.nombre}. ${gente} asistencia ${personas === 1 ? 'aparece' : 'aparecen'} con sus días cotizados.`
+  await db.aviso.upsert({
+    where: { clave },
+    update: {},
+    create: {
+      clave,
+      tipo: 'aviso',
+      obraId: marco.obraId,
+      contratoMarcoId: marco.id,
+      eventoId: evento.id,
+      paraEmpresaId: marco.obra.mandanteId,
+      asunto: `El cierre de ${mes} cuadra`,
+      texto: hayRetencionPendiente
+        ? `${texto}\n\nHay una propuesta de retención de ese mes sin decidir. La diferencia que la motivó ya no aparece en los papeles nuevos.`
+        : texto,
     },
   })
 }

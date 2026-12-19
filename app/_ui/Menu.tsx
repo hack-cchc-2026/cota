@@ -1,0 +1,192 @@
+"use client";
+
+import { Dialog } from "@base-ui/react/dialog";
+import { Tooltip } from "@base-ui/react/tooltip";
+import { Bell, CalendarCheck, LayoutDashboard, ReceiptText, Scale, LogOut, Menu as IconoMenu, PanelLeftClose, PanelLeftOpen, ScanSearch, UserPlus, Users, X } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { cx } from "./estilos";
+import { Marca } from "./Marca";
+
+const ICONOS = { inicio: LayoutDashboard, gente: Users, dia: CalendarCheck, mes: ReceiptText, sancion: Scale, agente: ScanSearch, cargar: UserPlus, alerta: Bell } as const;
+
+/** `tambien`: otras direcciones que cuentan como estar en este destino. */
+export type Destino = { href: string; nombre: string; icono: keyof typeof ICONOS; tambien?: string[] };
+
+type Props = {
+  destinos: Destino[];
+  nombre: string;
+  rol: string;
+  empresa: string;
+  plegadoAlEntrar: boolean;
+  salir: () => Promise<void>;
+};
+
+const TRAZO = 1.75;
+
+/** El destino activo es el más específico que calza con la dirección. */
+function activoEn(destinos: Destino[], ruta: string) {
+  const calza = (base: string) => ruta === base || ruta.startsWith(`${base}/`);
+  const largo = ({ href, tambien = [] }: Destino) => Math.max(0, ...[href, ...tambien].filter(calza).map((base) => base.length));
+  const mejor = destinos.toSorted((a, b) => largo(b) - largo(a))[0];
+  return (mejor && largo(mejor) > 0 ? mejor : destinos[0])?.href;
+}
+
+export function Menu({ destinos, nombre, rol, empresa, plegadoAlEntrar, salir }: Props) {
+  const ruta = usePathname();
+  const activo = activoEn(destinos, ruta);
+  const [plegado, setPlegado] = useState(plegadoAlEntrar);
+  const [cajon, setCajon] = useState(false);
+
+  function plegar() {
+    const nuevo = !plegado;
+    setPlegado(nuevo);
+    document.cookie = `menu=${nuevo ? "plegado" : "abierto"}; path=/; max-age=31536000; samesite=lax`;
+  }
+
+  const lista = (angosto: boolean, alElegir?: () => void) => (
+    <nav aria-label="Secciones">
+      <ul className="space-y-0.5">
+        {destinos.map((destino) => {
+          const Icono = ICONOS[destino.icono];
+          const esActivo = destino.href === activo;
+          const enlace = (
+            <Link
+              href={destino.href}
+              onClick={alElegir}
+              aria-current={esActivo ? "page" : undefined}
+              aria-label={angosto ? destino.nombre : undefined}
+              className={cx(
+                "flex h-10 items-center gap-3 rounded-fila text-15 transition-colors duration-150",
+                angosto ? "w-10 justify-center" : "px-3",
+                esActivo ? "bg-primario-suave font-medium text-primario" : "text-texto-suave hover:bg-hundido hover:text-texto",
+              )}
+            >
+              <Icono size={20} strokeWidth={TRAZO} aria-hidden className="shrink-0" />
+              {!angosto && destino.nombre}
+            </Link>
+          );
+          return (
+            <li key={destino.href}>
+              {angosto ? (
+                <Tooltip.Root>
+                  <Tooltip.Trigger render={enlace} />
+                  <Tooltip.Portal>
+                    <Tooltip.Positioner side="right" sideOffset={10}>
+                      <Tooltip.Popup className="rounded-chico bg-texto px-2.5 py-1.5 text-13 text-superficie shadow-flota transition-[opacity,scale] duration-150 ease-salida data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0">
+                        {destino.nombre}
+                      </Tooltip.Popup>
+                    </Tooltip.Positioner>
+                  </Tooltip.Portal>
+                </Tooltip.Root>
+              ) : (
+                enlace
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+
+  const cuenta = (angosto: boolean) => (
+    <div className={cx("flex items-center gap-2", angosto && "flex-col")}>
+      {!angosto && (
+        <div className="min-w-0 flex-1 leading-tight">
+          <p className="truncate text-15 font-medium">{nombre}</p>
+          <p className="truncate text-13 text-texto-suave">{rol}</p>
+        </div>
+      )}
+      <form action={salir}>
+        <button
+          aria-label="Salir"
+          title="Salir"
+          className="flex size-10 cursor-pointer items-center justify-center rounded-full text-texto-suave transition-colors duration-150 hover:bg-hundido hover:text-texto"
+        >
+          <LogOut size={20} strokeWidth={TRAZO} aria-hidden />
+        </button>
+      </form>
+    </div>
+  );
+
+  return (
+    <Tooltip.Provider delay={200}>
+      {/* Escritorio: menú fijo a la izquierda, plegable a íconos. */}
+      <aside
+        className={cx(
+          "sticky top-0 hidden h-dvh shrink-0 flex-col px-3 py-4 transition-[width] duration-200 ease-salida md:flex",
+          plegado ? "w-16" : "w-60",
+        )}
+      >
+        <div className={cx("flex h-10 items-center", plegado ? "justify-center" : "justify-between pl-2")}>
+          {!plegado && (
+            <span className="flex items-center gap-2.5 text-15 font-medium">
+              <Marca className="size-6 text-primario" />
+              La plataforma
+            </span>
+          )}
+          <button
+            onClick={plegar}
+            aria-label={plegado ? "Abrir el menú" : "Plegar el menú"}
+            aria-expanded={!plegado}
+            title={plegado ? "Abrir el menú" : "Plegar el menú"}
+            className="flex size-10 cursor-pointer items-center justify-center rounded-full text-texto-suave transition-colors duration-150 hover:bg-hundido hover:text-texto"
+          >
+            {plegado ? (
+              <PanelLeftOpen size={20} strokeWidth={TRAZO} aria-hidden />
+            ) : (
+              <PanelLeftClose size={20} strokeWidth={TRAZO} aria-hidden />
+            )}
+          </button>
+        </div>
+
+        <div className="mt-6 flex-1">
+          {!plegado && <p className="mb-2 truncate px-3 text-13 text-texto-tenue">{empresa}</p>}
+          {lista(plegado)}
+        </div>
+
+        <div className={cx("border-t border-borde pt-3", !plegado && "pl-3")}>{cuenta(plegado)}</div>
+      </aside>
+
+      {/* Teléfono: una barra arriba y el menú como cajón. */}
+      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-borde bg-superficie px-3 md:hidden">
+        <Dialog.Root open={cajon} onOpenChange={setCajon}>
+          <Dialog.Trigger
+            aria-label="Abrir el menú"
+            className="flex size-10 cursor-pointer items-center justify-center rounded-full text-texto hover:bg-hundido"
+          >
+            <IconoMenu size={20} strokeWidth={TRAZO} aria-hidden />
+          </Dialog.Trigger>
+          <Dialog.Portal>
+            <Dialog.Backdrop className="fixed inset-0 z-30 bg-velo transition-opacity duration-200 ease-salida data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
+            <Dialog.Popup className="fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col bg-superficie px-3 py-3 shadow-flota transition-transform duration-[240ms] ease-salida data-[ending-style]:-translate-x-full data-[starting-style]:-translate-x-full">
+              <div className="flex h-10 items-center justify-between pl-2">
+                <Dialog.Title className="flex items-center gap-2.5 text-15 font-medium">
+                  <Marca className="size-6 text-primario" />
+                  La plataforma
+                </Dialog.Title>
+                <Dialog.Close
+                  aria-label="Cerrar el menú"
+                  className="flex size-10 cursor-pointer items-center justify-center rounded-full text-texto-suave hover:bg-hundido"
+                >
+                  <X size={20} strokeWidth={TRAZO} aria-hidden />
+                </Dialog.Close>
+              </div>
+              <div className="mt-6 flex-1">
+                <p className="mb-2 truncate px-3 text-13 text-texto-tenue">{empresa}</p>
+                {lista(false, () => setCajon(false))}
+              </div>
+              <div className="border-t border-borde pt-3 pl-3">{cuenta(false)}</div>
+            </Dialog.Popup>
+          </Dialog.Portal>
+        </Dialog.Root>
+        <span className="flex items-center gap-2 text-15 font-medium">
+          <Marca className="size-5 text-primario" />
+          La plataforma
+        </span>
+        <span className="size-10" aria-hidden />
+      </header>
+    </Tooltip.Provider>
+  );
+}

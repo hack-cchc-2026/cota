@@ -3,6 +3,7 @@ import path from 'node:path'
 import { z } from 'zod'
 
 const CASOS = path.join(process.cwd(), 'examen', 'casos')
+const PROPUESTOS = path.join(CASOS, 'propuestos')
 const CONTRATO_MARCO = path.join(process.cwd(), 'contenido', 'obra', 'contrato-marco.md')
 
 export type DocumentoDeCaso = {
@@ -71,6 +72,16 @@ export function leerCaso(id: string, crudo: string): Caso {
     .map((linea) => encontrar(linea, /^- (.+): (.+)$/, `el estado de «${linea}»`))
     .filter(([, estado]) => !/^falta/i.test(estado!))
     .map(([papel, estado]): DocumentoDeCaso => {
+      // El examen de altura y el permiso no los firma el trabajador: valen hasta una fecha.
+      const [, hasta] = estado!.match(/^vigente hasta el (\d+ de \w+ de \d{4})/i) ?? []
+      if (hasta) {
+        const resultado = /examen/i.test(papel!) ? 'Resultado: apto para trabajo en altura física.' : 'Autoriza a trabajar en Chile.'
+        return {
+          tipo: 'papel_legajo',
+          nombre: papel!,
+          texto: `${papel}\n\nNombre: ${nombre}. RUT: ${rut}.\n${resultado}\nVigente hasta el ${hasta}.`,
+        }
+      }
       const firma = /^firmado/i.test(estado!) ? `[firmado] ${nombre}` : '[sin firma]'
       return {
         tipo: 'papel_legajo',
@@ -101,6 +112,36 @@ export function cargarCasos(pedidos: string[]): Caso[] {
         throw new Error(`examen/casos/${archivo}: ${(error as Error).message}`)
       }
     })
+}
+
+/**
+ * Los casos que obra propuso y todavía no entran al examen. Los que piden un papel que vence se
+ * rinden también con el papel puesto y un certificado de antecedentes: ahí el trabajador es apto.
+ */
+export function cargarPropuestos(): { propuestos: Caso[]; conElPapel: Caso[] } {
+  const crudos = readdirSync(PROPUESTOS)
+    .filter((archivo) => /^\d+-.*\.md$/.test(archivo))
+    .sort()
+    .map((archivo) => ({
+      id: archivo.replace(/\.md$/, ''),
+      crudo: readFileSync(path.join(PROPUESTOS, archivo), 'utf8'),
+    }))
+  return {
+    propuestos: crudos.map(({ id, crudo }) => leerCaso(id, crudo)),
+    conElPapel: crudos
+      .filter(({ crudo }) => crudo.includes(': **falta**'))
+      .map(({ id, crudo }) => ({
+        ...leerCaso(
+          `${id}-con-el-papel`,
+          crudo.replace(
+            ': **falta**',
+            ': vigente hasta el 30 de junio de 2027\n- Certificado de antecedentes: firmado por el trabajador',
+          ),
+        ),
+        esperado: 'apto',
+        motivo: 'Trae el papel vigente y el certificado de antecedentes no cuenta.',
+      })),
+  }
 }
 
 export function cargarContratoMarco(): string {
