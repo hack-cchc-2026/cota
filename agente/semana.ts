@@ -5,6 +5,7 @@ import type { EventoNuevo } from '../lib/eventos'
 import { alcance } from '../lib/permisos'
 import { fechaEnChile, fechaLarga, horaEnChile } from '../lib/reglas'
 import {
+  aQuienEspera,
   comparar,
   diasEntre,
   lineaHonesta,
@@ -73,11 +74,19 @@ export async function contarSemana(
           AND: [
             ver.casos,
             deLaObra,
-            { estado: { in: ['esperando_respuesta', 'escalado', 'esperando_aprobacion'] }, abiertoEn: { lt: hasta } },
+            { abiertoEn: { lt: hasta } },
+            {
+              OR: [
+                { estado: { in: ['esperando_respuesta', 'escalado', 'esperando_aprobacion'] } },
+                // Un caso abierto con plazo y sin propuesta, como el de alguien que no pudo entrar, también espera a alguien.
+                { estado: 'abierto', plazo: { not: null } },
+              ],
+            },
           ],
         },
         include: {
           contratoMarco: { include: { contratista: true } },
+          asignacion: { select: { veredicto: true, ingreso: true } },
           pasos: { where: { creadoEn: { lt: hasta } }, orderBy: { creadoEn: 'desc' }, take: 1 },
         },
         orderBy: { abiertoEn: 'asc' },
@@ -87,20 +96,24 @@ export async function contarSemana(
     filas.find(es)?._count ?? 0
   const quieto = (c: (typeof vivos)[number]) => diasEntre(c.pasos[0]?.creadoEn ?? c.abiertoEn, hasta)
   // El resumen le habla a quien lo lee: su propia empresa es «usted».
-  const contratistaDe = (c: (typeof vivos)[number]) =>
-    d.contratistaId ? 'usted' : (c.contratoMarco?.contratista.razonSocial ?? 'el contratista')
+  const esperaA = (c: (typeof vivos)[number], decide = PropuestaDelCaso.safeParse(c.propuesta).data?.decide) =>
+    aQuienEspera(
+      { decide, faltaAprobarIngreso: c.asignacion?.veredicto === 'apto' && c.asignacion.ingreso === 'pendiente' },
+      Boolean(d.contratistaId),
+      c.contratoMarco?.contratista.razonSocial ?? 'el contratista',
+    )
 
   const sinRespuesta: Pendiente[] = vivos
-    .filter((c) => c.estado === 'esperando_respuesta')
-    .map((c) => ({ titulo: c.titulo, quien: contratistaDe(c), dias: quieto(c) }))
+    .filter((c) => c.estado === 'esperando_respuesta' || (c.estado === 'abierto' && c.propuesta === null))
+    .map((c) => ({ titulo: c.titulo, quien: esperaA(c), dias: quieto(c) }))
   const enOtrasManos = vivos.flatMap((c): NumerosDeLaSemana['enOtrasManos'] => {
     if (c.estado === 'escalado') {
       const quien = d.contratistaId ? 'el administrador de obra' : 'usted'
       return [{ titulo: c.titulo, quien, dias: quieto(c), porque: 'escalado' as const }]
     }
     if (c.estado !== 'esperando_aprobacion') return []
-    const decide = PropuestaDelCaso.safeParse(c.propuesta).data?.decide
-    const quien = decide === 'contratista' ? contratistaDe(c) : d.contratistaId ? 'la constructora' : 'usted'
+    // Una aprobación sin parte que la decida la decide la constructora.
+    const quien = esperaA(c, PropuestaDelCaso.safeParse(c.propuesta).data?.decide ?? 'mandante')
     return [{ titulo: c.titulo, quien, dias: quieto(c), porque: 'aprobacion' as const }]
   })
 

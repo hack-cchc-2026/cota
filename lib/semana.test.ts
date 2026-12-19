@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  aQuienEspera,
   cifrasDe,
   cifrasInventadas,
   comparar,
@@ -166,4 +167,17 @@ test("lo que espera respuesta desde hoy no dice «0 días»", () => {
 test("sin documentos, el texto del código no dice «revisé 0 documentos»", () => {
   const { texto } = textoDelCodigo("Edificio Torre B", { ...vacia, casosAbiertos: 2 }, null);
   assert.match(texto, /^Esta semana en Edificio Torre B no llegaron documentos que revisar, abrí 2 casos y cerré 0\./);
+});
+
+test("cada caso espera a quien le toca, dicho para quien lee", () => {
+  assert.equal(aQuienEspera({ decide: "mandante" }, false, "Pinturas Soto"), "usted");
+  assert.equal(aQuienEspera({ decide: "mandante" }, true, "Pinturas Soto"), "la constructora");
+  assert.equal(aQuienEspera({ decide: "contratista" }, false, "Pinturas Soto"), "Pinturas Soto");
+  assert.equal(aQuienEspera({ decide: "contratista" }, true, "Pinturas Soto"), "usted");
+  assert.equal(aQuienEspera({}, false, "Pinturas Soto"), "Pinturas Soto");
+});
+
+test("si solo falta aprobar el ingreso, el caso espera a la constructora", () => {
+  assert.equal(aQuienEspera({ decide: "contratista", faltaAprobarIngreso: true }, false, "Pinturas Soto"), "usted");
+  assert.equal(aQuienEspera({ faltaAprobarIngreso: true }, true, "Pinturas Soto"), "la constructora");
 });
