@@ -203,7 +203,8 @@ Se obtuvo con `grep -rn "POR CONFIRMAR"` sobre `agente` y `contenido/obra`. Ning
 - [[04-seguridad-accidentes-licencias]] (SEG1 a SEG5)
 - [[05-habilitacion-extranjeros-menores-altura-antecedentes]] (HAB1 a HAB4)
 - [[06-firma-electronica-y-prueba]] (FIR1 a FIR5)
-- [[07-datos-personales]] (DAT1 a DAT6)
+- [[07-datos-personales]]
+- [[09-datos-personales-estandar-2027]] (lo exigible hoy frente al estándar de diseño desde 2027-10-15; manda sobre la ficha 07 en diseño) (DAT1 a DAT6)
 - [[08-contrato-marco-y-alcance-de-la-plataforma]] (PLA1 a PLA4)
 
 **Auditoría:** [[2026-12-19-auditoria-de-fichas]]
