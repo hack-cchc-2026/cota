@@ -86,6 +86,8 @@ proyecto.
   después las alertas. Una alerta junta a todos los que están en lo mismo, dice qué falla
   y a quién le toca, y lleva a la lista ya filtrada. Lo que no pide nada de nadie no es
   alerta. La barra usa los colores de estado y siempre va con su leyenda.
+  Las primeras alertas son las del día (`estadoDelDiaPorContrato`): la ficha que el
+  contratista no ha cerrado y la asistencia que no se ha subido.
 - **El agente a la vista** (`Actividad.tsx`): la bitácora se cuenta en frases. Las filas
   de una misma vuelta del agente se juntan en un hecho con su resumen y sus pasos. El
   inicio muestra lo último y `/agente` lo muestra todo. El contratista no ve la bitácora:

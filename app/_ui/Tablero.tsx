@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { EstadoDelDiaPorContrato } from "@/lib/dia";
 import type { Rol } from "@/prisma/generated/enums";
 import { Barra, Leyenda } from "./Barra";
 import { CONSECUENCIA, ORDEN, type Consecuencia } from "./consecuencia";
@@ -56,10 +57,59 @@ type Contrato = {
   contratista: { razonSocial: string };
 };
 
-/** Lo que hoy necesita a alguien, en el orden en que le importa a quien mira. */
-function alertasDe(gente: Persona[], contratos: Contrato[], rol: Rol): Alerta[] {
-  const esContratista = rol === "contratista";
+/** Lo que falta del día de hoy: la ficha que cierra el contratista y la asistencia que sube la constructora. */
+function alertasDelDia(dia: EstadoDelDiaPorContrato[], rol: Rol): Alerta[] {
+  const esperados = dia.filter(({ seEspera }) => seEspera);
+  const sinFicha = esperados.filter(({ fichaCerradaEn }) => !fichaCerradaEn);
+  const sinAsistencia = esperados.filter(({ asistenciaSubida }) => !asistenciaSubida);
   const alertas: Alerta[] = [];
+
+  if (rol === "contratista") {
+    for (const { contratoMarcoId, obra } of sinFicha) {
+      alertas.push({
+        clave: `ficha-${contratoMarcoId}`,
+        punto: "bg-ojo",
+        titulo: `Todavía no cierras la ficha de hoy en ${obra}.`,
+        detalle: "Declara quién vino y en qué faena trabajó. Con eso el agente cruza la asistencia con los contratos.",
+        accion: { nombre: "Cerrar la ficha", href: "/contratista/ficha", principal: true },
+      });
+    }
+    return alertas;
+  }
+
+  if (sinAsistencia.length > 0) {
+    alertas.push({
+      clave: "asistencia",
+      punto: "bg-ojo",
+      titulo: `Falta la asistencia de hoy de ${enumerar(sinAsistencia.map(({ contratista }) => contratista))}.`,
+      detalle:
+        rol === "administrativo_obra"
+          ? "Sube la foto del libro o el archivo del día. El agente la cruza con la ficha y los contratos."
+          : "La sube el administrativo de obra. Sin ella, el agente no puede cruzar quién entró.",
+      accion: {
+        nombre: rol === "administrativo_obra" ? "Subir asistencia" : "Ver el día",
+        href: "/asistencia",
+        principal: rol === "administrativo_obra",
+      },
+    });
+  }
+  if (sinFicha.length > 0) {
+    const uno = sinFicha.length === 1;
+    alertas.push({
+      clave: "ficha",
+      punto: "bg-ojo",
+      titulo: `${enumerar(sinFicha.map(({ contratista }) => contratista))} todavía no ${uno ? "cierra" : "cierran"} la ficha de hoy.`,
+      detalle: "Es lo que el contratista declara: quién vino y en qué faena. El agente se lo recuerda si no llega.",
+      accion: { nombre: "Ver el día", href: "/asistencia" },
+    });
+  }
+  return alertas;
+}
+
+/** Lo que hoy necesita a alguien, en el orden en que le importa a quien mira. */
+function alertasDe(gente: Persona[], contratos: Contrato[], dia: EstadoDelDiaPorContrato[], rol: Rol): Alerta[] {
+  const esContratista = rol === "contratista";
+  const alertas: Alerta[] = alertasDelDia(dia, rol);
 
   for (const consecuencia of ORDEN[rol].filter((una) => CON_ALERTA.includes(una))) {
     const personas = gente.filter((persona) => persona.consecuencia === consecuencia);
@@ -136,15 +186,17 @@ function alertasDe(gente: Persona[], contratos: Contrato[], rol: Rol): Alerta[] 
 export function Alertas({
   gente,
   contratos,
+  dia,
   rol,
   className,
 }: {
   gente: Persona[];
   contratos: Contrato[];
+  dia: EstadoDelDiaPorContrato[];
   rol: Rol;
   className?: string;
 }) {
-  const alertas = alertasDe(gente, contratos, rol);
+  const alertas = alertasDe(gente, contratos, dia, rol);
   return (
     <section aria-labelledby="alertas" className={className}>
       <h2 id="alertas" className="flex items-baseline gap-2.5 text-19 font-medium">

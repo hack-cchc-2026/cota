@@ -13,16 +13,19 @@ const DESTINOS: Record<Rol, Destino[]> = {
   administrador_obra: [
     { href: "/administrador", nombre: "Inicio", icono: "inicio" },
     { href: "/trabajadores", nombre: "Trabajadores", icono: "gente", tambien: ["/legajo", "/expediente"] },
+    { href: "/asistencia", nombre: "Asistencia", icono: "dia" },
     { href: "/agente", nombre: "Agente", icono: "agente" },
   ],
   administrativo_obra: [
     { href: "/administrativo", nombre: "Inicio", icono: "inicio" },
     { href: "/trabajadores", nombre: "Trabajadores", icono: "gente", tambien: ["/legajo", "/expediente"] },
+    { href: "/asistencia", nombre: "Asistencia", icono: "dia" },
     { href: "/agente", nombre: "Agente", icono: "agente" },
   ],
   contratista: [
     { href: "/contratista", nombre: "Inicio", icono: "inicio" },
     { href: "/trabajadores", nombre: "Mi gente", icono: "gente", tambien: ["/legajo"] },
+    { href: "/contratista/ficha", nombre: "Ficha del día", icono: "dia" },
     { href: "/contratista/cargar", nombre: "Cargar trabajador", icono: "cargar" },
   ],
 };
