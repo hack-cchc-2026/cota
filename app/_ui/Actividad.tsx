@@ -226,6 +226,10 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
       return `No siguió con la solicitud${de}.`;
     case "completar_borrador":
       return `Completó el borrador que redactó el agente${trabajador ? ` para ${trabajador}` : ""}.`;
+    case "aprobar_caso":
+      return `Aprobó lo que el agente proponía en un caso${de}.`;
+    case "rechazar_caso":
+      return `Rechazó lo que el agente proponía en un caso${de}${typeof entrada.motivo === "string" ? `: «${entrada.motivo}»` : ""}.`;
     case "enviar_a_firma":
       return `Aprobó enviar a firma un documento${de}. Firma simulada.`;
     case "cerrar_ficha_del_dia":
