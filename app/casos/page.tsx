@@ -12,14 +12,16 @@ import { alcance, puede } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
 import { adelantarUnDia, aprobarCaso, observar, pedirParte, rechazarCaso } from "./acciones";
 import { LoQueHaceSolo, OfertasDelAgente } from "./Autonomia";
+import { CerradosPorElAgente } from "./Cerrados";
 import { aTarjeta } from "./tarjeta";
 
 export default async function Casos({ searchParams }: PageProps<"/casos">) {
   const sesion = await exigirUsuario("administrador_obra", "administrativo_obra", "contratista");
   const consulta = await searchParams;
 
-  const [guardados, obras] = await Promise.all([
+  const [guardados, cerrados, obras] = await Promise.all([
     casosDe(sesion.quien),
+    casosDe(sesion.quien, { cerrados: true }),
     // El parte lo pide la constructora, por obra. El servidor vuelve a comprobar el permiso al pedirlo.
     puede(sesion.quien, "pedir_parte")
       ? db.obra.findMany({ where: alcance(sesion.quien).obras, orderBy: { nombre: "asc" }, select: { id: true, nombre: true } })
@@ -196,6 +198,8 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
           {documento && <div className="hidden @4xl:block">{panelDelDocumento}</div>}
         </div>
       )}
+
+      <CerradosPorElAgente quien={sesion.quien} cerrados={cerrados} />
 
       <LoQueHaceSolo sesion={sesion} consulta={consulta} />
     </Marco>

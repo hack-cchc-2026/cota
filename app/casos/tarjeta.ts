@@ -76,7 +76,11 @@ export async function aTarjeta(caso: CasoVisto, ver?: Alcance): Promise<Caso> {
       : null,
     siNoRespondes: rechazada
       ? "Vuelvo a proponer tomando en cuenta lo que se respondió."
-      : [caso.siguientePaso ?? "Sigo el caso hasta que se cierre.", caso.plazo ? `Plazo: ${fechaCorta(caso.plazo)}.` : ""]
+      : [
+          // El texto puede llegar sin punto final; sin él, el plazo queda pegado a la frase.
+          (caso.siguientePaso ?? "Sigo el caso hasta que se cierre.").replace(/([^.!?])\s*$/, "$1."),
+          caso.plazo ? `Plazo: ${fechaCorta(caso.plazo)}.` : "",
+        ]
           .filter(Boolean)
           .join(" "),
     documentos: documento && propuesta ? [{ id: documento.id, nombre: documento.nombre, texto: await textoDe(documento) }] : [],
