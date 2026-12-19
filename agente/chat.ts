@@ -3,13 +3,13 @@ import { z } from 'zod'
 import { db } from '../lib/db'
 import { cierreDelMes } from '../lib/mes'
 import type { Alcance } from '../lib/permisos'
-import { fechaEnChile, fechaLarga, mesAnterior, nombreDelMes, pesos, reunirMarco } from '../lib/reglas'
+import { despiertaAlAgente, fechaEnChile, fechaLarga, mesAnterior, nombreDelMes, pesos, reunirMarco } from '../lib/reglas'
 import type { Evento, ResultadoDeEvento } from '../lib/tipos'
 import { vencimientos } from '../lib/vencimientos'
 import { instruccionesDeObra } from './contenido'
 import { alcanceDe } from './contexto'
 import { marcoLeido } from './lecturas'
-import { clienteDelModelo, conReintento, contar, modeloDelAgente } from './modelo'
+import { clienteDelModelo, conReintento, contar, modeloLector } from './modelo'
 
 // El agente en el chat de la obra. No cambia nada de lo que ya hace: sus avisos, veredictos y
 // propuestas siguen saliendo por donde siempre. Aquí responde cuando le preguntan, con los hechos
@@ -17,6 +17,10 @@ import { clienteDelModelo, conReintento, contar, modeloDelAgente } from './model
 // y como sugerencia (agente/instrucciones/15-conversacion.md). Corre siempre con el alcance del
 // contratista de la conversación, porque lo que diga lo leen las dos partes: así no puede contar
 // nada que él no pueda ver.
+//
+// Para no gastar: está apagado salvo con AGENTE_EN_EL_CHAT=1, lee solo los mensajes que pasan el
+// filtro de lib/reglas/chat.ts (le hablan, un pedido con plazo o un posible dato de salud) y usa el
+// modelo de los lectores, el más barato.
 
 type DelChat = Extract<Evento, { tipo: 'mensaje_del_chat' }>
 type Salida = Pick<ResultadoDeEvento, 'estado' | 'vueltas'>
@@ -202,7 +206,7 @@ async function responder(evento: DelChat, ver: Alcance, mensaje: { id: string; a
   const hechos = await hechosDelContratista(ver, evento.contratoMarcoId, hoy)
   const respuesta = await conReintento(async () =>
     contar(await clienteDelModelo().messages.parse({
-      model: modeloDelAgente(),
+      model: modeloLector(),
       max_tokens: 4000,
       system: `${COMO_RESPONDER}\n\n${LIMITES}\n\nCómo te comportas en esta obra (tus instrucciones, como referencia):\n\n${instruccionesDeObra()}`,
       output_config: { effort: 'low', format: zodOutputFormat(Respuesta) },
@@ -265,7 +269,7 @@ async function leer(
   const deLaConstructora = mensaje.empresaId !== marco.contratistaId
   const respuesta = await conReintento(async () =>
     contar(await clienteDelModelo().messages.parse({
-      model: modeloDelAgente(),
+      model: modeloLector(),
       max_tokens: 4000,
       system: `${COMO_LEER}\n\n${LIMITES}\n\nCómo te comportas en esta obra (tus instrucciones, como referencia):\n\n${instruccionesDeObra()}`,
       output_config: { effort: 'low', format: zodOutputFormat(Lectura) },
@@ -333,6 +337,8 @@ async function leer(
 }
 
 export async function conversarEnElChat(evento: DelChat): Promise<Salida> {
+  // Apagado si no se enciende: cada mensaje que pasa el filtro es una llamada al modelo.
+  if (process.env['AGENTE_EN_EL_CHAT'] !== '1') return { estado: 'terminado', vueltas: 0 }
   const ver = alcanceDe(evento)
   const [marco, mensaje] = await Promise.all([
     db.contratoMarco.findFirst({
@@ -344,6 +350,10 @@ export async function conversarEnElChat(evento: DelChat): Promise<Salida> {
   if (!marco) throw new Error('La conversación no existe o está fuera del alcance del contratista.')
   if (!mensaje || mensaje.contratoMarcoId !== marco.id || mensaje.retiradoEn) return { estado: 'terminado', vueltas: 0 }
   if (evento.motivo === 'pregunta') return responder(evento, ver, mensaje)
-  if (evento.motivo === 'lectura' && mensaje.usuarioId) return leer(evento, ver, marco, mensaje)
+  // Lo demás pasa primero por un filtro de código: solo un pedido con plazo o un posible dato de
+  // salud llega al modelo. Un saludo o una coordinación no gasta nada.
+  if (evento.motivo === 'lectura' && mensaje.usuarioId && despiertaAlAgente(mensaje.texto)) {
+    return leer(evento, ver, marco, mensaje)
+  }
   return { estado: 'terminado', vueltas: 0 }
 }
