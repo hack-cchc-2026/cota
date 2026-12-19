@@ -870,6 +870,8 @@ enum EstadoPermisoAgente {
 model PermisoDelAgente {
   id     String              @id @default(cuid())
   obraId String
+  // La propuesta la decide un contratista para su propia gente: el permiso es de su contrato marco.
+  contratoMarcoId String?
   // `<tipo de caso>:<acción>`, por ejemplo `contrato_por_vencer:enviar_a_firma`.
   clase  String
   estado EstadoPermisoAgente
@@ -883,6 +885,7 @@ model PermisoDelAgente {
   motivoRetiro  String?
 
   @@index([obraId, clase])
+  @@index([contratoMarcoId, clase])
 }
 
 // ───────── La semana del agente: rinde cuentas de lo que hizo ─────────
