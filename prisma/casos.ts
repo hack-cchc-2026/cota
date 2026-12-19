@@ -214,5 +214,13 @@ export async function completarCasos(db: typeof Base): Promise<string[]> {
     await cargarCotizacionesPendientes(db);
     agregado.push("las cotizaciones pendientes de noviembre de Hernán Poblete");
   }
+  // Antes de separar los textos por lado, el motivo de un rechazo quedaba a la vista de las
+  // dos partes. Esos pasos pasan a ser solo del lado de quien rechazó.
+  const separados = await db.$executeRaw`
+    UPDATE "PasoCaso" p
+    SET "soloPara" = CASE WHEN u.rol = 'contratista' THEN 'contratista' ELSE 'mandante' END
+    FROM "Usuario" u
+    WHERE u.id = p."usuarioId" AND p."soloPara" IS NULL AND p.texto LIKE '% rechazó la propuesta: «%'`;
+  if (separados > 0) agregado.push(`la separación por lado de ${separados} rechazos anteriores`);
   return agregado;
 }
