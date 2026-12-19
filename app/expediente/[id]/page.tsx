@@ -10,6 +10,7 @@ import { Estado, Veredicto } from "@/app/_ui/Veredicto";
 import { expedienteDeObra, type EstadoDePapel, type Fila } from "@/lib/expediente";
 import { alcance } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
+import { Meses } from "./Meses";
 
 // Lo que está al día se calla; lo que falta se ve hueco, porque el papel no está.
 const ESTADO: Record<EstadoDePapel, { nombre: string; punto: string; suave?: boolean }> = {
@@ -196,6 +197,7 @@ export default async function ExpedienteDeObra({ params, searchParams }: PagePro
               );
             })}
           </div>
+          <Meses meses={expediente.meses} className="mt-12" />
         </>
       )}
     </Marco>

@@ -4,6 +4,14 @@ import { COLUMNAS, filaDe, resumir } from "./filas";
 
 export * from "./filas";
 
+export type EstadoDelMes = "al_dia" | "dias_sin_cotizar" | "sin_cotizaciones";
+
+/** Un mes está al día cuando se cotizaron al menos los días que la persona trabajó. */
+export function estadoDelMes({ diasTrabajados, diasCotizados }: { diasTrabajados: number; diasCotizados: number | null }): EstadoDelMes {
+  if (diasCotizados == null) return "sin_cotizaciones";
+  return diasCotizados < diasTrabajados ? "dias_sin_cotizar" : "al_dia";
+}
+
 /**
  * El expediente de una obra: cada contratista con sus trabajadores y, por trabajador, qué
  * documentos tiene al día y cuáles faltan. Sale filtrado por el alcance de quien mira.
@@ -28,6 +36,31 @@ export async function expedienteDeObra(ver: Alcance, obraId: string) {
     },
   });
 
+  // Los meses ya cerrados: días trabajados contra días cotizados y pagados. Sin montos.
+  const cierres = await db.cierreMes.findMany({
+    where: { AND: [ver.cierresMes, { asignacion: { contratoMarco: { obraId } } }] },
+    orderBy: [{ periodo: "desc" }, { asignacion: { trabajador: { nombre: "asc" } } }],
+    include: {
+      asignacion: {
+        select: {
+          id: true,
+          trabajador: { select: { nombre: true, rut: true } },
+          contratoMarco: { select: { contratista: { select: { razonSocial: true } } } },
+        },
+      },
+    },
+  });
+  const meses = cierres.map((cierre) => ({
+    periodo: cierre.periodo,
+    asignacionId: cierre.asignacion.id,
+    contratista: cierre.asignacion.contratoMarco.contratista.razonSocial,
+    trabajador: cierre.asignacion.trabajador,
+    diasTrabajados: cierre.diasTrabajados,
+    diasCotizados: cierre.diasCotizados,
+    diasPagados: cierre.diasPagados,
+    estado: estadoDelMes(cierre),
+  }));
+
   const grupos = contratos.map((contrato) => {
     const filas = contrato.asignaciones.map(filaDe);
     return {
@@ -43,6 +76,7 @@ export async function expedienteDeObra(ver: Alcance, obraId: string) {
     columnas: COLUMNAS,
     grupos,
     resumen: resumir(grupos.flatMap(({ filas }) => filas)),
+    meses,
   };
 }
 export type Expediente = NonNullable<Awaited<ReturnType<typeof expedienteDeObra>>>;

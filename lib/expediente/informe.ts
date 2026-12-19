@@ -1,4 +1,5 @@
-import type { Expediente, EstadoDePapel } from "./index";
+import { nombreDelMes } from "@/lib/reglas";
+import type { EstadoDelMes, EstadoDePapel, Expediente } from "./index";
 
 const ESTADO: Record<EstadoDePapel, string> = {
   al_dia: "Al día",
@@ -6,6 +7,11 @@ const ESTADO: Record<EstadoDePapel, string> = {
   sin_firma: "Sin firma",
   con_observacion: "Con observación",
   en_revision: "En revisión",
+};
+const MES: Record<EstadoDelMes, string> = {
+  al_dia: "Al día",
+  dias_sin_cotizar: "Días sin cotizar",
+  sin_cotizaciones: "No aparece en las cotizaciones",
 };
 const VEREDICTO = { apto: "Apto", observado: "Observado", no_apto: "No apto" } as const;
 const INGRESO = { pendiente: "Por decidir", aprobado: "Aprobado", rechazado: "Rechazado" } as const;
@@ -20,9 +26,10 @@ const celda = (valor: string | number | null) => {
 
 /**
  * El expediente de una obra como planilla: una fila por trabajador con el estado de cada
- * documento. Trae solo lo que la constructora ya ve en pantalla.
+ * documento y, debajo, los meses cerrados con los días trabajados y cotizados. Trae solo lo
+ * que la constructora ya ve en pantalla.
  */
-export function informeEnCsv({ obra, columnas, grupos }: Expediente, fecha: string): string {
+export function informeEnCsv({ obra, columnas, grupos, meses }: Expediente, fecha: string): string {
   const lineas: (string | number | null)[][] = [
     [`Informe de documentos laborales, ${obra.nombre}`],
     [`Al ${fecha}`],
@@ -41,6 +48,23 @@ export function informeEnCsv({ obra, columnas, grupos }: Expediente, fecha: stri
         fila.pendientes,
       ]),
     ),
+    ...(meses.length === 0
+      ? []
+      : [
+          [],
+          ["Días trabajados y cotizados por mes"],
+          ["Mes", "Contratista", "Trabajador", "RUT", "Días trabajados", "Días cotizados", "Días pagados", "Estado"],
+          ...meses.map((mes) => [
+            nombreDelMes(mes.periodo),
+            mes.contratista,
+            mes.trabajador.nombre,
+            mes.trabajador.rut,
+            mes.diasTrabajados,
+            mes.diasCotizados,
+            mes.diasPagados,
+            MES[mes.estado],
+          ]),
+        ]),
   ];
   return lineas.map((linea) => linea.map(celda).join(";")).join("\r\n") + "\r\n";
 }
