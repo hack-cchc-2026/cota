@@ -62,6 +62,9 @@ test('un mes cuadrado no tiene hallazgos ni retención', () => {
 test('si toda su gente estaba ausente y falta la planilla, se pide la planilla y no la asistencia', () => {
   assert.deepEqual(cruzar([papel('f30_1')], [], [CARLOS]).reglas, ['falta_planilla:'])
   assert.deepEqual(cruzar([papel('f30_1')], []).reglas, ['falta_planilla:', 'sin_asistencia:'])
+  // Nadie trabajó: no hay pago de ese mes que retener.
+  assert.equal(cruzar([papel('f30_1')], [], [CARLOS]).retencion, null)
+  assert.notEqual(cruzar([papel('f30_1')], []).retencion, null)
   // Si la planilla trae a alguien más, ahí sí falta saber si vino.
   assert.deepEqual(cruzar([papel('f30_1'), planilla([fila(CARLOS, 16), fila(JORGE, 21)])], [], [CARLOS]).reglas, ['sin_asistencia:'])
 })

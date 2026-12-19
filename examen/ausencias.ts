@@ -26,7 +26,7 @@ const CONTRATO_HASTA = (valor: string) => ({
 const CIERRES_QUE_SE_MIRAN = ['2026-12-14', '2027-01-06']
 
 async function dar(obra: Obra, momento: Date, ademas: { evento: EventoNuevo; clave: string }[] = []) {
-  const vencidos = (await plazosVencidos(momento, obra.id)).filter((v) => 'plazo' in v.evento && (v.evento.plazo.startsWith('ausencia_') || (v.evento.plazo === 'cierre_del_dia' && CIERRES_QUE_SE_MIRAN.includes(v.evento.fecha)) || (v.evento.plazo === 'papeles_del_mes' && v.evento.fecha.startsWith('2027-03'))))
+  const vencidos = (await plazosVencidos(momento, obra.id)).filter((v) => 'plazo' in v.evento && (v.evento.plazo.startsWith('ausencia_') || (v.evento.plazo === 'cierre_del_dia' && CIERRES_QUE_SE_MIRAN.includes(v.evento.fecha)) || (v.evento.plazo === 'papeles_del_mes' && v.evento.fecha >= '2027-03')))
   const ids: string[] = []
   for (const { evento, clave } of [...ademas, ...vencidos]) {
     const { id } = await encolar(db, evento, clave)
@@ -186,6 +186,7 @@ async function recorrer(obra: Obra, nota: (linea: string, bien?: boolean) => voi
   nota('con la gente ausente todo el mes, igual le recuerda los papeles', papeles.length === 1 && papeles[0]!.paraEmpresaId === obra.contratista.id && /1 persona tuvo una ausencia justificada/.test(papeles[0]!.texto) && !/permiso/i.test(papeles[0]!.texto))
   mostrar(papeles)
   nota('y no se repite', (await dar(obra, en('2027-03-08', '09:00'))).length === 0)
+  nota('el día 10 todavía no le avisa a la constructora', (await dar(obra, en('2027-03-10', '18:00'))).length === 0)
   const delMes = (clase: 'f30_1' | 'planilla_cotizaciones') =>
     db.documento.create({
       data: {
@@ -196,12 +197,32 @@ async function recorrer(obra: Obra, nota: (linea: string, bien?: boolean) => voi
         },
       },
     })
+  const sinPapeles = await dar(obra, en('2027-03-11', '09:00'))
+  nota('el 11, si no llegaron, le avisa a la constructora sin proponer retener', sinPapeles.length === 1 && sinPapeles[0]!.paraEmpresaId === obra.mandante.id && /Falta el certificado F30-1[^]*Falta la planilla[^]*no propongo retener/.test(sinPapeles[0]!.texto) && !/permiso/i.test(sinPapeles[0]!.texto))
+  mostrar(sinPapeles)
+  nota('y no se repite', (await dar(obra, en('2027-03-12', '09:00'))).length === 0)
+  nota('no queda ninguna propuesta de retención de ese mes', (await db.propuesta.count({ where: { obraId: obra.id, estado: 'pendiente' } })) === 0)
   const entregados = [(await delMes('f30_1')).id, (await delMes('planilla_cotizaciones')).id]
-  const cuadrado = await dar(obra, en('2027-03-08', '10:00'), [
+  const cuadrado = await dar(obra, en('2027-03-12', '10:00'), [
     { clave: `examen-febrero:${obra.id}`, evento: { tipo: 'cierre_de_mes_recibido', obraId: obra.id, porCuentaDe: { rol: 'contratista', empresaId: obra.contratista.id }, contratoMarcoId: obra.marcoId, periodo: '2027-02', documentos: entregados } },
   ])
   nota('cuando los sube, el mes cuadra y dice que nadie marcó por sus ausencias', cuadrado.length === 1 && /Nadie marcó asistencia ese mes/.test(cuadrado[0]!.texto))
   mostrar(cuadrado)
+
+  // Marzo: subió solo el F30-1.
+  await registrar(marta.id, 'Marta Díaz Pino', { ...enPapel, clase: 'permiso', desde: '2027-03-01', hasta: '2027-03-31', dias: 23 }, en('30', '10:00'), null)
+  const { id: soloF30, lectura } = await delMes('f30_1')
+  await db.documento.update({ where: { id: soloF30 }, data: { fecha: new Date('2027-03-01T00:00:00Z'), lectura: { ...(lectura as object), periodo: '2027-03' } } })
+  const { id: llego } = await encolar(db, { tipo: 'cierre_de_mes_recibido', obraId: obra.id, porCuentaDe: { rol: 'contratista', empresaId: obra.contratista.id }, contratoMarcoId: obra.marcoId, periodo: '2027-03', documentos: [soloF30] }, `examen-marzo:${obra.id}`)
+  nota('mientras no se revisa lo que llegó, no avisa', (await dar(obra, en('2027-04-12', '12:00'))).length === 0)
+  const enRevision = await db.evento.update({ where: { id: llego }, data: { estado: 'terminado' } })
+  const marco = await db.contratoMarco.findUniqueOrThrow({ where: { id: obra.marcoId }, include: { obra: true, contratista: true } })
+  const contexto = { evento: eventoDesdeFila(enRevision), marco, porAvisar: new Set() } as unknown as Contexto
+  await cerrarMes(contexto, '2027-03', '2027-04-12')
+  nota('aunque lleguen tarde y a medias, no propone retener', !contexto.retencion)
+  const aMedias = await dar(obra, en('2027-04-12', '12:01'))
+  nota('si llegó solo uno, dice cuál falta', aMedias.length === 1 && /Falta la planilla/.test(aMedias[0]!.texto) && !/Falta el certificado/.test(aMedias[0]!.texto))
+  mostrar(aMedias)
 
   const bitacora = await db.bitacora.findMany({ where: { AND: [laConstructora.bitacora, { obraId: obra.id }] } })
   nota('la bitácora que lee la constructora no dice de qué se trata', !/vacaciones|licencia|folio/i.test(JSON.stringify(bitacora)))

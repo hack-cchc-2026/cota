@@ -7,6 +7,7 @@ import {
   limiteDelMes,
   mesAnterior,
   mismoNombre,
+  nombreDelMes,
   pesos,
   sumarDias,
   type HallazgoDelMes,
@@ -148,6 +149,36 @@ export async function aclararCotizado(ausencia: { asignacionId: string; contrato
     aclarados.add(periodo)
   }
   return [...aclarados]
+}
+
+const SIN_EL_PAPEL = ['falta_f30_1', 'falta_planilla', 'papel_no_corresponde']
+
+/** Los papeles obligatorios del mes que no han llegado o no sirven. null si acaban de llegar y falta revisarlos. */
+export async function papelesPendientes(contratoMarcoId: string, periodo: string): Promise<string[] | null> {
+  const [enCola, papeles, observados] = await Promise.all([
+    db.evento.count({
+      where: {
+        tipo: 'cierre_de_mes_recibido',
+        estado: { in: ['pendiente', 'en_proceso'] },
+        AND: [
+          { datos: { path: ['contratoMarcoId'], equals: contratoMarcoId } },
+          { datos: { path: ['periodo'], equals: periodo } },
+        ],
+      },
+    }),
+    db.documento.count({
+      where: { contratoMarcoId, asignacionId: null, tipo: { in: [...TIPOS_DEL_CIERRE] }, fecha: primerDia(periodo) },
+    }),
+    db.hallazgo.findMany({
+      where: { contratoMarcoId, cruce: 'practica_pago', estado: 'abierto', regla: { in: SIN_EL_PAPEL } },
+      include: { evento: true },
+      orderBy: { creadoEn: 'asc' },
+    }),
+  ])
+  if (enCola > 0) return null
+  const mes = nombreDelMes(periodo)
+  if (papeles === 0) return [`Falta el certificado F30-1 de ${mes}.`, `Falta la planilla de cotizaciones de ${mes}.`]
+  return observados.filter((h) => periodoDe(h.evento) === periodo).map((h) => h.descripcion)
 }
 
 async function evaluarMes(contexto: Contexto, periodo: string) {

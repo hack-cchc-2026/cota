@@ -13,13 +13,14 @@ import {
   novedadesDesde,
   recordarMesDesde,
   siguienteHabil,
+  sumarDias,
   type Novedad,
 } from '../lib/reglas'
 import { enviar, type PlazoVencido } from './avisos'
 import { calendarioDe, calendarioOSupuesto, hayAsistencia, hayFicha, marcosQueTrabajan, obrasConGente } from './calendario'
 import { alcanceDe, type Contexto } from './contexto'
 import { comoFecha } from './dia'
-import { ausentesDelMes } from './mes'
+import { ausentesDelMes, papelesPendientes } from './mes'
 
 // Lo que el agente hace por su cuenta según agente/instrucciones/14-iniciativas.md, además de lo que
 // ya revisa reloj.ts. Todo se decide y se escribe en código: son avisos con datos contados.
@@ -103,6 +104,55 @@ export async function recordatoriosDelMes(ahora: Date, obraId?: string): Promise
   return vencidos
 }
 
+// Si el reloj estuvo detenido justo el día 11, todavía alcanza.
+export const DIAS_PARA_CERRAR = 7
+
+/**
+ * Pasó el día 10 y faltan papeles de un mes en que nadie marcó porque su gente estaba ausente. El cierre
+ * del mes no corre, porque no hay días que cruzar: se le avisa a la constructora y no se propone retener.
+ */
+export async function mesesSinPapeles(ahora: Date, obraId?: string): Promise<Vencido[]> {
+  const hoy = fechaEnChile(ahora)
+  const periodo = mesAnterior(hoy)
+  const limite = limiteDelMes(periodo)
+  if (horaDe(ahora) < RECORDAR_MES_A_LAS || siguienteHabil(hoy) !== hoy) return []
+  if (hoy <= limite || hoy > sumarDias(limite, DIAS_PARA_CERRAR)) return []
+  const marcos = await db.contratoMarco.findMany({ where: { obraId }, include: { obra: true } })
+  const vencidos: Vencido[] = []
+  for (const { id, obra } of marcos) {
+    const marcas = await db.registroDia.count({ where: marcasDe(id, periodo, hoy.slice(0, 7)) })
+    if (marcas > 0 || (await ausentesDelMes(id, periodo)).length === 0) continue
+    if (!(await papelesPendientes(id, periodo))?.length) continue
+    vencidos.push({
+      clave: `mes_sin_papeles:${id}:${periodo}`,
+      evento: { ...deLaObra(obra, hoy), plazo: 'papeles_del_mes', contratoMarcoId: id },
+    })
+  }
+  return vencidos
+}
+
+async function avisarMesSinPapeles({ marco }: Contexto, evento: PlazoVencido, periodo: string) {
+  const faltan = await papelesPendientes(marco.id, periodo)
+  // Llegaron mientras tanto.
+  if (!faltan?.length) return
+  const ausentes = await ausentesDelMes(marco.id, periodo)
+  const mes = nombreDelMes(periodo)
+  const gente = ausentes.length === 1 ? '1 persona suya tuvo' : `${ausentes.length} personas suyas tuvieron`
+  await enviar(evento, 'escalamiento', {
+    para: marco.obra.mandanteId,
+    contratoMarcoId: marco.id,
+    asunto: `${marco.contratista.razonSocial} no ha completado los papeles de ${mes}`,
+    texto: [
+      `El plazo venció el ${fechaLarga(limiteDelMes(periodo))} y en ${marco.obra.nombre} queda esto pendiente:`,
+      ...faltan.map((f) => `- ${f}`),
+      '',
+      `Ese mes nadie de ${marco.contratista.razonSocial} marcó asistencia y ${gente} una ausencia justificada, así que no propongo retener nada. Pídale que los suba para cerrar el mes.${
+        ausentes.every((a) => a.todoElMes) ? '' : ' Si alguien sí vino, falta cargar la asistencia de esos días.'
+      }`,
+    ].join('\n'),
+  })
+}
+
 const conMarcas = (personas: number) =>
   personas === 1
     ? 'marcó asistencia 1 persona suya: tiene que aparecer con sus días completos'
@@ -110,8 +160,10 @@ const conMarcas = (personas: number) =>
 const sinMarcas = (ausentes: number) =>
   `no hay asistencia de su gente y ${ausentes === 1 ? '1 persona tuvo' : `${ausentes} personas tuvieron`} una ausencia justificada: suba los papeles igual, para cerrar el mes`
 
-export async function recordarPapelesDelMes({ marco }: Contexto, evento: PlazoVencido) {
+export async function recordarPapelesDelMes(contexto: Contexto, evento: PlazoVencido) {
   const periodo = mesAnterior(evento.fecha)
+  if (evento.fecha > limiteDelMes(periodo)) return avisarMesSinPapeles(contexto, evento, periodo)
+  const { marco } = contexto
   // Llegaron mientras tanto.
   if (await llegaronPapelesDelMes(marco.id, periodo)) return
   const personas = await db.registroDia.groupBy({

@@ -331,7 +331,8 @@ export function cruzarMes(mes: MesACruzar): {
           estimado: c.valorDiario === null,
         }
       })
-    const incompletos = hallazgos.some((h) => IMPIDEN_EL_PAGO.has(h.regla))
+    // Si nadie tenía que venir no hay trabajo de ese mes que pagar: faltar un papel no da para retener.
+    const incompletos = !nadieTeniaQueVenir && hallazgos.some((h) => IMPIDEN_EL_PAGO.has(h.regla))
     const declaradas = deudas.map(({ valor, texto }) => ({ monto: valor, texto }))
     if (detalle.length === 0 && declaradas.length === 0) {
       return incompletos ? { monto: null, detalle, deudas: declaradas } : null
