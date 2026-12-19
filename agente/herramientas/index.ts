@@ -1,5 +1,5 @@
 import { registrarVeredicto, redactarDocumento } from './dictaminar'
-import { enviarAviso, escalar } from './avisar'
+import { enviarAviso, escalar, recordar } from './avisar'
 import {
   aplicarReglas,
   correccionesDeLaObra,
@@ -32,5 +32,7 @@ export const HERRAMIENTAS_DEL_DIA = [
   enviarAviso,
   escalar,
 ]
+
+export const HERRAMIENTAS_DEL_PLAZO = { recordar: [recordar], escalar: [escalar] }
 
 export const HERRAMIENTAS_DEL_MES = [enviarAviso, escalar, proponerRetencion]

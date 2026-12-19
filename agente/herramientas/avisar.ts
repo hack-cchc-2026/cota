@@ -4,7 +4,7 @@ import { buscarAsignacion, type Contexto } from '../contexto'
 import { definir } from './definir'
 
 type Aviso = {
-  tipo: 'aviso' | 'escalamiento'
+  tipo: 'aviso' | 'recordatorio' | 'escalamiento'
   para: 'contratista' | 'mandante'
   asignacionId: string | null
   asunto: string
@@ -47,6 +47,18 @@ export const enviarAviso = definir({
     'Envía un aviso al contratista o a la constructora, para pedir correcciones o informar. Solo sale un aviso general por destinatario: si hay varios trabajadores con problemas, júntalos en uno.',
   entrada: z.object({ para: z.enum(['contratista', 'mandante']), ...contenido }),
   ejecutar: (entrada, contexto) => avisar({ ...entrada, tipo: 'aviso' }, contexto),
+})
+
+export const recordar = definir({
+  nombre: 'recordar',
+  descripcion:
+    'Le recuerda al contratista, en un solo mensaje, lo que ya se le pidió y sigue pendiente.',
+  entrada: z.object({ asunto: z.string(), texto: z.string() }),
+  ejecutar: (entrada, contexto) =>
+    avisar(
+      { ...entrada, asignacionId: null, tipo: 'recordatorio', para: 'contratista' },
+      contexto,
+    ),
 })
 
 export const escalar = definir({

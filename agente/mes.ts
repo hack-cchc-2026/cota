@@ -34,7 +34,7 @@ const AVISAR: Record<ReglaDelMes, ('contratista' | 'mandante')[]> = {
 const primerDia = (periodo: string) => new Date(`${periodo}-01T00:00:00Z`)
 
 /** De qué mes trata un evento del cierre, o null si es de otra cosa. */
-function periodoDe(evento: Pick<FilaDeEvento, 'tipo' | 'datos'> | null): string | null {
+export function periodoDe(evento: Pick<FilaDeEvento, 'tipo' | 'datos'> | null): string | null {
   const datos = evento?.datos as { periodo?: string; fecha?: string; plazo?: string } | undefined
   if (evento?.tipo === 'cierre_de_mes_recibido') return datos?.periodo ?? null
   if (evento?.tipo === 'plazo_vencido' && datos?.plazo === 'cierre_de_mes' && datos.fecha) {
@@ -191,6 +191,18 @@ async function guardar({ evento, marco }: Contexto, periodo: string, hallazgos: 
     db.hallazgo.updateMany({
       where: { id: { in: abiertos.filter((h) => !actuales.has(clave(h))).map((h) => h.id) } },
       data: { estado: 'resuelto', resueltoEn: new Date() },
+    }),
+    // Con papeles nuevos se vuelve a pedir todo lo que falta, así que el plazo parte de nuevo.
+    db.hallazgo.updateMany({
+      where: {
+        id: {
+          in:
+            evento.tipo === 'cierre_de_mes_recibido'
+              ? abiertos.filter((h) => actuales.has(clave(h))).map((h) => h.id)
+              : [],
+        },
+      },
+      data: { eventoId: evento.id },
     }),
     ...hallazgos
       .filter((h) => !conocidos.has(clave(h)))

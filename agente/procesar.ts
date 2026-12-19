@@ -1,5 +1,12 @@
 import { db } from '../lib/db'
-import { fechaEnChile, fechaLarga, limiteDelMes, mesAnterior, nombreDelMes } from '../lib/reglas'
+import {
+  fechaEnChile,
+  fechaLarga,
+  horaEnChile,
+  limiteDelMes,
+  mesAnterior,
+  nombreDelMes,
+} from '../lib/reglas'
 import {
   Evento,
   FichaContratoMarco,
@@ -10,9 +17,15 @@ import type { Evento as FilaDeEvento } from '../prisma/generated/client'
 import { anotar, correrBucle } from './bucle'
 import { abrirContexto, alcanceDe, type Contexto } from './contexto'
 import { comoFecha, cruzarYGuardar, registrarMarcas, repartoDelDia } from './dia'
-import { HERRAMIENTAS, HERRAMIENTAS_DEL_DIA, HERRAMIENTAS_DEL_MES } from './herramientas'
+import {
+  HERRAMIENTAS,
+  HERRAMIENTAS_DEL_DIA,
+  HERRAMIENTAS_DEL_MES,
+  HERRAMIENTAS_DEL_PLAZO,
+} from './herramientas'
 import { fichaDeAsistencia, reglasDelMarco } from './lecturas'
 import { cerrarMes, explicarCalculo, pedidosAnteriores, recibirPapeles } from './mes'
+import { reunirPedido } from './plazos'
 import { sistema } from './sistema'
 
 type EventoDe<T extends Evento['tipo']> = Extract<Evento, { tipo: T }>
@@ -56,11 +69,15 @@ async function atender(evento: Evento): Promise<Salida> {
       return revisarMes(contexto, evento.periodo)
     }
     case 'plazo_vencido': {
-      if (evento.plazo !== 'cierre_de_mes' || !evento.contratoMarcoId) {
-        throw new Error(`El agente todavía no atiende el plazo ${evento.plazo} de este evento.`)
+      const { plazo, contratoMarcoId, pedido } = evento
+      if (contratoMarcoId && plazo === 'cierre_de_mes') {
+        const contexto = await abrirContexto(evento, contratoMarcoId)
+        return revisarMes(contexto, mesAnterior(evento.fecha))
       }
-      const contexto = await abrirContexto(evento, evento.contratoMarcoId)
-      return revisarMes(contexto, mesAnterior(evento.fecha))
+      if (contratoMarcoId && plazo === 'contratista_no_responde' && pedido) {
+        return insistir(await abrirContexto(evento, contratoMarcoId), pedido)
+      }
+      throw new Error(`El agente todavía no atiende el plazo ${plazo} de este evento.`)
     }
   }
 }
@@ -105,7 +122,11 @@ async function revisarDocumentos(evento: EventoDe<'documentos_recibidos'>): Prom
     pedido,
     loQueFalta: () => {
       const faltan = ids.filter((id) => !contexto.dictaminadas.has(id))
-      return faltan.length > 0 ? `Falta registrar el veredicto de: ${faltan.join(', ')}.` : null
+      if (faltan.length > 0) return `Falta registrar el veredicto de: ${faltan.join(', ')}.`
+      const sinAvisar = [...contexto.porAvisar].some((quien) => !contexto.avisados.has(quien))
+      return sinAvisar
+        ? 'Falta avisar al administrador de obra de quien ya tiene el ingreso aprobado y no está en regla.'
+        : null
     },
   })
 }
@@ -266,6 +287,35 @@ async function revisarMes(contexto: Contexto, periodo: string): Promise<Salida> 
       const faltan = [...contexto.porAvisar].filter((quien) => !contexto.avisados.has(quien))
       return faltan.length > 0 ? `Falta avisar a: ${faltan.join(', ')}.` : null
     },
+  })
+}
+
+async function insistir(
+  contexto: Contexto,
+  pedido: NonNullable<EventoDe<'plazo_vencido'>['pedido']>,
+): Promise<Salida> {
+  const { evento, marco } = contexto
+  const { paso } = pedido
+  const resumen = await reunirPedido(contexto, pedido)
+  await anotar(contexto, 'revisar_pedido', pedido, resumen)
+  // Se respondió mientras tanto: no se recuerda algo ya resuelto.
+  if (!resumen) return { estado: 'terminado', vueltas: 0 }
+
+  const destinatario = paso === 'recordar' ? 'contratista' : 'mandante'
+  const ahora = new Date(evento.creadoEn)
+  return correrBucle({
+    contexto,
+    herramientas: HERRAMIENTAS_DEL_PLAZO[paso],
+    sistema: sistema(),
+    pedido: JSON.stringify({
+      evento: 'El contratista no ha respondido un pedido',
+      ahora: `${fechaLarga(fechaEnChile(ahora))}, ${horaEnChile(ahora)}`,
+      toca: paso === 'recordar' ? 'recordarle al contratista' : 'avisar al administrador de obra',
+      obra: marco.obra.nombre,
+      contratista: marco.contratista.razonSocial,
+      ...resumen,
+    }),
+    loQueFalta: () => (contexto.avisados.has(destinatario) ? null : 'Falta enviar el mensaje.'),
   })
 }
 
