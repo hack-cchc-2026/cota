@@ -11,3 +11,17 @@ el agente; aquí solo se leen.
 
 El trabajador ve un caso suyo solo si el agente le escribió un texto, y nunca la propuesta ni
 las evidencias.
+
+## Decidir la propuesta de un caso
+
+`decidir.ts` es lo único que ejecuta lo que el agente propone, y siempre por mano de una persona:
+
+- `aprobarPropuesta(quien, nombre, casoId)`: si la propuesta es enviar a firma un borrador, lo
+  envía (firma simulada); marca la `Propuesta` como aprobada, deja el paso y cierra el caso.
+- `rechazarPropuesta(quien, nombre, casoId, motivo)`: el motivo (mínimo 10 caracteres) queda
+  como criterio de la obra, ligado al caso y a su tipo; el caso vuelve a quedar abierto.
+
+Las dos fallan con `RechazoDeCaso` (los mensajes están en `fallas.ts`) si el caso no está a la
+vista de quien llama, si ya no espera respuesta o si la decisión es de la otra parte. Las
+pantallas las usan por `aprobarCaso` y `rechazarCaso` de `app/casos/acciones.ts`, que vuelven a
+`/casos?caso=<id>` con `&falla=<código>` cuando algo no se pudo.
