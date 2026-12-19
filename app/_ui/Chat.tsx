@@ -52,6 +52,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
   const [elegida, setElegida] = useState(TODAS);
   const [sinVer, setSinVer] = useState<string[]>([]);
   const [colores, setColores] = useState<Record<string, Color>>({});
+  const [riesgos, setRiesgos] = useState<Record<string, number>>({});
   const [borrador, setBorrador] = useState("");
   const [enviando, enviar] = useTransition();
   const conocidos = useRef(new Set(inicial.mensajes.map((m) => m.id)));
@@ -124,7 +125,10 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
     async function pedirColores() {
       try {
         const respuesta = await fetch("/api/chat?semaforo", { cache: "no-store" });
-        if (respuesta.ok) setColores(((await respuesta.json()) as { colores: Record<string, Color> }).colores);
+        if (!respuesta.ok) return;
+        const recibido = (await respuesta.json()) as { colores: Record<string, Color>; riesgos?: Record<string, number> };
+        setColores(recibido.colores);
+        setRiesgos(recibido.riesgos ?? {});
       } catch {
         // Sin color las pestañas siguen sirviendo.
       }
@@ -234,6 +238,12 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                   </button>
                 ))}
               </div>
+            )}
+            {actual !== TODAS && (riesgos[actual] ?? 0) > 0 && (
+              <p className="mt-2 pr-2 text-13 text-texto-suave tabular-nums">
+                Monto en riesgo estimado: <b className="text-texto">${riesgos[actual]!.toLocaleString("es-CL")}</b>. Estimación de
+                cotizaciones impagas, por confirmar con el abogado y Previred.
+              </p>
             )}
           </header>
 

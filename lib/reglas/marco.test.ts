@@ -89,10 +89,10 @@ test('la asistencia se recuerda a las 9 y se escala a las 10, en días de trabaj
   )
 })
 
-test('un vencimiento se avisa 30 y 7 días antes, y al vencer', () => {
+test('un vencimiento se avisa 30, 15, 7 y 1 día antes, y al vencer', () => {
   const faltan = (hoy: string) => avisoDeVencimiento('2027-01-10', hoy)
   assert.deepEqual(
-    ['2026-12-10', '2026-12-11', '2027-01-02', '2027-01-03', '2027-01-10', '2027-01-11'].map(faltan),
-    [null, 30, 30, 7, 7, 0],
+    ['2026-12-10', '2026-12-11', '2026-12-25', '2026-12-26', '2027-01-02', '2027-01-03', '2027-01-08', '2027-01-09', '2027-01-10', '2027-01-11'].map(faltan),
+    [null, 30, 30, 15, 15, 7, 7, 1, 1, 0],
   )
 })

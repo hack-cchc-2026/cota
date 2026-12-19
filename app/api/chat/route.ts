@@ -1,4 +1,4 @@
-import { chatDe, coloresDelChat, vencerSolicitudes } from "@/lib/chat";
+import { chatDe, coloresDelChat, riesgosDelChat, vencerSolicitudes } from "@/lib/chat";
 import { sesionActual } from "@/lib/sesion";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +9,8 @@ export async function GET(pedido: Request) {
   if (!sesion || sesion.quien.tipo !== "usuario") return Response.json({ conversaciones: [], mensajes: [], agenteEncendido: false }, { status: 401 });
   // El color de las pestañas se pide aparte y menos seguido: calcular el semáforo cuesta más.
   if (new URL(pedido.url).searchParams.has("semaforo")) {
-    return Response.json({ colores: await coloresDelChat(sesion.quien) }, { headers: { "cache-control": "no-store" } });
+    const [colores, riesgos] = await Promise.all([coloresDelChat(sesion.quien), riesgosDelChat(sesion.quien)]);
+    return Response.json({ colores, riesgos }, { headers: { "cache-control": "no-store" } });
   }
   await vencerSolicitudes(sesion.quien);
   return Response.json(await chatDe(sesion.quien), { headers: { "cache-control": "no-store" } });

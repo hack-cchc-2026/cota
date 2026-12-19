@@ -24,7 +24,7 @@ Antes de escribir, tres cosas:
 | 3 | 9:00 sin asistencia o sin ficha de un contratista | Recordatorio. A las 10:00, aviso | 9:00 contratista; 10:00 administrativo de obra | Acción requerida |
 | 4 | Alguien marca asistencia sin estar habilitado | Aviso inmediato con nombre y hora | Directo al administrador de obra; también contratista | **Urgente** |
 | 5 | Hay más gente en la obra que en el F30-1 o en la nómina | Alerta con los nombres que sobran | Directo al administrativo de obra | Acción requerida |
-| 6 | Vence un examen de altura o un permiso de trabajo | Aviso 30 días antes y 7 días antes | Contratista (por directo) | Acción requerida |
+| 6 | Vence un examen de altura o un permiso de trabajo | Aviso 30, 15, 7 y 1 día antes | Contratista (por directo) | Acción requerida |
 | 7 | Día 5 del mes | Recordatorio del F30-1 y las cotizaciones | Contratista | Informativo |
 | 8 | Día 10 del mes sin F30-1 o cotizaciones | Recomienda retener el estado de pago | Administrador de obra | Acción requerida |
 | 9 | Un trabajador lleva 2 días sin asistir | Pregunta el motivo (`09-ausencias-y-termino.md`) | Contratista | Acción requerida |
