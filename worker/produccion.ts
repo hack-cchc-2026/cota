@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { db } from "@/lib/db";
+import { completarAmonestacion } from "@/prisma/amonestacion";
 import { cargarNoviembre } from "@/prisma/noviembre";
 
 // En el despliegue, la web y el proceso de fondo corren en el mismo servicio porque
@@ -23,6 +24,7 @@ async function cargarSiEstaVacia() {
   const empresas = await db.empresa.count();
   if (empresas > 0) {
     await completarNoviembre();
+    if (await completarAmonestacion(db)) console.log("Se agrega la amonestación de ejemplo.");
     await db.$disconnect();
     return;
   }
