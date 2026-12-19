@@ -77,6 +77,11 @@ export default async function Agente({ searchParams }: PageProps<"/agente">) {
         <Link href="/criterios" className={boton("secundario")}>
           Criterios de la obra
         </Link>
+        {hechos.length > 0 && (
+          <a href="/agente/bitacora" className={boton("secundario")}>
+            Descargar la bitácora
+          </a>
+        )}
       </Encabezado>
 
       <Cola cola={cola} />

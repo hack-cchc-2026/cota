@@ -254,6 +254,8 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
     }
     case "rechazar_sancion":
       return `Rechazó una sanción propuesta por el agente.${motivo ? ` «${motivo}»` : ""}`;
+    case "descargar_bitacora":
+      return "Descargó la bitácora de la obra.";
     case "descargar_informe":
       return "Descargó el informe de documentos de la obra.";
     // Lo que hace el trabajador desde su carpeta.
@@ -280,9 +282,9 @@ const elDia = (fecha: unknown) =>
   typeof fecha === "string" && /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? ` del ${fechaCorta(new Date(`${fecha}T00:00:00Z`))}` : "";
 
 /** Los últimos hechos de la bitácora que alcanza a ver quien mira, del más nuevo al más viejo. */
-export async function cargarActividad(ver: Alcance, tope = 400): Promise<Hecho[]> {
+export async function cargarActividad(ver: Alcance, tope = 400, asignacionId?: string): Promise<Hecho[]> {
   const filas = await db.bitacora.findMany({
-    where: ver.bitacora,
+    where: asignacionId ? { AND: [ver.bitacora, { asignacionId }] } : ver.bitacora,
     orderBy: { creadaEn: "desc" },
     take: tope,
     include: {

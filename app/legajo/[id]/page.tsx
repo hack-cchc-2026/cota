@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CONSECUENCIA, consecuenciaDe } from "@/app/_ui/consecuencia";
 import { Dialogo } from "@/app/_ui/Dialogo";
+import { cargarActividad } from "@/app/_ui/Actividad";
 import { areaDeTexto, boton, campo, cx, enlace, rotulo } from "@/app/_ui/estilos";
 import {
   conMayuscula,
@@ -65,6 +66,8 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
   const falla = typeof consulta.falla === "string" && consulta.falla in FALLAS ? FALLAS[consulta.falla as Falla] : null;
 
   const enRevision = estaEnRevision(asignacion);
+  // Lo que pasó con este legajo según la bitácora. El contratista no ve la bitácora de la obra.
+  const historia = await cargarActividad(alcance(quien), 200, asignacion.id);
   const revision = enRevision ? await ultimaRevision(contratoMarco.obraId, asignacion.id) : null;
   // El veredicto vigente es de una persona si coincide con la última corrección.
   const ultima = asignacion.correcciones[0];
@@ -436,6 +439,22 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
                 ))}
               </ul>
             </section>
+          )}
+
+          {historia.length > 0 && (
+            <details className="border-t border-borde pt-4">
+              <summary className="cursor-pointer font-medium">Historia de este legajo ({historia.length})</summary>
+              <ol className="mt-3 space-y-2.5">
+                {historia.map((hecho) => (
+                  <li key={hecho.clave} className="text-15">
+                    <span className="text-13 text-texto-tenue">
+                      {momentoCorto(hecho.cuando)}, {hecho.autor}
+                    </span>
+                    <span className="block">{hecho.resumen}</span>
+                  </li>
+                ))}
+              </ol>
+            </details>
           )}
 
           <p className="border-t border-borde pt-4 text-13 text-texto-tenue">

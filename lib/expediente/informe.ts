@@ -1,3 +1,4 @@
+import { enCsv, type LineaDeCsv } from "@/lib/csv";
 import { nombreDelMes } from "@/lib/reglas";
 import type { EstadoDelMes, EstadoDePapel, Expediente } from "./index";
 
@@ -16,21 +17,13 @@ const MES: Record<EstadoDelMes, string> = {
 const VEREDICTO = { apto: "Apto", observado: "Observado", no_apto: "No apto" } as const;
 const INGRESO = { pendiente: "Por decidir", aprobado: "Aprobado", rechazado: "Rechazado" } as const;
 
-// Punto y coma: así lo abre una planilla configurada en español. Una celda que empieza con un
-// signo de fórmula se antepone con una comilla, para que la planilla no la ejecute.
-const celda = (valor: string | number | null) => {
-  const texto = String(valor ?? "");
-  const seguro = /^[=+\-@\t\r]/.test(texto) ? `'${texto}` : texto;
-  return /[";\n]/.test(seguro) ? `"${seguro.replaceAll('"', '""')}"` : seguro;
-};
-
 /**
  * El expediente de una obra como planilla: una fila por trabajador con el estado de cada
  * documento y, debajo, los meses cerrados con los días trabajados y cotizados. Trae solo lo
  * que la constructora ya ve en pantalla.
  */
 export function informeEnCsv({ obra, columnas, grupos, meses }: Expediente, fecha: string): string {
-  const lineas: (string | number | null)[][] = [
+  const lineas: LineaDeCsv[] = [
     [`Informe de documentos laborales, ${obra.nombre}`],
     [`Al ${fecha}`],
     [],
@@ -66,5 +59,5 @@ export function informeEnCsv({ obra, columnas, grupos, meses }: Expediente, fech
           ]),
         ]),
   ];
-  return lineas.map((linea) => linea.map(celda).join(";")).join("\r\n") + "\r\n";
+  return enCsv(lineas);
 }
