@@ -70,8 +70,15 @@ export type Certeza = 'ley' | 'reglamento' | 'contrato' | 'jurisprudencia' | 'cr
 
 export type Fundamento = { texto: string; fuente: string; certeza: Certeza }
 
+/**
+ * El semáforo del contratista (objetivo específico 4): rojo, hay que actuar antes de pagar;
+ * amarillo, falta un papel o una revisión; verde, acreditó y se paga.
+ */
+export type Semaforo = 'verde' | 'amarillo' | 'rojo'
+
 export type ResultadoDeRetencion = {
   decision: DecisionDeRetencion
+  semaforo: Semaforo
   /** La certeza más débil entre los fundamentos que sostienen la decisión. */
   certeza: Certeza
   /** Cuánto retener o pagar. null si no corresponde o no hay papel con qué fijarlo. */
@@ -139,6 +146,12 @@ const F = {
   },
 } satisfies Record<string, Fundamento>
 
+function semaforoDe(decision: DecisionDeRetencion, hayFalla: boolean): Semaforo {
+  if (decision === 'revisar_con_abogado') return 'amarillo'
+  if (decision === 'no_retener' || decision === 'liberar') return hayFalla ? 'amarillo' : 'verde'
+  return 'rojo'
+}
+
 const ORDEN: Certeza[] = ['ley', 'reglamento', 'contrato', 'jurisprudencia', 'criterio']
 const masDebil = (fs: Fundamento[]): Certeza =>
   fs.reduce<Certeza>((peor, f) => (ORDEN.indexOf(f.certeza) > ORDEN.indexOf(peor) ? f.certeza : peor), 'ley')
@@ -162,23 +175,6 @@ function faltaAcreditar(e: EntradaDeRetencion): string | null {
 export function decidirRetencion(e: EntradaDeRetencion): ResultadoDeRetencion {
   const noSirven = e.otrosMotivos.map((m) => `${m}: ${NO_SIRVE}`)
   const advertencias: string[] = []
-  const resultado = (
-    decision: DecisionDeRetencion,
-    fundamentos: Fundamento[],
-    pasos: string[],
-    monto: number | null = null,
-    baseDelMonto: string | null = null,
-  ): ResultadoDeRetencion => ({
-    decision,
-    certeza: masDebil(fundamentos),
-    monto,
-    baseDelMonto,
-    fundamentos,
-    pasos,
-    advertencias,
-    noSirven,
-  })
-
   const falla = faltaAcreditar(e)
   // Un certificado con deuda o que no cubre a todos ya muestra que no hubo cumplimiento íntegro;
   // si no llegó o no corresponde, cuenta desde que vence el plazo para acreditar.
@@ -188,6 +184,24 @@ export function decidirRetencion(e: EntradaDeRetencion): ResultadoDeRetencion {
   if (e.infraccionesDT.some((i) => i.concepto === 'otra')) {
     noSirven.push(`Infracción notificada por la DT que no es de remuneraciones, cotizaciones ni indemnizaciones: ${NO_SIRVE}`)
   }
+
+  const resultado = (
+    decision: DecisionDeRetencion,
+    fundamentos: Fundamento[],
+    pasos: string[],
+    monto: number | null = null,
+    baseDelMonto: string | null = null,
+  ): ResultadoDeRetencion => ({
+    decision,
+    semaforo: semaforoDe(decision, falla !== null || infracciones.length > 0),
+    certeza: masDebil(fundamentos),
+    monto,
+    baseDelMonto,
+    fundamentos,
+    pasos,
+    advertencias,
+    noSirven,
+  })
 
   // 1. Lo ya retenido: pagarlo o liberarlo.
   if (e.retenido && e.retenido.monto > e.retenido.pagadoAlAcreedor) {

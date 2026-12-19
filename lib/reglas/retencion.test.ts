@@ -96,3 +96,13 @@ test('multas, calidad o una infracción ajena no sirven para retener', () => {
   assert.equal(r.decision, 'no_retener')
   assert.equal(r.noSirven.length, 2)
 })
+
+test('semáforo: verde si acreditó, amarillo si falta el papel en plazo, rojo si hay que retener', () => {
+  assert.equal(decidirRetencion(BASE).semaforo, 'verde')
+  assert.equal(
+    decidirRetencion({ ...BASE, hoy: '2026-12-05', certificado: { estado: 'no_llego', montoDeuda: null } }).semaforo,
+    'amarillo',
+  )
+  assert.equal(decidirRetencion({ ...BASE, certificado: { estado: 'con_deuda', montoDeuda: 1 } }).semaforo, 'rojo')
+  assert.equal(decidirRetencion({ ...BASE, certificado: { estado: 'no_llego', montoDeuda: null } }).semaforo, 'rojo')
+})
