@@ -147,9 +147,9 @@ export async function EnRiesgo({
 
   return (
     <Tarjeta id="en-riesgo" titulo="Lo que está en riesgo" className={className}>
-      <ul>
+      <ul className="grid gap-x-10 @4xl:grid-cols-2">
         {filas.map((fila) => (
-          <li key={fila.clave} className="flex flex-wrap items-start gap-x-3 gap-y-2 border-b border-borde py-3 last:border-b-0">
+          <li key={fila.clave} className="flex flex-wrap items-start gap-x-3 gap-y-2 border-b border-borde py-3 @4xl:[&:nth-last-child(-n+2)]:border-b-0 last:border-b-0">
             <span aria-hidden className={cx("mt-[0.5em] size-2 shrink-0 rounded-full", fila.punto)} />
             <div className="min-w-0 flex-1 basis-56">
               <p className="font-medium text-pretty">{fila.titulo}</p>

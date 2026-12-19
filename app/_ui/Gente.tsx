@@ -2,7 +2,9 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import type { Alcance } from "@/lib/permisos";
 import { estaEnRevision } from "@/lib/revision";
+import type { Color } from "@/lib/semaforo";
 import type { Rol } from "@/prisma/generated/enums";
+import { Luz } from "@/app/obras/Semaforo";
 import { Barra } from "./Barra";
 import { consecuenciaDe, type Consecuencia } from "./consecuencia";
 import { boton, cx, enlace } from "./estilos";
@@ -91,13 +93,25 @@ export function Contratos({
   gente,
   avisos,
   rol,
+  semaforo,
   className,
-}: Pick<Cargado, "contratos" | "gente" | "avisos"> & { rol: Rol; className?: string }) {
+}: Pick<Cargado, "contratos" | "gente" | "avisos"> & {
+  rol: Rol;
+  /** La luz de cada contrato marco: con ella la lista va del peor al mejor y dice qué resolver. */
+  semaforo?: Map<string, { color: Color; motivo: string; href?: string }>;
+  className?: string;
+}) {
   const esContratista = rol === "contratista";
+  const variasObras = new Set(contratos.map(({ obra }) => obra.id)).size > 1;
+  const ORDEN: Record<Color, number> = { rojo: 0, amarillo: 1, verde: 2 };
+  const enOrden = semaforo
+    ? contratos.toSorted((a, b) => ORDEN[semaforo.get(a.id)?.color ?? "verde"] - ORDEN[semaforo.get(b.id)?.color ?? "verde"])
+    : contratos;
   return (
     <div className={className}>
       <div role="table" aria-label={esContratista ? "Por obra" : "Por contratista"}>
-        {contratos.map((contrato) => {
+        {enOrden.map((contrato) => {
+          const luz = semaforo?.get(contrato.id);
           const suya = gente.filter(({ contratoMarcoId }) => contratoMarcoId === contrato.id);
           const cuenta = contarPor(suya);
           const sinEntrar = cuenta("no_entra") + cuenta("falta");
@@ -107,7 +121,15 @@ export function Contratos({
           return (
             <div key={contrato.id} role="row" className={cx(CONTRATOS, "items-start gap-y-2.5 border-b border-borde py-4 last:border-b-0")}>
               <div role="cell" className="min-w-0">
-                <p className="font-medium">{esContratista ? contrato.obra.nombre : contrato.contratista.razonSocial}</p>
+                {luz && (
+                  <div className="mb-1.5">
+                    <Luz color={luz.color} />
+                  </div>
+                )}
+                <p className="font-medium">
+                  {esContratista ? contrato.obra.nombre : contrato.contratista.razonSocial}
+                  {!esContratista && variasObras && <span className="font-normal text-texto-suave">, {contrato.obra.nombre}</span>}
+                </p>
                 <p className="text-13 text-texto-tenue">
                   {contrato.faena ? conMayuscula(contrato.faena) : "Faena sin leer todavía"}
                   {contrato.fechaInicio
@@ -116,6 +138,7 @@ export function Contratos({
                 </p>
               </div>
               <div role="cell" className="min-w-0">
+                {luz && luz.color !== "verde" && <p className="mb-1.5 font-medium text-pretty">{luz.motivo}</p>}
                 {suya.length > 0 && <Barra cuenta={cuenta} className="mb-2 h-2 max-w-md" />}
                 <p className="text-15 text-texto-suave">
                 {suya.length === 0
@@ -144,6 +167,11 @@ export function Contratos({
                 )}
               </p>
               <div role="cell" className="flex flex-wrap gap-2 @3xl:justify-self-end">
+                {luz?.href && luz.color !== "verde" && (
+                  <Link className={boton(luz.color === "rojo" ? "principal" : "secundario", "chico")} href={luz.href}>
+                    Resolver
+                  </Link>
+                )}
                 {contrato.documentos.length > 0 && (
                   <Link className={boton("secundario", "chico")} href={`/contrato-marco/${contrato.id}`}>
                     {confirmadas || leyendo ? "Ver las reglas" : "Revisar y confirmar"}

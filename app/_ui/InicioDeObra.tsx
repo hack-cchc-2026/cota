@@ -1,10 +1,10 @@
 import { Building2, ListChecks, Scale, TriangleAlert, UserCheck, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
 import { ParteDeLaManana } from "@/app/casos/Parte";
-import { SemaforoDeContratistas } from "@/app/obras/Semaforo";
 import { db } from "@/lib/db";
 import { estadoDelDiaPorContrato } from "@/lib/dia";
 import { alcance } from "@/lib/permisos";
+import { cuentaDelSemaforo, semaforoDe } from "@/lib/semaforo";
 import type { SesionDeUsuario } from "@/lib/sesion";
 import { cargarActividad, UltimoDelAgente } from "./Actividad";
 import { Barra } from "./Barra";
@@ -25,14 +25,20 @@ import { Indicador, Tarjeta } from "./Tarjeta";
 export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
   const { rol } = sesion.quien;
   const miAlcance = alcance(sesion.quien);
-  const [{ contratos, gente, avisos }, hechos, dia, sanciones] = await Promise.all([
+  const [{ contratos, gente, avisos }, hechos, dia, sanciones, semaforo] = await Promise.all([
     cargarGente(miAlcance),
     cargarActividad(miAlcance, 150),
     estadoDelDiaPorContrato(miAlcance),
     db.propuesta.count({
       where: { AND: [miAlcance.propuestas, { estado: "pendiente", tipo: { in: ["amonestacion", "multa", "retencion"] } }] },
     }),
+    semaforoDe(sesion.quien),
   ]);
+  const luces = new Map(
+    semaforo.flatMap(({ contratistas }) =>
+      contratistas.map((c) => [c.contratoMarcoId, { color: c.color, motivo: c.motivo, href: c.motivos[0]?.href }] as const),
+    ),
+  );
   const obras = [...new Set(contratos.map(({ obra }) => obra.nombre))];
   const cuenta = contarPor(gente);
   const detenidos = cuenta("no_entra") + cuenta("falta");
@@ -126,19 +132,21 @@ export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
 
           <Tarjeta
             id="contratos"
-            titulo="Por contratista"
+            titulo="Contratistas"
             icono={Building2}
             cuenta={contratos.length}
-            detalle="Cada contrato marco fija las reglas con que el agente revisa a su gente: obra, faena, plazo y condiciones."
+            detalle={`${cuentaDelSemaforo(semaforo).frase} Primero lo que hay que resolver.`}
+            accion={
+              <Link href="/obras" className="inline-flex h-8 shrink-0 items-center rounded-full px-2 text-13 text-texto-suave hover:text-texto">
+                Ver todas las obras
+              </Link>
+            }
             className="mt-4"
           >
-            <Contratos contratos={contratos} gente={gente} avisos={avisos} rol={rol} />
+            <Contratos contratos={contratos} gente={gente} avisos={avisos} rol={rol} semaforo={luces} />
           </Tarjeta>
 
-          <div className="mt-4 grid items-start gap-4 @5xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-            <SemaforoDeContratistas quien={sesion.quien} />
-            <EnRiesgo quien={sesion.quien} contratos={contratos} gente={gente} />
-          </div>
+          <EnRiesgo quien={sesion.quien} contratos={contratos} gente={gente} className="mt-4" />
 
           <ParteDeLaManana quien={sesion.quien} className="mt-4" />
 
