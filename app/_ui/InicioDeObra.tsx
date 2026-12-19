@@ -1,6 +1,6 @@
 import { Building2, ListChecks, Scale, TriangleAlert, UserCheck, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
-import { CasosAbiertos } from "@/app/casos/Abiertos";
+import { ParteDeLaManana } from "@/app/casos/Parte";
 import { db } from "@/lib/db";
 import { estadoDelDiaPorContrato } from "@/lib/dia";
 import { alcance } from "@/lib/permisos";
@@ -61,7 +61,9 @@ export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
         </div>
       ) : (
         <>
-          <div className="mt-6 grid gap-4 @2xl:grid-cols-2 @6xl:grid-cols-4">
+          <ParteDeLaManana quien={sesion.quien} className="mt-6" />
+
+          <div className="mt-6 grid gap-4 @2xl:grid-cols-2 @6xl:grid-cols-4 [section+&]:mt-4">
             <Indicador
               rotulo="Pueden entrar hoy"
               icono={UserCheck}
@@ -121,8 +123,6 @@ export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
               )}
             </Indicador>
           </div>
-
-          <CasosAbiertos quien={sesion.quien} className="mt-4" />
 
           <div className="mt-4 grid items-start gap-4 @5xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
             <Tarjeta id="alertas" titulo="Necesita atención" icono={ListChecks} cuenta={alertas.length}>
