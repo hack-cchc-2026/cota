@@ -6,6 +6,10 @@ dist/
 build/
 coverage/
 *.tsbuildinfo
+next-env.d.ts
+
+# cliente de Prisma: se genera con `pnpm install`
+prisma/generated/
 
 # claves y entorno: nunca se suben
 .env

@@ -1,0 +1,24 @@
+# Postgres local de la plataforma. Usa el puerto 5435 para no chocar con
+# otros Postgres del computador. Las credenciales son solo para desarrollo.
+name: hack-cchc-plataforma
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: plataforma
+      POSTGRES_PASSWORD: plataforma
+      POSTGRES_DB: plataforma
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - postgres-datos:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U plataforma -d plataforma"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres-datos:

@@ -16,4 +16,18 @@ Track 3, «Agentes para la cadena de valor».
 
 Todo está en [CLAUDE.md](CLAUDE.md): qué se construye, quién es dueño de cada carpeta, las reglas de git y cómo funciona el agente.
 
+## Para correrlo en local
+
+Necesita Node 22 o superior, pnpm y Docker.
+
+```bash
+pnpm install
+cp .env.example .env   # y completa DATABASE_URL con la línea que trae comentada
+pnpm db:up             # Postgres local en el puerto 5435
+pnpm db:push           # aplica el modelo de datos
+pnpm dev               # http://localhost:3000
+```
+
+Antes de integrar a `main`: `pnpm type-check`.
+
 Todos los datos de la demo son inventados.
