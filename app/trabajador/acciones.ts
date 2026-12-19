@@ -256,6 +256,8 @@ export async function firmar(documentoId: string) {
     const firmado = completo
       ? {
           origen: "subido" as const,
+          // Llega al legajo ahora: con esta fecha el legajo queda «en revisión» hasta el nuevo veredicto.
+          creadoEn: new Date(),
           mime: "text/plain",
           ruta: await guardar(
             documento.id,
