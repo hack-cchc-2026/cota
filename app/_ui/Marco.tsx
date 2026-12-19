@@ -4,7 +4,7 @@ import { salir } from "@/app/entrar/acciones";
 import { avisosPorLeer } from "@/lib/avisos";
 import type { Sesion } from "@/lib/sesion";
 import type { Rol } from "@/prisma/generated/enums";
-import { boton } from "./estilos";
+import { boton, cx } from "./estilos";
 import { NOMBRE_DE_ROL } from "./formato";
 import { Marca } from "./Marca";
 import { Menu, type Destino } from "./Menu";
@@ -35,6 +35,7 @@ const DESTINOS: Record<Rol, Destino[]> = {
     { href: "/contratista/ficha", nombre: "Ficha del día", icono: "dia" },
     { href: "/contratista/cierre", nombre: "Cierre de mes", icono: "mes" },
     { href: "/propuestas", nombre: "Sanciones", icono: "sancion" },
+    { href: "/contratista/contratos", nombre: "Mis contratos", icono: "contrato", tambien: ["/contrato-marco"] },
     { href: "/contratista/cargar", nombre: "Cargar trabajador", icono: "cargar" },
     { href: "/alertas", nombre: "Avisos", icono: "alerta" },
   ],
@@ -44,7 +45,16 @@ const DESTINOS: Record<Rol, Destino[]> = {
  * El marco de toda pantalla con sesión. Con cuenta: menú a la izquierda y el trabajo sobre
  * una sola superficie. El trabajador entra desde el teléfono y ve una columna, sin menú.
  */
-export async function Marco({ sesion, children }: { sesion: Sesion; children: ReactNode }) {
+export async function Marco({
+  sesion,
+  lienzo = false,
+  children,
+}: {
+  sesion: Sesion;
+  /** Sin la hoja blanca de fondo: para las pantallas hechas de tarjetas. */
+  lienzo?: boolean;
+  children: ReactNode;
+}) {
   if (sesion.quien.tipo === "trabajador") {
     return (
       <div className="mx-auto flex min-h-dvh max-w-xl flex-col bg-superficie sm:my-4 sm:min-h-[calc(100dvh-2rem)] sm:rounded-grande sm:border sm:border-borde">
@@ -79,7 +89,14 @@ export async function Marco({ sesion, children }: { sesion: Sesion; children: Re
         salir={salir}
       />
       <div className="min-w-0 flex-1 md:py-2 md:pr-2">
-        <main className="@container min-h-[calc(100dvh-3.5rem)] bg-superficie px-5 py-7 md:min-h-[calc(100dvh-1rem)] md:rounded-grande md:border md:border-borde md:px-10 md:py-9">
+        <main
+          className={cx(
+            "@container min-h-[calc(100dvh-3.5rem)] md:min-h-[calc(100dvh-1rem)]",
+            lienzo
+              ? "px-4 py-6 md:px-5 md:py-6"
+              : "bg-superficie px-5 py-7 md:rounded-grande md:border md:border-borde md:px-10 md:py-9",
+          )}
+        >
           {children}
         </main>
       </div>

@@ -32,6 +32,8 @@ export async function borrarObra({ id: obraId, mandante }: Obra) {
   await db.$transaction([
     db.bitacora.deleteMany({ where: { obraId } }),
     db.aviso.deleteMany({ where: { obraId } }),
+    db.correccion.deleteMany({ where: { obraId } }),
+    db.caso.deleteMany({ where: { obraId } }),
     db.propuesta.deleteMany({ where: { obraId } }),
     db.hallazgo.deleteMany({ where: { obraId } }),
     db.registroDia.deleteMany({ where: { obraId } }),
@@ -81,6 +83,8 @@ export async function procesar(
 ) {
   const fila = await db.evento.create({
     data: {
+      // Ya tomado: si hay un proceso de fondo corriendo contra la misma base, no se lo lleva.
+      estado: 'en_proceso',
       creadoEn,
       tipo,
       obraId: obra.id,

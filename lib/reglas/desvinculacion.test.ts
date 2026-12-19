@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import {
+  ReglasDeDesvinculacion,
+  revisarDesvinculacion,
+  tipoDeContrato,
+  type EntradaDeDesvinculacion,
+} from './desvinculacion'
+
+const REGLAS = ReglasDeDesvinculacion.parse(
+  JSON.parse(readFileSync('contenido/legal/desvinculacion.json', 'utf8')),
+)
+const BASE: EntradaDeDesvinculacion = {
+  reglas: REGLAS,
+  causal: 'vencimiento_plazo',
+  hoy: '2026-12-19',
+  fechaTermino: '2026-12-31',
+  tipo: 'plazo_fijo',
+  contratoHasta: '2026-12-31',
+  faenaHasta: '2027-04-30',
+  cotizacionesPendientes: [],
+  licenciaMedica: false,
+  fuero: false,
+}
+
+test('el archivo de reglas se puede leer y todo está por confirmar', () => {
+  assert.ok(REGLAS.causales.every((c) => c.por_confirmar))
+  assert.ok(REGLAS.impedimentos.every((c) => c.por_confirmar))
+})
+
+test('con cotizaciones pendientes se frena y lo primero es ponerse al día', () => {
+  const r = revisarDesvinculacion({
+    ...BASE,
+    cotizacionesPendientes: [{ periodo: '2026-11', descripcion: 'no aparece en la planilla de cotizaciones' }],
+  })
+  assert.equal(r.conclusion, 'frenar')
+  assert.equal(r.impedimentos[0]?.clave, 'cotizaciones_pendientes')
+  assert.match(r.pasos[0] ?? '', /cotizaciones/)
+})
+
+test('sin impedimentos y con todos los datos, no dice que es legal: dice que no ve impedimentos', () => {
+  const r = revisarDesvinculacion(BASE)
+  assert.equal(r.conclusion, 'sin_impedimentos_a_la_vista')
+})
+
+test('lo que no se sabe queda dicho y no se da por bueno', () => {
+  const r = revisarDesvinculacion({ ...BASE, licenciaMedica: null, fuero: null, cotizacionesPendientes: null })
+  assert.equal(r.conclusion, 'con_riesgos')
+  assert.equal(r.sinDatos.length, 3)
+})
+
+test('vencimiento del plazo en otra fecha que la del contrato es un riesgo', () => {
+  const r = revisarDesvinculacion({ ...BASE, fechaTermino: '2026-12-22' })
+  assert.ok(r.riesgos.some((x) => x.clave === 'fecha_distinta_del_contrato'))
+})
+
+test('conclusión de la obra con la faena siguiendo es un riesgo', () => {
+  const r = revisarDesvinculacion({ ...BASE, causal: 'conclusion_obra', tipo: 'obra_faena' })
+  assert.ok(r.riesgos.some((x) => x.clave === 'faena_sigue'))
+})
+
+test('necesidades de la empresa con menos de 30 días de aviso', () => {
+  const r = revisarDesvinculacion({ ...BASE, causal: 'necesidades_empresa' })
+  assert.ok(r.riesgos.some((x) => x.clave === 'aviso_corto'))
+})
+
+test('una causal que no corresponde al tipo de contrato', () => {
+  const r = revisarDesvinculacion({ ...BASE, causal: 'conclusion_obra' })
+  assert.ok(r.riesgos.some((x) => x.clave === 'causal_no_calza_con_contrato'))
+})
+
+test('el tipo de contrato sale del plazo escrito', () => {
+  assert.equal(tipoDeContrato('Hasta la conclusión de la faena de pintura', undefined), 'obra_faena')
+  assert.equal(tipoDeContrato('Indefinido', undefined), 'indefinido')
+  assert.equal(tipoDeContrato(undefined, '2026-12-31'), 'plazo_fijo')
+  assert.equal(tipoDeContrato(undefined, undefined), null)
+})

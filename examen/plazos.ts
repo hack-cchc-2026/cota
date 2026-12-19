@@ -24,7 +24,7 @@ const fechar = (obra: Obra, desde: Date, creadoEn: Date) =>
 async function darPaso(obra: Obra, { evento, clave }: Vencido, momento: Date) {
   const inicio = new Date()
   const { id } = await encolar(db, evento, clave)
-  const fila = await db.evento.update({ where: { id }, data: { creadoEn: momento } })
+  const fila = await db.evento.update({ where: { id }, data: { creadoEn: momento, estado: 'en_proceso' } })
   const { estado, vueltas, error } = await procesarEvento(eventoDesdeFila(fila))
   if (estado !== 'terminado') throw new Error(error ?? estado)
   await db.evento.update({ where: { id }, data: { estado } })

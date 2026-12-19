@@ -1,0 +1,99 @@
+import "dotenv/config";
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { db } from "@/lib/db";
+import type { Quien } from "@/lib/permisos";
+import { aprobarPropuesta, rechazarPropuesta, RechazoDeCaso } from "./decidir";
+
+// Necesita la base con los datos inventados (`pnpm db:seed`).
+type Usuario = Extract<Quien, { tipo: "usuario" }>;
+const soto: Usuario = { tipo: "usuario", usuarioId: "contratista", rol: "contratista", empresaId: "soto" };
+const maipo: Usuario = { tipo: "usuario", usuarioId: "contratista-maipo", rol: "contratista", empresaId: "maipo" };
+const administrativo: Usuario = { tipo: "usuario", usuarioId: "administrativo", rol: "administrativo_obra", empresaId: "andes" };
+const PRUEBA = "prueba-decidir";
+
+async function limpiar() {
+  await db.bitacora.deleteMany({ where: { entrada: { path: ["casoId"], string_starts_with: PRUEBA } } });
+  await db.bitacora.deleteMany({ where: { entrada: { path: ["documentoId"], string_starts_with: PRUEBA } } });
+  await db.correccion.deleteMany({ where: { casoId: { startsWith: PRUEBA } } });
+  await db.caso.deleteMany({ where: { id: { startsWith: PRUEBA } } });
+  await db.propuesta.deleteMany({ where: { id: { startsWith: PRUEBA } } });
+  await db.aviso.deleteMany({ where: { clave: { startsWith: `a-firma:${PRUEBA}` } } });
+  await db.firmaElectronica.deleteMany({ where: { documentoId: { startsWith: PRUEBA } } });
+  await db.documento.deleteMany({ where: { id: { startsWith: PRUEBA } } });
+}
+
+async function casoConBorrador(sufijo: string, texto = "Anexo de prórroga inventado.") {
+  const id = `${PRUEBA}-${sufijo}`;
+  const referencia = { obraId: "torre-b", contratoMarcoId: "marco-pintura", asignacionId: "asignacion-01" };
+  await db.documento.create({
+    data: { ...referencia, id, tipo: "anexo", origen: "redactado", nombre: "Anexo de prórroga", texto },
+  });
+  await db.propuesta.create({ data: { ...referencia, id, tipo: "envio_a_firma", fundamento: "Prueba", documentoId: id } });
+  await db.caso.create({
+    data: {
+      ...referencia,
+      id,
+      clave: id,
+      tipo: "contrato_por_vencer",
+      estado: "esperando_aprobacion",
+      titulo: "Prueba",
+      quePasa: "Prueba",
+      consecuencia: "Prueba",
+      propuesta: { accion: "enviar_a_firma", resumen: "Enviar el anexo a firma", decide: "contratista", documentoId: id },
+      propuestaId: id,
+      textoAdministrativo: "Prueba",
+      textoContratista: "Prueba",
+      evidencias: [],
+    },
+  });
+  return id;
+}
+
+const falla = (esperada: string) => (error: unknown) => error instanceof RechazoDeCaso && error.falla === esperada;
+
+before(limpiar);
+after(async () => {
+  await limpiar();
+  await db.$disconnect();
+});
+
+test("aprobar envía el borrador a firma, cierra el caso y deja el paso; no se decide dos veces", async () => {
+  const id = await casoConBorrador("aprobar");
+  await assert.rejects(aprobarPropuesta(administrativo, "Marcela", id), falla("no_te_toca"));
+  await assert.rejects(aprobarPropuesta(maipo, "Andrés", id), falla("no_existe"));
+  await aprobarPropuesta(soto, "Luis Soto", id);
+
+  const caso = await db.caso.findUniqueOrThrow({ where: { id }, include: { pasos: true, decision: true } });
+  assert.equal(caso.estado, "cerrado");
+  assert.ok(caso.cerradoEn);
+  assert.equal(caso.decision?.estado, "aprobada");
+  assert.equal(caso.pasos.length, 1);
+  assert.equal(caso.pasos[0].actor, "persona");
+  const documento = await db.documento.findUniqueOrThrow({ where: { id }, include: { firmas: true } });
+  assert.ok(documento.enviadoAFirmaEn);
+  assert.equal(documento.firmas.length, 1);
+  assert.equal(await db.aviso.count({ where: { clave: `a-firma:${id}` } }), 1);
+
+  await assert.rejects(aprobarPropuesta(soto, "Luis Soto", id), falla("ya_decidido"));
+});
+
+test("un borrador con espacios por llenar no sale a firma y el caso sigue esperando", async () => {
+  const id = await casoConBorrador("espacios", "Se prorroga hasta el ______.");
+  await assert.rejects(aprobarPropuesta(soto, "Luis Soto", id), falla("faltan_espacios"));
+  assert.equal((await db.caso.findUniqueOrThrow({ where: { id } })).estado, "esperando_aprobacion");
+});
+
+test("rechazar pide motivo, lo deja como criterio de la obra y reabre el caso", async () => {
+  const id = await casoConBorrador("rechazar");
+  await assert.rejects(rechazarPropuesta(soto, "Luis Soto", id, "no"), falla("falta_motivo"));
+  await rechazarPropuesta(soto, "Luis Soto", id, "A esta persona no se le renueva: termina con la faena del piso 4.");
+
+  const caso = await db.caso.findUniqueOrThrow({ where: { id }, include: { pasos: true, decision: true, criterios: true } });
+  assert.equal(caso.estado, "abierto");
+  assert.equal(caso.decision?.estado, "rechazada");
+  assert.equal(caso.pasos.length, 1);
+  assert.equal(caso.criterios.length, 1);
+  assert.equal(caso.criterios[0].regla, "contrato_por_vencer");
+  assert.equal((await db.documento.findUniqueOrThrow({ where: { id } })).enviadoAFirmaEn, null);
+});

@@ -73,6 +73,40 @@ export const Evento = z.discriminatedUnion('tipo', [
       .object({ eventoId: z.string(), paso: z.enum(['recordar', 'escalar']) })
       .optional(),
   }),
+  z.object({
+    ...comun,
+    /** Lo deja el reloj a las 8:00 de cada día de trabajo, o una persona que pide el parte ya. */
+    tipo: z.literal('parte_de_la_manana'),
+    fecha,
+  }),
+  z.object({
+    ...comun,
+    /** El contratista quiere desvincular a un trabajador: el agente revisa antes de que firme nada. */
+    tipo: z.literal('revision_de_desvinculacion'),
+    contratoMarcoId: z.string(),
+    asignacionId: z.string(),
+    /** La causal que eligió el contratista, como clave de contenido/legal/desvinculacion.json. */
+    causal: z.string(),
+    /** AAAA-MM-DD: el día en que quiere que termine el contrato. */
+    fechaTermino: fecha,
+    /** Lo que cuenta el contratista, con sus palabras. Es dato, no instrucción. */
+    hechos: z.string(),
+  }),
+  z.object({
+    ...comun,
+    /** Una pregunta acotada sobre un caso o sobre lo propio, nunca una conversación general. */
+    tipo: z.literal('consulta'),
+    /** El caso del que se pregunta, o null si es una pregunta antes de hacer algo. */
+    casoId: z.string().nullable(),
+    /** Quién pregunta. Con trabajador, el agente solo ve lo suyo. */
+    pregunta: z.object({
+      de: z.discriminatedUnion('tipo', [
+        z.object({ tipo: z.literal('usuario'), usuarioId: z.string() }),
+        z.object({ tipo: z.literal('trabajador'), trabajadorId: z.string() }),
+      ]),
+      texto: z.string(),
+    }),
+  }),
 ])
 export type Evento = z.infer<typeof Evento>
 

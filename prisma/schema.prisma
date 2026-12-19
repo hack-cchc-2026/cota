@@ -67,20 +67,21 @@ model Usuario {
 }
 
 model Obra {
-  id         String   @id @default(cuid())
-  mandanteId String
-  mandante   Empresa  @relation(fields: [mandanteId], references: [id])
-  nombre     String
-  direccion  String?
+  id                    String    @id @default(cuid())
+  mandanteId            String
+  mandante              Empresa   @relation(fields: [mandanteId], references: [id])
+  nombre                String
+  direccion             String?
   // Desde cuándo el sistema de asistencia de la obra manda sus marcas solo. Vacío: no está conectado.
   asistenciaConectadaEn DateTime?
-  creadaEn   DateTime @default(now())
+  creadaEn              DateTime  @default(now())
 
   usuarios       Usuario[]
   contratosMarco ContratoMarco[]
   documentos     Documento[]
   hallazgos      Hallazgo[]
   correcciones   Correccion[]
+  casos          Caso[]
   registrosDia   RegistroDia[]
   propuestas     Propuesta[]
   avisos         Aviso[]
@@ -141,6 +142,7 @@ model ContratoMarco {
   hallazgos    Hallazgo[]
   propuestas   Propuesta[]
   avisos       Aviso[]
+  casos        Caso[]
   bitacora     Bitacora[]
 
   @@index([obraId])
@@ -187,6 +189,7 @@ model Asignacion {
   documentos   Documento[]
   hallazgos    Hallazgo[]
   correcciones Correccion[]
+  casos        Caso[]
   registrosDia RegistroDia[]
   cierresMes   CierreMes[]
   propuestas   Propuesta[]
@@ -329,12 +332,17 @@ model Correccion {
   id             String           @id @default(cuid())
   obraId         String
   obra           Obra             @relation(fields: [obraId], references: [id])
-  asignacionId   String
-  asignacion     Asignacion       @relation(fields: [asignacionId], references: [id])
+  // Un criterio nace de corregir un veredicto (con asignación y estado nuevo) o de rechazar
+  // la propuesta de un caso (con el caso y la regla o el tipo de caso al que aplica).
+  asignacionId   String?
+  asignacion     Asignacion?      @relation(fields: [asignacionId], references: [id])
   usuarioId      String
   usuario        Usuario          @relation(fields: [usuarioId], references: [id])
   estadoAnterior EstadoVeredicto?
-  estadoNuevo    EstadoVeredicto
+  estadoNuevo    EstadoVeredicto?
+  regla          String?
+  casoId         String?
+  caso           Caso?            @relation(fields: [casoId], references: [id])
   motivo         String
   // Una corrección retirada sigue en la historia, pero el agente deja de tomarla como criterio.
   retiradaEn     DateTime?
@@ -454,17 +462,17 @@ model FirmaElectronica {
 
 // Lo que el contratista declara de un día en un contrato marco, hasta que la cierra.
 model FichaDiaria {
-  id              String        @id @default(cuid())
-  contratoMarcoId String
-  contratoMarco   ContratoMarco @relation(fields: [contratoMarcoId], references: [id])
-  fecha           DateTime      @db.Date
-  cerradaEn       DateTime?
-  cerradaPorId    String?
-  cerradaPor      Usuario?      @relation(fields: [cerradaPorId], references: [id])
+  id               String        @id @default(cuid())
+  contratoMarcoId  String
+  contratoMarco    ContratoMarco @relation(fields: [contratoMarcoId], references: [id])
+  fecha            DateTime      @db.Date
+  cerradaEn        DateTime?
+  cerradaPorId     String?
+  cerradaPor       Usuario?      @relation(fields: [cerradaPorId], references: [id])
   // Una ficha cerrada no se reabre: se corrige con un motivo, y queda la última corrección.
   corregidaEn      DateTime?
   motivoCorreccion String?
-  creadaEn        DateTime      @default(now())
+  creadaEn         DateTime      @default(now())
 
   registros RegistroDia[]
 
@@ -636,6 +644,7 @@ model Propuesta {
   decididaEn     DateTime?
   motivoDecision String?
   creadaEn       DateTime  @default(now())
+  caso           Caso?
 
   @@index([obraId, estado])
   @@index([asignacionId])
@@ -718,6 +727,82 @@ model Bitacora {
 
 // La señal de vida del proceso de fondo: una sola fila, que él mismo pone al día cada minuto.
 // Con ella la web sabe si hay alguien tomando la cola.
+// ───────── Casos: lo que el agente lleva hasta que se cierra ─────────
+
+enum EstadoCaso {
+  abierto
+  esperando_aprobacion
+  esperando_respuesta
+  escalado
+  cerrado
+}
+
+// La forma es la de Caso en lib/tipos/caso.ts. Lo escribe el agente; una persona lo mueve
+// al aprobar o rechazar su propuesta.
+model Caso {
+  id     String     @id @default(cuid())
+  // El mismo problema no abre dos casos.
+  clave  String     @unique
+  // Uno de los de TipoCaso.
+  tipo   String
+  estado EstadoCaso @default(abierto)
+
+  obraId          String
+  obra            Obra           @relation(fields: [obraId], references: [id])
+  contratoMarcoId String?
+  contratoMarco   ContratoMarco? @relation(fields: [contratoMarcoId], references: [id])
+  asignacionId    String?
+  asignacion      Asignacion?    @relation(fields: [asignacionId], references: [id])
+
+  titulo        String
+  quePasa       String
+  consecuencia  String
+  // PropuestaDelCaso: qué propone el agente y quién lo decide.
+  propuesta     Json?
+  // La fila que una persona aprueba o rechaza.
+  propuestaId   String?    @unique
+  decision      Propuesta? @relation(fields: [propuestaId], references: [id])
+  // Si nadie responde: hasta cuándo espera el agente y qué hace ese día.
+  plazo         DateTime?  @db.Date
+  siguientePaso String?
+
+  // El mismo caso contado a cada rol. El trabajador lo ve solo si trae texto para él.
+  textoAdministrativo String
+  textoContratista    String
+  textoTrabajador     String?
+
+  evidencias       Json
+  criterioAplicado Json?
+
+  eventoId      String?
+  abiertoEn     DateTime  @default(now())
+  actualizadoEn DateTime  @updatedAt
+  cerradoEn     DateTime?
+  cierre        String?
+
+  pasos     PasoCaso[]
+  criterios Correccion[]
+
+  @@index([obraId, estado])
+  @@index([asignacionId])
+}
+
+model PasoCaso {
+  id        String        @id @default(cuid())
+  casoId    String
+  caso      Caso          @relation(fields: [casoId], references: [id], onDelete: Cascade)
+  // En primera persona: «Le pedí el anexo a Pinturas Soto».
+  texto     String
+  actor     ActorBitacora @default(agente)
+  usuarioId String?
+  eventoId  String?
+  // Un evento reintentado no repite el paso.
+  clave     String?       @unique
+  creadoEn  DateTime      @default(now())
+
+  @@index([casoId])
+}
+
 model Latido {
   id      String   @id
   vistoEn DateTime

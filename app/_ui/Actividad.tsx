@@ -226,6 +226,12 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
       return `No siguió con la solicitud${de}.`;
     case "completar_borrador":
       return `Completó el borrador que redactó el agente${trabajador ? ` para ${trabajador}` : ""}.`;
+    case "pedir_parte":
+      return "Pidió el parte de la mañana.";
+    case "aprobar_caso":
+      return `Aprobó lo que el agente proponía en un caso${de}.`;
+    case "rechazar_caso":
+      return `Rechazó lo que el agente proponía en un caso${de}${typeof entrada.motivo === "string" ? `: «${entrada.motivo}»` : ""}.`;
     case "enviar_a_firma":
       return `Aprobó enviar a firma un documento${de}. Firma simulada.`;
     case "cerrar_ficha_del_dia":
@@ -351,7 +357,7 @@ export function UltimoDelAgente({ hechos, className }: { hechos: Hecho[]; classN
   const suyos = hechos.filter((hecho) => hecho.delAgente).slice(0, 3);
   return (
     <section aria-labelledby="ultimo-del-agente" className={className}>
-      <div className="rounded-bloque bg-hundido px-4 py-3.5">
+      <div className="@container rounded-bloque border border-borde bg-superficie px-5 py-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
           <h2 id="ultimo-del-agente" className="flex items-center gap-2 text-15 font-medium">
             <Marca className="size-4 self-center text-primario" />

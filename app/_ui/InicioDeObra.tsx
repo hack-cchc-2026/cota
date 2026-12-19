@@ -1,20 +1,23 @@
+import { Building2, ListChecks, Scale, TriangleAlert, UserCheck, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { estadoDelDiaPorContrato } from "@/lib/dia";
 import { alcance } from "@/lib/permisos";
 import type { SesionDeUsuario } from "@/lib/sesion";
 import { cargarActividad, UltimoDelAgente } from "./Actividad";
-import { boton } from "./estilos";
-import { hoyEnChile } from "./formato";
-import { cargarGente, Contratos } from "./Gente";
+import { Barra } from "./Barra";
+import { boton, cx, enlace } from "./estilos";
+import { cuantos, hoyEnChile } from "./formato";
+import { cargarGente, contarPor, Contratos } from "./Gente";
 import { Marco } from "./Marco";
 import { Encabezado, Vacio } from "./Pagina";
-import { Alertas, Entrada } from "./Tablero";
+import { alertasDe } from "./Tablero";
+import { Indicador, Tarjeta } from "./Tarjeta";
 
 /**
- * El inicio de las dos personas de la constructora: cuántos pueden entrar hoy, qué necesita
- * atención, cómo va cada contratista y lo último que hizo el agente. La lista completa está
- * en «Trabajadores»; aquí solo lo que hay que saber al entrar.
+ * El inicio de las dos personas de la constructora: cuántos pueden entrar hoy, qué espera
+ * una decisión suya, cómo va cada contratista y lo último que hizo el agente. La lista
+ * completa está en «Trabajadores»; aquí solo lo que hay que saber al entrar.
  */
 export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
   const { rol } = sesion.quien;
@@ -28,9 +31,13 @@ export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
     }),
   ]);
   const obras = [...new Set(contratos.map(({ obra }) => obra.nombre))];
+  const cuenta = contarPor(gente);
+  const detenidos = cuenta("no_entra") + cuenta("falta");
+  const alertas = alertasDe(gente, contratos, dia, sanciones, rol);
+  const aprueba = rol === "administrativo_obra";
 
   return (
-    <Marco sesion={sesion}>
+    <Marco sesion={sesion} lienzo={contratos.length > 0}>
       <Encabezado
         titulo={obras.length === 1 ? obras[0] : "Tus obras"}
         estado={contratos.length === 0 ? "Todavía no hay contratistas en tus obras." : `Así está la obra hoy, ${hoyEnChile()}.`}
@@ -53,14 +60,108 @@ export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
         </div>
       ) : (
         <>
-          <Entrada gente={gente} deQuien="trabajadores" className="mt-8" />
-          <div className="mt-10 grid gap-x-12 gap-y-10 @4xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
-            <Alertas gente={gente} contratos={contratos} dia={dia} sanciones={sanciones} rol={rol} />
-            <div className="@container min-w-0">
-              <UltimoDelAgente hechos={hechos} />
-            </div>
+          <div className="mt-6 grid gap-4 @2xl:grid-cols-2 @6xl:grid-cols-4">
+            <Indicador
+              rotulo="Pueden entrar hoy"
+              icono={UserCheck}
+              valor={String(cuenta("en_obra"))}
+              sufijo={`de ${cuantos(gente.length, "trabajador", "trabajadores")}`}
+            >
+              <Barra cuenta={cuenta} className="h-2" />
+            </Indicador>
+            <Indicador
+              rotulo="Ingresos por aprobar"
+              icono={UserRoundCheck}
+              valor={String(cuenta("por_aprobar"))}
+              sufijo={cuenta("por_aprobar") === 1 ? "trabajador" : "trabajadores"}
+            >
+              {cuenta("por_aprobar") === 0 ? (
+                "Nadie espera una aprobación."
+              ) : aprueba ? (
+                <>
+                  Tienen todo en regla.{" "}
+                  <Link href="/trabajadores?ver=por_aprobar" className={enlace}>
+                    Revisar y aprobar
+                  </Link>
+                </>
+              ) : (
+                "Tienen todo en regla. Los aprueba el administrativo de obra."
+              )}
+            </Indicador>
+            <Indicador
+              rotulo="Detenidos por sus papeles"
+              icono={TriangleAlert}
+              valor={String(detenidos)}
+              sufijo={detenidos === 1 ? "trabajador" : "trabajadores"}
+            >
+              {detenidos === 0
+                ? "Nadie está detenido."
+                : `${cuenta("no_entra")} no ${cuenta("no_entra") === 1 ? "puede" : "pueden"} entrar y a ${cuenta("falta")} ${
+                    cuenta("falta") === 1 ? "le" : "les"
+                  } falta algo. Le toca al contratista.`}
+            </Indicador>
+            <Indicador rotulo="Sanciones por decidir" icono={Scale} valor={String(sanciones)} sufijo={sanciones === 1 ? "propuesta" : "propuestas"}>
+              {sanciones === 0 ? (
+                "El agente no ha propuesto ninguna."
+              ) : rol === "administrador_obra" ? (
+                <>
+                  El agente las propone; no se aplican solas.{" "}
+                  <Link href="/propuestas" className={enlace}>
+                    Decidir
+                  </Link>
+                </>
+              ) : (
+                <>
+                  Las decide el administrador de obra.{" "}
+                  <Link href="/propuestas" className={enlace}>
+                    Ver el fundamento
+                  </Link>
+                </>
+              )}
+            </Indicador>
           </div>
-          <Contratos contratos={contratos} gente={gente} avisos={avisos} rol={rol} className="mt-12" />
+
+          <div className="mt-4 grid items-start gap-4 @5xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
+            <Tarjeta id="alertas" titulo="Necesita atención" icono={ListChecks} cuenta={alertas.length}>
+              {alertas.length === 0 ? (
+                <p className="pb-3 text-texto-suave">
+                  Nada espera a nadie hoy. Cuando llegue un documento, el agente lo revisa solo y lo que haga falta aparece aquí.
+                </p>
+              ) : (
+                <ul>
+                  {alertas.map((alerta) => (
+                    <li key={alerta.clave} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-borde py-3 last:border-b-0">
+                      <span aria-hidden className={cx("mt-[0.5em] size-2 shrink-0 self-start rounded-full", alerta.punto)} />
+                      <div className="min-w-0 flex-1 basis-64">
+                        <p className="font-medium text-pretty">{alerta.titulo}</p>
+                        <p className="text-13 text-texto-suave">{alerta.detalle}</p>
+                      </div>
+                      {alerta.accion && (
+                        <Link
+                          href={alerta.accion.href}
+                          className={cx(boton(alerta.accion.principal ? "principal" : "secundario"), "ml-6 w-44 @2xl:ml-0")}
+                        >
+                          {alerta.accion.nombre}
+                        </Link>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Tarjeta>
+            <UltimoDelAgente hechos={hechos} />
+          </div>
+
+          <Tarjeta
+            id="contratos"
+            titulo="Por contratista"
+            icono={Building2}
+            cuenta={contratos.length}
+            detalle="Cada contrato marco fija las reglas con que el agente revisa a su gente: obra, faena, plazo y condiciones."
+            className="mt-4"
+          >
+            <Contratos contratos={contratos} gente={gente} avisos={avisos} rol={rol} />
+          </Tarjeta>
         </>
       )}
     </Marco>
