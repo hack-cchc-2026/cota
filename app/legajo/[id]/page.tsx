@@ -141,6 +141,18 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
             <Visor
               documento={elegido}
               cita={cita}
+              observadas={
+                // El contrato marco es contra lo que se compara: ahí no hay nada que corregir.
+                esContratista && !enRevision && elegido.tipo !== "contrato_marco"
+                  ? hallazgos.flatMap(({ regla, gravedad, evidencias }) =>
+                      evidencias.flatMap((evidencia) =>
+                        evidencia.clase === "cita" && evidencia.documentoId === elegido.id
+                          ? [{ ...evidencia, tono: gravedad === "no_apto" ? ("mal" as const) : ("ojo" as const), regla: nombreDeRegla(regla) }]
+                          : [],
+                      ),
+                    )
+                  : []
+              }
               pestanas={documentos
                 .toSorted((a, b) => lugarDe(a) - lugarDe(b))
                 .map((documento) => ({

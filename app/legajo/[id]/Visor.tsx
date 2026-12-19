@@ -1,6 +1,7 @@
 import { ExternalLink } from "lucide-react";
-import { ubicar } from "@/app/_ui/citas";
-import { Marcado } from "@/app/_ui/Marcado";
+import { partir } from "@/app/_ui/citas";
+import { cx } from "@/app/_ui/estilos";
+import { Marcado, type Tono } from "@/app/_ui/Marcado";
 import { Pildoras, type Pildora } from "@/app/_ui/Pildoras";
 import type { Documento } from "@/prisma/generated/client";
 import { textoDe, type Cita } from "./datos";
@@ -8,21 +9,43 @@ import { textoDe, type Cita } from "./datos";
 // Algunos textos vienen con marcas de título («## Primero»); en la hoja se leen sin ellas.
 const sinMarcas = (texto: string) => texto.replace(/^#{1,6} +/gm, "");
 
+/** Un pasaje del documento que un problema cita: se marca apenas se abre. */
+export type Observada = { clave: string; texto: string; pagina: number; tono: "mal" | "ojo"; regla: string };
+
+const sinEspacios = (texto: string) => texto.replace(/\s+/g, " ").trim().toLowerCase();
+const seCruzan = (a: string, b: string) => sinEspacios(a).includes(sinEspacios(b)) || sinEspacios(b).includes(sinEspacios(a));
+
+const LEYENDA = { mal: ["bg-mal/15 decoration-mal", "impide el ingreso"], ojo: ["bg-ojo/25 decoration-ojo", "falta completar"] } as const;
+
 /**
  * El documento sobre la mesa: es lo que se mira, y todo lo demás de la pantalla apunta a él.
- * Cuando es un texto, la cita elegida queda marcada dentro.
+ * Cuando es un texto, lo que está mal viene marcado desde que se abre, y la cita elegida también.
  */
 export async function Visor({
   documento,
   cita,
   pestanas,
+  observadas = [],
 }: {
   documento: Documento;
   cita: Cita | null;
   pestanas: Pildora[];
+  observadas?: Observada[];
 }) {
   const texto = await textoDe(documento);
-  const partes = texto && cita ? ubicar(texto, cita.texto) : null;
+  // Si lo elegido cae dentro de algo observado, se destaca esa marca en vez de poner otra encima.
+  const sobre = cita ? observadas.find((observada) => observada.clave === cita.clave || seCruzan(observada.texto, cita.texto)) : null;
+  const marcas: { clave: string; texto: string; tono: Tono; regla?: string }[] = [
+    ...(cita && !sobre ? [{ clave: cita.clave, texto: cita.texto, tono: "elegida" as const }] : []),
+    ...observadas,
+  ];
+  const trozos = texto !== null ? partir(texto, marcas) : [];
+  const puestas = trozos.flatMap(({ marca }) => (marca ? [marca.clave] : []));
+  const elegida = sobre?.clave ?? cita?.clave ?? null;
+  // Sin nada elegido, la hoja parte en lo primero que está mal.
+  const destino = elegida && puestas.includes(elegida) ? elegida : (puestas[0] ?? null);
+  const sinMarcar = observadas.filter(({ clave }) => !puestas.includes(clave));
+  const tonos = (["mal", "ojo"] as const).filter((tono) => observadas.some((observada) => observada.tono === tono));
   const direccion = `/documentos/${documento.id}`;
 
   return (
@@ -47,9 +70,36 @@ export async function Visor({
       {documento.origen === "redactado" && (
         <p className="mt-2 px-1 text-13 text-texto-suave">Borrador redactado por el agente. Todavía no está firmado.</p>
       )}
-      {cita && !partes && (
-        <p className="mt-3 rounded-fila bg-primario-suave px-3 py-2 text-15">
-          <span className="font-medium">Página {cita.pagina}.</span> «{cita.texto}»
+      {tonos.length > 0 && (
+        <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-13 text-texto-suave">
+          Marcado en el documento:
+          {tonos.map((tono) => (
+            <span key={tono} className="inline-flex items-center gap-1.5">
+              <span aria-hidden className={cx("h-3.5 w-6 rounded-[3px] border-b-2", LEYENDA[tono][0].replace("decoration-", "border-"))} />
+              {LEYENDA[tono][1]}
+            </span>
+          ))}
+        </p>
+      )}
+      {/* Lo que no se puede marcar dentro (un PDF, una foto) se dice arriba, con su página. */}
+      {sinMarcar.map((observada) => (
+        <p
+          key={observada.clave}
+          className={cx(
+            "mt-2 rounded-fila px-3 py-2 text-15",
+            observada.tono === "mal" ? "bg-mal/10" : "bg-ojo/20",
+            observada.clave === elegida && "outline-2 outline-primario",
+          )}
+        >
+          <span className="font-medium">
+            {observada.regla}, página {observada.pagina}.
+          </span>{" "}
+          <span className="font-papel">«{observada.texto}»</span>
+        </p>
+      ))}
+      {cita && !sobre && !puestas.includes(cita.clave) && (
+        <p className="mt-2 rounded-fila bg-primario-suave px-3 py-2 text-15">
+          <span className="font-medium">Página {cita.pagina}.</span> <span className="font-papel">«{cita.texto}»</span>
         </p>
       )}
 
@@ -57,14 +107,20 @@ export async function Visor({
       <div data-hoja className="min-h-0 flex-1 overflow-y-auto rounded-chico border border-borde bg-papel @max-4xl:max-h-[70dvh]">
         {texto !== null ? (
           <div className="mx-auto max-w-[44rem] px-6 py-7 font-papel text-16 leading-[1.7] whitespace-pre-wrap text-texto @xl:px-10 @xl:py-9">
-            {partes ? (
-              <>
-                {sinMarcas(partes[0])}
-                <Marcado>{partes[1]}</Marcado>
-                {sinMarcas(partes[2])}
-              </>
-            ) : (
-              sinMarcas(texto)
+            {trozos.map(({ texto: trozo, marca }, indice) =>
+              marca ? (
+                <Marcado
+                  key={indice}
+                  tono={marca.tono}
+                  titulo={marca.regla}
+                  elegida={marca.clave === elegida}
+                  mover={marca.clave === destino && (elegida === destino ? "pagina" : "hoja")}
+                >
+                  {trozo}
+                </Marcado>
+              ) : (
+                sinMarcas(trozo)
+              ),
             )}
           </div>
         ) : documento.mime?.startsWith("image/") ? (
