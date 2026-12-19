@@ -992,3 +992,39 @@ model ConsultaPorteria {
   @@index([obraId, fecha])
   @@index([asignacionId])
 }
+
+// ───────── El chat de la obra ─────────
+
+// Lo que se escribe en la conversación de un contratista en una obra: la constructora, ese
+// contratista y el agente. Los avisos del agente siguen en Aviso; aquí va lo conversado.
+model MensajeDeChat {
+  id              String @id @default(cuid())
+  obraId          String
+  contratoMarcoId String
+
+  // Quién escribió. Vacíos cuando es el agente.
+  usuarioId String?
+  empresaId String?
+  autor     String
+
+  // mensaje, respuesta, sugerencia, solicitud o plazo. Va como texto para que una clase nueva
+  // no obligue a cambiar el modelo.
+  clase        String  @default("mensaje")
+  texto        String
+  // La persona le preguntó al agente con este mensaje.
+  alAgente     Boolean @default(false)
+  // El mensaje al que responde el agente.
+  enRespuestaA String?
+
+  // Solo en una solicitud: para cuándo se pidió y cuándo se dio por cumplida.
+  plazo      DateTime?
+  resueltaEn DateTime?
+  // Traía un dato que no va en el chat (un diagnóstico): el texto se borró.
+  retiradoEn DateTime?
+
+  // El agente no responde dos veces el mismo mensaje: la clave lo impide.
+  clave    String?  @unique
+  creadoEn DateTime @default(now())
+
+  @@index([contratoMarcoId, creadoEn])
+}
