@@ -1,0 +1,90 @@
+import { z } from 'zod'
+import { db } from '../lib/db'
+import { CambioDeDia, leerHorario, reunirMarco, seTrabaja, type Calendario } from '../lib/reglas'
+import { marcoLeido } from './lecturas'
+
+// Qué días abre la obra para cada contrato marco, y qué llegó de cada día. Lo consultan todas las
+// reglas que despierta el reloj.
+
+const comoFecha = (fecha: string) => new Date(`${fecha}T00:00:00Z`)
+const Anotado = z.object({ dias: z.array(CambioDeDia) })
+
+/**
+ * Los días que cambian por acuerdos que el contratista ya confirmó, del más antiguo al más nuevo.
+ * Un acuerdo sin confirmar todavía no cambia nada.
+ */
+export async function cambiosAcordados(contratoMarcoId: string): Promise<CambioDeDia[]> {
+  const casos = await db.caso.findMany({
+    where: { contratoMarcoId, tipo: 'acuerdo', estado: 'cerrado', cierre: { startsWith: 'Aprobado' } },
+    orderBy: { abiertoEn: 'asc' },
+    select: { clave: true },
+  })
+  if (casos.length === 0) return []
+  // Los días, tal como se entendieron, quedaron anotados al registrar el acuerdo.
+  const eventos = casos.map((c) => c.clave.replace(/^acuerdo:/, ''))
+  const anotaciones = await db.bitacora.findMany({
+    where: { accion: 'responder_mensaje', eventoId: { in: eventos } },
+    select: { eventoId: true, entrada: true },
+  })
+  return eventos.flatMap((id) => {
+    const anotado = anotaciones.find((a) => a.eventoId === id)
+    return Anotado.safeParse(anotado?.entrada).data?.dias ?? []
+  })
+}
+
+/** El calendario de un contrato marco, o null si todavía no se sabe el horario de la obra. */
+export async function calendarioDe(contratoMarcoId: string): Promise<Calendario | null> {
+  const reglas = reunirMarco(await marcoLeido(contratoMarcoId))
+  const valor = (campo: string) => reglas?.ficha.datos.find((d) => d.campo === campo)
+  const horario = valor('horario_obra')
+  if (!horario) return null
+  return {
+    horario: leerHorario(horario.texto),
+    desde: valor('fecha_inicio')?.valor,
+    hasta: valor('fecha_termino')?.valor,
+    cambios: await cambiosAcordados(contratoMarcoId),
+  }
+}
+
+export const obrasConGente = (obraId?: string) =>
+  db.obra.findMany({
+    where: { id: obraId },
+    include: {
+      mandante: true,
+      contratosMarco: {
+        where: { asignaciones: { some: { ingreso: 'aprobado' } } },
+        include: { contratista: true },
+      },
+    },
+  })
+
+export async function marcosQueTrabajan<M extends { id: string }>(marcos: M[], hoy: string): Promise<M[]> {
+  const conTrabajo: M[] = []
+  for (const marco of marcos) {
+    const calendario = await calendarioDe(marco.id)
+    if (calendario && seTrabaja(hoy, calendario)) conTrabajo.push(marco)
+  }
+  return conTrabajo
+}
+
+/** Si ya llegó la hoja del día, aunque todavía esté en la cola. */
+export async function hayAsistencia(obraId: string, hoy: string): Promise<boolean> {
+  const [marcas, hojas, eventos] = await Promise.all([
+    db.registroDia.count({ where: { obraId, fecha: comoFecha(hoy), enAsistencia: true } }),
+    db.documento.count({ where: { obraId, tipo: 'asistencia', fecha: comoFecha(hoy) } }),
+    db.evento.count({
+      where: {
+        obraId,
+        tipo: 'asistencia_recibida',
+        estado: { not: 'fallido' },
+        datos: { path: ['fecha'], equals: hoy },
+      },
+    }),
+  ])
+  return marcas + hojas + eventos > 0
+}
+
+export const hayFicha = async (contratoMarcoId: string, hoy: string) =>
+  (await db.fichaDiaria.count({
+    where: { contratoMarcoId, fecha: comoFecha(hoy), cerradaEn: { not: null } },
+  })) > 0

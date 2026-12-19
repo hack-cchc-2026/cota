@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { db } from '../lib/db'
 import {
+  cambioDel,
   contieneFrase,
   contratoVigente,
   cruzarDia,
@@ -20,6 +21,7 @@ import {
   type Hallazgo,
 } from '../lib/tipos'
 import type { Documento } from '../prisma/generated/client'
+import { cambiosAcordados } from './calendario'
 import { FAENAS } from './contenido'
 import type { Contexto } from './contexto'
 import { marcoLeido } from './lecturas'
@@ -182,7 +184,7 @@ const cita = (documentoId: string, { pagina, texto }: { pagina: number; texto: s
 })
 
 export async function evaluarDia({ marco }: Contexto, fecha: string) {
-  const [hojas, ficha, registros, leidos] = await Promise.all([
+  const [hojas, ficha, registros, leidos, cambios] = await Promise.all([
     hojasDelDia(marco.obraId, fecha),
     db.fichaDiaria.findUnique({
       where: { contratoMarcoId_fecha: { contratoMarcoId: marco.id, fecha: comoFecha(fecha) } },
@@ -198,6 +200,7 @@ export async function evaluarDia({ marco }: Contexto, fecha: string) {
       },
     }),
     marcoLeido(marco.id),
+    cambiosAcordados(marco.id),
   ])
 
   const reglas = reunirMarco(leidos)
@@ -252,6 +255,7 @@ export async function evaluarDia({ marco }: Contexto, fecha: string) {
     ),
     hayFicha: ficha?.cerradaEn != null,
     horario: delMarco('horario_obra')?.cita ?? null,
+    cambio: cambioDel(fecha, cambios),
     faena: delMarco('faena'),
     faenas: FAENAS,
   })

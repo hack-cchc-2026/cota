@@ -11,6 +11,7 @@ import { borrarObra, montarObra, procesar, subir, subirContratoMarco, type Obra 
 import { correrCarpeta } from './carpeta'
 import { correrConsulta } from './consulta'
 import { correrDesvinculacion } from './desvinculacion'
+import { correrIniciativas } from './iniciativas'
 import { correrMensaje } from './mensaje'
 import { correrParte } from './parte'
 import { correrPlazos } from './plazos'
@@ -123,6 +124,8 @@ async function main() {
               ? await correrCarpeta(almacen)
               : pedidos[0] === 'mensaje'
               ? await correrMensaje(almacen)
+              : pedidos[0] === 'iniciativas'
+              ? await correrIniciativas(almacen)
               : pedidos[0] === 'parte'
               ? await correrParte(almacen)
               : pedidos[0] === 'propuestos'
