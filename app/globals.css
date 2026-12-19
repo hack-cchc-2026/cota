@@ -140,3 +140,14 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* La hoja impresa de un contrato: los márgenes los pone la página, y el fondo va en blanco. */
+@media print {
+  @page {
+    size: A4;
+    margin: 2cm 2.2cm;
+  }
+  body {
+    background: #fff;
+  }
+}

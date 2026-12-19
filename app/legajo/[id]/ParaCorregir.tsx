@@ -13,6 +13,7 @@ import {
   resumirFalta,
   valorLegible,
 } from "@/app/_ui/formato";
+import { SE_IMPRIME } from "@/app/_ui/hoja";
 import { Pildora } from "@/app/_ui/Tarjeta";
 import type { Documento } from "@/prisma/generated/client";
 import { completarBorrador, enviarAFirma } from "./acciones";
@@ -45,6 +46,12 @@ function problemasDe(hallazgos: Hallazgo[], nombre: string) {
       citas: grupo.flatMap(({ evidencias }) => evidencias.filter((evidencia) => evidencia.clase === "cita")),
       solucion: juntar([...new Set(grupo.map(solucionDe).filter((solucion) => solucion !== null))]),
       borradorId: grupo.find(({ arregloDocumentoId }) => arregloDocumentoId)?.arregloDocumentoId ?? null,
+      // Si lo que falta es una firma, el documento que hay que firmar.
+      porFirmar:
+        grupo
+          .filter(({ arregloTipo }) => arregloTipo === "pedir_firma")
+          .flatMap(({ evidencias }) => evidencias.map((evidencia) => evidencia.documentoId))
+          .find((id) => id != null) ?? null,
     };
   });
 }
@@ -163,6 +170,11 @@ export function ParaCorregir({
               const viendoBorrador = hayBorrador && elegido?.id === borrador.id;
               // El agente deja en blanco lo que no sabe: con espacios sin llenar no se puede enviar.
               const porCompletar = Boolean(borrador?.texto && tieneEspacios(borrador.texto));
+              // Un contrato al que le falta una firma se puede imprimir para firmarlo en papel.
+              const porFirmar = documentos.find(
+                ({ id, tipo, texto, mime }) =>
+                  id === problema.porFirmar && (SE_IMPRIME as readonly string[]).includes(tipo) && (texto || mime === "text/plain"),
+              );
               return (
                 <li key={problema.regla} className="border-b border-borde px-5 py-4 last:border-b-0">
                   <h3 className="text-16 font-medium">{nombreDeRegla(problema.regla)}</h3>
@@ -211,11 +223,21 @@ export function ParaCorregir({
                             <button className={boton("principal")}>Enviar a firma</button>
                           </form>
                         )}
+                        {hayBorrador && !enviado && viendoBorrador && !porCompletar && (
+                          <a href={`/documentos/${borrador.id}/imprimir?abrir=1`} target="_blank" className={boton("secundario")}>
+                            Imprimir para firmar en papel
+                          </a>
+                        )}
                         <Subir
                           {...subir}
                           abrir={hayBorrador ? "Subirlo firmado" : "Subir el documento"}
                           variante={hayBorrador ? "secundario" : "principal"}
                         />
+                        {porFirmar && !hayBorrador && (
+                          <a href={`/documentos/${porFirmar.id}/imprimir?abrir=1`} target="_blank" className={boton("secundario")}>
+                            Imprimir para firmar en papel
+                          </a>
+                        )}
                       </div>
                       {enviado ? (
                         <p className="mt-2.5 text-15 text-texto-suave">
