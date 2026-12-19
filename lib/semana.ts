@@ -60,6 +60,15 @@ const plural = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}`
  * La línea honesta: lo que no pude resolver solo y a quién se lo pasé. La escribe el código, no el
  * modelo, para que nunca se suavice.
  */
+/**
+ * A quién espera un caso, dicho para quien lee el resumen: su propia empresa es «usted».
+ * Lo dice la propuesta del caso; sin propuesta, el agente le pidió algo al contratista.
+ */
+export function aQuienEspera(decide: "mandante" | "contratista" | undefined, leeContratista: boolean, contratista: string): string {
+  if (decide === "mandante") return leeContratista ? "la constructora" : "usted";
+  return leeContratista ? "usted" : contratista;
+}
+
 export function lineaHonesta({ enOtrasManos, sinRespuesta }: NumerosDeLaSemana): string {
   if (enOtrasManos.length === 0 && sinRespuesta.length === 0) {
     return "No me quedó nada pegado: lo que abrí esta semana lo pude llevar yo.";
