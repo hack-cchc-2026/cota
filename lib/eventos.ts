@@ -68,13 +68,27 @@ const TRABAJO: Record<string, string> = {
 // proceso de fondo esté detenido.
 const ESPERA_NORMAL = 3 * 60 * 1000;
 
+export const PROCESO_DE_FONDO = "proceso-de-fondo";
+// El proceso de fondo da su señal cada minuto: con tres sin darla, se lo considera detenido.
+const SIN_SENAL = 3 * 60_000;
+
+/**
+ * Si el proceso de fondo está tomando la cola. null cuando nunca dio una señal (una base
+ * recién creada): ahí no se puede afirmar nada.
+ */
+export async function procesoDeFondoVivo(): Promise<boolean | null> {
+  const latido = await db.latido.findUnique({ where: { id: PROCESO_DE_FONDO } });
+  return latido ? Date.now() - latido.vistoEn.getTime() < SIN_SENAL : null;
+}
+
 /**
  * Cómo está la cola del agente en las obras que la persona puede ver: cuánto espera, cuánto
  * está en proceso y qué no pudo terminar. El detalle técnico del error no sale de aquí.
  */
 export async function estadoDeLaCola(ver: Alcance) {
   const deMisObras = { obra: ver.obras };
-  const [porEstado, masAntiguo, ultimo, sinTerminar] = await Promise.all([
+  const [vivo, porEstado, masAntiguo, ultimo, sinTerminar] = await Promise.all([
+    procesoDeFondoVivo(),
     db.evento.groupBy({ by: ["estado"], where: deMisObras, _count: true }),
     db.evento.findFirst({
       where: { ...deMisObras, estado: "pendiente", disponibleEn: { lte: new Date() } },
@@ -104,8 +118,10 @@ export async function estadoDeLaCola(ver: Alcance) {
   return {
     enCola: cuantos("pendiente"),
     trabajando,
+    // Con señal de vida se sabe; sin ninguna, se estima por lo que lleva esperando la cola.
     detenida:
-      trabajando === 0 && masAntiguo != null && Date.now() - masAntiguo.disponibleEn.getTime() > ESPERA_NORMAL,
+      masAntiguo != null &&
+      (vivo === false || (vivo === null && trabajando === 0 && Date.now() - masAntiguo.disponibleEn.getTime() > ESPERA_NORMAL)),
     ultimoTerminadoEn: ultimo?.terminadoEn ?? null,
     sinTerminar: sinTerminar.map((evento) => ({
       id: evento.id,

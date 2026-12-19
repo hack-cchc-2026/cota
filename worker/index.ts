@@ -3,7 +3,7 @@ import { setTimeout as esperar } from "node:timers/promises";
 import { procesarEvento } from "@/agente/procesar";
 import { plazosVencidos } from "@/agente/reloj";
 import { db } from "@/lib/db";
-import { encolar } from "@/lib/eventos";
+import { encolar, PROCESO_DE_FONDO } from "@/lib/eventos";
 import { atender, recuperarAbandonados, tomar } from "./cola";
 
 // El proceso de fondo: toma los eventos de la cola, corre el agente y lleva el reloj. Del
@@ -48,6 +48,8 @@ async function vigilar() {
   while (!detener) {
     // Una vuelta del reloj que falla no detiene el proceso: se intenta de nuevo al minuto.
     try {
+      const ahora = new Date();
+      await db.latido.upsert({ where: { id: PROCESO_DE_FONDO }, update: { vistoEn: ahora }, create: { id: PROCESO_DE_FONDO, vistoEn: ahora } });
       const recuperados = await recuperarAbandonados();
       if (recuperados > 0) decir(`vuelven a la cola ${recuperados} eventos que quedaron a medias`);
       const vencidos = await dejarPlazosVencidos();

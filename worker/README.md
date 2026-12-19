@@ -32,6 +32,13 @@ Cada minuto le pregunta al agente qué plazos vencieron (`plazosVencidos()` de
 contratista que no responde, un papel por vencer, el cierre del mes. Cada plazo lleva una
 clave única, así que entra a la cola una sola vez aunque haya dos procesos corriendo.
 
+## Señal de vida
+
+En cada vuelta del reloj el proceso pone al día su fila de `Latido`. Con tres minutos sin
+señal, la web lo da por detenido: `/agente` lo dice si hay algo esperando en la cola
+(`estadoDeLaCola`, en `lib/eventos.ts`) y `/api/salud` responde `procesoDeFondo: "sin_senal"`.
+En una base recién cargada todavía no hay señal (`"sin_datos"`) hasta la primera vuelta.
+
 ## Pruebas
 
 Con un agente de mentira, contra los datos de la demo:

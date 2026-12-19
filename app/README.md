@@ -20,7 +20,8 @@ La web no llama al modelo. Cuando alguien sube algo, lo guarda y deja un evento 
 - `/puerta` («¿Puede entrar hoy?», desde Asistencia): la constructora escribe un RUT o un nombre y ve si esa
   persona puede entrar hoy y, si no, por qué (`consultarEntrada`, en `lib/dia/puerta.ts`). Lo escrito
   viaja en el cuerpo del pedido, no en la dirección.
-- `/api/salud`: dice si la web llega a la base y cuántos segundos lleva esperando la cola. No
+- `/api/salud`: dice si la web llega a la base, si el proceso de fondo dio su señal de vida y
+  cuántos segundos lleva esperando la cola. No
   entrega datos de la obra.
 
 Cada rol tiene su carpeta (`administrador/`, `administrativo/`, `contratista/`,

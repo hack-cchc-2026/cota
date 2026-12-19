@@ -715,3 +715,10 @@ model Bitacora {
   @@index([obraId, creadaEn])
   @@index([eventoId])
 }
+
+// La señal de vida del proceso de fondo: una sola fila, que él mismo pone al día cada minuto.
+// Con ella la web sabe si hay alguien tomando la cola.
+model Latido {
+  id      String   @id
+  vistoEn DateTime
+}
