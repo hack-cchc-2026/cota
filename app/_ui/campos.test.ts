@@ -79,3 +79,16 @@ test("sin espacios no hay campos y el texto no cambia", () => {
   assert.equal(plantilla.campos.length, 0);
   assert.equal(armar(plantilla, []), texto);
 });
+
+test("un anexo del agente: la fecha del documento y la de inicio en la obra son fechas", () => {
+  const anexo =
+    "ANEXO DE CONTRATO DE TRABAJO\n\nEn Santiago, a __________, entre Pinturas Soto Limitada y Marcelo Espinoza Riffo.\n\nCUARTO: El Trabajador comienza a prestar servicios en la obra Edificio Torre B el __________. Su permanencia no excederá el 30 de abril de 2027.";
+  const { campos } = plantillaDe(anexo);
+  assert.deepEqual(
+    campos.map(({ etiqueta, clase }) => [etiqueta, clase]),
+    [
+      ["Fecha del documento", "fecha"],
+      ["Fecha de inicio en la obra", "fecha"],
+    ],
+  );
+});

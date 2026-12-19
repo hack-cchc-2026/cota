@@ -19,6 +19,9 @@ type Conocido = { antes: RegExp; linea?: RegExp } & Campo;
 // sin tildes y en mayúsculas. Lo que no está aquí igual sale como campo.
 const CONOCIDOS: Conocido[] = [
   { antes: /FECHA DEL CONTRATO:$/, etiqueta: "Fecha del contrato", clase: "fecha" },
+  // Así parten los anexos que redacta el agente: «En Santiago, a __________, entre…».
+  { antes: /^EN [\p{L} ]+, A$/u, etiqueta: "Fecha del documento", clase: "fecha" },
+  { antes: /COMIENZA A (PRESTAR SERVICIOS|TRABAJAR) EN LA OBRA .* EL$/, etiqueta: "Fecha de inicio en la obra", clase: "fecha" },
   { antes: /REPRESENTAD[OA] POR$/, etiqueta: "Quién representa a la empresa", clase: "texto", ejemplo: "Nombre completo" },
   { antes: /CON DOMICILIO EN$/, linea: /^EMPLEADOR/, etiqueta: "Domicilio de la empresa", clase: "texto" },
   { antes: /CON DOMICILIO EN$/, linea: /^TRABAJADOR/, etiqueta: "Domicilio del trabajador", clase: "texto" },
