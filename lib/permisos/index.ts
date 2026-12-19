@@ -73,7 +73,8 @@ function deMandante(empresaId: string, obra: Prisma.ObraWhereInput) {
       { tipo: { in: DOCUMENTOS_DEL_MANDANTE } },
       // El certificado F30-1 se guarda como «otro» papel del contrato marco, fuera de la carpeta
       // de un trabajador. Se emite justamente para que lo vea la empresa principal.
-      { tipo: "otro", asignacionId: null, contratoMarcoId: { not: null } },
+      // Un archivo de una carpeta que todavía nadie asignó no entra: puede ser de cualquiera.
+      { tipo: "otro", asignacionId: null, contratoMarcoId: { not: null }, carpetaId: null },
     ],
   };
   // Quien solo postuló, o no siguió, todavía no es trabajador del contratista: la constructora
@@ -92,6 +93,9 @@ function deMandante(empresaId: string, obra: Prisma.ObraWhereInput) {
     firmas: { documento: documentos },
     hallazgos: { obra },
     casos: { obra },
+    // La carpeta es el trabajo del contratista para ordenar a su gente: la constructora ve el
+    // resultado en cada legajo, no los archivos sueltos.
+    carpetas: NADA,
     correcciones: { obra },
     propuestas: { obra },
     // Ve que un contratista recibió un aviso, salvo lo que el trabajador le escribió a su
@@ -136,6 +140,7 @@ function deContratista(empresaId: string, obraId: string | null) {
     firmas: { documento: documentos },
     hallazgos: suyo,
     casos: suyo,
+    carpetas: { contratoMarco },
     correcciones: { asignacion },
     // Una sanción la ve recién cuando una persona de la constructora la aprobó.
     propuestas: {
@@ -179,6 +184,7 @@ function deTrabajador(trabajadorId: string) {
     hallazgos: NADA,
     // Un caso suyo lo ve solo si el agente lo escribió también para él.
     casos: { asignacion, textoTrabajador: { not: null } },
+    carpetas: NADA,
     correcciones: NADA,
     propuestas: NADA,
     avisos: { paraTrabajadorId: trabajadorId },
@@ -202,6 +208,7 @@ type Filtros = {
   firmas: Prisma.FirmaElectronicaWhereInput;
   hallazgos: Prisma.HallazgoWhereInput;
   casos: Prisma.CasoWhereInput;
+  carpetas: Prisma.CarpetaWhereInput;
   correcciones: Prisma.CorreccionWhereInput;
   propuestas: Prisma.PropuestaWhereInput;
   avisos: Prisma.AvisoWhereInput;
@@ -230,6 +237,8 @@ const ACCIONES = {
   cargar_asistencia: ["administrativo_obra"],
   conectar_asistencia: ["administrador_obra", "administrativo_obra"],
   cargar_trabajador: ["contratista"],
+  subir_carpeta: ["contratista"],
+  ordenar_carpeta: ["contratista"],
   cerrar_ficha_del_dia: ["contratista"],
   enviar_a_firma: ["contratista"],
   decidir_caso: ["administrador_obra", "administrativo_obra", "contratista"],
