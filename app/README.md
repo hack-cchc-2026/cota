@@ -17,6 +17,9 @@ La web no llama al modelo. Cuando alguien sube algo, lo guarda y deja un evento 
 - `/administrador/contratista`: el administrador de obra suma un contratista a su obra
   (`agregarContratista`): la empresa por su RUT, la persona que entra por ella y un contrato
   marco vacío, listo para subirle el documento. En la demostración no se manda una invitación.
+- `/puerta` («¿Puede entrar hoy?», desde Asistencia): la constructora escribe un RUT y ve si esa
+  persona puede entrar hoy y, si no, por qué (`consultarEntrada`, en `lib/dia/puerta.ts`). El RUT
+  viaja en el cuerpo del pedido, no en la dirección.
 - `/api/salud`: dice si la web llega a la base y cuántos segundos lleva esperando la cola. No
   entrega datos de la obra.
 
@@ -58,6 +61,15 @@ los entrega a quien tiene ese documento en su alcance.
   bitácora. Solo para la constructora. Arriba, si hay algo que decir, cómo está la cola
   (`estadoDeLaCola(ver)` en `lib/eventos.ts`): cuánto espera, cuánto está en proceso, si parece
   detenida y qué no pudo terminar, con «Intentar de nuevo» (`reintentarEvento`).
+- `/agente/bitacora`: la misma bitácora como planilla `.csv`, para la constructora; queda
+  anotado quién la bajó. Las planillas se arman con `lib/csv.ts`.
+- En el legajo, «Historia de este legajo» muestra lo que pasó con ese trabajador según la
+  bitácora (`cargarActividad(ver, tope, asignacionId)`); el contratista no ve la bitácora.
+- `/vencimientos` («Lo que vence», desde el expediente y el inicio del contratista): el contrato
+  marco, los contratos de trabajo y los papeles con vigencia, por la fecha en que terminan
+  (`vencimientos(ver)` en `lib/vencimientos`). Solo muestra; recordar es del agente.
+- Cuando el ingreso de un trabajador se aprueba, se rechaza o se retira, él recibe un aviso en
+  su carpeta, sin el motivo, y lo da por visto con `avisoVisto`.
 - En el legajo, el administrativo puede retirar un ingreso ya aprobado (`retirarIngreso`, con
   motivo): el contratista recibe el aviso y, con documentos nuevos, el ingreso vuelve a quedar
   por decidir.
@@ -157,6 +169,8 @@ Etapa 3: lo que pasa cada día en la obra contra los contratos.
   sale de `SESSION_SECRET` (`claveDeAsistencia`), no se guarda. Las marcas quedan como una hoja
   ya leída (`recibirMarcas`, en `lib/dia/marcas.ts`) y el agente las cruza igual que una foto.
   `simularMarcas(obraId, fecha)` hace de torniquete: no hay un equipo de verdad en la demo.
+  Con la misma clave, `GET /api/asistencia?obra=<id>` le entrega al sistema de acceso quiénes
+  tienen hoy el ingreso aprobado (`habilitadosDeLaObra`): RUT, nombre y empresa, nada más.
 - Las dos acciones solo guardan y dejan un evento (`ficha_diaria_recibida`,
   `asistencia_recibida`): quien lee la hoja, la cruza con la ficha y deja los hallazgos es el
   agente.
