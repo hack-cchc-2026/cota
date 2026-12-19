@@ -1,4 +1,6 @@
+import { ChevronRight } from "lucide-react";
 import { Marco } from "@/app/_ui/Marco";
+import { enumerar } from "@/app/_ui/Pagina";
 import { db } from "@/lib/db";
 import { alcance } from "@/lib/permisos";
 import { exigirTrabajador } from "@/lib/sesion";
@@ -14,23 +16,38 @@ export default async function InicioDeTrabajador() {
 
   return (
     <Marco sesion={sesion}>
-      <h1 className="text-2xl font-semibold tracking-tight">Hola, {sesion.nombre.split(" ")[0]}</h1>
-      <p className="mt-1 text-stone-600">
-        {empleador?.razonSocial}
-        {obras.length > 0 && ` · ${obras.map((obra) => obra.nombre).join(", ")}`}
+      <h1 className="text-28 font-medium">Hola, {sesion.nombre.split(" ")[0]}</h1>
+      <p className="mt-1.5 text-16 text-texto-suave">
+        {empleador ? `Trabajas para ${empleador.razonSocial}` : "Todavía no tienes un empleador asignado"}
+        {obras.length > 0 && ` en ${enumerar(obras.map((obra) => obra.nombre))}`}.
       </p>
 
-      <h2 className="mt-8 font-semibold">Mi carpeta</h2>
+      <h2 className="mt-9 text-19 font-medium">Mis documentos</h2>
       {documentos.length === 0 ? (
-        <p className="mt-2 text-stone-600">Todavía no hay documentos en tu carpeta.</p>
+        <p className="mt-2 text-texto-suave">
+          Aquí queda una copia de cada documento tuyo: tu contrato y los papeles que firmes. Todavía no hay ninguno.
+        </p>
       ) : (
-        <ul className="mt-2 divide-y divide-stone-100 rounded-lg border border-stone-200 bg-white">
-          {documentos.map((documento) => (
-            <li key={documento.id} className="px-4 py-3 text-sm">
-              {documento.nombre}
-            </li>
-          ))}
-        </ul>
+        <>
+          <p className="mt-1 text-texto-suave">
+            {documentos.length === 1 ? "Una copia de tu documento." : `Una copia de tus ${documentos.length} documentos.`} Toca
+            uno para leerlo.
+          </p>
+          <ul className="mt-3 border-t border-borde">
+            {documentos.map((documento) => (
+              <li key={documento.id} className="border-b border-borde">
+                <a
+                  href={`/documentos/${documento.id}`}
+                  target="_blank"
+                  className="-mx-2 flex min-h-14 items-center justify-between gap-4 rounded-fila px-2 py-3 text-16 transition-colors duration-150 hover:bg-realce focus-visible:-outline-offset-2"
+                >
+                  {documento.nombre}
+                  <ChevronRight size={20} strokeWidth={1.75} aria-hidden className="shrink-0 text-texto-tenue" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </Marco>
   );
