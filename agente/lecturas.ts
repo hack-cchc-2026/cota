@@ -18,6 +18,7 @@ import {
   leerMensual,
   type Archivo,
 } from './lector'
+import { ANTECEDENTES, sonAntecedentes } from './resguardo'
 
 async function abrirArchivo(documento: Documento): Promise<Archivo> {
   if (!documento.ruta || !documento.mime) throw new Error('El documento no tiene archivo.')
@@ -27,6 +28,8 @@ async function abrirArchivo(documento: Documento): Promise<Archivo> {
 
 /** Un documento ya leído no se vuelve a leer: un evento reintentado sigue donde quedó. */
 export async function fichaDeTrabajador(documento: Documento): Promise<FichaTrabajador> {
+  // Ni siquiera se abre.
+  if (sonAntecedentes(documento.nombre)) return ANTECEDENTES
   if (documento.lectura) return FichaTrabajador.parse(documento.lectura)
   const ficha = await leerDeTrabajador(await abrirArchivo(documento))
   await db.documento.update({

@@ -74,6 +74,7 @@ function revisar(cambios: Partial<Entrada> = {}) {
     otros: [],
     papeles,
     faenas: [{ nombre: 'Pintura', oficios: ['pintor'] }],
+    hoy: '2026-12-19',
     ...cambios,
   })
   hallazgos.forEach((h) => Hallazgo.parse(h))
@@ -209,6 +210,47 @@ test('un papel que falta o que no está firmado', () => {
   assert.deepEqual(revisar({ papeles: sinFirma }).hallazgos, ['legajo_completo:observado'])
   const ilegible = papeles.map((p, i) => (i === 0 ? { ...p, firmado: null } : p))
   assert.deepEqual(revisar({ papeles: ilegible }).hallazgos, ['legajo_completo:observado'])
+})
+
+const acreditado = (
+  tipo: 'examen_altura' | 'permiso_trabajo',
+  hasta: string,
+  favorable: 'si' | 'no' | 'no_dice' = 'si',
+): Leido<FichaTrabajador> => {
+  const { documentoId, ficha } = leido(`${tipo}-${hasta}`, {})
+  return {
+    documentoId,
+    ficha: { ...ficha, tipo: 'papel_legajo', acredita: { tipo, favorable, hasta, pagina: 1, texto: hasta } },
+  }
+}
+
+test('una faena en altura exige el examen vigente', () => {
+  const contrato = con({ funcion: 'Pintor de fachadas' })
+  const no = { ...LIMPIO, hallazgos: ['examen_altura:no_apto'] }
+  assert.deepEqual(revisar({ contrato }), no)
+  const con_ = (...otros: Leido<FichaTrabajador>[]) => revisar({ contrato, otros })
+  assert.deepEqual(con_(acreditado('examen_altura', '2027-06-30')), { ...LIMPIO, notas: 1 })
+  assert.deepEqual(con_(acreditado('examen_altura', '2027-01-03')), no)
+  assert.deepEqual(con_(acreditado('examen_altura', '')), no)
+  assert.deepEqual(con_(acreditado('examen_altura', '2027-06-30', 'no')), no)
+  assert.deepEqual(con_(acreditado('permiso_trabajo', '2027-06-30')), no)
+  const renovado = [acreditado('examen_altura', '2026-06-30'), acreditado('examen_altura', '2027-06-30')]
+  assert.deepEqual(con_(...renovado), { ...LIMPIO, notas: 1 })
+  assert.deepEqual(revisar({ contrato, otros: [renovado[1]!], hoy: '2027-08-01' }), no)
+})
+
+test('el permiso se pide solo a quien lo necesita', () => {
+  const base = con({})
+  const contrato = { ...base, ficha: { ...base.ficha, exigePermiso: true } }
+  assert.deepEqual(revisar({ contrato }).hallazgos, ['permiso_trabajo:no_apto'])
+  const otros = [acreditado('permiso_trabajo', '2027-03-31')]
+  assert.deepEqual(revisar({ contrato, otros }), { ...LIMPIO, notas: 1 })
+})
+
+test('un menor de edad no es apto y no tiene arreglo', () => {
+  const base = con({})
+  const contrato = { ...base, ficha: { ...base.ficha, cumpleEdadMinima: false } }
+  assert.deepEqual(revisar({ contrato }).hallazgos, ['edad_minima:no_apto'])
 })
 
 test('un hallazgo del modelo no puede apoyarse en una ausencia', () => {

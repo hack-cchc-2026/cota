@@ -68,6 +68,22 @@ const firma = z.object({
   pagina: cita.pagina,
 })
 
+const acreditacion = {
+  favorable: z
+    .enum(['si', 'no', 'no_dice'])
+    .describe('En un examen, si el resultado es apto. En un permiso, si autoriza a trabajar'),
+  hasta: z.string().describe('Último día de vigencia, como AAAA-MM-DD, o vacío si no está'),
+  pagina: cita.pagina,
+  texto: z.string().describe('Solo las palabras que dicen la vigencia, o vacío'),
+}
+
+/** Un papel que vale hasta una fecha: el examen de altura física o el permiso de trabajo. */
+export const Acreditacion = z.object({
+  tipo: z.enum(['examen_altura', 'permiso_trabajo']),
+  ...acreditacion,
+})
+export type Acreditacion = z.infer<typeof Acreditacion>
+
 // Los datos van en una lista, y no como campos que pueden ser null, porque la API acepta como
 // máximo 16 campos anulables por esquema. Un dato que no está en el documento no se incluye.
 export const FichaTrabajador = z.object({
@@ -78,8 +94,36 @@ export const FichaTrabajador = z.object({
   ilegibles: z
     .array(z.enum(CAMPOS_DE_TRABAJADOR))
     .describe('Datos que están en el documento pero no se alcanzan a leer'),
+  /** Solo la conclusión: la fecha de nacimiento no se guarda. */
+  cumpleEdadMinima: z.boolean().optional(),
+  /** Hay que pedirle un permiso de trabajo vigente. No se guarda por qué. */
+  exigePermiso: z.boolean().optional(),
+  acredita: Acreditacion.optional(),
 })
 export type FichaTrabajador = z.infer<typeof FichaTrabajador>
+
+/** Lo que devuelve el lector. No se guarda: agente/resguardo.ts lo reduce a FichaTrabajador. */
+export const LecturaDeTrabajador = FichaTrabajador.omit({
+  cumpleEdadMinima: true,
+  exigePermiso: true,
+  acredita: true,
+}).extend({
+  nacimiento: z
+    .string()
+    .describe('Fecha de nacimiento del trabajador, como AAAA-MM-DD, o vacío si no está'),
+  identificacion: z
+    .enum(['cedula', 'pasaporte_o_rut_provisorio', 'no_dice'])
+    .describe('Con qué se identifica el trabajador'),
+  acredita: z
+    .object({
+      tipo: z.enum(['examen_altura', 'permiso_trabajo', 'antecedentes', 'ninguno']),
+      ...acreditacion,
+    })
+    .describe(
+      'Si el documento es un examen de altura física, un permiso para trabajar en Chile o un certificado de antecedentes. Si no, ninguno',
+    ),
+})
+export type LecturaDeTrabajador = z.infer<typeof LecturaDeTrabajador>
 
 export const FichaContratoMarco = z.object({
   tipo: z.enum(TIPOS_DE_DOCUMENTO),

@@ -1,8 +1,16 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import type { z } from 'zod'
-import { FichaAsistencia, FichaContratoMarco, FichaMensual, FichaTrabajador } from '../lib/tipos'
+import { fechaEnChile } from '../lib/reglas'
+import {
+  FichaAsistencia,
+  FichaContratoMarco,
+  FichaMensual,
+  LecturaDeTrabajador,
+  type FichaTrabajador,
+} from '../lib/tipos'
 import { clienteDelModelo, conReintento, MODELO } from './modelo'
+import { resguardar } from './resguardo'
 
 export type Archivo = { contenido: Buffer; mime: string }
 
@@ -54,8 +62,16 @@ async function leer<F>(archivo: Archivo, ficha: z.ZodType<F>, pedido: string): P
 }
 
 /** Contrato de trabajo, anexo o papel del legajo. */
-export function leerDeTrabajador(archivo: Archivo): Promise<FichaTrabajador> {
-  return leer(archivo, FichaTrabajador, 'Llena la ficha de este documento del trabajador.')
+export async function leerDeTrabajador(archivo: Archivo): Promise<FichaTrabajador> {
+  const lectura = await leer(
+    archivo,
+    LecturaDeTrabajador,
+    `Llena la ficha de este documento del trabajador.
+
+- La nacionalidad, la fecha de nacimiento, el pasaporte, el estado civil, la salud y los antecedentes no van en datos, ni en el texto de otro dato. Para el nombre y el RUT copia solo el nombre y solo el número.
+- Si es un certificado de antecedentes, anota solo eso en acredita y deja datos y firmas vacíos.`,
+  )
+  return resguardar(lectura, fechaEnChile())
 }
 
 /** Contrato entre el mandante y el contratista. */

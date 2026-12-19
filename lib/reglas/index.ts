@@ -1,3 +1,4 @@
+export * from './acreditaciones'
 export * from './dia'
 export * from './faenas'
 export * from './fechas'
