@@ -52,6 +52,12 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
         ))}
       </Encabezado>
 
+      {consulta.desvinculacion === "pedida" && !mensaje && (
+        <Aviso tono="bien" className="mt-6">
+          Estoy revisando la desvinculación. Tarda un par de minutos: el caso aparece en esta pantalla, con los riesgos que
+          veo, lo que falta y la carta redactada. Mientras tanto no firmes nada.
+        </Aviso>
+      )}
       {consulta.parte === "pedido" && !mensaje && (
         <Aviso tono="bien" className="mt-6">
           El agente está preparando el parte de la mañana. Tarda unos minutos: los casos aparecen en esta pantalla y el
@@ -67,14 +73,14 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
         </Aviso>
       )}
       {deEjemplo && (
-        <Aviso className={mensaje || consulta.parte === "pedido" ? "mt-3" : "mt-6"}>
+        <Aviso className={mensaje || consulta.parte === "pedido" || consulta.desvinculacion === "pedida" ? "mt-3" : "mt-6"}>
           Estos casos son de ejemplo, para ver la forma de la tarjeta: la obra todavía no tiene casos guardados. Los botones
           de estas tarjetas no hacen nada.
         </Aviso>
       )}
 
       {abierto && (
-        <div className={cx(deEjemplo || mensaje || consulta.parte === "pedido" ? "mt-4" : "mt-6", documento && "grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]")}>
+        <div className={cx(deEjemplo || mensaje || consulta.parte === "pedido" || consulta.desvinculacion === "pedida" ? "mt-4" : "mt-6", documento && "grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]")}>
           <div className="grid min-w-0 content-start gap-3">
             {casos.map((caso) =>
               caso.id === abierto.id ? (
