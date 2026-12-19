@@ -13,6 +13,7 @@ const maipo: Quien = { tipo: "usuario", usuarioId: "contratista-maipo", rol: "co
 const carlos: Quien = { tipo: "trabajador", trabajadorId: "caso-01" };
 
 const PRUEBA = "prueba-permisos";
+const LIBRO = "prueba-permisos-libro";
 
 before(async () => {
   await limpiar();
@@ -20,15 +21,29 @@ before(async () => {
   await db.propuesta.create({
     data: { id: PRUEBA, tipo: "multa", obraId: "torre-b", contratoMarcoId: "marco-pintura", monto: 80000, fundamento: "Prueba" },
   });
+  // Un archivo de asistencia de toda la obra y el libro de Pinturas Soto, cada uno con una
+  // marca de alguien que no está habilitado.
   await db.documento.create({
-    data: { id: PRUEBA, obraId: "torre-b", tipo: "asistencia", nombre: "Libro de asistencia de prueba" },
+    data: { id: PRUEBA, obraId: "torre-b", tipo: "asistencia", nombre: "Control biométrico de prueba" },
+  });
+  await db.documento.create({
+    data: { id: LIBRO, obraId: "torre-b", contratoMarcoId: "marco-pintura", tipo: "asistencia", nombre: "Libro de prueba" },
+  });
+  const marca = { obraId: "torre-b", fecha: new Date("2026-12-16"), enFicha: false, enAsistencia: true };
+  await db.registroDia.createMany({
+    data: [
+      { ...marca, id: PRUEBA, rut: "11111111-1", nombre: "Marca del control", asistenciaDocumentoId: PRUEBA },
+      { ...marca, id: LIBRO, rut: "22222222-2", nombre: "Marca del libro", asistenciaDocumentoId: LIBRO },
+      { ...marca, id: `${PRUEBA}-carlos`, rut: "15326748-0", nombre: "Carlos Fuentes Araya", asignacionId: "asignacion-01", asistenciaDocumentoId: PRUEBA },
+    ],
   });
 });
 
 async function limpiar() {
   await db.datosContratacion.deleteMany({ where: { id: PRUEBA } });
   await db.propuesta.deleteMany({ where: { id: PRUEBA } });
-  await db.documento.deleteMany({ where: { id: PRUEBA } });
+  await db.registroDia.deleteMany({ where: { id: { startsWith: PRUEBA } } });
+  await db.documento.deleteMany({ where: { id: { startsWith: PRUEBA } } });
 }
 
 after(async () => {
@@ -85,12 +100,27 @@ test("alguien de la constructora que no está puesto en la obra no la ve", async
   assert.equal(await db.documento.count({ where: ver.documentos }), 0);
 });
 
-test("la asistencia de la obra la ve la constructora y no el contratista", async () => {
-  const pedir = (quien: Quien) =>
-    db.documento.findFirst({ where: { AND: [{ id: PRUEBA }, alcance(quien).documentos] } });
-  assert.ok(await pedir(administrativo));
-  assert.equal(await pedir(soto), null);
-  assert.equal(await pedir(carlos), null);
+test("cada contratista ve su libro de asistencia entero y la constructora los ve todos", async () => {
+  const documento = (quien: Quien, id: string) =>
+    db.documento.findFirst({ where: { AND: [{ id }, alcance(quien).documentos] } });
+  const marcas = async (quien: Quien) =>
+    ids(await db.registroDia.findMany({ where: { AND: [{ id: { startsWith: PRUEBA } }, alcance(quien).registrosDia] } }));
+
+  // Su libro: el documento y todas sus marcas, también la de alguien que no está habilitado.
+  assert.ok(await documento(soto, LIBRO));
+  assert.equal(await documento(maipo, LIBRO), null);
+  // El archivo de toda la obra: no lo abre, pero ve la marca de su trabajador.
+  assert.equal(await documento(soto, PRUEBA), null);
+  assert.deepEqual(await marcas(soto), [`${PRUEBA}-carlos`, LIBRO]);
+  assert.deepEqual(await marcas(maipo), []);
+
+  for (const quien of [administrativo, administrador]) {
+    assert.ok(await documento(quien, PRUEBA));
+    assert.ok(await documento(quien, LIBRO));
+    assert.equal((await marcas(quien)).length, 3);
+  }
+  assert.equal(await documento(carlos, LIBRO), null);
+  assert.deepEqual(await marcas(carlos), [`${PRUEBA}-carlos`]);
 });
 
 test("una sanción propuesta la ve el contratista recién cuando fue aprobada", async () => {
