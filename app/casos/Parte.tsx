@@ -12,7 +12,8 @@ import { fechaEnChile } from "@/lib/reglas/fechas";
 import { pedirParte } from "./acciones";
 import { aTarjeta } from "./tarjeta";
 
-const A_LA_VISTA = 5;
+// Lo que va arriba del inicio: pocas cosas, una línea cada una. El resto está en «Casos».
+const A_LA_VISTA = 3;
 const PUNTO = { mal: "bg-mal", ojo: "bg-ojo", bien: "bg-bien" } as const;
 const FILA = "flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-borde py-3 last:border-b-0";
 const BARRA = "relative overflow-hidden before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-primario";
@@ -120,46 +121,39 @@ export async function ParteDeLaManana({ quien, className }: { quien: Quien; clas
 
       {(casos.length > 0 || resueltos.length > 0) && (
         <ul className="mt-1 border-t border-borde">
-          {delDia.slice(0, A_LA_VISTA).map(({ caso, porQueAhora }, lugar) => (
-            <li key={caso.id} className={FILA}>
-              <span aria-hidden className={cx("mt-[0.5em] size-2 shrink-0 self-start rounded-full", PUNTO[caso.tono])} />
-              <div className="min-w-0 flex-1 basis-64">
-                <p className="font-medium text-pretty">{caso.titulo}</p>
-                {porQueAhora ? (
-                  <p className="text-13 text-pretty">{porQueAhora}</p>
-                ) : (
-                  lugar === 0 &&
-                  razon && (
-                    <p className="text-13 text-pretty">
-                      {razon} <span className="text-texto-suave">{caso.consecuencia}</span>
-                    </p>
-                  )
-                )}
-                <p className="text-13 text-texto-suave">
-                  {caso.propuesta ? propuestaEnUnaLinea(caso.propuesta.texto) : (caso.pasos.at(-1)?.texto ?? caso.consecuencia)}
-                  {caso.propuesta && !caso.propuesta.decide && caso.propuesta.laDecide && ` La decide ${caso.propuesta.laDecide}.`}
-                </p>
-              </div>
-              <Link
-                href={`/casos?caso=${caso.id}`}
-                className={cx(boton(caso.propuesta?.decide ? "principal" : "secundario"), "ml-6 w-44 @2xl:ml-0")}
-              >
-                {caso.propuesta?.decide ? "Revisar y decidir" : "Ver el caso"}
-              </Link>
+          {delDia.slice(0, A_LA_VISTA).map(({ caso, porQueAhora }, lugar) => {
+            // Una sola línea bajo el título: por qué va ahora, o qué se propone, o lo último que pasó.
+            const linea =
+              porQueAhora ??
+              (lugar === 0 && razon
+                ? `${razon} ${caso.consecuencia}`
+                : caso.propuesta
+                  ? propuestaEnUnaLinea(caso.propuesta.texto)
+                  : (caso.pasos.at(-1)?.texto ?? caso.consecuencia));
+            return (
+              <li key={caso.id} className={FILA}>
+                <span aria-hidden className={cx("mt-[0.5em] size-2 shrink-0 self-start rounded-full", PUNTO[caso.tono])} />
+                <div className="min-w-0 flex-1 basis-56">
+                  <p className="font-medium text-pretty">{caso.titulo}</p>
+                  <p className="line-clamp-2 text-13 text-texto-suave" title={linea}>
+                    {linea}
+                  </p>
+                </div>
+                <Link
+                  href={`/casos?caso=${caso.id}`}
+                  className={cx(boton(caso.propuesta?.decide ? "principal" : "secundario", "chico"), "ml-5")}
+                >
+                  {caso.propuesta?.decide ? "Revisar y decidir" : "Ver el caso"}
+                </Link>
+              </li>
+            );
+          })}
+          {(delDia.length > A_LA_VISTA || resueltos.length > 0) && (
+            <li className="py-2.5 text-13 text-texto-suave">
+              {delDia.length > A_LA_VISTA && `${delDia.length - A_LA_VISTA} ${delDia.length - A_LA_VISTA === 1 ? "caso más" : "casos más"} abiertos. `}
+              {resueltos.length > 0 && (resueltos.length === 1 ? "1 resuelto hoy." : `${resueltos.length} resueltos hoy.`)}
             </li>
-          ))}
-          {resueltos.slice(0, A_LA_VISTA).map((caso) => (
-            <li key={caso.id} className={FILA}>
-              <span aria-hidden className="mt-[0.5em] size-2 shrink-0 self-start rounded-full bg-bien" />
-              <div className="min-w-0 flex-1 basis-64">
-                <p className="text-texto-suave text-pretty">{caso.titulo}</p>
-                <p className="text-13 text-texto-suave">
-                  {/* El cierre puede ser una frase o una clave interna («meta», «se_resolvio»): la clave no se muestra. */}
-                  Resuelto hoy. {caso.cierre?.includes(" ") ? caso.cierre : (caso.pasos.at(-1)?.texto ?? "")}
-                </p>
-              </div>
-            </li>
-          ))}
+          )}
         </ul>
       )}
     </Tarjeta>
