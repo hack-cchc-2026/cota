@@ -18,6 +18,7 @@ import { Soltar } from "./Soltar";
 import { Entendido, Leyendo } from "./Vista";
 
 const TODAS = { ...FALLAS, ...FALLAS_DE_CARPETA };
+const FALLO = ["bg-mal", "El agente no pudo ordenarla"] as const;
 const ESTADO = {
   recibida: ["border-[1.5px] border-texto-tenue border-r-transparent", "El agente la está ordenando"],
   ordenada: ["bg-ojo", "Ordenada, falta que la revises"],
@@ -51,7 +52,7 @@ export default async function CargarCarpeta({ searchParams }: PageProps<"/contra
         <Encabezado
           volver={volver}
           titulo={`Carpeta del ${momentoCorto(carpeta.creadaEn)}`}
-          estado={`${cuantos(carpeta.documentos.length, "archivo", "archivos")}. ${ESTADO[carpeta.estado][1]}.`}
+          estado={`${cuantos(carpeta.documentos.length, "archivo", "archivos")}. ${(carpeta.fallo ? FALLO : ESTADO[carpeta.estado])[1]}.`}
         />
         {mensaje && (
           <Aviso tono="mal" className="mt-6">
@@ -119,8 +120,8 @@ export default async function CargarCarpeta({ searchParams }: PageProps<"/contra
                     {cuantos(carpeta.documentos.length, "archivo", "archivos")}
                   </span>
                 </span>
-                <Estado punto={ESTADO[carpeta.estado][0]} className="text-15">
-                  {ESTADO[carpeta.estado][1]}
+                <Estado punto={(carpeta.fallo ? FALLO : ESTADO[carpeta.estado])[0]} className="text-15">
+                  {(carpeta.fallo ? FALLO : ESTADO[carpeta.estado])[1]}
                 </Estado>
               </li>
             ))}

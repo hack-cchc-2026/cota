@@ -68,6 +68,26 @@ export function Leyendo({ carpeta }: { carpeta: CarpetaVista }) {
   const total = archivos.length;
   // Cinco minutos sin terminar es más de lo que tarda una carpeta: se dice, en vez de girar para siempre.
   const demora = Date.now() - carpeta.creadaEn.getTime() > 5 * 60_000;
+  if (carpeta.fallo) {
+    return (
+      <section aria-labelledby="leyendo" className={cx(TARJETA, BARRA, "mt-6 px-5 py-5 before:bg-mal")}>
+        <h2 id="leyendo" className="text-19 font-medium">
+          No pude ordenar esta carpeta
+        </h2>
+        <p className="mt-1 max-w-[72ch] text-15 text-pretty">
+          Lo que subiste quedó guardado, pero no terminé de leerlo y ya no lo intento de nuevo solo. <span className="text-texto-suave">Vuelve a subir la carpeta o carga a cada trabajador con el formulario.</span>
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link href="/contratista/carpeta" className={boton("principal")}>
+            Subir la carpeta de nuevo
+          </Link>
+          <Link href="/contratista/cargar" className={boton("secundario")}>
+            Cargar con el formulario
+          </Link>
+        </div>
+      </section>
+    );
+  }
   return (
     <section aria-labelledby="leyendo" className={cx(TARJETA, "mt-6 px-5 py-5")}>
       <Refrescar cada={3000} />
@@ -157,7 +177,8 @@ export async function Entendido({ carpeta, quien }: { carpeta: CarpetaVista; qui
   const sinDueno = sueltos.filter(({ nuevo }) => !nuevo);
   // Los criterios que salieron de corregir esta carpeta: el motivo empieza con el nombre del archivo.
   const guardados = criterios.vigentes.filter(
-    ({ motivo, creadaEn }) => creadaEn >= carpeta.creadaEn && archivos.some(({ archivo }) => motivo.startsWith(`«${archivo.nombre}»`)),
+    ({ regla, motivo, creadaEn }) =>
+      regla === "carpeta" && creadaEn >= carpeta.creadaEn && archivos.some(({ archivo }) => motivo.startsWith(`«${archivo.nombre}»`)),
   );
   const con = (estado: "apto" | "observado" | "no_apto") =>
     personas.filter(({ asignacion, enRevision }) => !enRevision && asignacion.veredicto === estado).length;
