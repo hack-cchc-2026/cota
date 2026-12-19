@@ -2,6 +2,7 @@ import "dotenv/config";
 import { setTimeout as esperar } from "node:timers/promises";
 import { procesarEvento } from "@/agente/procesar";
 import { plazosVencidos } from "@/agente/reloj";
+import { metasPorRevisar } from "@/agente/reloj-metas";
 import { db } from "@/lib/db";
 import { encolar, PROCESO_DE_FONDO } from "@/lib/eventos";
 import { atender, recuperarAbandonados, tomar } from "./cola";
@@ -42,7 +43,7 @@ async function trabajar() {
 // ya lo dejó, este lo salta.
 async function dejarPlazosVencidos() {
   let dejados = 0;
-  for (const { evento, clave } of await plazosVencidos()) {
+  for (const { evento, clave } of [...(await plazosVencidos()), ...(await metasPorRevisar())]) {
     const entro = await encolar(db, evento, clave).then(
       () => true,
       () => false,

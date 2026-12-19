@@ -233,6 +233,7 @@ const ACCIONES = {
   crear_obra: ["administrador_obra"],
   reintentar_evento: ["administrador_obra", "administrativo_obra"],
   pedir_parte: ["administrador_obra", "administrativo_obra"],
+  pedir_resumen_semanal: ["administrador_obra", "administrativo_obra", "contratista"],
   aprobar_ingreso: ["administrativo_obra"],
   cargar_asistencia: ["administrativo_obra"],
   conectar_asistencia: ["administrador_obra", "administrativo_obra"],
@@ -243,6 +244,9 @@ const ACCIONES = {
   cerrar_ficha_del_dia: ["contratista"],
   enviar_a_firma: ["contratista"],
   decidir_caso: ["administrador_obra", "administrativo_obra", "contratista"],
+  // Quien decide una clase de propuesta puede dejar que el agente la haga solo; quitarlo, cualquiera de las dos partes.
+  dar_permiso_al_agente: ["contratista"],
+  quitar_permiso_al_agente: ["administrador_obra", "administrativo_obra", "contratista"],
   cargar_cierre_de_mes: ["contratista"],
 } satisfies Record<string, Rol[]>;
 export type Accion = keyof typeof ACCIONES;

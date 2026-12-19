@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { db } from '../../lib/db'
 import { AccionPropuesta } from '../../lib/tipos'
+import { actuarPorPermiso } from '../autonomia'
 import { anotarPasos, avisarDelCaso, casoCerrado, guardarCaso, proponerDelCaso } from '../casos'
 import { ErrorDeHerramienta, type Contexto } from '../contexto'
 import { situacionesDe, type SituacionDelCaso } from '../situaciones'
@@ -147,6 +148,8 @@ export const abrirCaso = definir({
       ...(avisados.length > 0 ? [`Le avisé a ${avisados.join(' y a ')}.`] : []),
     ])
     estado.abiertos.add(entrada.clave)
+    const porPermiso = propuesta ? await actuarPorPermiso(contexto, caso.id, propuesta) : null
+    if (porPermiso?.hecho) return { casoId: caso.id, estado: 'cerrado', loQueHiceSolo: porPermiso.texto }
     return { casoId: caso.id, estado: caso.estado }
   },
 })

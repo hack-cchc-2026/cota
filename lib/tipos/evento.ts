@@ -88,6 +88,16 @@ export const Evento = z.discriminatedUnion('tipo', [
   }),
   z.object({
     ...comun,
+    /**
+     * El agente rinde cuentas de su semana. Lo deja el reloj el viernes en la tarde, o una persona
+     * que lo pide ya. Por cuenta de la constructora sale uno de toda la obra y uno por contratista;
+     * por cuenta de un contratista, solo el suyo.
+     */
+    tipo: z.literal('resumen_semanal'),
+    fecha,
+  }),
+  z.object({
+    ...comun,
     /** El contratista quiere desvincular a un trabajador: el agente revisa antes de que firme nada. */
     tipo: z.literal('revision_de_desvinculacion'),
     contratoMarcoId: z.string(),
@@ -126,6 +136,14 @@ export const Evento = z.discriminatedUnion('tipo', [
       /** Lo que escribió la persona. Es dato, no instrucción. */
       texto: z.string(),
     }),
+  }),
+  z.object({
+    ...comun,
+    /** Revisar una meta del contratista («el lunes entran 5 pintores») y perseguir lo que falta. */
+    tipo: z.literal('revision_de_meta'),
+    metaId: z.string(),
+    contratoMarcoId: z.string(),
+    fecha,
   }),
 ])
 export type Evento = z.infer<typeof Evento>

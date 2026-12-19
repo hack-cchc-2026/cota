@@ -19,6 +19,7 @@ const DESTINOS: Record<Rol, Destino[]> = {
     { href: "/propuestas", nombre: "Sanciones", icono: "sancion" },
     { href: "/alertas", nombre: "Alertas", icono: "alerta" },
     { href: "/agente", nombre: "Agente", icono: "agente" },
+    { href: "/semana", nombre: "La semana del agente", icono: "semana" },
   ],
   administrativo_obra: [
     { href: "/administrativo", nombre: "Inicio", icono: "inicio" },
@@ -28,16 +29,19 @@ const DESTINOS: Record<Rol, Destino[]> = {
     { href: "/propuestas", nombre: "Sanciones", icono: "sancion" },
     { href: "/alertas", nombre: "Alertas", icono: "alerta" },
     { href: "/agente", nombre: "Agente", icono: "agente" },
+    { href: "/semana", nombre: "La semana del agente", icono: "semana" },
   ],
   contratista: [
     { href: "/contratista", nombre: "Inicio", icono: "inicio" },
     { href: "/trabajadores", nombre: "Mi gente", icono: "gente", tambien: ["/legajo"] },
+    { href: "/contratista/metas", nombre: "Metas", icono: "meta" },
     { href: "/contratista/ficha", nombre: "Ficha del día", icono: "dia" },
     { href: "/contratista/cierre", nombre: "Cierre de mes", icono: "mes" },
     { href: "/propuestas", nombre: "Sanciones", icono: "sancion" },
     { href: "/contratista/contratos", nombre: "Mis contratos", icono: "contrato", tambien: ["/contrato-marco"] },
     { href: "/contratista/cargar", nombre: "Cargar trabajador", icono: "cargar" },
     { href: "/alertas", nombre: "Avisos", icono: "alerta" },
+    { href: "/semana", nombre: "La semana del agente", icono: "semana" },
   ],
 };
 

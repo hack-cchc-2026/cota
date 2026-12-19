@@ -855,6 +855,36 @@ model Latido {
   vistoEn DateTime
 }
 
+// Una meta que declara el contratista: «el lunes 22 entran 5 pintores a la obra». El agente arma
+// el plan desde la fecha hacia atrás y persigue lo que falta con casos. Lleva solo ids, sin
+// relaciones, para no tocar las demás tablas.
+model Meta {
+  id              String    @id @default(cuid())
+  obraId          String
+  contratoMarcoId String
+  // El día en que tienen que entrar.
+  fecha           DateTime  @db.Date
+  cantidad        Int
+  faena           String
+  // Las asignaciones que cuentan para la meta. Pueden ser menos que la cantidad: faltan sus datos.
+  asignaciones    String[]
+  // activa, cumplida, incompleta o retirada.
+  estado          String    @default("activa")
+  declaradaPorId  String
+  // Lo que redactó el agente en su última revisión.
+  plan            String?
+  alternativa     String?
+  // La alternativa que propuso el agente, con la forma de Alternativa de lib/metas.
+  alternativaPropuesta Json?
+  // Cómo estaba cada persona en la última revisión, para avisar solo lo que cambió.
+  seguimiento     Json?
+  revisadaEn      DateTime?
+  creadoEn        DateTime  @default(now())
+  actualizadoEn   DateTime  @updatedAt
+
+  @@index([contratoMarcoId, estado])
+}
+
 enum EstadoPermisoAgente {
   // La persona aceptó: el agente hace solo esta clase de acción en la obra y avisa después.
   concedido
@@ -870,6 +900,8 @@ enum EstadoPermisoAgente {
 model PermisoDelAgente {
   id     String              @id @default(cuid())
   obraId String
+  // La propuesta la decide un contratista para su propia gente: el permiso es de su contrato marco.
+  contratoMarcoId String?
   // `<tipo de caso>:<acción>`, por ejemplo `contrato_por_vencer:enviar_a_firma`.
   clase  String
   estado EstadoPermisoAgente
@@ -883,6 +915,7 @@ model PermisoDelAgente {
   motivoRetiro  String?
 
   @@index([obraId, clase])
+  @@index([contratoMarcoId, clase])
 }
 
 // ───────── La semana del agente: rinde cuentas de lo que hizo ─────────

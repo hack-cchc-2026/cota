@@ -13,9 +13,9 @@
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
     "examen": "tsx examen/correr.ts",
-    "test": "tsx --test agente/*.test.ts app/_ui/*.test.ts examen/*.test.ts lib/*.test.ts lib/dia/*.test.ts lib/expediente/*.test.ts lib/reglas/*.test.ts lib/vencimientos/*.test.ts",
+    "test": "tsx --test agente/*.test.ts app/_ui/*.test.ts examen/*.test.ts lib/*.test.ts lib/dia/*.test.ts lib/expediente/*.test.ts lib/metas/*.test.ts lib/reglas/*.test.ts lib/vencimientos/*.test.ts",
     "demo:carpeta": "tsx prisma/carpeta.ts",
-    "test:base": "tsx --test lib/permisos/permisos.test.ts lib/casos/decidir.test.ts lib/carpetas/carpetas.test.ts worker/cola.test.ts",
+    "test:base": "tsx --test lib/permisos/permisos.test.ts lib/casos/decidir.test.ts lib/autonomia/autonomia.test.ts lib/carpetas/carpetas.test.ts worker/cola.test.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {
