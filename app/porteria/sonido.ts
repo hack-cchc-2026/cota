@@ -75,6 +75,9 @@ export function estatica(volumen: number, segundos = 30): () => void {
 export async function sonarComoRadio(mp3: ArrayBuffer): Promise<boolean> {
   const ctx = despertarAudio();
   if (!ctx) return false;
+  // Si el navegador no deja sonar el audio, que hable su propia voz en vez de quedarse mudo.
+  if (ctx.state !== "running") await Promise.race([ctx.resume().catch(() => {}), esperar(400)]);
+  if (ctx.state !== "running") return false;
   let buffer: AudioBuffer;
   try {
     buffer = await ctx.decodeAudioData(mp3.slice(0));
@@ -102,6 +105,8 @@ export async function sonarComoRadio(mp3: ArrayBuffer): Promise<boolean> {
   await new Promise<void>((listo) => {
     fuente.onended = () => listo();
     fuente.start();
+    // Nunca queda esperando un final que no llega.
+    setTimeout(listo, buffer.duration * 1000 + 1500);
   });
   fondo();
   await pitido(false);
@@ -138,8 +143,9 @@ export async function hablarConElNavegador(texto: string): Promise<boolean> {
     dicho.onerror = () => listo();
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(dicho);
-    // Algunos navegadores no avisan el final: no se queda esperando para siempre.
-    setTimeout(listo, 4000 + texto.length * 90);
+    // Si no empezó a hablar, no va a hablar; y algunos navegadores no avisan el final.
+    setTimeout(() => !window.speechSynthesis.speaking && !window.speechSynthesis.pending && listo(), 1500);
+    setTimeout(listo, 3000 + texto.length * 80);
   });
   await pitido(false);
   return true;

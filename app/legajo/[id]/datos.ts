@@ -70,6 +70,11 @@ export type Legajo = NonNullable<Awaited<ReturnType<typeof cargarLegajo>>>;
 /** El texto de un documento, si es de los que se pueden mostrar como texto. */
 export async function textoDe(documento: Documento): Promise<string | null> {
   if (documento.texto) return documento.texto;
-  if (documento.ruta && documento.mime === "text/plain") return (await abrir(documento.ruta)).toString("utf8");
-  return null;
+  if (!documento.ruta || documento.mime !== "text/plain") return null;
+  // Un archivo que falta en el almacén no debe botar toda la carpeta: se muestra como no disponible.
+  try {
+    return (await abrir(documento.ruta)).toString("utf8");
+  } catch {
+    return null;
+  }
 }
