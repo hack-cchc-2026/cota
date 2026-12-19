@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import path from 'node:path'
 import type Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import type { z } from 'zod'
@@ -45,7 +48,25 @@ function comoBloque({ contenido, mime }: Archivo): Anthropic.ContentBlockParam {
   }
 }
 
+/**
+ * Con LECTURAS_GRABADAS, cada lectura queda en esa carpeta con el nombre del contenido que se leyó:
+ * la próxima vez que llegue el mismo archivo se usa la grabada y no se llama al modelo. Lo usa el
+ * examen para correr gratis después de una pasada con el modelo de verdad.
+ */
 async function leer<F>(archivo: Archivo, ficha: z.ZodType<F>, pedido: string): Promise<F> {
+  const carpeta = process.env['LECTURAS_GRABADAS']
+  if (!carpeta) return leerConModelo(archivo, ficha, pedido)
+  const huella = createHash('sha256').update(archivo.mime).update(pedido).update(archivo.contenido).digest('hex')
+  const grabada = path.join(carpeta, `${huella.slice(0, 32)}.json`)
+  const antes = await readFile(grabada, 'utf8').catch(() => null)
+  if (antes) return ficha.parse(JSON.parse(antes))
+  const leida = await leerConModelo(archivo, ficha, pedido)
+  await mkdir(carpeta, { recursive: true })
+  await writeFile(grabada, `${JSON.stringify(leida, null, 2)}\n`)
+  return leida
+}
+
+async function leerConModelo<F>(archivo: Archivo, ficha: z.ZodType<F>, pedido: string): Promise<F> {
   const respuesta = await conReintento(async () =>
     contar(await clienteDelModelo().messages.parse({
       model: modeloLector(),
