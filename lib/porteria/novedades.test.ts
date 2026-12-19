@@ -39,7 +39,7 @@ after(async () => {
   await db.$disconnect();
 });
 
-const mias = (novedades: { id: string }[]) => novedades.filter((n) => n.id.startsWith(PRUEBA));
+const mias = <T extends { id: string }>(novedades: T[]) => novedades.filter((n) => n.id.startsWith(PRUEBA));
 
 test("al contratista le salta cada intento de su gente y cuando entra, pero no el RUT desconocido", async () => {
   const novedades = mias(await novedadesDePorteria(soto, hace(10), ahora));
