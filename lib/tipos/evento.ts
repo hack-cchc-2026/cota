@@ -64,6 +64,10 @@ export const Evento = z.discriminatedUnion('tipo', [
     contratoMarcoId: z.string().nullable(),
     asignacionId: z.string().nullable(),
     fecha,
+    /** Con `contratista_no_responde`: en qué evento se le pidió y qué toca hacer ahora. */
+    pedido: z
+      .object({ eventoId: z.string(), paso: z.enum(['recordar', 'escalar']) })
+      .optional(),
   }),
 ])
 export type Evento = z.infer<typeof Evento>
