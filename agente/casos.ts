@@ -86,15 +86,6 @@ export async function casoCerrado(clave: string): Promise<boolean> {
   return caso?.estado === 'cerrado'
 }
 
-/** Los casos abiertos de un contrato marco, para que el agente sepa qué ya está en marcha. */
-export function casosAbiertos(contratoMarcoId: string) {
-  return db.caso.findMany({
-    where: { contratoMarcoId, estado: { not: 'cerrado' } },
-    include: { pasos: { orderBy: { creadoEn: 'asc' } } },
-    orderBy: { abiertoEn: 'asc' },
-  })
-}
-
 /** Deja la propuesta que decide una persona, ligada al caso. Si ya hay una pendiente, es esa. */
 export async function proponerDelCaso(
   contexto: Contexto,

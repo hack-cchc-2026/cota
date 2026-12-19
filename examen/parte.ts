@@ -51,9 +51,9 @@ function contratoLeido(nombre: string, rut: string, inicio: string, termino: str
   }
 }
 
-async function cargarPintores(obra: Obra, termino: string) {
+async function cargarPintores(obra: Obra, termino: string, cuantos = PINTORES.length) {
   const ids: string[] = []
-  for (const p of PINTORES) {
+  for (const p of PINTORES.slice(0, cuantos)) {
     const { id } = await asignar(obra.marcoId, obra.contratista.id, { nombre: p.nombre, rut: p.rut }, true)
     await db.documento.create({
       data: {
@@ -127,9 +127,64 @@ const SITUACIONES: { nombre: string; correr: (obra: Obra, nota: Nota) => Promise
   },
 ]
 
+const SEGUIMIENTO = {
+  nombre: 'nadie aprueba: recuerda, después escala; y si llega el anexo, cierra solo',
+  async correr(obra: Obra, nota: Nota) {
+    await subirContratoMarco(obra)
+    const vence = sumarDias(HOY, 5)
+    const [rosa, jorge] = await cargarPintores(obra, vence, 2)
+    await procesar(obra, 'parte_de_la_manana', { fecha: HOY }, 'mandante')
+    const casoDe = (asignacionId: string) =>
+      db.caso.findFirstOrThrow({ where: { asignacionId }, include: { pasos: { orderBy: { creadoEn: 'asc' } } } })
+    const plazo = (await casoDe(rosa!)).plazo!.toISOString().slice(0, 10)
+    nota(`fecha límite ${plazo}`, plazo > HOY && plazo < vence)
+
+    // Llega el anexo firmado de Jorge: su contrato ahora vence con la faena.
+    await db.documento.create({
+      data: {
+        obraId: obra.id,
+        contratoMarcoId: obra.marcoId,
+        asignacionId: jorge,
+        tipo: 'anexo',
+        nombre: 'Anexo de prórroga firmado',
+        texto: 'Anexo (examen)',
+        lectura: { ...contratoLeido(PINTORES[1]!.nombre, PINTORES[1]!.rut, '2026-11-02', '2027-04-30'), tipo: 'anexo' },
+        leidoEn: new Date(),
+      },
+    })
+    const recordar = await procesar(obra, 'parte_de_la_manana', { fecha: plazo }, 'mandante')
+    const deRosa = await casoDe(rosa!)
+    const recordatorio = await db.aviso.findFirst({ where: { asignacionId: rosa, tipo: 'recordatorio' } })
+    nota('al vencer el plazo le recuerda al contratista', recordatorio?.paraEmpresaId === obra.contratista.id)
+    nota(`  ${recordatorio?.texto.replaceAll('\n', '\n      ')}`)
+    const nuevo = deRosa.plazo?.toISOString().slice(0, 10)
+    nota(`y fija otra fecha límite (${nuevo})`, !!nuevo && nuevo > plazo)
+    const deJorge = await casoDe(jorge!)
+    nota('el caso de Jorge se cerró solo', deJorge.estado === 'cerrado')
+    nota(`  ${deJorge.pasos.at(-1)?.texto}`)
+    nota(`(${recordar.vueltas} vueltas)`)
+
+    await procesar(obra, 'parte_de_la_manana', { fecha: nuevo! }, 'mandante')
+    const escalado = await db.aviso.findFirst({ where: { asignacionId: rosa, tipo: 'escalamiento' } })
+    nota('al segundo plazo escala al administrador', escalado?.paraEmpresaId === obra.mandante.id)
+    nota(`  ${escalado?.texto.replaceAll('\n', '\n      ')}`)
+    nota('el caso queda escalado', (await casoDe(rosa!)).estado === 'escalado')
+    const pasos = (await casoDe(rosa!)).pasos.map((p) => p.texto)
+    for (const paso of pasos) nota(`  paso: ${paso}`)
+    const parte = await db.aviso.findFirst({
+      where: { obraId: obra.id, asunto: { startsWith: 'Parte de la mañana' } },
+      orderBy: { creadoEn: 'desc' },
+    })
+    nota(`  ${parte?.texto.replaceAll('\n', '\n      ')}`)
+    await procesar(obra, 'parte_de_la_manana', { fecha: sumarDias(nuevo!, 1) }, 'mandante')
+    nota('no escala dos veces', (await db.aviso.count({ where: { asignacionId: rosa, tipo: 'escalamiento' } })) === 1)
+  },
+}
+
 export async function correrParte(almacen: string): Promise<boolean> {
   let todo = true
-  for (const situacion of SITUACIONES) {
+  const pedidas = process.argv.includes('seguimiento') ? [SEGUIMIENTO] : [...SITUACIONES, SEGUIMIENTO]
+  for (const situacion of pedidas) {
     const obra = await montarObra(almacen)
     const lineas: string[] = []
     const nota: Nota = (linea, bien) => {

@@ -150,3 +150,61 @@ export const abrirCaso = definir({
     return { casoId: caso.id, estado: caso.estado }
   },
 })
+
+export const darSeguimiento = definir({
+  nombre: 'dar_seguimiento',
+  descripcion:
+    'Da el paso que toca en un caso cuyo plazo venció sin respuesta. El código ya decidió el paso: recordar le escribe al contratista y fija una nueva fecha límite; escalar le escribe al administrador de obra y deja el caso escalado.',
+  entrada: z.object({
+    clave: z.string(),
+    asunto: z.string(),
+    texto: z.string().describe('El mensaje completo para quien lo recibe'),
+    nuevaFechaLimite: z.iso
+      .date()
+      .nullable()
+      .describe('Solo al recordar: hasta cuándo esperas antes de escalar'),
+    loQueHice: z.string().describe('En primera persona: «No respondió; le recordé a Pinturas Soto»'),
+  }),
+  async ejecutar({ clave, asunto, texto, nuevaFechaLimite, loQueHice }, contexto) {
+    const estado = situacionesDe(contexto)
+    const seguimiento = estado.seguir.get(clave)
+    if (!seguimiento) throw new ErrorDeHerramienta(`No hay un seguimiento pendiente con la clave ${clave}.`)
+    const { casoId, paso } = seguimiento
+    if (paso === 'recordar' && (!nuevaFechaLimite || nuevaFechaLimite <= estado.hoy)) {
+      throw new ErrorDeHerramienta('Al recordar, la nueva fecha límite tiene que ser posterior a hoy.')
+    }
+    const { evento, marco } = contexto
+    const caso = await db.caso.findUniqueOrThrow({ where: { id: casoId } })
+    const avisoClave = `caso:${casoId}:${evento.id}:${paso}`
+    await db.aviso.upsert({
+      where: { clave: avisoClave },
+      update: {},
+      create: {
+        clave: avisoClave,
+        tipo: paso === 'recordar' ? 'recordatorio' : 'escalamiento',
+        obraId: marco.obraId,
+        contratoMarcoId: marco.id,
+        asignacionId: caso.asignacionId,
+        eventoId: evento.id,
+        paraEmpresaId: paso === 'recordar' ? marco.contratistaId : marco.obra.mandanteId,
+        asunto,
+        texto,
+      },
+    })
+    await db.caso.update({
+      where: { id: casoId },
+      data:
+        paso === 'recordar'
+          ? { plazo: new Date(`${nuevaFechaLimite}T00:00:00Z`), siguientePaso: 'Le aviso al administrador de obra' }
+          : { estado: 'escalado', plazo: null, siguientePaso: null },
+    })
+    // Un paso por clase: así se sabe si ya se recordó, y un reintento no lo repite.
+    await db.pasoCaso.upsert({
+      where: { clave: `${paso}:${casoId}` },
+      update: {},
+      create: { casoId, texto: loQueHice, clave: `${paso}:${casoId}`, eventoId: evento.id },
+    })
+    estado.seguidos.add(clave)
+    return { paso, hecho: true }
+  },
+})

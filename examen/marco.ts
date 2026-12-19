@@ -57,9 +57,13 @@ Firma del Mandante: [firmado] Rodrigo Ibáñez Morales, por Constructora Andes S
 
 Firma del Contratista: ${firmaContratista}`
 
+// El parte de la mañana se prueba en examen/parte.ts: aquí solo cuentan los plazos.
+const sinParte = async (momento: Date, obraId: string) =>
+  (await plazosVencidos(momento, obraId)).filter((v) => v.evento.tipo !== 'parte_de_la_manana')
+
 /** Pone en la cola lo que toca a esa hora y lo atiende. */
 async function pasaLaHora(obra: Obra, momento: Date) {
-  const vencidos = await plazosVencidos(momento, obra.id)
+  const vencidos = await sinParte(momento, obra.id)
   const avisos = []
   for (const { evento, clave } of vencidos) {
     const { id } = await encolar(db, evento, clave)
@@ -143,9 +147,10 @@ const SITUACIONES: Situacion[] = [
       await subirContratoMarco(obra)
       await asignar(obra.marcoId, obra.contratista.id, cargarCasos(['01'])[0]!.trabajador, true)
       const lunes = '2026-12-14'
-      const toca = async (dia: string, hora: string) =>
-        (await plazosVencidos(en(dia, hora), obra.id)).length
+      const toca = async (dia: string, hora: string) => (await sinParte(en(dia, hora), obra.id)).length
       nota('a las 8:59 no toca', (await toca(lunes, '08:59')) === 0)
+      const ocho = await plazosVencidos(en(lunes, '08:00'), obra.id)
+      nota('a las 8:00 toca el parte de la mañana', ocho.map((v) => v.evento.tipo).join() === 'parte_de_la_manana')
       nota('el sábado no toca', (await toca('2026-12-12', '10:30')) === 0)
       nota('en Navidad no toca', (await toca('2026-12-25', '10:30')) === 0)
       nota('terminada la faena no toca', (await toca('2027-05-03', '10:30')) === 0)
