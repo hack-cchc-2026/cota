@@ -198,6 +198,8 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
           : "";
       return `Corrigió el veredicto${de}${cambio}.${motivo ? ` «${motivo}»` : ""}`;
     }
+    case "reintentar_revision":
+      return `Le pidió al agente revisar de nuevo${trabajador ? ` a ${trabajador}` : ""}.`;
     case "subir_contrato_marco":
       return "Subió el contrato marco.";
     case "confirmar_reglas":

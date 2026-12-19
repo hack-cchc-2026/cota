@@ -1,4 +1,4 @@
-import type { db } from "@/lib/db";
+import { db } from "@/lib/db";
 import type { Evento } from "@/lib/tipos";
 import type { Prisma } from "@/prisma/generated/client";
 
@@ -24,4 +24,32 @@ export function encolar(
       clave,
     },
   });
+}
+
+const SIN_TERMINAR = ["fallido", "tope_de_vueltas"] as const;
+
+/** La última vez que se le pidió al agente revisar documentos de esta asignación, y cómo terminó. */
+export async function ultimaRevision(obraId: string, asignacionId: string) {
+  const evento = await db.evento.findFirst({
+    where: {
+      obraId,
+      tipo: "documentos_recibidos",
+      datos: { path: ["documentos"], array_contains: [{ asignacionId }] },
+    },
+    orderBy: { creadoEn: "desc" },
+    select: { id: true, estado: true },
+  });
+  return evento && { id: evento.id, noTermino: (SIN_TERMINAR as readonly string[]).includes(evento.estado) };
+}
+
+/**
+ * Devuelve a la cola un evento que el agente no pudo terminar. Es el mismo evento, no uno
+ * nuevo: lo que ya se avisó con él no se avisa otra vez.
+ */
+export async function reintentar(eventoId: string): Promise<boolean> {
+  const { count } = await db.evento.updateMany({
+    where: { id: eventoId, estado: { in: [...SIN_TERMINAR] } },
+    data: { estado: "pendiente", intentos: 0, error: null, disponibleEn: new Date(), terminadoEn: null },
+  });
+  return count > 0;
 }
