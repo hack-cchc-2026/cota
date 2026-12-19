@@ -2,6 +2,8 @@ import "dotenv/config";
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { db } from "@/lib/db";
+import { consultarEntrada, habilitadosDeLaObra } from "@/lib/dia";
+import { vencimientos } from "@/lib/vencimientos";
 import { alcance, puede, type Quien } from "./index";
 
 // Corre contra los datos de la demo: antes hay que cargar la base con `pnpm db:seed`.
@@ -187,6 +189,27 @@ test("el agente queda limitado a la parte y a la obra por cuenta de las que actÃ
   assert.equal(await db.contratoMarco.count({ where: impostor.contratosMarco }), 0);
   const otraObra = alcance({ tipo: "parte", rol: "contratista", empresaId: "soto", obraId: "otra-obra" });
   assert.equal(await db.asignacion.count({ where: otraObra.asignaciones }), 0);
+});
+
+test("la puerta y los vencimientos respetan el alcance de quien pregunta", async () => {
+  const [entrada] = (await consultarEntrada(alcance(administrativo), "15.326.748-0")) ?? [];
+  assert.equal(entrada?.nombre, "Carlos Fuentes Araya");
+  assert.equal(entrada?.entra, true);
+  // Con el alcance de otro contratista, la misma pregunta no encuentra a nadie.
+  assert.deepEqual(await consultarEntrada(alcance(maipo), "15.326.748-0"), []);
+  assert.equal(await consultarEntrada(alcance(administrativo), "15.326.748-1"), null);
+
+  const porAndes = alcance({ tipo: "parte", rol: "mandante", empresaId: "andes", obraId: "torre-b" });
+  const habilitados = await habilitadosDeLaObra(porAndes, "torre-b", "2026-12-01");
+  assert.ok(habilitados.some(({ rut }) => rut === "15326748-0"));
+  const impostor = alcance({ tipo: "parte", rol: "mandante", empresaId: "maipo", obraId: "torre-b" });
+  assert.deepEqual(await habilitadosDeLaObra(impostor, "torre-b", "2026-12-01"), []);
+
+  const deSoto = await vencimientos(alcance(soto));
+  assert.ok(deSoto.length > 0 && deSoto.every(({ contratista }) => contratista === "Pinturas Soto Limitada"));
+  assert.ok((await vencimientos(alcance(maipo))).every(({ contratista }) => contratista !== "Pinturas Soto Limitada"));
+  // Un trabajador solo alcanza lo suyo: nunca el contrato marco ni el contrato de un compaÃ±ero.
+  assert.ok((await vencimientos(alcance(carlos))).every(({ quien }) => quien === "Carlos Fuentes Araya"));
 });
 
 test("cada rol puede hacer solo lo suyo", () => {
