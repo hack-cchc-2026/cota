@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bloques, textoParaDecir, trozos } from "./formatoDelTexto";
+import { bloques, trozos } from "./formatoDelTexto";
 
 test("negritas y cursivas, sin tocar lo demás", () => {
   assert.deepEqual(trozos("Falta **el examen de altura** de *Bastián*."), [
@@ -34,11 +34,4 @@ test("un texto sin formato es un párrafo con sus líneas", () => {
   assert.deepEqual(bloques("Hola.\nSegunda línea."), [
     { tipo: "parrafo", lineas: [[{ tipo: "texto", texto: "Hola." }], [{ tipo: "texto", texto: "Segunda línea." }]] },
   ]);
-});
-
-test("para la voz, sin marcas y con cada ítem como frase", () => {
-  assert.equal(
-    textoParaDecir("Falta:\n- **F30-1** de noviembre\n- Planilla de *cotizaciones*\n\nPlazo: lunes"),
-    "Falta: F30-1 de noviembre. Planilla de cotizaciones. Plazo: lunes",
-  );
 });

@@ -69,18 +69,3 @@ export function bloques(texto: string): Bloque[] {
   return salida;
 }
 
-/** El mismo texto para leerlo en voz alta: sin marcas, y cada ítem de una lista como una frase. */
-export function textoParaDecir(texto: string): string {
-  const plano = (t: Trozo[]) => t.map((x) => x.texto).join("").trim();
-  const conPunto = (frase: string) => (/[.:;!?…]$/.test(frase) ? frase : `${frase}.`);
-  return bloques(texto)
-    .map((b) =>
-      b.tipo === "titulo"
-        ? conPunto(plano(b.trozos))
-        : b.tipo === "lista"
-          ? b.items.map((item) => conPunto(plano(item))).join(" ")
-          : b.lineas.map(plano).join(" "),
-    )
-    .join(" ")
-    .trim();
-}

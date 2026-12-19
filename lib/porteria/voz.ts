@@ -52,7 +52,7 @@ export async function transcribir(audio: Blob, terminos: string[]): Promise<stri
   }
 }
 
-function pedirVoz(texto: string, formato: string, enVivo: boolean, esperaMs = ESPERA_MS) {
+function pedirVoz(texto: string, formato: string, enVivo: boolean) {
   const llave = clave();
   if (!llave) return null;
   const voz = process.env.ELEVENLABS_VOICE_ID?.trim() || VOZ_POR_DEFECTO;
@@ -69,7 +69,7 @@ function pedirVoz(texto: string, formato: string, enVivo: boolean, esperaMs = ES
       apply_text_normalization: "on",
       voice_settings: AJUSTES,
     }),
-    signal: AbortSignal.timeout(esperaMs),
+    signal: AbortSignal.timeout(ESPERA_MS),
   });
 }
 
@@ -90,14 +90,9 @@ export async function hablar(texto: string, formato = "mp3_44100_64"): Promise<A
 }
 
 /** El audio MP3 a medida que se genera, para empezar a sonar con el primer trozo. */
-// `esperaMs` cubre también la lectura del audio: un texto largo necesita más que una frase de radio.
-export async function hablarEnVivo(
-  texto: string,
-  formato = "mp3_44100_64",
-  esperaMs = ESPERA_MS,
-): Promise<ReadableStream<Uint8Array> | null> {
+export async function hablarEnVivo(texto: string, formato = "mp3_44100_64"): Promise<ReadableStream<Uint8Array> | null> {
   try {
-    const respuesta = await pedirVoz(texto, formato, true, esperaMs);
+    const respuesta = await pedirVoz(texto, formato, true);
     if (!respuesta) return null;
     if (!respuesta.ok || !respuesta.body) {
       console.error(`El texto a voz respondió ${respuesta.status}.`);
