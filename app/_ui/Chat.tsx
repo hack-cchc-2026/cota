@@ -62,6 +62,8 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
   const [borrador, setBorrador] = useState("");
   // Lo que ya estaba escrito cuando se empezó a dictar: lo dictado se agrega después.
   const antesDeDictar = useRef("");
+  // Mientras se dicta en vivo: lo ya escrito y lo dicho, aparte de lo que el reconocedor aún puede corregir.
+  const [dictado, setDictado] = useState<{ seguro: string; provisional: string } | null>(null);
   const [fallaDeCarpeta, setFallaDeCarpeta] = useState<string | null>(null);
   const carpeta = useRef<HTMLInputElement>(null);
   const carpetaEntera = useRef<HTMLInputElement>(null);
@@ -470,7 +472,12 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                   ))}
                 </div>
                 {/* El campo de escribir, como una tarjeta: el texto arriba y las acciones en una fila abajo. */}
-                <div className="rounded-[20px] border border-borde-fuerte bg-superficie px-1.5 pt-1.5 pb-1 shadow-[0_1px_8px_rgba(0,0,0,0.06)] transition-colors focus-within:border-texto-tenue">
+                <div
+                  className={cx(
+                    "rounded-[20px] border bg-superficie px-1.5 pt-1.5 pb-1 shadow-[0_1px_8px_rgba(0,0,0,0.06)] transition-colors",
+                    dictado ? "border-mal ring-2 ring-mal/20" : "border-borde-fuerte focus-within:border-texto-tenue",
+                  )}
+                >
                   <label className="block">
                     <span className="sr-only">Escribe un mensaje</span>
                     <textarea
@@ -485,9 +492,25 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                       rows={1}
                       maxLength={LARGO_MAXIMO}
                       placeholder={`${esContratista ? "Escríbele a la constructora" : "Escríbele al contratista"}${agenteEncendido ? ", o al agente con @agente" : ""}`}
-                      className="block max-h-40 min-h-11 w-full resize-none bg-transparent px-2.5 py-2 text-[16px] text-texto outline-none [field-sizing:content] placeholder:text-texto-tenue xl:text-15"
+                      className={cx(
+                        "block max-h-40 min-h-11 w-full resize-none bg-transparent px-2.5 py-2 text-[16px] text-texto outline-none [field-sizing:content] placeholder:text-texto-tenue xl:text-15",
+                        dictado && "hidden",
+                      )}
                     />
                   </label>
+                  {dictado && (
+                    // Lo que el reconocedor todavía puede corregir va en cursiva, como en un dictado del teléfono.
+                    <p aria-hidden className="max-h-40 min-h-11 overflow-y-auto px-2.5 py-2 text-[16px] break-words whitespace-pre-wrap text-texto xl:text-15">
+                      {[antesDeDictar.current, dictado.seguro].filter(Boolean).join(" ")}
+                      {dictado.provisional && (
+                        <i className="text-texto-suave">
+                          {antesDeDictar.current || dictado.seguro ? " " : ""}
+                          {dictado.provisional}
+                        </i>
+                      )}
+                      {!antesDeDictar.current && !dictado.seguro && !dictado.provisional && <span className="text-texto-tenue">Habla, te escucho…</span>}
+                    </p>
+                  )}
                   <div className="flex flex-wrap items-center gap-1">
                     {esContratista && (
                       <>
@@ -552,9 +575,12 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                     <Dictar
                       deshabilitado={enviando}
                       alEmpezar={() => (antesDeDictar.current = borrador.trimEnd())}
-                      alDictar={(texto) =>
-                        setBorrador((antesDeDictar.current ? `${antesDeDictar.current} ${texto}` : texto).slice(0, LARGO_MAXIMO))
-                      }
+                      alEscuchar={(escuchando) => setDictado(escuchando ? { seguro: "", provisional: "" } : null)}
+                      alDictar={(seguro, provisional) => {
+                        setDictado((d) => d && { seguro, provisional });
+                        const texto = [antesDeDictar.current, seguro, provisional].filter(Boolean).join(" ");
+                        setBorrador(texto.slice(0, LARGO_MAXIMO));
+                      }}
                     />
                     <button
                       type="submit"

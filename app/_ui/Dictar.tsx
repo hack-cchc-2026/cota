@@ -39,12 +39,15 @@ const MIN_GRABACION_MS = 500;
 export function Dictar({
   alEmpezar,
   alDictar,
+  alEscuchar,
   deshabilitado,
 }: {
   /** Antes de dictar: el campo guarda lo que ya tenía escrito. */
   alEmpezar: () => void;
-  /** Lo dictado hasta ahora, entero: se va reemplazando mientras se habla. */
-  alDictar: (texto: string) => void;
+  /** Lo dictado hasta ahora: lo ya seguro y lo que todavía puede cambiar mientras se habla. */
+  alDictar: (seguro: string, provisional: string) => void;
+  /** Empieza o termina el dictado en vivo, para que el campo lo muestre. */
+  alEscuchar?: (escuchando: boolean) => void;
   deshabilitado?: boolean;
 }) {
   const [estado, setEstado] = useState<Estado>("listo");
@@ -83,13 +86,13 @@ export function Dictar({
     r.continuous = true;
     let dijo = false;
     let fallo = false;
+    const juntar = (partes: string[]) => partes.join(" ").replace(/\s+/g, " ").trim();
     r.onresult = (e) => {
-      const texto = Array.from(e.results, (resultado) => resultado[0]?.transcript ?? "")
-        .join(" ")
-        .replace(/\s+/g, " ")
-        .trim();
-      dijo = dijo || texto.length > 0;
-      alDictar(texto);
+      const resultados = Array.from(e.results);
+      const seguro = juntar(resultados.filter((x) => x.isFinal).map((x) => x[0]?.transcript ?? ""));
+      const provisional = juntar(resultados.filter((x) => !x.isFinal).map((x) => x[0]?.transcript ?? ""));
+      dijo = dijo || seguro.length + provisional.length > 0;
+      alDictar(seguro, provisional);
     };
     r.onerror = (e) => {
       fallo = true;
@@ -97,11 +100,13 @@ export function Dictar({
       else if (e.error === "no-speech") setAviso("No se escuchó nada. Inténtalo de nuevo.");
       else if (e.error !== "aborted") {
         navegadorNoSirve = true;
-        setAviso("El dictado en vivo no funcionó aquí. Toca el micrófono de nuevo: se transcribe al terminar.");
+        console.warn("Dictado en vivo:", e.error);
+        setAviso(`El dictado en vivo no funcionó aquí (${e.error}). Toca el micrófono de nuevo: se transcribe al terminar.`);
       }
     };
     r.onend = () => {
       reconocedor.current = null;
+      alEscuchar?.(false);
       if (tope.current) clearTimeout(tope.current);
       setEstado("listo");
       if (!dijo && !fallo) setAviso("No se escuchó nada. Inténtalo de nuevo.");
@@ -117,6 +122,7 @@ export function Dictar({
       return;
     }
     setEstado("grabando");
+    alEscuchar?.(true);
     tope.current = setTimeout(terminar, MAX_GRABACION_MS);
   }
 
@@ -169,7 +175,7 @@ export function Dictar({
       else if (!texto) setAviso("No se escuchó nada. Inténtalo de nuevo.");
       else {
         alEmpezar();
-        alDictar(texto);
+        alDictar(texto, "");
       }
     } catch {
       setAviso("Sin conexión. Escribe el mensaje.");
