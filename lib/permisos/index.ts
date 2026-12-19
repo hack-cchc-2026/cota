@@ -190,6 +190,7 @@ const ACCIONES = {
   retirar_criterio: ["administrador_obra"],
   responder_reclamo: ["administrador_obra", "administrativo_obra"],
   agregar_contratista: ["administrador_obra"],
+  crear_obra: ["administrador_obra"],
   reintentar_evento: ["administrador_obra", "administrativo_obra"],
   aprobar_ingreso: ["administrativo_obra"],
   cargar_asistencia: ["administrativo_obra"],
@@ -204,4 +205,13 @@ export type Accion = keyof typeof ACCIONES;
 /** Solo una persona con cuenta hace estas cosas: ni el agente ni el trabajador. */
 export function puede(quien: Quien, accion: Accion): boolean {
   return quien.tipo === "usuario" && (ACCIONES[accion] as Rol[]).includes(quien.rol);
+}
+
+/**
+ * A quiénes puede poner en una obra quien la crea: la gente de su propia constructora. Nunca
+ * alguien de otra empresa, y a nadie si quien pregunta no es de una constructora.
+ */
+export function colegasDe(quien: Quien): Prisma.UsuarioWhereInput {
+  if (quien.tipo !== "usuario" || quien.rol === "contratista") return NADA;
+  return { empresaId: quien.empresaId, rol: { in: ["administrador_obra", "administrativo_obra"] } };
 }

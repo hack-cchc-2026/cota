@@ -4,7 +4,7 @@ import { after, before, test } from "node:test";
 import { db } from "@/lib/db";
 import { consultarEntrada, habilitadosDeLaObra } from "@/lib/dia";
 import { vencimientos } from "@/lib/vencimientos";
-import { alcance, puede, type Quien } from "./index";
+import { alcance, colegasDe, puede, type Quien } from "./index";
 
 // Corre contra los datos de la demo: antes hay que cargar la base con `pnpm db:seed`.
 
@@ -217,6 +217,13 @@ test("la puerta y los vencimientos respetan el alcance de quien pregunta", async
   assert.ok((await vencimientos(alcance(carlos))).every(({ quien }) => quien === "Carlos Fuentes Araya"));
 });
 
+test("a una obra nueva solo se puede poner gente de la propia constructora", async () => {
+  const colegas = await db.usuario.findMany({ where: colegasDe(administrador), select: { id: true } });
+  assert.deepEqual(colegas.map(({ id }) => id).sort(), ["administrador", "administrativo"]);
+  assert.equal(await db.usuario.count({ where: colegasDe(soto) }), 0);
+  assert.equal(await db.usuario.count({ where: colegasDe(carlos) }), 0);
+});
+
 test("cada rol puede hacer solo lo suyo", () => {
   assert.ok(puede(administrativo, "aprobar_ingreso"));
   assert.ok(!puede(administrador, "aprobar_ingreso"));
@@ -231,6 +238,7 @@ test("cada rol puede hacer solo lo suyo", () => {
   assert.ok(!puede(administrador, "enviar_a_firma") && !puede(administrativo, "enviar_a_firma"));
   assert.ok(puede(administrativo, "conectar_asistencia") && !puede(soto, "conectar_asistencia"));
   assert.ok(puede(administrador, "agregar_contratista") && !puede(administrativo, "agregar_contratista"));
+  assert.ok(puede(administrador, "crear_obra") && !puede(administrativo, "crear_obra") && !puede(soto, "crear_obra"));
   assert.ok(puede(administrativo, "reintentar_evento") && !puede(soto, "reintentar_evento"));
   assert.ok(puede(administrativo, "responder_reclamo") && !puede(soto, "responder_reclamo") && !puede(carlos, "responder_reclamo"));
   assert.ok(puede(administrador, "retirar_criterio"));
