@@ -53,7 +53,15 @@ export type Alcance = ReturnType<typeof alcance>;
 
 function deMandante(empresaId: string, obra: Prisma.ObraWhereInput) {
   const contratoMarco: Prisma.ContratoMarcoWhereInput = { obra };
-  const documentos: Prisma.DocumentoWhereInput = { obra, tipo: { in: DOCUMENTOS_DEL_MANDANTE } };
+  const documentos: Prisma.DocumentoWhereInput = {
+    obra,
+    OR: [
+      { tipo: { in: DOCUMENTOS_DEL_MANDANTE } },
+      // El certificado F30-1 se guarda como «otro» papel del contrato marco, fuera de la carpeta
+      // de un trabajador. Se emite justamente para que lo vea la empresa principal.
+      { tipo: "otro", asignacionId: null, contratoMarcoId: { not: null } },
+    ],
+  };
   return {
     empresas: { OR: [{ id: empresaId }, { contratosMarco: { some: contratoMarco } }] },
     obras: obra,
