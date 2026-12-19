@@ -1,5 +1,5 @@
 import { db } from '../lib/db'
-import { fechaConAno, fechaEnChile, fechaLarga, ordenarPorConsecuencia, planDeCasos, sumarDias } from '../lib/reglas'
+import { explicarRiesgoTemprano, fechaConAno, fechaEnChile, fechaLarga, ordenarPorConsecuencia, planDeCasos, sumarDias } from '../lib/reglas'
 import { PropuestaDelCaso, type Evento, type ResultadoDeEvento } from '../lib/tipos'
 import { anotar, correrBucle } from './bucle'
 import { seguirAcuerdos } from './acuerdos'
@@ -10,6 +10,7 @@ import { quienResponde } from './casos'
 import { faltoElModelo } from './modelo'
 import { seguirSinModelo } from './seguimiento-sin-modelo'
 import { sistemaDeCasos } from './sistema-casos'
+import { riesgoTemprano } from './riesgo-temprano'
 import { revisarSuspensiones } from './suspension'
 import { prepararSituaciones, situacionesDe } from './situaciones'
 
@@ -305,6 +306,8 @@ async function entregarParte(evento: Parte, obra: { id: string; nombre: string; 
     return `${enMarcha.includes(c) ? 'Lo dejé en marcha hoy.' : 'Espera respuesta.'}${plazo}`
   }
 
+  const enRiesgo = explicarRiesgoTemprano(await riesgoTemprano(alcanceDe(evento), obra.id, evento.fecha))
+
   const cuantas = (n: number) => (n === 1 ? 'una' : String(n))
   const partes = [
     cerrados.length > 0 && `${cuantas(cerrados.length)} ya ${cerrados.length === 1 ? 'se resolvió' : 'se resolvieron'}`,
@@ -315,7 +318,7 @@ async function entregarParte(evento: Parte, obra: { id: string; nombre: string; 
   ].filter(Boolean)
   const cabeza =
     casos.length === 0
-      ? `En ${obra.nombre} no viene nada que necesite atención en los próximos días.`
+      ? `En ${obra.nombre} no viene ${enRiesgo ? 'ningún plazo' : 'nada que necesite atención'} en los próximos días.`
       : `Hoy hay ${casos.length === 1 ? 'una cosa' : `${casos.length} cosas`} en ${obra.nombre}${partes.length > 0 ? `: ${partes.join('; ')}` : ''}.`
   const texto = [
     cabeza,
@@ -328,6 +331,7 @@ async function entregarParte(evento: Parte, obra: { id: string; nombre: string; 
         ]
       : []),
     ...(cerrados.length > 0 ? ['Se resolvieron:', ...cerrados.map((c) => `- ${c.titulo}.`), ''] : []),
+    ...(enRiesgo ? [enRiesgo] : []),
   ]
     .join('\n')
     .trim()
