@@ -16,6 +16,7 @@ import { EnRiesgo } from "./EnRiesgo";
 import { Encabezado, Vacio } from "./Pagina";
 import { alertasDe } from "./Tablero";
 import { Indicador, Tarjeta } from "./Tarjeta";
+import { CuentaDeCasos } from "./CuentaDeCasos";
 
 /**
  * El inicio de las dos personas de la constructora. Primero la vista general de sus contratistas:
@@ -69,7 +70,9 @@ export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
         </div>
       ) : (
         <>
-          <div className="mt-6 grid gap-4 @2xl:grid-cols-2 @6xl:grid-cols-4">
+          <CuentaDeCasos quien={sesion.quien} className="mt-6" />
+
+          <div className="mt-4 grid gap-4 @2xl:grid-cols-2 @6xl:grid-cols-4">
             <Indicador
               rotulo="Pueden entrar hoy"
               icono={UserCheck}
