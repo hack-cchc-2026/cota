@@ -61,15 +61,17 @@ after(async () => {
   await db.$disconnect();
 });
 
-test("aprobar envía el borrador a firma, cierra el caso y deja el paso; no se decide dos veces", async () => {
+test("aprobar envía el borrador a firma y el caso espera la firma con plazo; no se decide dos veces", async () => {
   const id = await casoConBorrador("aprobar");
   await assert.rejects(aprobarPropuesta(administrativo, "Marcela", id), falla("no_te_toca"));
   await assert.rejects(aprobarPropuesta(maipo, "Andrés", id), falla("no_existe"));
   await aprobarPropuesta(soto, "Luis Soto", id);
 
   const caso = await db.caso.findUniqueOrThrow({ where: { id }, include: { pasos: true, decision: true } });
-  assert.equal(caso.estado, "cerrado");
-  assert.ok(caso.cerradoEn);
+  assert.equal(caso.estado, "esperando_respuesta");
+  assert.equal(caso.cerradoEn, null);
+  assert.ok(caso.plazo && caso.plazo > new Date());
+  assert.match(caso.siguientePaso ?? "", /^Firma de /);
   assert.equal(caso.decision?.estado, "aprobada");
   assert.equal(caso.pasos.length, 1);
   assert.equal(caso.pasos[0].actor, "persona");
