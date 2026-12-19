@@ -49,6 +49,13 @@ pnpm exec tsx --test lib/permisos/permisos.test.ts
   los avisos, lo que el trabajador le escribe a su empleador (claves `solicitud-enviada:` y
   `objetado:`).
 
+## Ver la fila no es abrir el archivo
+
+`porQueNoSeAbre(quien, documento)`, en `archivos.ts`, devuelve el motivo si esa persona no puede
+abrir el archivo, o `null`. La constructora no abre exámenes, permisos de trabajo ni antecedentes: ve
+la conclusión. Las planillas las abre solo el administrador de obra. Toda pantalla o ruta que
+muestre el contenido de un archivo pregunta primero.
+
 ## Pendiente de legal
 
 Qué documentos puede ver la constructora por su derecho de información. Mientras no esté

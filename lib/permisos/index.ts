@@ -66,6 +66,7 @@ const ENTRE_TRABAJADOR_Y_EMPLEADOR = [
   "renovar_enlace",
   "registrar_ausencia",
   "retirar_ausencia",
+  "reemplazar_aviso",
 ];
 // Con «ausencia:» van los avisos de permisos, vacaciones y licencias, que dicen de qué se trata: la
 // constructora recibe aparte solo las fechas.

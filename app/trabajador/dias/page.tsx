@@ -89,7 +89,7 @@ export default async function MisDias({ searchParams }: PageProps<"/trabajador/d
               <input name="comentario" required minLength={5} maxLength={500} className={campo} />
             </label>
             <button className={boton("secundario")}>Avisar a la constructora</button>
-            <p className="text-13 text-texto-suave">Le llega a la constructora, no a tu empleador. Te queda la constancia en tu carpeta.</p>
+            <p className="text-13 text-texto-suave">Le llega a la constructora, no a tu empleador. Puedes ver tu aviso en tu carpeta.</p>
           </form>
         </details>
       )}

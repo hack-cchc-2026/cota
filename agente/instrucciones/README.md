@@ -26,6 +26,7 @@ Se escribe con el criterio de alguien que ha administrado obras. Un archivo por 
 | `13-calendario-de-obra.md` | Feriados y cambios de día acordados |
 | `14-iniciativas.md` | Qué hace escribir al agente, qué hace y a quién |
 | `15-conversacion.md` | Cuándo habla y cuándo calla en la conversación del chat |
+| `15-datos-personales.md` | Qué datos de un trabajador recibe cada persona, según su puesto y su obra |
 
 ## Formato de cada archivo
 

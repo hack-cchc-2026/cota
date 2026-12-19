@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { LecturaDeTrabajador } from '../lib/tipos'
-import { resguardar } from './resguardo'
+import { resguardar, sonAntecedentes } from './resguardo'
 
 const dato = (campo: LecturaDeTrabajador['datos'][number]['campo'], valor: string, texto = valor) => ({
   campo,
@@ -71,4 +71,10 @@ test('de un certificado de antecedentes no queda nada', () => {
     '2026-12-19',
   )
   assert.doesNotMatch(JSON.stringify(ficha), /condena/)
+})
+
+test('un documento llamado como un certificado de antecedentes no se lee', () => {
+  assert.ok(sonAntecedentes('CertificadoAntecedentes'))
+  assert.ok(sonAntecedentes('certificado de antecedente'))
+  assert.ok(!sonAntecedentes('Contrato de trabajo'))
 })

@@ -5,6 +5,7 @@ import { AccionPropuesta } from '../../lib/tipos'
 import { actuarPorPermiso } from '../autonomia'
 import { anotarPasos, avisarDelCaso, casoCerrado, guardarCaso, proponerDelCaso, quienResponde } from '../casos'
 import { ErrorDeHerramienta, type Contexto } from '../contexto'
+import { soloLoNecesario } from '../datos-personales'
 import { situacionesDe, type SituacionDelCaso } from '../situaciones'
 import { motivosDeUnLado } from './consultar'
 import { definir } from './definir'
@@ -142,6 +143,16 @@ export const abrirCaso = definir({
       { lee: 'mandante', texto: entrada.quePasa },
       { lee: 'contratista', texto: entrada.quePasa },
     ])
+    // El título, el hecho, la propuesta y los pasos los leen las dos empresas.
+    soloLoNecesario([
+      entrada.titulo,
+      entrada.quePasa,
+      entrada.consecuencia,
+      propuesta.resumen,
+      entrada.textos.administrativo,
+      entrada.criterioAplicado?.texto,
+      ...entrada.loQueHice,
+    ])
     const para: ('contratista' | 'trabajador')[] = s.alTrabajador
       ? ['contratista', 'trabajador']
       : ['contratista']
@@ -191,6 +202,7 @@ export const darSeguimiento = definir({
     if (paso === 'recordar' && (!nuevaFechaLimite || nuevaFechaLimite <= estado.hoy)) {
       throw new ErrorDeHerramienta('Al recordar, la nueva fecha límite tiene que ser posterior a hoy.')
     }
+    soloLoNecesario([loQueHice, ...(paso === 'escalar' ? [asunto, texto] : [])])
     const { evento, marco } = contexto
     const caso = await db.caso.findUniqueOrThrow({
       where: { id: casoId },

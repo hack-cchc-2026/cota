@@ -61,7 +61,7 @@ test("un mes sin nadie trabajando no exige papeles", () => {
 test("lo rojo gana sobre lo amarillo, y se guardan todos los motivos en orden", () => {
   const luz = luzDe(con({ porVencer: 2, casosEsperando: 1, retenciones: 1, montoRetenido: 120000 }));
   assert.equal(luz.color, "rojo");
-  assert.equal(luz.motivo, "Tiene 1 retención vigente por $120.000.");
+  assert.equal(luz.motivo, "Tiene 1 retención vigente por $120.000. Paga lo retenido a los trabajadores o a la AFP, con comprobante.");
   assert.deepEqual(luz.motivos.map((m) => m.color), ["rojo", "amarillo", "amarillo"]);
 });
 

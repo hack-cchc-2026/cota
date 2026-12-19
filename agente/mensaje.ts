@@ -24,6 +24,7 @@ import { avisarDelCaso, guardarCaso } from './casos'
 import { hechosDeLaObra, hechosDelRiesgo } from './consulta'
 import { abrirContexto } from './contexto'
 import { marcoLeido } from './lecturas'
+import { instruccionesDeDatos } from './datos-personales'
 import { clienteDelModelo, conReintento, contar, modeloDelAgente } from './modelo'
 import { respaldosLegales } from './respaldos'
 
@@ -147,7 +148,7 @@ async function preguntarAlModelo<T extends z.ZodType>(esquema: T, contenido: obj
     contar(await clienteDelModelo().messages.parse({
       model: modeloDelAgente(),
       max_tokens: 8000,
-      system: INSTRUCCIONES,
+      system: `${INSTRUCCIONES}\n\n${instruccionesDeDatos()}`,
       output_config: { effort, format: zodOutputFormat(esquema) },
       messages: [{ role: 'user', content: JSON.stringify(contenido) }],
     })),

@@ -11,6 +11,7 @@ import {
 import { FichaTrabajador, type AccionPropuesta, type Evidencia } from '../lib/tipos'
 import type { Contexto } from './contexto'
 import { comoFecha, hojasDelDia } from './dia'
+import { tipoDeContrato } from '../lib/reglas/desvinculacion'
 import { marcoLeido } from './lecturas'
 
 // Lo que el código encontró para el parte, y lo que el agente va haciendo con cada situación en
@@ -46,6 +47,13 @@ const QUE_SE_HACE: Record<Situacion['tipo'], Pick<SituacionDelCaso, 'borrador' |
     dondeSeResuelve:
       'El contratista registra el permiso, la falta o la licencia en «Permisos y faltas» y ahí se redacta el comprobante para que lo firmen los dos. De una licencia basta el folio y las fechas.',
   },
+}
+
+/** Contrato por vencer que no admite prórroga por anexo: no hay borrador ni se escribe al trabajador. */
+const SIN_PRORROGA: Pick<SituacionDelCaso, 'borrador' | 'acciones' | 'alTrabajador'> = {
+  borrador: null,
+  acciones: ['resolver_antes', 'no_hacer_nada'],
+  alTrabajador: false,
 }
 
 export type Seguimiento = {
@@ -160,6 +168,10 @@ export async function prepararSituaciones(contexto: Contexto, hoy: string) {
     const vigente = contratoVigente(leidos)
     const fin = vigente.dato('fecha_termino')
     if (vigente.datos) datosDe.set(a.id, vigente.datos)
+    // Cada anexo que trae fecha de término ya prorrogó el contrato una vez.
+    const prorrogasPrevias = a.documentos.filter(
+      (d) => d.tipo === 'anexo' && FichaTrabajador.safeParse(d.lectura).data?.datos.some((x) => x.campo === 'fecha_termino'),
+    ).length
     for (const { documentoId, ficha } of leidos) {
       const acredita = ficha.acredita
       if (acredita?.hasta && !vistos.has(acredita.tipo)) {
@@ -173,6 +185,7 @@ export async function prepararSituaciones(contexto: Contexto, hoy: string) {
         })
       }
     }
+    const original = datosDe.get(a.id)
     return {
       asignacionId: a.id,
       nombre: a.trabajador.nombre,
@@ -184,6 +197,9 @@ export async function prepararSituaciones(contexto: Contexto, hoy: string) {
       },
       papeles,
       diasMarcados: a.registrosDia.map((r) => comoTexto(r.fecha)),
+      prorrogasPrevias,
+      inicio: original?.fecha_inicio ?? null,
+      porObra: tipoDeContrato(original?.plazo, original?.fecha_termino) === 'obra_faena',
     }
   })
 
@@ -211,9 +227,12 @@ export async function prepararSituaciones(contexto: Contexto, hoy: string) {
               falta: `Marca de asistencia del ${dia}`,
             }))
           : [cita(s.contrato), ...(s.faenaHasta ? [cita(s.faenaHasta)] : [])]
+    // Con un límite legal (art. 159 n.º 4 y 5) no se redacta prórroga: el contratista decide con
+    // el abogado. POR CONFIRMAR CON EL ABOGADO.
+    const sinProrroga = s.tipo === 'contrato_por_vencer' && s.limiteLegal !== null
     situaciones.set(s.clave, {
       ...s,
-      ...QUE_SE_HACE[s.tipo],
+      ...(sinProrroga ? SIN_PRORROGA : QUE_SE_HACE[s.tipo]),
       evidencias,
       contratoDelTrabajador: datosDe.get(s.asignacionId) ?? null,
     })

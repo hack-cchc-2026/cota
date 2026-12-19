@@ -19,6 +19,7 @@ import {
 import { Evidencia, FichaTrabajador, type EstadoCaso, type Evento, type ResultadoDeEvento } from '../lib/tipos'
 import { marcoLeido } from './lecturas'
 import { periodoDe } from './mes'
+import { hechosPara, instruccionesDeDatos } from './datos-personales'
 import { clienteDelModelo, conReintento, contar, modeloDelAgente } from './modelo'
 import { respaldosLegales } from './respaldos'
 import { riesgoDelMes } from './riesgo'
@@ -238,7 +239,7 @@ export async function hechosDeLaObra(quien: Extract<Quien, { tipo: 'usuario' }>,
 export async function responderConsulta(evento: Consulta): Promise<Salida> {
   const { quien, nombre } = await quienPregunta(evento)
   const hechos = evento.casoId
-    ? await hechosDelCaso(quien, evento.casoId)
+    ? hechosPara(quien, await hechosDelCaso(quien, evento.casoId))
     : quien.tipo === 'trabajador'
       ? await hechosDelTrabajador(quien)
       : [...(await hechosDeLaObra(quien, evento.obraId)), ...(await hechosDelRiesgo(quien, evento.obraId))]
@@ -247,7 +248,7 @@ export async function responderConsulta(evento: Consulta): Promise<Salida> {
     contar(await clienteDelModelo().messages.parse({
       model: modeloDelAgente(),
       max_tokens: 8000,
-      system: INSTRUCCIONES,
+      system: `${INSTRUCCIONES}\n\n${instruccionesDeDatos(quien)}`,
       output_config: { effort: 'medium', format: zodOutputFormat(Respuesta) },
       messages: [
         {

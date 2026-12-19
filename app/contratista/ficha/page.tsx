@@ -160,7 +160,7 @@ export default async function FichaDelDia({ searchParams }: PageProps<"/contrati
             <div className="px-5 pb-5">
               <p className="max-w-[72ch] text-15 text-texto-suave">
                 Una ficha cerrada no se vuelve a abrir, pero se puede corregir: deja marcados a quienes de verdad vinieron y
-                escribe por qué. La corrección queda registrada y el agente vuelve a cruzar el día.
+                escribe por qué. Se anota quién la hizo, cuándo y por qué, y el agente vuelve a cruzar el día.
               </p>
               <form action={corregirFicha} className="@container mt-4 space-y-5">
                 <input type="hidden" name="contratoMarcoId" value={marco.id} />

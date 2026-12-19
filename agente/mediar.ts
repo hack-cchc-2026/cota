@@ -6,6 +6,7 @@ import { PropuestaDelCaso, type Evento, type ResultadoDeEvento } from '../lib/ti
 import { anotar } from './bucle'
 import { abrirContexto, type Contexto } from './contexto'
 import { marcoLeido } from './lecturas'
+import { instruccionesDeDatos } from './datos-personales'
 import { clienteDelModelo, conReintento, contar, modeloDelAgente } from './modelo'
 
 // El agente media entre la constructora y el contratista dentro de un caso. Una contrapropuesta
@@ -139,7 +140,7 @@ async function preguntar<T extends z.ZodType>(esquema: T, contenido: object): Pr
     contar(await clienteDelModelo().messages.parse({
       model: modeloDelAgente(),
       max_tokens: 8000,
-      system: INSTRUCCIONES,
+      system: `${INSTRUCCIONES}\n\n${instruccionesDeDatos()}`,
       output_config: { effort: 'medium', format: zodOutputFormat(esquema) },
       messages: [{ role: 'user', content: JSON.stringify(contenido) }],
     })),

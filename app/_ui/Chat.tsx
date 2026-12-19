@@ -22,6 +22,7 @@ const CLASE: Record<ClaseDeMensaje, string> = {
   solicitud: "Solicitud",
   plazo: "Plazo vencido",
   falla: "Agente",
+  veredicto: "Revisión del agente",
 };
 const CADA_MS = 6_000;
 const SEMAFORO_CADA_MS = 60_000;
