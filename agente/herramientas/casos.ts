@@ -192,7 +192,10 @@ export const darSeguimiento = definir({
       throw new ErrorDeHerramienta('Al recordar, la nueva fecha límite tiene que ser posterior a hoy.')
     }
     const { evento, marco } = contexto
-    const caso = await db.caso.findUniqueOrThrow({ where: { id: casoId } })
+    const caso = await db.caso.findUniqueOrThrow({
+      where: { id: casoId },
+      include: { asignacion: { select: { ingreso: true, veredicto: true } } },
+    })
     // Se le recuerda a quien tiene que responder, que puede ser la constructora.
     const recordarA = quienResponde(caso)
     await sinMotivosAjenos(contexto, [{ lee: paso === 'recordar' ? recordarA : 'mandante', texto }])

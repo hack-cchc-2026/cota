@@ -7,7 +7,7 @@ import { quienResponde } from './casos'
 import { darSeguimiento } from './herramientas/casos'
 import { situacionesDe } from './situaciones'
 
-type Caso = { id: string; clave: string; tipo: string; titulo: string; estado: string; siguientePaso: string | null; propuesta: unknown; pasos: { clave: string | null; creadoEn: Date }[] }
+type Caso = { id: string; clave: string; tipo: string; titulo: string; estado: string; siguientePaso: string | null; propuesta: unknown; asignacion: { ingreso: string; veredicto: string | null } | null; pasos: { clave: string | null; creadoEn: Date }[] }
 
 /**
  * Los recordatorios y escalamientos que el modelo no alcanzó a escribir los escribe el código: el
