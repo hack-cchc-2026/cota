@@ -239,6 +239,7 @@ const ACCIONES = {
   conectar_asistencia: ["administrador_obra", "administrativo_obra"],
   cargar_trabajador: ["contratista"],
   subir_carpeta: ["contratista"],
+  pedir_desvinculacion: ["contratista"],
   ordenar_carpeta: ["contratista"],
   cerrar_ficha_del_dia: ["contratista"],
   enviar_a_firma: ["contratista"],
