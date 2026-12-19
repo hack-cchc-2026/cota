@@ -807,3 +807,32 @@ model Latido {
   id      String   @id
   vistoEn DateTime
 }
+
+// ───────── La semana del agente: rinde cuentas de lo que hizo ─────────
+
+// Un resumen por obra y por destinatario. Los números los cuenta el código; el modelo solo
+// redacta el texto con ellos. Al contratista le llega solo lo de su gente.
+model ResumenSemanal {
+  id            String   @id @default(cuid())
+  // El mismo evento no deja dos resúmenes para la misma empresa.
+  clave         String   @unique
+  obraId        String
+  paraEmpresaId String
+  // Con contratista, el resumen cuenta solo lo suyo. Sin él, es el de toda la obra.
+  contratistaId String?
+  desde         DateTime
+  hasta         DateTime
+  // NumerosDeLaSemana de lib/semana.ts: esta semana y la anterior.
+  numeros       Json
+  anterior      Json?
+  destacado     String
+  texto         String
+  // Lo que el agente no pudo resolver solo y a quién se lo pasó. Lo escribe el código.
+  lineaHonesta  String
+  // «modelo» o «codigo»: si el texto del modelo no pasó el resguardo, queda el del código.
+  redactadoPor  String
+  eventoId      String?
+  creadoEn      DateTime @default(now())
+
+  @@index([paraEmpresaId, obraId, creadoEn])
+}
