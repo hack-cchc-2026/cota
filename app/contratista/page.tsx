@@ -3,10 +3,9 @@ import { cargarContratosYGente, contarGente, ContratosYGente } from "@/app/_ui/C
 import { boton } from "@/app/_ui/estilos";
 import { Marco } from "@/app/_ui/Marco";
 import { Cifras, Encabezado, enumerar, Resumen, Vacio } from "@/app/_ui/Pagina";
+import { cuantos } from "@/app/_ui/formato";
 import { alcance } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
-
-const cuantos = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 export default async function InicioDeContratista() {
   const sesion = await exigirUsuario("contratista");
