@@ -2,6 +2,7 @@ import { db } from '../lib/db'
 import { fechaConAno, fechaLarga, planDeCasos } from '../lib/reglas'
 import { PropuestaDelCaso, type Evento, type ResultadoDeEvento } from '../lib/tipos'
 import { anotar, correrBucle } from './bucle'
+import { seguirAcuerdos } from './acuerdos'
 import { abrirContexto, alcanceDe } from './contexto'
 import { correccionesDeLaObra, legajoDelTrabajador } from './herramientas/consultar'
 import { abrirCaso, darSeguimiento, redactarBorrador } from './herramientas/casos'
@@ -40,6 +41,7 @@ export async function parteDeLaManana(evento: Parte): Promise<Salida> {
   const salidas = await Promise.all(
     obra.contratosMarco.map(({ id }) => revisarMarco(evento, id)),
   )
+  await seguirAcuerdos(evento)
   await entregarParte(evento, obra)
   return {
     estado: salidas.some((s) => s.estado !== 'terminado') ? 'tope_de_vueltas' : 'terminado',

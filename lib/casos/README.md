@@ -25,3 +25,12 @@ Las dos fallan con `RechazoDeCaso` (los mensajes están en `fallas.ts`) si el ca
 vista de quien llama, si ya no espera respuesta o si la decisión es de la otra parte. Las
 pantallas las usan por `aprobarCaso` y `rechazarCaso` de `app/casos/acciones.ts`, que vuelven a
 `/casos?caso=<id>` con `&falla=<código>` cuando algo no se pudo.
+
+## Revisar antes de desvincular
+
+`desvincular.ts`: `pedirRevisionDeDesvinculacion(quien, asignacionId, { causal, fechaTermino,
+hechos })` deja el evento `revision_de_desvinculacion` por cuenta del contratista. No
+desvincula a nadie: el agente devuelve un caso con los riesgos, lo que falta y la carta
+redactada, y nada se envía sin que una persona lo apruebe. `causalesDeDesvinculacion()` trae
+las causales del selector desde `contenido/legal/desvinculacion.json`, que sigue por confirmar
+por legal. La pantalla usa `pedirDesvinculacion` de `app/casos/acciones.ts`.

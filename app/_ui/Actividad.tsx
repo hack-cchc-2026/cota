@@ -226,6 +226,16 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
       return `No siguió con la solicitud${de}.`;
     case "completar_borrador":
       return `Completó el borrador que redactó el agente${trabajador ? ` para ${trabajador}` : ""}.`;
+    case "subir_carpeta":
+      return `Subió una carpeta con ${typeof entrada.archivos === "number" ? entrada.archivos : "varios"} archivos para que el agente los ordene.`;
+    case "confirmar_carpeta":
+      return "Confirmó cómo el agente ordenó una carpeta.";
+    case "mover_archivo":
+      return `Corrigió de quién es un archivo de una carpeta${de}.`;
+    case "aceptar_trabajador_nuevo":
+      return `Aceptó crear a un trabajador que el agente encontró en una carpeta${de}.`;
+    case "pedir_desvinculacion":
+      return `Pidió revisar una desvinculación antes de firmar nada${de}.`;
     case "pedir_parte":
       return "Pidió el parte de la mañana.";
     case "aprobar_caso":

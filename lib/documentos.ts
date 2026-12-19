@@ -23,6 +23,7 @@ export const FALLAS = {
   no_existe: "Eso no existe o no lo puedes ver.",
   falta_motivo: "Escribe por qué no sigue, con al menos una frase. El trabajador lo va a leer.",
   ya_respondida: "Esa solicitud ya se respondió o todavía no llega.",
+  muchos_archivos: "Son demasiados archivos de una vez. Sube hasta 80 por carpeta.",
   ya_invitado: "Ya tienes a alguien con ese nombre esperando su enlace. Revisa la lista.",
 } as const;
 export type Falla = keyof typeof FALLAS;
@@ -40,6 +41,8 @@ export function archivosDe(datos: FormData, campo: string): File[] {
 }
 
 type Destino = { tipo: TipoDocumento; nombre: string; papel?: string | null };
+
+export const MAXIMO_POR_CARPETA = 80;
 
 /** Valida un archivo y lo guarda en el almacén. Devuelve lo que falta para crear su Documento. */
 export async function recibir(archivo: File, destino: Destino) {

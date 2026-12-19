@@ -10,6 +10,7 @@ import { db } from "@/lib/db";
 import { alcance, puede } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
 import { aprobarCaso, pedirParte, rechazarCaso } from "./acciones";
+import { LoQueHaceSolo, OfertasDelAgente } from "./Autonomia";
 import { casosDeEjemplo } from "./ejemplos";
 import { aTarjeta } from "./tarjeta";
 
@@ -57,6 +58,8 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
           resumen llega a tus avisos.
         </Aviso>
       )}
+
+      <OfertasDelAgente sesion={sesion} />
 
       {mensaje && (
         <Aviso tono="mal" className="mt-6">
@@ -136,6 +139,8 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
           )}
         </div>
       )}
+
+      <LoQueHaceSolo sesion={sesion} consulta={consulta} />
     </Marco>
   );
 }

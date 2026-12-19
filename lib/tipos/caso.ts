@@ -22,6 +22,8 @@ export const TipoCaso = z.enum([
   'meta_pendiente',
   /** Una meta ya no se cumple completa: el agente propone una alternativa. */
   'meta_en_riesgo',
+  /** La constructora acordó algo con un contratista (un día libre que se recupera): queda registrado. */
+  'acuerdo',
 ])
 export type TipoCaso = z.infer<typeof TipoCaso>
 
@@ -47,6 +49,8 @@ export const AccionPropuesta = z.enum([
   'resolver_antes',
   /** No hacer nada todavía: el agente explica por qué. */
   'no_hacer_nada',
+  /** Que el contratista confirme un acuerdo con la constructora. Al confirmarlo queda registrado. */
+  'confirmar_acuerdo',
 ])
 export type AccionPropuesta = z.infer<typeof AccionPropuesta>
 

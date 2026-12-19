@@ -1,3 +1,4 @@
+import { avisarAcuerdoConfirmado } from "@/agente/acuerdos";
 import { enviarBorradorAFirma, tieneEspacios } from "@/lib/borradores";
 import { db } from "@/lib/db";
 import { alcance, puede, type Quien } from "@/lib/permisos";
@@ -94,6 +95,9 @@ export async function aprobarPropuesta(quien: Usuario, nombre: string, casoId: s
         },
       });
     });
+    // Un acuerdo confirmado se le cuenta de inmediato a la gente del contratista. Es solo
+    // código, sin modelo, y el parte de la mañana lo repite si aquí no alcanzó a salir.
+    if (caso.tipo === "acuerdo") await avisarAcuerdoConfirmado(caso.id);
   }
 }
 

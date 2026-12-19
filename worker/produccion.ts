@@ -2,6 +2,7 @@ import "dotenv/config";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { db } from "@/lib/db";
 import { completarAmonestacion } from "@/prisma/amonestacion";
+import { completarNomina } from "@/prisma/carpeta";
 import { completarCasos } from "@/prisma/casos";
 import { completarHorario } from "@/prisma/horario";
 import { cargarNoviembre } from "@/prisma/noviembre";
@@ -29,6 +30,7 @@ async function cargarSiEstaVacia() {
     await completarNoviembre();
     if (await completarAmonestacion(db)) console.log("Se agrega la amonestación de ejemplo.");
     if (await completarHorario(db)) console.log("Se agrega el horario de la obra al contrato marco.");
+    if (await completarNomina(db)) console.log("Se agrega la nómina de la carpeta de la demo.");
     for (const agregado of await completarCasos(db)) console.log(`Se agregan ${agregado}.`);
     await db.$disconnect();
     return;

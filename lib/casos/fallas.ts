@@ -5,6 +5,10 @@ export const FALLAS_DE_CASO = {
   falta_motivo: "Escribe por qué la rechazas, en una frase.",
   no_es_borrador: "El documento de la propuesta ya se envió a firma o no es un borrador.",
   parte_en_curso: "Ya hay un parte en preparación. Tarda unos minutos.",
+  falta_causal: "Elige la causal.",
+  fecha_de_termino: "Escribe la fecha en que terminaría el contrato. No puede ser un día que ya pasó.",
+  faltan_hechos: "Cuenta qué pasó, con al menos una frase.",
+  revision_en_curso: "Ya estoy revisando esa desvinculación. Tarda un par de minutos.",
   faltan_espacios: "El borrador tiene espacios por llenar. Complétalo en el legajo antes de aprobar.",
 } as const;
 export type FallaDeCaso = keyof typeof FALLAS_DE_CASO;
