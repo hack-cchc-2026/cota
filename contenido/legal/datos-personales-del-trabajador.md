@@ -5,7 +5,7 @@ updated: 2026-12-19
 
 # Qué datos del trabajador recibe cada persona
 
-**Estado:** tabla confirmada por el abogado el 2026-12-19, por ahora: se amplía si la práctica muestra que falta algo. La fila de accidentes es nueva y sigue `[POR CONFIRMAR CON EL ABOGADO]`.
+**Estado:** tabla confirmada por el abogado el 2026-12-19, por ahora: se amplía si la práctica muestra que falta algo.
 **Tabla que usa el código:** `contenido/legal/datos-personales.json`. Se corrige ahí, sin tocar código.
 
 ## 1. La regla
@@ -72,10 +72,8 @@ Por eso la constructora lee "ausencia justificada, del 3 al 10 de diciembre", si
 
 ## 6. Para confirmar
 
-Confirmado el 2026-12-19, por ahora: la tabla, que de una licencia van solo las fechas y que las planillas las abre solo el administrador de obra.
+Confirmado el 2026-12-19, por ahora: la tabla, que de una licencia van solo las fechas que las planillas las abre solo el administrador de obra, la fila de accidentes y que a la constructora no se le diga que una ausencia es por licencia.
 
 Queda:
 
-1. La fila de accidentes del trabajo y enfermedades profesionales.
-2. Que a la constructora no se le diga que la ausencia es por licencia.
-3. Si la constructora puede exigir el examen de altura completo en algún caso.
+1. Si la constructora puede exigir el examen de altura completo en algún caso.

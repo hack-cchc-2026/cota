@@ -130,7 +130,7 @@
         "administrador_obra",
         "administrativo_obra"
       ],
-      "por_confirmar": true
+      "por_confirmar": false
     },
     {
       "clave": "sueldo",

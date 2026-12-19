@@ -55,5 +55,4 @@ Al administrativo de obra, que pregunta por qué faltó alguien:
 
 ## [POR CONFIRMAR CON EL ABOGADO]
 
-- La fila de accidentes de `contenido/legal/datos-personales.json`.
 - Si el administrativo de obra necesita ver el contrato completo o basta con la ficha.
