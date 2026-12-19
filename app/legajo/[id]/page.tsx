@@ -120,6 +120,28 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
     </details>
   );
 
+  // Va al final de la columna: lo primero que se lee es qué hay que corregir.
+  const enlacePersonal = (
+        <details className={cx(TARJETA, "group py-2")}>
+          <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+            <span className={titulo}>Enlace personal de {trabajador.nombre}</span>
+            <ChevronDown size={18} strokeWidth={1.75} aria-hidden className="shrink-0 text-texto-tenue transition-transform duration-150 group-open:rotate-180" />
+          </summary>
+          <p className="max-w-[72ch] text-15 text-texto-suave">
+            Con este enlace entra a su carpeta sin crear una cuenta: firma, ve sus documentos y confirma sus días. En
+            esta demostración no se manda por mensaje: cópialo y pásaselo. Si se perdió o lo tiene otra persona, crea
+            uno nuevo y el anterior deja de servir.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 pb-2">
+            <span className="min-w-0 text-13 break-all text-texto-suave">/t/{trabajador.enlace}</span>
+            <Copiar ruta={`/t/${trabajador.enlace}`} />
+            <form action={renovarEnlace.bind(null, asignacion.id)}>
+              <button className={boton("fantasma", "chico")}>Crear un enlace nuevo</button>
+            </form>
+          </div>
+        </details>
+  );
+
   return (
     <Marco sesion={sesion} lienzo>
       <Encabezado
@@ -173,26 +195,6 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
         <Aviso tono="mal" className="mt-7">
           {falla}
         </Aviso>
-      )}
-      {esContratista && (
-        <details className={cx(TARJETA, "group mt-6 py-2")}>
-          <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
-            <span className={titulo}>Enlace personal de {trabajador.nombre}</span>
-            <ChevronDown size={18} strokeWidth={1.75} aria-hidden className="shrink-0 text-texto-tenue transition-transform duration-150 group-open:rotate-180" />
-          </summary>
-          <p className="max-w-[72ch] text-15 text-texto-suave">
-            Con este enlace entra a su carpeta sin crear una cuenta: firma, ve sus documentos y confirma sus días. En
-            esta demostración no se manda por mensaje: cópialo y pásaselo. Si se perdió o lo tiene otra persona, crea
-            uno nuevo y el anterior deja de servir.
-          </p>
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 pb-2">
-            <span className="min-w-0 text-13 break-all text-texto-suave">/t/{trabajador.enlace}</span>
-            <Copiar ruta={`/t/${trabajador.enlace}`} />
-            <form action={renovarEnlace.bind(null, asignacion.id)}>
-              <button className={boton("fantasma", "chico")}>Crear un enlace nuevo</button>
-            </form>
-          </div>
-        </details>
       )}
       {revision?.noTermino && (
         <Aviso tono="mal" className="mt-6">
@@ -249,6 +251,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
           <div className="grid min-w-0 content-start gap-4">
             <ParaCorregir legajo={legajo} consecuencia={estado} enRevision={enRevision} cita={cita} elegido={elegido} />
             {historiaDelLegajo}
+            {enlacePersonal}
           </div>
         ) : (
         <div className="grid min-w-0 content-start gap-4">
