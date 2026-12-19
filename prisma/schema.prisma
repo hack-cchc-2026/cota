@@ -64,6 +64,8 @@ model Usuario {
   solicitudesDecididas Solicitud[]
   firmas               FirmaElectronica[]
   bitacora             Bitacora[]
+  carpetasSubidas      Carpeta[]          @relation("CarpetaSubida")
+  carpetasConfirmadas  Carpeta[]          @relation("CarpetaConfirmada")
 }
 
 model Obra {
@@ -82,6 +84,7 @@ model Obra {
   hallazgos      Hallazgo[]
   correcciones   Correccion[]
   casos          Caso[]
+  carpetas       Carpeta[]
   registrosDia   RegistroDia[]
   propuestas     Propuesta[]
   avisos         Aviso[]
@@ -143,6 +146,7 @@ model ContratoMarco {
   propuestas   Propuesta[]
   avisos       Aviso[]
   casos        Caso[]
+  carpetas     Carpeta[]
   bitacora     Bitacora[]
 
   @@index([obraId])
@@ -228,6 +232,12 @@ model Documento {
   asignacionId    String?
   asignacion      Asignacion?    @relation(fields: [asignacionId], references: [id])
 
+  // Si llegó dentro de una carpeta subida de una vez: de cuál, y qué dijo el agente de este
+  // archivo (qué es, de quién y por qué). Mientras nadie lo asigna, no tiene asignación.
+  carpetaId     String?
+  carpeta       Carpeta? @relation(fields: [carpetaId], references: [id])
+  clasificacion Json?
+
   tipo   TipoDocumento
   // Qué papel del legajo es, según la lista de contenido/legal/legajo.md.
   papel  String?
@@ -262,6 +272,38 @@ model Documento {
   @@index([obraId])
   @@index([contratoMarcoId])
   @@index([asignacionId])
+  @@index([carpetaId])
+}
+
+enum EstadoCarpeta {
+  recibida
+  ordenada
+  confirmada
+}
+
+// Un lote de archivos mezclados que el contratista sube de una vez, sin decir qué es cada
+// uno ni de quién. El agente los ordena y deja aquí el resultado; una persona lo confirma.
+model Carpeta {
+  id              String        @id @default(cuid())
+  obraId          String
+  obra            Obra          @relation(fields: [obraId], references: [id])
+  contratoMarcoId String
+  contratoMarco   ContratoMarco @relation(fields: [contratoMarcoId], references: [id])
+  subidaPorId     String
+  subidaPor       Usuario       @relation("CarpetaSubida", fields: [subidaPorId], references: [id])
+  estado          EstadoCarpeta @default(recibida)
+  // ResultadoDeCarpeta de lib/tipos: el resumen por trabajador y lo que no se pudo asignar.
+  resultado       Json?
+  eventoId        String?
+  creadaEn        DateTime      @default(now())
+  ordenadaEn      DateTime?
+  confirmadaEn    DateTime?
+  confirmadaPorId String?
+  confirmadaPor   Usuario?      @relation("CarpetaConfirmada", fields: [confirmadaPorId], references: [id])
+
+  documentos Documento[]
+
+  @@index([contratoMarcoId])
 }
 
 enum Cruce {
@@ -774,6 +816,11 @@ model Caso {
   evidencias       Json
   criterioAplicado Json?
 
+  // El lugar del caso en el día, por consecuencia (1 es lo primero), y la frase del porqué.
+  // Los escribe el parte de la mañana.
+  orden       Int?
+  porQueAhora String?
+
   eventoId      String?
   abiertoEn     DateTime  @default(now())
   actualizadoEn DateTime  @updatedAt
@@ -836,4 +883,33 @@ model PermisoDelAgente {
   motivoRetiro  String?
 
   @@index([obraId, clase])
+}
+
+// ───────── La semana del agente: rinde cuentas de lo que hizo ─────────
+
+// Un resumen por obra y por destinatario. Los números los cuenta el código; el modelo solo
+// redacta el texto con ellos. Al contratista le llega solo lo de su gente.
+model ResumenSemanal {
+  id            String   @id @default(cuid())
+  // El mismo evento no deja dos resúmenes para la misma empresa.
+  clave         String   @unique
+  obraId        String
+  paraEmpresaId String
+  // Con contratista, el resumen cuenta solo lo suyo. Sin él, es el de toda la obra.
+  contratistaId String?
+  desde         DateTime
+  hasta         DateTime
+  // NumerosDeLaSemana de lib/semana.ts: esta semana y la anterior.
+  numeros       Json
+  anterior      Json?
+  destacado     String
+  texto         String
+  // Lo que el agente no pudo resolver solo y a quién se lo pasó. Lo escribe el código.
+  lineaHonesta  String
+  // «modelo» o «codigo»: si el texto del modelo no pasó el resguardo, queda el del código.
+  redactadoPor  String
+  eventoId      String?
+  creadoEn      DateTime @default(now())
+
+  @@index([paraEmpresaId, obraId, creadoEn])
 }
