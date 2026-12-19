@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { aprobarPropuesta, rechazarPropuesta, RechazoDeCaso } from "@/lib/casos/decidir";
+import { pedirRevisionDeDesvinculacion } from "@/lib/casos/desvincular";
 import { db } from "@/lib/db";
 import { encolar } from "@/lib/eventos";
 import { fechaEnChile } from "@/lib/reglas/fechas";
@@ -66,4 +67,24 @@ export async function pedirParte(obraId: string) {
     });
   });
   redirect("/casos?parte=pedido");
+}
+
+/**
+ * «Quiero desvincular a este trabajador». El formulario trae `causal`, `fechaTermino`
+ * (AAAA-MM-DD) y `hechos`. No desvincula: deja el pedido para que el agente revise. Vuelve a
+ * `/casos?desvinculacion=pedida`, o al legajo con `falla` si no se pudo.
+ */
+export async function pedirDesvinculacion(asignacionId: string, datos: FormData) {
+  const { quien } = await exigirUsuario("contratista");
+  try {
+    await pedirRevisionDeDesvinculacion(quien, asignacionId, {
+      causal: datos.get("causal"),
+      fechaTermino: datos.get("fechaTermino"),
+      hechos: datos.get("hechos"),
+    });
+  } catch (error) {
+    if (!(error instanceof RechazoDeCaso)) throw error;
+    redirect(`/legajo/${asignacionId}?falla=${error.falla}`);
+  }
+  redirect("/casos?desvinculacion=pedida");
 }
