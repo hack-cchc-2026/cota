@@ -5,7 +5,7 @@ import { Aviso } from "@/app/_ui/Pagina";
 import { Tarjeta } from "@/app/_ui/Tarjeta";
 import type { CierreDelMes } from "@/lib/mes";
 import { fechaLarga, nombreDelMes, pesos } from "@/lib/reglas";
-import { partesDe } from "./retencion";
+import { partesDe } from "@/app/_ui/retencion";
 
 type Retencion = CierreDelMes["retenciones"][number];
 

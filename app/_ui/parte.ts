@@ -40,19 +40,26 @@ export function resumenDelParte(cuenta: CuentaDelParte): string {
   return `Hoy hay ${total === 1 ? "una cosa" : `${total} cosas`}${cuenta.obra ? ` en ${cuenta.obra}` : ""}: ${partes.join("; ")}.`;
 }
 
-/** Lo que se mira de un caso para ponerlo en su lugar del día. */
-export type ParaOrdenar = { plazo: Date | null; escalado: boolean; decide: boolean };
+/**
+ * Lo que se mira de un caso para ponerlo en su lugar del día. `orden` lo escribe el agente con
+ * el parte de cada mañana; un caso abierto después del último parte todavía no lo tiene.
+ */
+export type ParaOrdenar = { orden?: number | null; plazo: Date | null; escalado: boolean; decide: boolean };
 
 const sinPlazo = Number.POSITIVE_INFINITY;
 const peso = ({ escalado, decide }: ParaOrdenar) => (escalado ? 0 : decide ? 1 : 2);
 
 /**
- * El día ordenado por consecuencia: primero lo que vence antes. Con el mismo plazo, lo que ya
- * se escaló, después lo que espera a quien lee, y al final lo que el agente sigue solo.
+ * El día ordenado por consecuencia. Manda el orden del agente; lo que todavía no lo tiene va al
+ * final, primero lo que vence antes y, con el mismo plazo, lo escalado, después lo que espera a
+ * quien lee y al final lo que el agente sigue solo.
  */
 export function ordenDelDia<T extends ParaOrdenar>(casos: T[]): T[] {
   return [...casos].sort(
-    (a, b) => Math.sign((a.plazo?.getTime() ?? sinPlazo) - (b.plazo?.getTime() ?? sinPlazo)) || peso(a) - peso(b),
+    (a, b) =>
+      Math.sign((a.orden ?? sinPlazo) - (b.orden ?? sinPlazo)) ||
+      Math.sign((a.plazo?.getTime() ?? sinPlazo) - (b.plazo?.getTime() ?? sinPlazo)) ||
+      peso(a) - peso(b),
   );
 }
 
