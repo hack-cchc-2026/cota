@@ -7,16 +7,46 @@ import { boton, cx } from "./estilos";
 
 type Estado = "listo" | "grabando" | "transcribiendo";
 
+// El reconocimiento del navegador escribe mientras se habla. Donde no existe o falla, se graba y
+// se transcribe con ElevenLabs al terminar.
+type Reconocedor = {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start(): void;
+  stop(): void;
+};
+const reconocedorDelNavegador = (): (new () => Reconocedor) | null => {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as { SpeechRecognition?: new () => Reconocedor; webkitSpeechRecognition?: new () => Reconocedor };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+};
+// Si el del navegador falló una vez por algo que no es el permiso, se usa ElevenLabs desde ahí.
+let navegadorNoSirve = false;
+
 // Mantener apretado y soltar, o tocar una vez para empezar y otra para terminar.
 const MANTENIDO_MS = 400;
 const MAX_GRABACION_MS = 60_000;
 const MIN_GRABACION_MS = 500;
 
 /**
- * Dictar en vez de escribir: graba, transcribe con ElevenLabs y deja el texto en el campo para
- * que la persona lo revise y lo envíe ella. Nunca envía solo.
+ * Dictar en vez de escribir: el texto aparece en el campo mientras se habla (o al terminar, donde
+ * el navegador no reconoce la voz) para que la persona lo revise y lo envíe ella. Nunca envía solo.
  */
-export function Dictar({ alTranscribir, deshabilitado }: { alTranscribir: (texto: string) => void; deshabilitado?: boolean }) {
+export function Dictar({
+  alEmpezar,
+  alDictar,
+  deshabilitado,
+}: {
+  /** Antes de dictar: el campo guarda lo que ya tenía escrito. */
+  alEmpezar: () => void;
+  /** Lo dictado hasta ahora, entero: se va reemplazando mientras se habla. */
+  alDictar: (texto: string) => void;
+  deshabilitado?: boolean;
+}) {
   const [estado, setEstado] = useState<Estado>("listo");
   const [aviso, setAviso] = useState<string | null>(null);
   const grabadora = useRef<MediaRecorder | null>(null);
@@ -24,16 +54,73 @@ export function Dictar({ alTranscribir, deshabilitado }: { alTranscribir: (texto
   const trozos = useRef<Blob[]>([]);
   const inicio = useRef(0);
   const tope = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reconocedor = useRef<Reconocedor | null>(null);
 
   const soltarMicrofono = () => {
     flujo.current?.getTracks().forEach((pista) => pista.stop());
     flujo.current = null;
     if (tope.current) clearTimeout(tope.current);
   };
-  useEffect(() => soltarMicrofono, []);
+  useEffect(
+    () => () => {
+      soltarMicrofono();
+      reconocedor.current?.stop();
+    },
+    [],
+  );
 
-  async function empezar() {
+  function empezar() {
     setAviso(null);
+    const Navegador = navegadorNoSirve ? null : reconocedorDelNavegador();
+    if (Navegador) enVivo(Navegador);
+    else void grabar();
+  }
+
+  function enVivo(Navegador: new () => Reconocedor) {
+    const r = new Navegador();
+    r.lang = "es-CL";
+    r.interimResults = true;
+    r.continuous = true;
+    let dijo = false;
+    let fallo = false;
+    r.onresult = (e) => {
+      const texto = Array.from(e.results, (resultado) => resultado[0]?.transcript ?? "")
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
+      dijo = dijo || texto.length > 0;
+      alDictar(texto);
+    };
+    r.onerror = (e) => {
+      fallo = true;
+      if (e.error === "not-allowed") setAviso("Sin permiso para el micrófono. Puedes escribir el mensaje.");
+      else if (e.error === "no-speech") setAviso("No se escuchó nada. Inténtalo de nuevo.");
+      else if (e.error !== "aborted") {
+        navegadorNoSirve = true;
+        setAviso("El dictado en vivo no funcionó aquí. Toca el micrófono de nuevo: se transcribe al terminar.");
+      }
+    };
+    r.onend = () => {
+      reconocedor.current = null;
+      if (tope.current) clearTimeout(tope.current);
+      setEstado("listo");
+      if (!dijo && !fallo) setAviso("No se escuchó nada. Inténtalo de nuevo.");
+    };
+    reconocedor.current = r;
+    inicio.current = Date.now();
+    alEmpezar();
+    try {
+      r.start();
+    } catch {
+      navegadorNoSirve = true;
+      void grabar();
+      return;
+    }
+    setEstado("grabando");
+    tope.current = setTimeout(terminar, MAX_GRABACION_MS);
+  }
+
+  async function grabar() {
     const formato = formatoDeGrabacion();
     if (!navigator.mediaDevices?.getUserMedia || !formato) {
       setAviso("Este navegador no puede grabar. Escribe el mensaje.");
@@ -58,6 +145,10 @@ export function Dictar({ alTranscribir, deshabilitado }: { alTranscribir: (texto
   }
 
   function terminar() {
+    if (reconocedor.current) {
+      reconocedor.current.stop();
+      return;
+    }
     if (grabadora.current?.state === "recording") grabadora.current.stop();
     soltarMicrofono();
   }
@@ -76,7 +167,10 @@ export function Dictar({ alTranscribir, deshabilitado }: { alTranscribir: (texto
       const { texto } = respuesta.ok ? ((await respuesta.json()) as { texto: string }) : { texto: null };
       if (texto === null) setAviso("No se pudo pasar a texto. Inténtalo de nuevo o escríbelo.");
       else if (!texto) setAviso("No se escuchó nada. Inténtalo de nuevo.");
-      else alTranscribir(texto);
+      else {
+        alEmpezar();
+        alDictar(texto);
+      }
     } catch {
       setAviso("Sin conexión. Escribe el mensaje.");
     } finally {
@@ -97,17 +191,18 @@ export function Dictar({ alTranscribir, deshabilitado }: { alTranscribir: (texto
           if (e.button !== 0) return;
           e.preventDefault();
           if (grabando) terminar();
-          else void empezar();
+          else empezar();
         }}
         onPointerUp={() => {
           // Si lo mantuvo apretado, al soltar termina; si fue un toque, sigue grabando.
-          if (grabadora.current?.state === "recording" && Date.now() - inicio.current > MANTENIDO_MS) terminar();
+          const activo = grabadora.current?.state === "recording" || reconocedor.current;
+          if (activo && Date.now() - inicio.current > MANTENIDO_MS) terminar();
         }}
         onKeyDown={(e) => {
           if (e.key !== "Enter" && e.key !== " ") return;
           e.preventDefault();
           if (grabando) terminar();
-          else void empezar();
+          else empezar();
         }}
         onContextMenu={(e) => e.preventDefault()}
         className={cx(
@@ -130,7 +225,7 @@ export function Dictar({ alTranscribir, deshabilitado }: { alTranscribir: (texto
         {grabando ? (
           <span className="inline-flex items-center gap-1.5">
             <span aria-hidden className="size-2 rounded-full bg-mal motion-safe:animate-pulse" />
-            Grabando. Suelta o toca «Terminar» cuando acabes.
+            {reconocedor.current ? "Escuchando: el texto aparece mientras hablas." : "Grabando. Suelta o toca el botón cuando acabes."}
           </span>
         ) : (
           aviso
