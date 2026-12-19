@@ -37,6 +37,7 @@ import { parteDeLaManana } from './parte'
 import { seguirIngresoImpedido } from './porteria'
 import { resumenSemanal } from './semana'
 import { reunirPedido } from './plazos'
+import { avisarCalendario, insistirUrgente, recordarPapelesDelMes, resumirElDia } from './iniciativas'
 import { avisarVencimientos, pedirAsistencia, pedirFicha } from './reloj'
 import { sistema } from './sistema'
 
@@ -81,7 +82,23 @@ async function atender(evento: Evento): Promise<Salida> {
       return revisarMes(contexto, evento.periodo)
     }
     case 'plazo_vencido': {
-      const { plazo, contratoMarcoId, asignacionId, pedido, paso } = evento
+      const { plazo, contratoMarcoId, asignacionId, pedido, paso, avisoId } = evento
+      if (plazo === 'cierre_del_dia') {
+        await resumirElDia(evento)
+        return { estado: 'terminado', vueltas: 0 }
+      }
+      if (plazo === 'calendario') {
+        await avisarCalendario(evento)
+        return { estado: 'terminado', vueltas: 0 }
+      }
+      if (plazo === 'urgente_sin_leer' && avisoId) {
+        await insistirUrgente(evento, avisoId)
+        return { estado: 'terminado', vueltas: 0 }
+      }
+      if (contratoMarcoId && plazo === 'papeles_del_mes') {
+        await recordarPapelesDelMes(await abrirContexto(evento, contratoMarcoId), evento)
+        return { estado: 'terminado', vueltas: 0 }
+      }
       if (plazo === 'sin_asistencia' && paso) {
         await pedirAsistencia(evento, paso)
         return { estado: 'terminado', vueltas: 0 }

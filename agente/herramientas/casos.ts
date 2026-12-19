@@ -1,10 +1,12 @@
 import { z } from 'zod'
 import { db } from '../../lib/db'
+import { copiaUnTrozo } from '../../lib/reglas'
 import { AccionPropuesta } from '../../lib/tipos'
 import { actuarPorPermiso } from '../autonomia'
 import { anotarPasos, avisarDelCaso, casoCerrado, guardarCaso, proponerDelCaso } from '../casos'
 import { ErrorDeHerramienta, type Contexto } from '../contexto'
 import { situacionesDe, type SituacionDelCaso } from '../situaciones'
+import { motivosDeUnLado } from './consultar'
 import { definir } from './definir'
 
 function situacion(contexto: Contexto, clave: string): SituacionDelCaso {
@@ -130,6 +132,16 @@ export const abrirCaso = definir({
       throw new ErrorDeHerramienta('La fecha límite no puede ser anterior a hoy.')
     }
 
+    await sinMotivosAjenos(contexto, [
+      { lee: 'mandante', texto: entrada.textos.administrativo },
+      { lee: 'contratista', texto: entrada.textos.contratista },
+      // El trabajador no lee el motivo de ningún lado.
+      { lee: 'trabajador', texto: entrada.textos.trabajador },
+      { lee: 'mandante', texto: entrada.titulo },
+      { lee: 'contratista', texto: entrada.titulo },
+      { lee: 'mandante', texto: entrada.quePasa },
+      { lee: 'contratista', texto: entrada.quePasa },
+    ])
     const para: ('contratista' | 'trabajador')[] = s.alTrabajador
       ? ['contratista', 'trabajador']
       : ['contratista']
@@ -179,6 +191,7 @@ export const darSeguimiento = definir({
     if (paso === 'recordar' && (!nuevaFechaLimite || nuevaFechaLimite <= estado.hoy)) {
       throw new ErrorDeHerramienta('Al recordar, la nueva fecha límite tiene que ser posterior a hoy.')
     }
+    await sinMotivosAjenos(contexto, [{ lee: paso === 'recordar' ? 'contratista' : 'mandante', texto }])
     const { evento, marco } = contexto
     const caso = await db.caso.findUniqueOrThrow({ where: { id: casoId } })
     const avisoClave = `caso:${casoId}:${evento.id}:${paso}`
@@ -214,3 +227,23 @@ export const darSeguimiento = definir({
     return { paso, hecho: true }
   },
 })
+
+/**
+ * Candado: el motivo de un rechazo lo lee solo quien lo escribió. Si el texto para la otra parte
+ * copia un trozo, la herramienta lo rechaza y el modelo tiene que reescribirlo.
+ */
+async function sinMotivosAjenos(
+  contexto: Contexto,
+  textos: { lee: 'mandante' | 'contratista' | 'trabajador'; texto: string | null }[],
+) {
+  const motivos = await motivosDeUnLado(contexto.marco)
+  for (const { lee, texto } of textos) {
+    if (!texto) continue
+    const ajeno = motivos.find((m) => m.lado !== lee && copiaUnTrozo(texto, m.motivo))
+    if (ajeno) {
+      throw new ErrorDeHerramienta(
+        `El texto para ${lee === 'mandante' ? 'la constructora' : lee === 'contratista' ? 'el contratista' : 'el trabajador'} copia el motivo de un rechazo que solo lee ${ajeno.lado === 'mandante' ? 'la constructora' : 'el contratista'}. Reescríbelo sin contarlo.`,
+      )
+    }
+  }
+}

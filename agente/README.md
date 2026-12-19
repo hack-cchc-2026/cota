@@ -23,6 +23,15 @@ La clave impide dar dos veces el mismo paso. Lo que revisa:
 | El contratista no responde un pedido | Los plazos de `instrucciones/11-contratista-no-responde.md` |
 | Vence el examen de altura o el permiso de alguien con ingreso aprobado | 30 y 7 días antes, y al vencer: ese día se revisa otra vez su veredicto |
 | Cierre de mes | Al terminar el día 10 |
+| Resumen de la semana | Viernes a las 18:00 |
+| Papeles del mes (`iniciativas.ts`) | Desde el día 5, o el hábil que sigue, a las 9:00: se recuerda a quien tuvo gente y no ha subido nada |
+| Cierre del día (`iniciativas.ts`) | A las 18:00 de cada día de trabajo: quién entró, qué falta y qué sigue abierto, para el administrador |
+| Calendario (`iniciativas.ts`) | A las 12:00 del día de trabajo anterior a un feriado o a un cambio acordado, a las dos partes |
+| Urgente sin abrir (`iniciativas.ts`) | A los 15 minutos de avisar que entró alguien sin habilitar, si nadie abrió el aviso: se insiste una vez |
+
+Qué días abre la obra lo dice `calendario.ts`: el horario del contrato marco, los feriados de fecha
+fija y los acuerdos que el contratista ya confirmó. Un día acordado sin trabajo no espera asistencia
+ni ficha; uno que se recupera, sí, y se cruza con el horario del acuerdo.
 
 ## El contrato marco y sus anexos
 
