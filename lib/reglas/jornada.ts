@@ -1,6 +1,7 @@
 import { normalizar } from './texto'
 
-// Máximo semanal desde el 26 de abril de 2026, según obra. Falta que legal lo confirme.
+// Máximo semanal desde el 26 de abril de 2026 (Ley 21.561); baja a 40 el 26 de abril de 2028. Según
+// legal; falta que lo confirme el abogado.
 export const HORAS_SEMANALES_MAXIMAS = 42
 
 const DIAS = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO']
