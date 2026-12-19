@@ -5,7 +5,8 @@ motivo: El contrato dura «hasta el término de la obra», pero no dice qué obr
 
 Datos inventados. Contrato marco: `contenido/obra/contrato-marco.md` (Constructora Andes
 con Pinturas Soto, obra Edificio Torre B, faena de pintura, del 2 de noviembre de 2026 al
-30 de abril de 2027).
+30 de abril de 2027; horario de la obra: lunes a jueves de 8:00 a 17:30 y viernes de 8:00 a
+16:00).
 
 ## Qué sube el contratista
 
@@ -32,16 +33,16 @@ Pasaje Las Tórtolas 328, comuna de Puente Alto, en adelante «el Empleador»; y
 domicilio en Pasaje Los Copihues 415, comuna de La Florida, en adelante «el Trabajador», se conviene el siguiente
 contrato de trabajo:
 
-**Primero: Función.** El Trabajador se desempeñará como **pintora**.
+**Primero: Función.** El Trabajador se desempeñará como **maestra pintora**.
 
 **Segundo: Lugar de trabajo.** Los servicios se prestarán en la obra que el Empleador le indique.
 
-**Tercero: Jornada.** La jornada será de lunes a viernes, de 8:00 a 18:00 horas, con una
-hora de colación.
+**Tercero: Jornada.** La jornada será de lunes a jueves de 8:00 a 17:30 horas y viernes de 8:00 a 16:00 horas, con una hora de
+colación no imputable a la jornada.
 
-**Cuarto: Remuneración.** El Empleador pagará un sueldo base mensual de $780.000,
-por mes vencido, el último día hábil de cada mes, mediante transferencia a la cuenta que
-el Trabajador indique.
+**Cuarto: Remuneración.** El Empleador pagará un sueldo base mensual de $780.000.
+La remuneración se paga por mes vencido, el último día hábil de cada mes, mediante
+transferencia a la cuenta que el Trabajador indique.
 
 **Quinto: Duración.** El contrato comienza el 23 de noviembre de 2026 y durará hasta el término de la obra.
 

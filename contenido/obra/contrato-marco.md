@@ -81,7 +81,8 @@ elementos de protección personal, leyes sociales, gastos generales y utilidad.
    anexo, debe indicar:
    - que el lugar de trabajo es la Obra Edificio Torre B;
    - una función que corresponda a la faena de pintura;
-   - una fecha de inicio y una duración que queden dentro del plazo de este contrato.
+   - una fecha de inicio y una duración que queden dentro del plazo de este contrato;
+   - una jornada que quede dentro del horario de la Obra (cláusula octava).
 3. Antes del primer día de trabajo de cada persona, el Contratista entrega al Mandante:
    - el contrato de trabajo y sus anexos;
    - el comprobante firmado de haber informado los riesgos de la faena (derecho a saber);
@@ -103,13 +104,25 @@ elementos de protección personal, leyes sociales, gastos generales y utilidad.
 4. Cuando un trabajador deja de prestar servicios en la Obra, por cualquier motivo, el
    Contratista lo informa el mismo día y entrega el documento que lo respalda.
 
-## Octavo: Seguridad
+## Octavo: Horario de la Obra
+
+1. La Obra funciona de **lunes a jueves de 8:00 a 17:30 horas y los viernes de 8:00 a
+   16:00 horas**, con una hora de colación no imputable a la jornada.
+2. Los **sábados** solo se trabaja con **autorización escrita del administrador de obra**
+   del Mandante. Lo mismo vale para cualquier turno especial fuera del horario del número 1.
+3. Fuera de ese horario la Obra no tiene supervisión ni control de acceso. Ningún
+   trabajador del Contratista puede permanecer ni trabajar en la Obra fuera de horario
+   sin la autorización del número 2.
+4. La jornada pactada en el contrato de cada trabajador debe quedar dentro del horario de
+   la Obra.
+
+## Noveno: Seguridad
 
 El Contratista cumple el reglamento especial para empresas contratistas de la Obra y las
 instrucciones del prevencionista del Mandante. Todo accidente se informa de inmediato al
 prevencionista y al administrador de obra.
 
-## Noveno: Incumplimientos
+## Décimo: Incumplimientos
 
 El Mandante puede aplicar las siguientes medidas, previo aviso escrito:
 
@@ -120,7 +133,7 @@ El Mandante puede aplicar las siguientes medidas, previo aviso escrito:
 3. **Retención del estado de pago**, en los casos de la cláusula quinta, número 6.
 4. **Término anticipado del contrato**, si los incumplimientos se repiten.
 
-## Décimo: Información entre las partes
+## Undécimo: Información entre las partes
 
 El Contratista autoriza al Mandante a revisar los documentos laborales y previsionales de
 los trabajadores que prestan servicios en la Obra, solo para verificar el cumplimiento de
@@ -129,7 +142,7 @@ este contrato. El Mandante no usa esos datos para otro fin ni los comparte con t
 Las comunicaciones del día a día se hacen por la plataforma de la Obra y por mensajes al
 teléfono que cada parte informe.
 
-## Undécimo: Ejemplares
+## Duodécimo: Ejemplares
 
 Este contrato se firma en dos ejemplares del mismo tenor, uno para cada parte.
 

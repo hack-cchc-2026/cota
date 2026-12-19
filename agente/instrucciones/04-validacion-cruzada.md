@@ -7,7 +7,7 @@ contrato marco (por ejemplo, se extiende el plazo).
 
 ## Qué revisa el agente
 
-Compara cuatro cosas. El contrato marco manda.
+Compara cinco cosas. El contrato marco manda.
 
 | Qué | Calza si… | No calza si… |
 |---|---|---|
@@ -15,12 +15,21 @@ Compara cuatro cosas. El contrato marco manda.
 | **Faena** | La función del trabajador cubre la faena contratada, aunque esté escrita de otra forma (ver `contenido/obra/faenas.md`) | Es de otro oficio, o es tan genérica que no se sabe qué hace («jornal», «trabajos varios») |
 | **Fechas** | El contrato parte en o después del inicio del contrato marco. Puede terminar con fecha, o «hasta el término de la obra» si nombra esta obra | Parte antes del contrato marco y no hay anexo de traslado, o no dice cuánto dura |
 | **Pago** | El sueldo del contrato no es menor al mínimo legal y la forma de pago está escrita (cuánto, cada cuánto y cómo) | El sueldo es menor al mínimo, o el contrato no dice cuánto ni cómo se paga |
+| **Jornada** | No pasa el máximo legal vigente y queda dentro del horario de la obra que fija el contrato marco | Pasa el máximo legal, o una parte queda fuera del horario de la obra (más tarde, sábado, domingo) sin autorización escrita del administrador de obra |
 
 En pago **no se compara contra el monto del contrato marco**: lo que el mandante le paga
 al contratista no tiene que ver con el sueldo de cada trabajador.
 
 Si el trabajador viene de otra obra con un contrato anterior al contrato marco, el lugar y
 las fechas se miran en el **anexo de traslado**, no en el contrato original.
+
+Sobre la jornada:
+
+- El horario de la obra sale del contrato marco. Fuera de ese horario no hay supervisión
+  ni control de acceso, por eso nadie puede tener pactada una jornada que lo exceda.
+- Un turno especial o un trabajo de fin de semana solo vale con la **autorización escrita
+  del administrador de obra**.
+- Las horas extra solo cuentan si están pactadas por escrito.
 
 Dos reglas de obra sobre el término:
 
@@ -50,6 +59,8 @@ Veredicto **apto**, con la cita de cada dato en los dos documentos.
 | Empieza antes que el contrato marco, sin anexo de traslado | Observado | Anexo de traslado con la fecha de inicio en esta obra | Contratista |
 | Sueldo menor al mínimo legal | No apto | Anexo que corrige el sueldo | Contratista |
 | Sin forma de pago escrita | Observado | Anexo con la forma de pago | Contratista |
+| Parte de la jornada queda fuera del horario de la obra | Observado | Anexo que ajusta la jornada, o pide la autorización escrita del administrador de obra (turno especial o fin de semana) | Contratista |
+| La jornada pasa el máximo legal | Observado | Anexo que ajusta la jornada | Contratista |
 
 Plazo: aviso inmediato al contratista; si en 2 horas no responde, aviso al administrador
 de obra, porque hay gente parada. Mientras no se corrija, el trabajador no entra.
@@ -73,6 +84,11 @@ Al contratista:
 > súbalo. Hasta entonces no puede entrar.
 
 ## [POR CONFIRMAR CON EL ABOGADO]
+
+- El máximo legal de horas semanales vigente y cómo se cuenta (colación, distribución en
+  la semana). Dato de obra, sin confirmar: 42 horas desde abril de 2026.
+- Si una jornada sobre el máximo legal deja el contrato observado o no apto.
+- Los límites de las horas extra y cómo deben pactarse.
 
 - Si «hasta el término de la obra» es un plazo válido cuando el contrato nombra la obra.
   Criterio de obra, sin confirmar: sí.
