@@ -2,7 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import type { Alcance } from "@/lib/permisos";
 import { enlace } from "./estilos";
-import { cuantos, momentoCorto, NOMBRE_DE_VEREDICTO } from "./formato";
+import { cuantos, fechaCorta, momentoCorto, NOMBRE_DE_VEREDICTO } from "./formato";
 import { Marca } from "./Marca";
 
 /**
@@ -67,6 +67,12 @@ function veredictoDe({ salida }: Fila): string | null {
 const nombreDeVeredicto = (estado: string) =>
   NOMBRE_DE_VEREDICTO[estado as keyof typeof NOMBRE_DE_VEREDICTO].toLowerCase();
 
+/** «la ficha y la asistencia del 18 dic 2026», a partir de la fecha que cruzó el agente. */
+const diaCruzado = (fila: Fila) => {
+  const fecha = texto(objeto(fila.entrada).fecha);
+  return `la ficha y la asistencia${fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? ` del ${fechaCorta(new Date(`${fecha}T00:00:00Z`))}` : " del día"}`;
+};
+
 /** Un paso del agente, dicho en una frase. */
 function pasoDe(fila: Fila): { texto: string; rechazo?: string } {
   const entrada = objeto(fila.entrada);
@@ -103,6 +109,13 @@ function pasoDe(fila: Fila): { texto: string; rechazo?: string } {
         "Intentó registrar el veredicto",
       );
     }
+    case "cruzar_dia": {
+      const diferencias = lista(salida.nuevos).length;
+      return con(
+        `Cruzó ${diaCruzado(fila)}: ${diferencias === 0 ? "sin diferencias" : cuantos(diferencias, "diferencia", "diferencias")}`,
+        "Intentó cruzar la ficha y la asistencia",
+      );
+    }
     case "redactar_documento": {
       const que = REDACTADO[texto(entrada.tipo) ?? ""] ?? "un documento";
       const nombre = texto(entrada.nombre);
@@ -137,8 +150,16 @@ function resumenDelAgente(filas: Fila[], trabajador: string | null, contratista:
   const escalados = de("escalar");
   const propuestas = bien.filter(({ accion }) => accion in PROPUESTO);
 
+  const cruces = de("cruzar_dia");
+  const diferencias = cruces.reduce((suma, fila) => suma + lista(objeto(fila.salida).nuevos).length, 0);
+
   const deQuien = trabajador ? ` de ${trabajador}` : contratista ? ` de ${contratista}` : "";
   const primera = [
+    cruces.length > 0
+      ? `cruzó ${diaCruzado(cruces[0]!)}${trabajador ? "" : deQuien}: ${
+          diferencias === 0 ? "todo calza" : cuantos(diferencias, "diferencia", "diferencias")
+        }`
+      : null,
     leidos > 0 ? `leyó ${cuantos(leidos, "documento", "documentos")}${deQuien}` : null,
     estado ? `registró el veredicto ${nombreDeVeredicto(estado)}${leidos > 0 ? "" : deQuien}` : null,
   ].filter(Boolean);
