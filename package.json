@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "worker": "tsx worker/index.ts",
+    "produccion": "tsx worker/produccion.ts",
     "type-check": "next typegen && tsc --noEmit",
     "db:up": "docker compose up -d --wait",
     "db:push": "prisma db push",
@@ -24,8 +25,10 @@
     "motion": "^15.0.3",
     "next": "^16.5.3",
     "pg": "^8.23.1",
+    "prisma": "7.10.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "tsx": "^4.23.16",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -35,9 +38,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "postcss": "^8.5.35",
-    "prisma": "7.10.1",
     "tailwindcss": "^4.3.5",
-    "tsx": "^4.23.16",
     "typescript": "^7.1.2"
   },
   "pnpm": {
