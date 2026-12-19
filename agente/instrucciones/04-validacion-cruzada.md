@@ -55,9 +55,15 @@ Igual para todos los contratos. No depende del contrato marco.
 | **Sueldo mínimo** | El sueldo base no es menor al mínimo legal y la forma de pago está escrita (cuánto, cada cuánto y cómo) | El sueldo base es menor al mínimo, o el contrato no dice cuánto ni cómo se paga |
 | **Jornada máxima** | Las horas semanales no pasan el máximo legal vigente | Pasan el máximo. Las horas extra solo cuentan si están pactadas por escrito |
 | **Firmas** | Están la del trabajador y la del empleador, en el contrato y en cada anexo | Falta alguna |
+| **Permiso para trabajar** | Si el trabajador es extranjero, hay un permiso vigente para trabajar en Chile (visa o permiso de trabajo) | Se identifica con pasaporte o RUT provisorio y no hay permiso vigente |
+| **Edad mínima** | El trabajador tiene 18 años cumplidos al iniciar | Por la fecha de nacimiento del contrato o por su RUN, es menor de 18: la faena de construcción es un trabajo peligroso |
 | **Documentos obligatorios** | Están firmados por el trabajador el derecho a saber, la entrega de EPP y la entrega del reglamento interno (`05-documentos-de-ingreso.md`) | Falta alguno, está sin firma o es de otra persona |
 
 Cuando hay bono de producción o trato por m², el mínimo se compara contra el **sueldo base**.
+
+En permiso y edad el agente guarda lo mínimo: «autorizado para trabajar hasta [fecha]» o
+«no cumple edad mínima para la faena». No guarda la situación migratoria, la nacionalidad,
+la edad ni la fecha de nacimiento.
 
 Lo que se puede comprobar sin opinar (fechas, RUT, firmas, ubicación igual a la obra, horas
 de la jornada) lo hacen las reglas fijas. El agente solo usa su criterio para lo que no es
@@ -89,6 +95,9 @@ Bloque B, contra la ley:
 | Sin forma de pago escrita | Observado | Anexo con la forma de pago | Contratista |
 | La jornada pasa el máximo legal | Observado | Anexo que ajusta la jornada | Contratista |
 | Falta la firma del trabajador o del empleador | No apto | Pide la firma | Contratista |
+| Extranjero sin permiso vigente para trabajar | No apto | Pide el permiso de trabajo vigente. Con él, queda habilitado hasta la fecha del permiso | Contratista |
+| Menor de 18 años | No apto | No tiene arreglo por anexo. Lo informa sin decir la edad | Contratista y administrativo de obra |
+| Faena en altura sin examen de altura física vigente | No apto para la faena | Pide el examen vigente de la mutual (`05-documentos-de-ingreso.md`) | Contratista |
 | Falta un documento obligatorio, o está sin firma | Observado | Pide el documento (`05-documentos-de-ingreso.md`) | Contratista |
 
 Plazo: aviso inmediato al contratista; si en 2 horas no responde, aviso al administrador
@@ -113,6 +122,12 @@ Al contratista:
 > súbalo. Hasta entonces no puede entrar.
 
 ## [POR CONFIRMAR CON EL ABOGADO]
+
+- Qué documentos acreditan que un extranjero puede trabajar en Chile, qué vale mientras
+  el permiso está en trámite y las multas al empleador que contrata sin permiso.
+- La norma exacta sobre menores de 18 años en trabajos peligrosos y si la construcción
+  lo es en todas sus faenas.
+- Si el RUN sirve para estimar la edad o solo vale la fecha de nacimiento escrita.
 
 - El máximo legal de horas semanales vigente y cómo se cuenta (colación, distribución en
   la semana). Dato de obra, sin confirmar: 42 horas desde abril de 2026.
