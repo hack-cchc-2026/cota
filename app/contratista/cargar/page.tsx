@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { archivo, boton, campo, rotulo } from "@/app/_ui/estilos";
+import { conMayuscula } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
+import { Aviso, Encabezado, Vacio } from "@/app/_ui/Pagina";
 import { db } from "@/lib/db";
 import { FALLAS, FORMATOS_ACEPTADOS, type Falla } from "@/lib/documentos";
 import { alcance } from "@/lib/permisos";
@@ -8,8 +11,7 @@ import { PAPELES_EXIGIDOS } from "@/lib/reglas";
 import { exigirUsuario } from "@/lib/sesion";
 import { enviarDocumentos } from "./acciones";
 
-const campo = "mt-1 block w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm";
-const archivo = "mt-1 block w-full text-sm text-stone-700 file:mr-3 file:rounded-md file:border-0 file:bg-stone-100 file:px-3 file:py-1.5 file:text-sm hover:file:bg-stone-200";
+const opcional = <span className="font-normal text-texto-tenue"> (si tiene)</span>;
 
 export default async function CargarTrabajador({ searchParams }: PageProps<"/contratista/cargar">) {
   const sesion = await exigirUsuario("contratista");
@@ -30,76 +32,93 @@ export default async function CargarTrabajador({ searchParams }: PageProps<"/con
     include: { obra: true },
   });
   const mensaje = typeof falla === "string" && falla in FALLAS ? FALLAS[falla as Falla] : null;
+  const faena = (contrato: { faena: string | null }) => (contrato.faena ? conMayuscula(contrato.faena) : "Faena sin leer todavía");
 
   return (
     <Marco sesion={sesion}>
-      <Link href="/contratista" className="text-sm text-stone-600 hover:underline">
-        ← Mi gente
-      </Link>
-      <h1 className="mt-3 text-2xl font-semibold tracking-tight">
-        {asignacion ? `Agregar documentos de ${asignacion.trabajador.nombre}` : "Cargar trabajador"}
-      </h1>
-      <p className="mt-1 max-w-2xl text-stone-600">
-        Sube los documentos escaneados o en foto. El agente los revisa contra el contrato marco y deja su veredicto. El
-        ingreso a la obra lo aprueba una persona de la constructora.
-      </p>
-      {mensaje && <p className="mt-4 max-w-2xl rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{mensaje}</p>}
+      <Encabezado
+        volver={
+          asignacion
+            ? { href: `/legajo/${asignacion.id}`, nombre: asignacion.trabajador.nombre }
+            : { href: "/contratista", nombre: "Mi gente" }
+        }
+        titulo={asignacion ? `Agregar documentos de ${asignacion.trabajador.nombre}` : "Cargar trabajador"}
+        estado={
+          asignacion
+            ? `${faena(asignacion.contratoMarco)} en ${asignacion.contratoMarco.obra.nombre}. El agente vuelve a revisar el legajo completo con lo que subas.`
+            : "Sube su contrato y sus papeles, escaneados o en foto. El agente los revisa contra el contrato marco y deja su veredicto."
+        }
+      />
+      {mensaje && (
+        <Aviso tono="mal" className="mt-7">
+          {mensaje}
+        </Aviso>
+      )}
 
-      <form action={enviarDocumentos} className="mt-6 max-w-2xl space-y-5 rounded-lg border border-stone-200 bg-white p-5">
-        {asignacion ? (
-          <>
-            <input type="hidden" name="asignacionId" value={asignacion.id} />
-            <p className="text-sm text-stone-600">
-              {asignacion.contratoMarco.obra.nombre} · {asignacion.contratoMarco.faena ?? "faena sin leer todavía"}
-            </p>
-          </>
-        ) : (
-          <>
-            <label className="block text-sm font-medium">
-              Contrato marco
-              <select name="contratoMarcoId" className={campo} required>
-                {contratos.map((contrato) => (
-                  <option key={contrato.id} value={contrato.id}>
-                    {contrato.obra.nombre} · {contrato.faena ?? "faena sin leer todavía"}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block text-sm font-medium">
-                Nombre completo
-                <input name="nombre" className={campo} required autoComplete="off" />
-              </label>
-              <label className="block text-sm font-medium">
-                RUT
-                <input name="rut" className={campo} required placeholder="12.345.678-5" autoComplete="off" />
-              </label>
-            </div>
-          </>
-        )}
-
-        <label className="block text-sm font-medium">
-          Contrato de trabajo
-          <input type="file" name="contrato" accept={FORMATOS_ACEPTADOS} required={!asignacion} className={archivo} />
-        </label>
-        <label className="block text-sm font-medium">
-          Anexos <span className="font-normal text-stone-500">(si tiene)</span>
-          <input type="file" name="anexo" accept={FORMATOS_ACEPTADOS} multiple className={archivo} />
-        </label>
-        {PAPELES_EXIGIDOS.map((papel, indice) => (
-          <label key={papel.nombre} className="block text-sm font-medium">
-            {papel.nombre}
-            <input type="file" name={`papel-${indice}`} accept={FORMATOS_ACEPTADOS} className={archivo} />
-          </label>
-        ))}
-
-        <div className="flex items-center gap-4 border-t border-stone-100 pt-4">
-          <button className="rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-700">
-            Enviar a revisión
-          </button>
-          <p className="text-xs text-stone-500">PDF o foto JPG, PNG o WebP. Hasta 10 MB por archivo.</p>
+      {!asignacion && contratos.length === 0 ? (
+        <div className="mt-7">
+          <Vacio>Para cargar un trabajador necesitas un contrato marco con una constructora. Todavía no tienes ninguno.</Vacio>
         </div>
-      </form>
+      ) : (
+        <form action={enviarDocumentos} className="mt-7 max-w-xl space-y-7">
+          {asignacion ? (
+            <input type="hidden" name="asignacionId" value={asignacion.id} />
+          ) : (
+            <fieldset className="space-y-5">
+              <legend className="text-16 font-medium">El trabajador</legend>
+              <label className={rotulo}>
+                Contrato marco
+                <select name="contratoMarcoId" className={campo} required>
+                  {contratos.map((contrato) => (
+                    <option key={contrato.id} value={contrato.id}>
+                      {contrato.obra.nombre}, {faena(contrato).toLowerCase()}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="grid gap-5 @lg:grid-cols-2">
+                <label className={rotulo}>
+                  Nombre completo
+                  <input name="nombre" className={campo} required autoComplete="off" />
+                </label>
+                <label className={rotulo}>
+                  RUT
+                  <input name="rut" className={campo} required placeholder="12.345.678-5" autoComplete="off" />
+                </label>
+              </div>
+            </fieldset>
+          )}
+
+          <fieldset className="space-y-5">
+            <legend className="text-16 font-medium">{asignacion ? "Documentos nuevos" : "Sus documentos"}</legend>
+            <p className="-mt-3 text-texto-suave">PDF o foto JPG, PNG o WebP. Hasta 10 MB por archivo.</p>
+            <label className={rotulo}>
+              Contrato de trabajo
+              <input type="file" name="contrato" accept={FORMATOS_ACEPTADOS} required={!asignacion} className={archivo} />
+            </label>
+            <label className={rotulo}>
+              Anexos{opcional}
+              <input type="file" name="anexo" accept={FORMATOS_ACEPTADOS} multiple className={archivo} />
+            </label>
+            {PAPELES_EXIGIDOS.map((papel, indice) => (
+              <label key={papel.nombre} className={rotulo}>
+                {papel.nombre}
+                <input type="file" name={`papel-${indice}`} accept={FORMATOS_ACEPTADOS} className={archivo} />
+              </label>
+            ))}
+          </fieldset>
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+            <button className={boton("principal")}>Enviar a revisión</button>
+            <Link href={asignacion ? `/legajo/${asignacion.id}` : "/contratista"} className={boton("fantasma")}>
+              Cancelar
+            </Link>
+          </div>
+          <p className="max-w-[72ch] text-13 text-texto-suave">
+            El ingreso a la obra lo aprueba una persona de la constructora, no el agente.
+          </p>
+        </form>
+      )}
     </Marco>
   );
 }
