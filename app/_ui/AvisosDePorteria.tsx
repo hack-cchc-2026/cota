@@ -76,13 +76,13 @@ export function AvisosDePorteria() {
 
   const cerrar = (id: string) => setNovedades((antes) => antes.filter((n) => n.id !== id));
 
-  // En el teléfono va bajo la barra del menú y debajo del menú abierto; en pantalla grande, a la
-  // derecha, lejos del menú lateral.
+  // En el teléfono va bajo la barra del menú y debajo del menú abierto; en pantalla grande, arriba al
+  // centro, entre el menú lateral y el chat de la obra. Lo rojo no se va solo: se cierra.
   return (
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 top-16 z-20 flex flex-col items-center gap-2 px-3 md:top-3 md:right-3 md:left-auto md:items-end md:px-0"
+      className="pointer-events-none fixed inset-x-0 top-16 z-20 flex flex-col items-center gap-2 px-3 md:top-3"
     >
       {novedades.map((n) => (
         <div
