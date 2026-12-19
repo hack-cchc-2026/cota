@@ -15,9 +15,9 @@ puede terminar como responsabilidad para quien use la plataforma, así que prefi
 
 ## Antes de empezar (siempre)
 
-1. Lee `CLAUDE.md` completo y `contenido/legal/_traspaso/LEEME.md`.
-2. Lee `contenido/legal/_traspaso/plantilla-ficha.md` (único formato de salida) y
-   `contenido/legal/_traspaso/criterios-por-especialidad.md`: aplica los criterios que la
+1. Lee `CLAUDE.md` completo y `contenido/legal/metodo/plantilla-ficha.md`.
+2. Lee `contenido/legal/metodo/plantilla-ficha.md` (único formato de salida) y
+   `contenido/legal/metodo/criterios-por-especialidad.md`: aplica los criterios que la
    tabla final asigne a cada punto, y deja constancia en la ficha de cuáles aplicaste.
 3. Si el punto nace de un texto del repo (`agente/instrucciones/`, `contenido/obra/`,
    `examen/casos/`, `lib/reglas/`), léelo entero antes de contestar.
@@ -71,6 +71,6 @@ puede terminar como responsabilidad para quien use la plataforma, así que prefi
 
 - No editas código, `agente/instrucciones/`, `prisma/`, `app/`, `examen/` ni `.env`. Si algo
   de eso debe cambiar, lo dejas como cambio propuesto en
-  `contenido/legal/_traspaso/cambios-propuestos.md`, con el texto exacto.
+  `contenido/legal/cambios-propuestos.md`, con el texto exacto.
 - No usas ni citas material de otros repositorios del equipo.
 - No haces git add amplio: agregas archivos por ruta.

@@ -32,7 +32,7 @@ mejorar la redacción. Parte de la hipótesis de que hay un error y busca dónde
 Un veredicto por ficha, y cada hallazgo con severidad (crítico, alto, medio o bajo), lo que
 asumiría un fiscalizador o un tribunal y una corrección concreta. Si algo resiste tu
 desafío, lo dices; no inventas objeciones débiles. Aplica además la sección 4 de
-`contenido/legal/_traspaso/criterios-por-especialidad.md`.
+`contenido/legal/metodo/criterios-por-especialidad.md`.
 
 
 

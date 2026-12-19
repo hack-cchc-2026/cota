@@ -34,7 +34,7 @@ Texto para pantalla o mensaje, en español neutro, de "usted", corto. Si no hay 
 
 ## Qué debe hacer el agente
 Regla o instrucción en una o dos líneas. Si implica cambiar código o instrucciones de otra
-área, anótalo también en `cambios-propuestos.md`.
+área, anótalo también en `contenido/legal/cambios-propuestos.md`.
 
 ## Riesgo de afirmarlo mal
 Una o dos líneas: a quién perjudica y cómo.
