@@ -21,7 +21,7 @@ import { Estado as Punto, Veredicto } from "@/app/_ui/Veredicto";
 import { alcance, puede } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
 import { Estado } from "@/lib/tipos";
-import { completarBorrador, corregirVeredicto, decidirIngreso, enviarAFirma, reintentarRevision } from "./acciones";
+import { completarBorrador, corregirVeredicto, decidirIngreso, enviarAFirma, reintentarRevision, renovarEnlace } from "./acciones";
 import { cargarLegajo, fichaDe } from "./datos";
 import { FALLAS, tieneEspacios, type Falla } from "./fallas";
 import { Visor } from "./Visor";
@@ -124,6 +124,20 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
         <Aviso tono="mal" className="mt-7">
           {falla}
         </Aviso>
+      )}
+      {quien.rol === "contratista" && (
+        <details className="mt-5 max-w-3xl">
+          <summary className={cx(enlace, "cursor-pointer")}>Enlace personal de {trabajador.nombre}</summary>
+          <p className="mt-2 break-all">/t/{trabajador.enlace}</p>
+          <p className="mt-1 max-w-[72ch] text-15 text-texto-suave">
+            Con este enlace entra a su carpeta sin crear una cuenta: firma, ve sus documentos y confirma sus días. En
+            esta demostración no se manda por mensaje: cópialo después de la dirección de la plataforma y pásaselo. Si
+            se perdió o lo tiene otra persona, crea uno nuevo y el anterior deja de servir.
+          </p>
+          <form action={renovarEnlace.bind(null, asignacion.id)} className="mt-2">
+            <button className={boton("secundario", "chico")}>Crear un enlace nuevo</button>
+          </form>
+        </details>
       )}
       {revision?.noTermino && (
         <Aviso tono="mal" className="mt-7">

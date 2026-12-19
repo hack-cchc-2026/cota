@@ -33,6 +33,14 @@ export function verificar(valor: string): unknown {
   }
 }
 
+/**
+ * Lo que la sesión de un trabajador guarda de su enlace, sin guardar el enlace: si su empleador
+ * le crea un enlace nuevo, las sesiones abiertas con el anterior dejan de valer.
+ */
+export function huellaDeEnlace(enlace: string): string {
+  return hmac("sesion-de-enlace", enlace).slice(0, 16);
+}
+
 /** La clave con que el sistema de asistencia de una obra manda sus marcas. Sale del secreto: no se guarda. */
 export function claveDeAsistencia(obraId: string): string {
   return hmac("asistencia", obraId);

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import type { Quien } from "@/lib/permisos";
 import type { Rol } from "@/prisma/generated/enums";
-import { firmar, verificar } from "./firma";
+import { firmar, huellaDeEnlace, verificar } from "./firma";
 
 const COOKIE = "sesion";
 const DIAS = 7;
@@ -14,6 +14,8 @@ const Contenido = z.object({
   tipo: z.enum(["usuario", "trabajador"]),
   id: z.string(),
   vence: z.number(),
+  // Solo en la sesión de un trabajador: con qué enlace entró.
+  enlace: z.string().optional(),
 });
 
 export type SesionDeUsuario = {
@@ -27,9 +29,10 @@ export type SesionDeTrabajador = {
 };
 export type Sesion = SesionDeUsuario | SesionDeTrabajador;
 
-export async function abrirSesion(tipo: "usuario" | "trabajador", id: string) {
+export async function abrirSesion(...[tipo, id, enlace]: ["usuario", string] | ["trabajador", string, string]) {
   const segundos = DIAS * 24 * 60 * 60;
-  (await cookies()).set(COOKIE, firmar({ tipo, id, vence: Date.now() + segundos * 1000 }), {
+  const contenido = { tipo, id, vence: Date.now() + segundos * 1000, ...(enlace ? { enlace: huellaDeEnlace(enlace) } : {}) };
+  (await cookies()).set(COOKIE, firmar(contenido), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -54,7 +57,7 @@ export const sesionActual = cache(async (): Promise<Sesion | null> => {
 
   if (tipo === "trabajador") {
     const trabajador = await db.trabajador.findUnique({ where: { id } });
-    if (!trabajador) return null;
+    if (!trabajador || contenido.data.enlace !== huellaDeEnlace(trabajador.enlace)) return null;
     return { quien: { tipo, trabajadorId: id }, nombre: trabajador.nombre };
   }
   const usuario = await db.usuario.findUnique({ where: { id }, include: { empresa: true } });

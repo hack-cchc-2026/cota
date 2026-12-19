@@ -1,6 +1,6 @@
 "use server";
 
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { reintentar, ultimaRevision } from "@/lib/eventos";
@@ -181,6 +181,34 @@ export async function reintentarRevision(asignacionId: string) {
         entrada: { eventoId: revision.id },
       },
     });
+  });
+}
+
+/**
+ * El contratista le crea un enlace nuevo a su trabajador: el anterior deja de servir y las
+ * sesiones abiertas con él se cierran. Sirve cuando el enlace se perdió o llegó a otra persona.
+ */
+export async function renovarEnlace(asignacionId: string) {
+  const { quien } = await exigirUsuario("contratista");
+  await conRechazo(asignacionId, async () => {
+    if (!puede(quien, "cargar_trabajador")) throw new Rechazo("no_se_puede");
+    const asignacion = await buscar(quien, asignacionId);
+    await db.$transaction([
+      db.trabajador.update({
+        where: { id: asignacion.trabajadorId },
+        data: { enlace: randomBytes(18).toString("base64url") },
+      }),
+      db.bitacora.create({
+        data: {
+          obraId: asignacion.contratoMarco.obraId,
+          actor: "persona",
+          usuarioId: quien.usuarioId,
+          accion: "renovar_enlace",
+          contratoMarcoId: asignacion.contratoMarcoId,
+          asignacionId: asignacion.id,
+        },
+      }),
+    ]);
   });
 }
 
