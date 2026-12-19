@@ -45,6 +45,15 @@ export const Evento = z.discriminatedUnion('tipo', [
   }),
   z.object({
     ...comun,
+    tipo: z.literal('cierre_de_mes_recibido'),
+    contratoMarcoId: z.string(),
+    /** El mes que se cierra, como AAAA-MM. */
+    periodo: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+    /** El F30-1 y las planillas que se subieron. */
+    documentos: z.array(z.string()).min(1),
+  }),
+  z.object({
+    ...comun,
     tipo: z.literal('plazo_vencido'),
     plazo: z.enum([
       'sin_asistencia',

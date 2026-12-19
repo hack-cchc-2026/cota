@@ -1,4 +1,5 @@
 export * from './asistencia'
 export * from './documento'
 export * from './evento'
+export * from './mensual'
 export * from './veredicto'
