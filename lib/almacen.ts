@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 // Carpeta privada del servidor. Nada de aquí se sirve con una dirección pública: los archivos
@@ -32,6 +32,8 @@ export function reconocer(contenido: Buffer, nombre: string): Formato | null {
     return { mime: "image/webp", extension: "webp" };
   }
   if (/\.txt$/i.test(nombre) && esTexto(contenido)) return { mime: "text/plain", extension: "txt" };
+  // Lo que exporta un reloj o un torniquete: el lector lo lee como texto.
+  if (/\.csv$/i.test(nombre) && esTexto(contenido)) return { mime: "text/plain", extension: "csv" };
   return null;
 }
 
@@ -45,4 +47,9 @@ export async function guardar(documentoId: string, contenido: Buffer, formato: F
 
 export function abrir(ruta: string): Promise<Buffer> {
   return readFile(path.join(carpeta(), path.basename(ruta)));
+}
+
+/** Borra el archivo de un documento que se quitó. Si ya no está, no pasa nada. */
+export async function borrar(ruta: string | null): Promise<void> {
+  if (ruta) await rm(path.join(carpeta(), path.basename(ruta)), { force: true });
 }

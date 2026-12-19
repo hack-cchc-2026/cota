@@ -51,7 +51,7 @@ export const fechaCorta = (fecha: Date | null) => (fecha ? corta.format(fecha) :
 /** «15326748-0» → «15.326.748-0». */
 export function rutConPuntos(rut: string | null): string {
   if (!rut) return "Sin RUT";
-  const [numero, verificador] = rut.split("-");
+  const [numero, verificador] = rut.replaceAll(".", "").split("-");
   return `${Number(numero).toLocaleString("es-CL")}-${verificador}`;
 }
 

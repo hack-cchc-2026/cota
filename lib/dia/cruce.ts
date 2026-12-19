@@ -2,6 +2,7 @@
 // marcó la asistencia. No decide nada: los problemas los pone el agente, como hallazgos.
 
 export type EstadoDelDia =
+  | "sin_ingreso" // marcó y su ingreso a la obra no está aprobado, lo haya declarado o no el contratista
   | "calza" // está en la ficha y marcó
   | "solo_en_ficha" // el contratista dice que vino y no hay marca
   | "solo_en_asistencia" // marcó y el contratista no la declaró
@@ -9,7 +10,7 @@ export type EstadoDelDia =
   | "esperando_ficha" // marcó y el contratista todavía no cierra su ficha
   | "no_vino";
 
-export type RegistroParaCruzar = { enFicha: boolean; enAsistencia: boolean };
+export type RegistroParaCruzar = { enFicha: boolean; enAsistencia: boolean; habilitado?: boolean };
 
 /**
  * `hayFicha` es que el contratista de esa persona ya cerró su ficha; `hayAsistencia`, que ya
@@ -21,6 +22,7 @@ export function estadoDelDia(
 ): EstadoDelDia {
   const enFicha = registro?.enFicha ?? false;
   const enAsistencia = registro?.enAsistencia ?? false;
+  if (enAsistencia && registro?.habilitado === false) return "sin_ingreso";
   if (enFicha && enAsistencia) return "calza";
   if (enFicha) return hayAsistencia ? "solo_en_ficha" : "esperando_asistencia";
   if (enAsistencia) return hayFicha ? "solo_en_asistencia" : "esperando_ficha";
@@ -28,6 +30,7 @@ export function estadoDelDia(
 }
 
 export const NOMBRE_DE_ESTADO_DEL_DIA: Record<EstadoDelDia, string> = {
+  sin_ingreso: "Marcó sin ingreso aprobado",
   calza: "Calza",
   solo_en_ficha: "En la ficha, sin marca",
   solo_en_asistencia: "Marcó y no está en la ficha",
@@ -43,7 +46,7 @@ export function resumirDia(estados: EstadoDelDia[]): ResumenDelDia {
   return {
     personas: estados.length - cuantos("no_vino"),
     calzan: cuantos("calza"),
-    noCalzan: cuantos("solo_en_ficha", "solo_en_asistencia"),
+    noCalzan: cuantos("sin_ingreso", "solo_en_ficha", "solo_en_asistencia"),
     esperando: cuantos("esperando_asistencia", "esperando_ficha"),
   };
 }

@@ -4,7 +4,7 @@ import { contieneFrase, normalizar, PAPELES_EXIGIDOS } from "@/lib/reglas";
 import type { TipoDocumento } from "@/prisma/generated/enums";
 
 export const MAXIMO_POR_ARCHIVO = 10 * 1024 * 1024;
-export const FORMATOS_ACEPTADOS = ".pdf,.jpg,.jpeg,.png,.webp,.txt";
+export const FORMATOS_ACEPTADOS = ".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv";
 
 /** Código de un papel del legajo, a partir de su nombre. La lista la define lib/reglas. */
 export function codigoDePapel(nombre: string): string | null {

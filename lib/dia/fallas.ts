@@ -6,7 +6,11 @@ export const FALLAS_DEL_DIA = {
   ya_cerrada: "La ficha de ese día ya está cerrada.",
   sin_nadie: "No marcaste a nadie. Si ese día no vino nadie de tu gente, confírmalo para cerrar la ficha.",
   fuera_de_plazo: "Ese día está fuera del plazo del contrato marco: no corresponde una ficha.",
+  no_cerrada: "Esa ficha todavía no está cerrada: márcala y ciérrala.",
+  falta_motivo: "Escribe por qué corriges la ficha, en una frase.",
+  sin_cambios: "La ficha quedó igual: no hay nada que corregir.",
   sin_archivo: "Elige la foto o el archivo de la asistencia.",
+  hoja_con_marcas: "Esa hoja ya dejó marcas en el día: no se puede quitar.",
 } as const;
 export type FallaDelDia = keyof typeof FALLAS_DEL_DIA;
 

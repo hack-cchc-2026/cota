@@ -2,7 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { comoDia, esDiaUsable, RechazoDelDia } from "@/lib/dia";
+import { borrar } from "@/lib/almacen";
+import { comoDia, enPlazoDelMarco, esDiaUsable, RechazoDelDia } from "@/lib/dia";
 import { archivosDe, Rechazo, recibir } from "@/lib/documentos";
 import { encolar } from "@/lib/eventos";
 import { alcance, puede } from "@/lib/permisos";
@@ -51,6 +52,11 @@ async function guardar(
       })
     : null;
   if (contratoMarcoId && !marco) throw new RechazoDelDia("no_existe");
+  // El libro vale dentro del plazo de ese contratista; el archivo de la obra, si algún contrato marco corre ese día.
+  const vigentes = marco
+    ? [marco]
+    : await db.contratoMarco.findMany({ where: { AND: [{ obraId: obra.id }, ver.contratosMarco] } });
+  if (!vigentes.some((m) => enPlazoDelMarco(m, fecha))) throw new RechazoDelDia("fuera_de_plazo");
 
   const [archivo] = archivosDe(datos, "archivo");
   if (!archivo) throw new RechazoDelDia("sin_archivo");
@@ -81,4 +87,41 @@ async function guardar(
       },
     });
   });
+}
+
+/**
+ * Quita una hoja subida por error: la de otro día, o un archivo que no era la asistencia. Solo
+ * sale si no dejó ninguna marca; una hoja ya cruzada es parte del registro del día y se queda.
+ */
+export async function quitarAsistencia(documentoId: string) {
+  const { quien } = await exigirUsuario("administrativo_obra");
+  if (!puede(quien, "cargar_asistencia")) redirect("/asistencia");
+  const documento = await db.documento.findFirst({
+    where: { AND: [{ id: documentoId, tipo: "asistencia" }, alcance(quien).documentos] },
+  });
+  if (!documento?.obraId || !documento.fecha) redirect("/asistencia?falla=no_existe");
+  const destino = new URLSearchParams({ obra: documento.obraId, fecha: documento.fecha.toISOString().slice(0, 10) });
+
+  const quitada = await db.$transaction(async (tx) => {
+    const conMarcas = await tx.registroDia.count({ where: { asistenciaDocumentoId: documento.id } });
+    const pendiente = await tx.evento.count({
+      where: { tipo: "asistencia_recibida", estado: { in: ["pendiente", "en_proceso"] }, datos: { path: ["documentoId"], equals: documento.id } },
+    });
+    if (conMarcas > 0 || pendiente > 0) return false;
+    await tx.documento.delete({ where: { id: documento.id } });
+    await tx.bitacora.create({
+      data: {
+        obraId: documento.obraId!,
+        actor: "persona",
+        usuarioId: quien.usuarioId,
+        accion: "quitar_asistencia",
+        contratoMarcoId: documento.contratoMarcoId,
+        entrada: { documentoId: documento.id, nombre: documento.nombre, fecha: destino.get("fecha") },
+      },
+    });
+    return true;
+  });
+  if (quitada) await borrar(documento.ruta);
+  else destino.set("falla", "hoja_con_marcas");
+  redirect(`/asistencia?${destino}`);
 }

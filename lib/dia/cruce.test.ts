@@ -20,6 +20,13 @@ test("marca sin declarar no calza recién cuando el contratista cerró su ficha"
   assert.equal(estadoDelDia(registro, { hayFicha: false, hayAsistencia: true }), "esperando_ficha");
 });
 
+test("quien marcó sin ingreso aprobado no calza, aunque esté en la ficha", () => {
+  assert.equal(estadoDelDia({ enFicha: true, enAsistencia: true, habilitado: false }, todo), "sin_ingreso");
+  assert.equal(estadoDelDia({ enFicha: false, enAsistencia: true, habilitado: false }, { hayFicha: false, hayAsistencia: true }), "sin_ingreso");
+  assert.equal(estadoDelDia({ enFicha: true, enAsistencia: false, habilitado: false }, todo), "solo_en_ficha");
+  assert.equal(resumirDia(["sin_ingreso", "calza"]).noCalzan, 1);
+});
+
 test("sin registro, o con uno vacío, no vino", () => {
   assert.equal(estadoDelDia(null, todo), "no_vino");
   assert.equal(estadoDelDia({ enFicha: false, enAsistencia: false }, todo), "no_vino");

@@ -12,7 +12,7 @@ import { FORMATOS_ACEPTADOS } from "@/lib/documentos";
 import { alcance, puede } from "@/lib/permisos";
 import { fechaEnChile, fechaLarga } from "@/lib/reglas";
 import { exigirUsuario } from "@/lib/sesion";
-import { subirAsistencia } from "./acciones";
+import { quitarAsistencia, subirAsistencia } from "./acciones";
 import { ElegirDia } from "./Dia";
 import { cruceEnFrase, Personas } from "./Personas";
 
@@ -186,6 +186,11 @@ export default async function AsistenciaDelDia({ searchParams }: PageProps<"/asi
                     {hoja.subidaPor ? ` por ${hoja.subidaPor}` : ""}
                   </p>
                   {hoja.error && <p className="mt-1 max-w-[72ch] text-15">{hoja.error}</p>}
+                  {puedeSubir && hoja.estado === "no_se_pudo" && hoja.sePuedeQuitar && (
+                    <form action={quitarAsistencia.bind(null, hoja.documentoId)} className="mt-2">
+                      <button className={boton("secundario")}>Quitar esta hoja</button>
+                    </form>
+                  )}
                 </li>
               ))}
             </ul>
