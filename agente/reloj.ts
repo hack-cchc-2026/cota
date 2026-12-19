@@ -20,6 +20,7 @@ import { alcanceDe, type Contexto } from './contexto'
 import { comoFecha } from './dia'
 import { evaluar, revisarLegajo } from './evaluar'
 import { avisosDeCalendario, cierresDelDia, recordatoriosDelMes, urgentesPorInsistir } from './iniciativas'
+import { ingresosPorMover } from './ingreso'
 import { marcoLeido } from './lecturas'
 import { plazosSinRespuesta } from './plazos'
 import { sonAntecedentes } from './resguardo'
@@ -43,6 +44,7 @@ export async function plazosVencidos(ahora = new Date(), obraId?: string): Promi
     cierresDelDia(ahora, obraId),
     avisosDeCalendario(ahora, obraId),
     urgentesPorInsistir(ahora, obraId),
+    ingresosPorMover(ahora, obraId),
   ])
   const todos = listas.flat()
   const yaEstan = await db.evento.findMany({
