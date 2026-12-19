@@ -70,7 +70,7 @@ function alertasDelDia(dia: EstadoDelDiaPorContrato[], rol: Rol): Alerta[] {
         clave: `ficha-${contratoMarcoId}`,
         punto: "bg-ojo",
         titulo: `Todavía no cierras la ficha de hoy en ${obra}.`,
-        detalle: "Declara quién vino y en qué faena trabajó. Con eso el agente cruza la asistencia con los contratos.",
+        detalle: "Marca quién vino. Con eso el agente cruza la asistencia con los contratos.",
         accion: { nombre: "Cerrar la ficha", href: "/contratista/ficha", principal: true },
       });
     }
@@ -107,7 +107,7 @@ function alertasDelDia(dia: EstadoDelDiaPorContrato[], rol: Rol): Alerta[] {
 }
 
 /** Lo que hoy necesita a alguien, en el orden en que le importa a quien mira. */
-function alertasDe(gente: Persona[], contratos: Contrato[], dia: EstadoDelDiaPorContrato[], sanciones: number, rol: Rol): Alerta[] {
+export function alertasDe(gente: Persona[], contratos: Contrato[], dia: EstadoDelDiaPorContrato[], sanciones: number, rol: Rol): Alerta[] {
   const esContratista = rol === "contratista";
   const alertas: Alerta[] = [];
   if (sanciones > 0 && !esContratista) {
