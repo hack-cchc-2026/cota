@@ -260,6 +260,11 @@ export default async function Sanciones({ searchParams }: PageProps<"/propuestas
                     <div className="mt-4">
                       <Fundamento texto={p.fundamento} />
                     </div>
+                    {decide && p.tipo === "retencion" && p.contratoMarcoId && (
+                      <Link href={`/riesgo?contrato=${p.contratoMarcoId}`} className={cx(enlace, "mt-4 inline-block text-15")}>
+                        Ver qué arriesga la constructora si no retiene
+                      </Link>
+                    )}
                     {decide ? (
                       <div className="mt-5 flex flex-wrap items-center gap-2">
                         <Dialogo
