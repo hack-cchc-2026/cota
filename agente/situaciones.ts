@@ -43,9 +43,18 @@ const QUE_SE_HACE: Record<Situacion['tipo'], Pick<SituacionDelCaso, 'borrador' |
   ausencias_repetidas: { borrador: null, acciones: ['pedir_documento', 'no_hacer_nada'], alTrabajador: false },
 }
 
+export type Seguimiento = {
+  casoId: string
+  paso: 'recordar' | 'escalar'
+  motivo: 'sin_respuesta' | 'vencio'
+}
+
 export type EstadoDelParte = {
   hoy: string
   situaciones: Map<string, SituacionDelCaso>
+  /** Casos con plazo vencido: el código ya decidió si toca recordar o escalar. */
+  seguir: Map<string, Seguimiento>
+  seguidos: Set<string>
   borradores: Map<string, string>
   abiertos: Set<string>
 }
@@ -184,7 +193,14 @@ export function registrarSituaciones(
   hoy: string,
   situaciones: Map<string, SituacionDelCaso>,
 ): EstadoDelParte {
-  const estado: EstadoDelParte = { hoy, situaciones, borradores: new Map(), abiertos: new Set() }
+  const estado: EstadoDelParte = {
+    hoy,
+    situaciones,
+    seguir: new Map(),
+    seguidos: new Set(),
+    borradores: new Map(),
+    abiertos: new Set(),
+  }
   estados.set(contexto, estado)
   return estado
 }

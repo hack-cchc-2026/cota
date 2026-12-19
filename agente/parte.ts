@@ -1,11 +1,10 @@
 import { db } from '../lib/db'
-import { fechaConAno, fechaLarga } from '../lib/reglas'
+import { fechaConAno, fechaLarga, planDeCasos } from '../lib/reglas'
 import { PropuestaDelCaso, type Evento, type ResultadoDeEvento } from '../lib/tipos'
 import { anotar, correrBucle } from './bucle'
-import { casosAbiertos } from './casos'
 import { abrirContexto, alcanceDe } from './contexto'
 import { correccionesDeLaObra, legajoDelTrabajador } from './herramientas/consultar'
-import { abrirCaso, redactarBorrador } from './herramientas/casos'
+import { abrirCaso, darSeguimiento, redactarBorrador } from './herramientas/casos'
 import { sistemaDeCasos } from './sistema-casos'
 import { prepararSituaciones, situacionesDe } from './situaciones'
 
@@ -17,6 +16,7 @@ export const HERRAMIENTAS_DEL_PARTE = [
   legajoDelTrabajador,
   redactarBorrador,
   abrirCaso,
+  darSeguimiento,
 ]
 
 /**
@@ -49,26 +49,46 @@ export async function parteDeLaManana(evento: Parte): Promise<Salida> {
 
 async function revisarMarco(evento: Parte, contratoMarcoId: string): Promise<Salida> {
   const contexto = await abrirContexto(evento, contratoMarcoId)
-  const { situaciones } = await prepararSituaciones(contexto, evento.fecha)
-  const enMarcha = await casosAbiertos(contratoMarcoId)
-  const cerradas = new Set(
-    (
-      await db.caso.findMany({
-        where: { clave: { in: [...situaciones.keys()] }, estado: 'cerrado' },
-        select: { clave: true },
-      })
-    ).map((c) => c.clave),
-  )
-  const porAtender = [...situaciones.values()].filter((s) => !cerradas.has(s.clave))
-  await anotar(
-    contexto,
-    'revisar_proximos_dias',
-    { fecha: evento.fecha },
-    { situaciones: porAtender.map((s) => s.clave), enMarcha: enMarcha.map((c) => c.clave) },
-  )
-  if (porAtender.length === 0) return { estado: 'terminado', vueltas: 0 }
+  const estado = await prepararSituaciones(contexto, evento.fecha)
+  const { situaciones } = estado
+  const casos = await db.caso.findMany({
+    where: { contratoMarcoId },
+    include: { pasos: { orderBy: { creadoEn: 'asc' } }, asignacion: { include: { trabajador: true } } },
+  })
+  const plan = planDeCasos({
+    hoy: evento.fecha,
+    situaciones: [...situaciones.keys()],
+    casos: casos.map((c) => ({
+      clave: c.clave,
+      tipo: c.tipo,
+      estado: c.estado,
+      plazo: c.plazo?.toISOString().slice(0, 10) ?? null,
+      recordado: c.pasos.some((p) => p.clave === `recordar:${c.id}`),
+    })),
+  })
+  const porClave = new Map(casos.map((c) => [c.clave, c]))
+  for (const s of plan.seguir) {
+    estado.seguir.set(s.clave, { casoId: porClave.get(s.clave)!.id, paso: s.paso, motivo: s.motivo })
+  }
+  for (const { clave, motivo } of plan.cerrar) await cerrarResuelto(contexto, porClave.get(clave)!, motivo)
+  await anotar(contexto, 'revisar_proximos_dias', { fecha: evento.fecha }, plan)
+
+  const porAbrir = plan.abrir.map((clave) => situaciones.get(clave)!)
+  if (porAbrir.length === 0 && plan.seguir.length === 0) return { estado: 'terminado', vueltas: 0 }
 
   const { marco } = contexto
+  // Los criterios van en el pedido: lo que una persona corrigió no puede depender de que el modelo
+  // se acuerde de consultarlo.
+  const criterios = await correccionesDeLaObra.ejecutar({}, contexto)
+  const resumenDe = (c: (typeof casos)[number]) => ({
+    clave: c.clave,
+    titulo: c.titulo,
+    estado: c.estado,
+    quePasa: c.quePasa,
+    propuesta: c.propuesta,
+    plazo: c.plazo?.toISOString().slice(0, 10) ?? null,
+    pasos: c.pasos.map((p) => `${p.creadoEn.toISOString().slice(0, 10)}: ${p.texto}`),
+  })
   return correrBucle({
     contexto,
     herramientas: HERRAMIENTAS_DEL_PARTE,
@@ -81,35 +101,77 @@ async function revisarMarco(evento: Parte, contratoMarcoId: string): Promise<Sal
       constructora: marco.obra.mandante.razonSocial,
       contratista: marco.contratista.razonSocial,
       faena: marco.faena,
-      situaciones: porAtender.map(({ evidencias: _, ...s }) => s),
-      casosEnMarcha: enMarcha.map((c) => ({
-        clave: c.clave,
-        titulo: c.titulo,
-        estado: c.estado,
-        plazo: c.plazo?.toISOString().slice(0, 10) ?? null,
-        pasos: c.pasos.map((p) => `${p.creadoEn.toISOString().slice(0, 10)}: ${p.texto}`),
+      criteriosDeLaObra: criterios,
+      situaciones: porAbrir.map(({ evidencias: _, ...s }) => ({
+        ...s,
+        // Si el caso ya existía (por ejemplo, rechazaron la propuesta), lo que pasó hasta ahora.
+        casoAnterior: porClave.has(s.clave) ? resumenDe(porClave.get(s.clave)!) : null,
+      })),
+      seguimientos: plan.seguir.map((s) => ({
+        ...s,
+        toca: s.paso === 'recordar' ? 'recordarle al contratista' : 'avisar al administrador de obra',
+        caso: resumenDe(porClave.get(s.clave)!),
       })),
     }),
     loQueFalta: () => {
-      const faltan = porAtender.filter((s) => !situacionesDe(contexto).abiertos.has(s.clave))
-      return faltan.length > 0
-        ? `Falta abrir el caso de: ${faltan.map((s) => s.clave).join(', ')}.`
-        : null
+      const faltan = porAbrir.filter((s) => !estado.abiertos.has(s.clave)).map((s) => s.clave)
+      const sinSeguir = plan.seguir.filter((s) => !estado.seguidos.has(s.clave)).map((s) => s.clave)
+      if (faltan.length > 0) return `Falta abrir el caso de: ${faltan.join(', ')}.`
+      return sinSeguir.length > 0 ? `Falta dar el seguimiento de: ${sinSeguir.join(', ')}.` : null
     },
+  })
+}
+
+const CIERRE: Record<string, (nombre: string) => string> = {
+  contrato_por_vencer: (n) => `Vi que el contrato de ${n} ya tiene otra fecha de término. Cierro el caso.`,
+  termino_de_contrato: (n) => `El contrato de ${n} ya no termina en esa fecha. Cierro el caso.`,
+  papel_por_vencer: (n) => `Llegó el papel renovado de ${n}. Cierro el caso.`,
+  ausencias_repetidas: (n) => `${n} volvió a marcar asistencia. Cierro el caso.`,
+}
+
+/** Lo que se resolvió solo se cierra sin molestar a nadie, y queda escrito por qué. */
+async function cerrarResuelto(
+  contexto: Awaited<ReturnType<typeof abrirContexto>>,
+  caso: { id: string; tipo: string; asignacion: { trabajador: { nombre: string } } | null },
+  motivo: string,
+) {
+  const nombre = caso.asignacion?.trabajador.nombre ?? 'el trabajador'
+  const texto = (CIERRE[caso.tipo] ?? (() => 'Ya no hace falta. Cierro el caso.'))(nombre)
+  await db.caso.update({
+    where: { id: caso.id },
+    data: { estado: 'cerrado', cerradoEn: new Date(), cierre: motivo, plazo: null, siguientePaso: null },
+  })
+  await db.pasoCaso.upsert({
+    where: { clave: `cierre:${caso.id}` },
+    update: {},
+    create: { casoId: caso.id, texto, clave: `cierre:${caso.id}`, eventoId: contexto.evento.id },
   })
 }
 
 /** El parte lo escribe el código con lo que quedó en los casos: el modelo no lo puede inflar. */
 async function entregarParte(evento: Parte, obra: { id: string; nombre: string; mandanteId: string }) {
   const casos = await db.caso.findMany({
-    where: { obraId: obra.id, estado: { not: 'cerrado' } },
-    include: { contratoMarco: { include: { contratista: true } } },
+    where: {
+      obraId: obra.id,
+      OR: [{ estado: { not: 'cerrado' } }, { pasos: { some: { eventoId: evento.id } } }],
+    },
+    include: {
+      contratoMarco: { include: { contratista: true } },
+      pasos: { where: { eventoId: evento.id }, select: { id: true } },
+    },
     orderBy: [{ plazo: 'asc' }, { abiertoEn: 'asc' }],
   })
   const quien = (c: (typeof casos)[number]) => c.contratoMarco?.contratista.razonSocial ?? 'la constructora'
-  const porAprobar = casos.filter((c) => c.estado === 'esperando_aprobacion')
-  const enMarcha = casos.filter((c) => c.estado !== 'esperando_aprobacion' && c.eventoId === evento.id)
-  const esperando = casos.filter((c) => c.estado !== 'esperando_aprobacion' && c.eventoId !== evento.id)
+  const cerrados = casos.filter((c) => c.estado === 'cerrado')
+  const abiertos = casos.filter((c) => c.estado !== 'cerrado')
+  const porAprobar = abiertos.filter((c) => c.estado === 'esperando_aprobacion')
+  const escalados = abiertos.filter((c) => c.estado === 'escalado')
+  const enMarcha = abiertos.filter(
+    (c) => !porAprobar.includes(c) && !escalados.includes(c) && c.pasos.length > 0,
+  )
+  const esperando = abiertos.filter(
+    (c) => !porAprobar.includes(c) && !escalados.includes(c) && c.pasos.length === 0,
+  )
 
   const linea = (c: (typeof casos)[number]) => {
     const propuesta = PropuestaDelCaso.safeParse(c.propuesta).data
@@ -121,21 +183,26 @@ async function entregarParte(evento: Parte, obra: { id: string; nombre: string; 
   const bloque = (titulo: string, lista: typeof casos) =>
     lista.length > 0 ? [`${titulo}:`, ...lista.map(linea), ''] : []
 
-  const total = casos.length
+  const cuantas = (n: number) => (n === 1 ? 'una' : String(n))
+  const partes = [
+    cerrados.length > 0 && `${cuantas(cerrados.length)} ya ${cerrados.length === 1 ? 'se resolvió' : 'se resolvieron'}`,
+    enMarcha.length > 0 && `${cuantas(enMarcha.length)} las dejé en marcha`,
+    porAprobar.length > 0 &&
+      `${cuantas(porAprobar.length)} ${porAprobar.length === 1 ? 'necesita' : 'necesitan'} una aprobación, con el documento ya redactado`,
+    escalados.length > 0 && `${cuantas(escalados.length)} ${escalados.length === 1 ? 'necesita' : 'necesitan'} que intervengas`,
+  ].filter(Boolean)
   const cabeza =
-    total === 0
+    casos.length === 0
       ? `En ${obra.nombre} no viene nada que necesite atención en los próximos días.`
-      : `En ${obra.nombre} hay ${total === 1 ? 'una cosa' : `${total} cosas`} en curso. ${
-          porAprobar.length > 0
-            ? `${porAprobar.length === 1 ? 'Una necesita' : `${porAprobar.length} necesitan`} una aprobación; el documento ya está redactado.`
-            : 'Ninguna necesita una aprobación hoy.'
-        }`
+      : `Hoy hay ${casos.length === 1 ? 'una cosa' : `${casos.length} cosas`} en ${obra.nombre}${partes.length > 0 ? `: ${partes.join('; ')}` : ''}.`
   const texto = [
     cabeza,
     '',
+    ...bloque('Necesitan que intervengas', escalados),
     ...bloque('Esperan aprobación', porAprobar),
     ...bloque('Las dejé en marcha hoy', enMarcha),
     ...bloque('Siguen esperando respuesta', esperando),
+    ...bloque('Se resolvieron', cerrados),
   ]
     .join('\n')
     .trim()
