@@ -19,12 +19,16 @@ export const claveDeAudio = (texto: string) =>
 /** Lo que se graba: la respuesta tal cual, salvo la hora del ingreso. */
 export const textoGrabado = (texto: string) => texto.replace(/ a las \d{1,2}:\d{2}/, "");
 
+// Sergio Valdés no entra porque a su contrato le falta su firma; Pinturas Soto sube el firmado
+// (docs/demo/porteria/), el administrativo aprueba el ingreso y entra.
+const SERGIO = { nombre: "Sergio Valdés Orellana", contratista: "Pinturas Soto" };
 const HERNAN = { nombre: "Hernán Poblete Garrido", contratista: "Pinturas Soto" };
 
 export function frasesDelGuion(): string[] {
   const motivos = Object.keys(MOTIVO) as Motivo[];
   return [
-    ...motivos.map((motivo) => responder.noAutorizado(HERNAN.nombre, HERNAN.contratista, motivo)),
+    ...motivos.map((motivo) => responder.noAutorizado(SERGIO.nombre, SERGIO.contratista, motivo)),
+    responder.autorizado(SERGIO.nombre, SERGIO.contratista, "9:02"),
     responder.autorizado(HERNAN.nombre, HERNAN.contratista, "9:02"),
     responder.noEncontrado(),
     responder.noRegistrado(),
