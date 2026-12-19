@@ -76,6 +76,16 @@ export default async function InicioDeTrabajador() {
             : `Trabajas para ${empleador.razonSocial}`}
         {obras.length > 0 && ` en ${enumerar(obras.map((obra) => obra.nombre))}`}.
       </p>
+      {carpeta?.contratado &&
+        carpeta.ingresos.map(({ obra, estado }) => (
+          <p key={obra} className="mt-1 text-15 text-texto-suave">
+            {estado === "aprobado"
+              ? `Tu ingreso a ${obra} está aprobado.`
+              : estado === "rechazado"
+                ? `Por ahora no puedes entrar a ${obra}. Tu empleador sabe qué hay que corregir.`
+                : `Tu ingreso a ${obra} todavía no está aprobado: se están revisando tus documentos.`}
+          </p>
+        ))}
 
       {carpeta && carpeta.avisos.length > 0 && (
         <section className="mt-6 rounded-bloque bg-hundido px-4 py-3.5">
