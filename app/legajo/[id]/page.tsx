@@ -20,11 +20,13 @@ import { Marco } from "@/app/_ui/Marco";
 import { Copiar } from "@/app/_ui/Copiar";
 import { Aviso, Encabezado, Vacio } from "@/app/_ui/Pagina";
 import { Estado as Punto, Veredicto } from "@/app/_ui/Veredicto";
+import { mensajeDeFalla } from "@/lib/casos/fallas";
 import { alcance, puede } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
 import { Estado } from "@/lib/tipos";
 import { corregirVeredicto, decidirIngreso, reintentarRevision, renovarEnlace, retirarIngreso } from "./acciones";
 import { cargarLegajo, fichaDe } from "./datos";
+import { Desvincular } from "./Desvincular";
 import { FALLAS, type Falla } from "./fallas";
 import { ParaCorregir, pideAnexo } from "./ParaCorregir";
 import { Subir } from "./Subir";
@@ -69,7 +71,8 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
     documentos.find((documento) => documento.tipo === "contrato_trabajo") ??
     documentos[0];
   const ficha = elegido ? fichaDe(elegido) : null;
-  const falla = typeof consulta.falla === "string" && consulta.falla in FALLAS ? FALLAS[consulta.falla as Falla] : null;
+  const falla =
+    typeof consulta.falla === "string" && consulta.falla in FALLAS ? FALLAS[consulta.falla as Falla] : mensajeDeFalla(consulta.falla);
 
   const enRevision = estaEnRevision(asignacion);
   // Lo que pasó con este legajo según la bitácora. El contratista no ve la bitácora de la obra.
@@ -176,6 +179,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
             <button className={boton("secundario")}>Aprobar ingreso</button>
           </form>
         )}
+        {esContratista && <Desvincular asignacionId={asignacion.id} trabajador={trabajador.nombre} falla={falla} />}
         {esContratista && <Subir asignacionId={asignacion.id} trabajador={trabajador.nombre} documentos={documentos} pideAnexo={pideAnexo(hallazgos)} />}
         {asignacion.ingreso === "aprobado" && puede(quien, "aprobar_ingreso") && (
           <Dialogo

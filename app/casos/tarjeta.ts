@@ -46,7 +46,7 @@ export async function aTarjeta(caso: CasoVisto, ver?: Alcance): Promise<Caso> {
     detalle: caso.texto || caso.quePasa,
     ...selloDe(caso),
     consecuencia: caso.consecuencia,
-    pasos: caso.pasos.map((paso) => ({ cuando: paso.en, texto: paso.texto })),
+    pasos: caso.pasos.map((paso) => ({ cuando: paso.en, texto: paso.texto, dePersona: paso.actor === "persona" })),
     propuesta: propuesta
       ? {
           texto: propuesta.resumen,
@@ -59,6 +59,8 @@ export async function aTarjeta(caso: CasoVisto, ver?: Alcance): Promise<Caso> {
                 ? (caso.contratista ?? "el contratista")
                 : "la constructora"
               : undefined,
+          // Quien decide es de un lado; lo que proponga en cambio le llega al otro.
+          otraParte: propuesta.decide === "contratista" ? "la constructora" : (caso.contratista ?? "el contratista"),
           nota: propuesta.accion === "enviar_a_firma" ? "En esta demostración la firma es simulada." : undefined,
         }
       : null,
