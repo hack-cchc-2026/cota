@@ -126,7 +126,8 @@ async function hojasDelDia(obraId: string, fecha: string) {
   return Promise.all(
     leidas.map(async (d) => {
       const hoja = { documentoId: d.id, ficha: FichaAsistencia.parse(d.lectura) }
-      return { ...hoja, marcoId: await duenoDeLaHoja(obraId, hoja) }
+      // El libro de un contratista ya dice de quién es; el archivo de toda la obra, no.
+      return { ...hoja, marcoId: d.contratoMarcoId ?? (await duenoDeLaHoja(obraId, hoja)) }
     }),
   )
 }
