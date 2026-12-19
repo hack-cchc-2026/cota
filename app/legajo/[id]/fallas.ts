@@ -10,4 +10,4 @@ export const FALLAS = {
 export type Falla = keyof typeof FALLAS;
 
 /** Un borrador trae líneas en blanco donde el agente no sabe el dato: el sueldo, una fecha, quién firma. */
-export const tieneEspacios = (texto: string) => /_{3,}/.test(texto);
+export { tieneEspacios } from "@/lib/borradores";

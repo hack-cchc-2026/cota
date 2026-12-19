@@ -1,0 +1,12 @@
+export const FALLAS_DE_CASO = {
+  no_existe: "Ese caso no existe o no está a tu cargo.",
+  ya_decidido: "Ese caso ya no espera una respuesta.",
+  no_te_toca: "Esa propuesta la decide la otra parte.",
+  falta_motivo: "Escribe por qué la rechazas, en una frase.",
+  no_es_borrador: "El documento de la propuesta ya se envió a firma o no es un borrador.",
+  faltan_espacios: "El borrador tiene espacios por llenar. Complétalo en el legajo antes de aprobar.",
+} as const;
+export type FallaDeCaso = keyof typeof FALLAS_DE_CASO;
+
+export const mensajeDeFalla = (falla: unknown): string | null =>
+  typeof falla === "string" && falla in FALLAS_DE_CASO ? FALLAS_DE_CASO[falla as FallaDeCaso] : null;
