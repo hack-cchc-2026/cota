@@ -12,6 +12,7 @@ import { correrCarpeta } from './carpeta'
 import { correrCiclo } from './ciclo'
 import { correrConsulta } from './consulta'
 import { correrDesvinculacion } from './desvinculacion'
+import { correrIngreso } from './ingreso'
 import { correrIniciativas } from './iniciativas'
 import { correrLiberar } from './liberar'
 import { correrMediar } from './mediar'
@@ -149,6 +150,8 @@ async function main() {
               ? await correrMediar(almacen)
               : pedidos[0] === 'mensaje'
               ? await correrMensaje(almacen)
+              : pedidos[0] === 'ingreso'
+              ? await correrIngreso(almacen)
               : pedidos[0] === 'iniciativas'
               ? await correrIniciativas(almacen)
               : pedidos[0] === 'parte'

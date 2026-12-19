@@ -40,6 +40,7 @@ import { seguirIngresoImpedido } from './porteria'
 import { resumenSemanal } from './semana'
 import { reunirPedido } from './plazos'
 import { avisarCalendario, insistirUrgente, recordarPapelesDelMes, resumirElDia } from './iniciativas'
+import { avisarIngresoDetenido, avisarPorAprobar, redactarContrato } from './ingreso'
 import { avisarVencimientos, pedirAsistencia, pedirFicha } from './reloj'
 import { faltoElModelo, medirConsumo, type Consumo } from './modelo'
 import { terminarCierreSinModelo } from './cierre-sin-modelo'
@@ -116,6 +117,18 @@ async function atender(evento: Evento): Promise<Salida> {
       }
       if (plazo === 'urgente_sin_leer' && avisoId) {
         await insistirUrgente(evento, avisoId)
+        return { estado: 'terminado', vueltas: 0 }
+      }
+      if (plazo === 'ingreso_por_aprobar') {
+        await avisarPorAprobar(evento)
+        return { estado: 'terminado', vueltas: 0 }
+      }
+      if (contratoMarcoId && asignacionId && plazo === 'contrato_por_redactar') {
+        await redactarContrato(await abrirContexto(evento, contratoMarcoId), asignacionId)
+        return { estado: 'terminado', vueltas: 0 }
+      }
+      if (contratoMarcoId && asignacionId && plazo === 'ingreso_detenido') {
+        await avisarIngresoDetenido(await abrirContexto(evento, contratoMarcoId), asignacionId)
         return { estado: 'terminado', vueltas: 0 }
       }
       if (contratoMarcoId && plazo === 'papeles_del_mes') {

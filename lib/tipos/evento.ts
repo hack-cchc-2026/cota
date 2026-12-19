@@ -89,11 +89,17 @@ export const Evento = z.discriminatedUnion('tipo', [
       'calendario',
       /** Nadie abrió en 15 minutos el aviso de que entró alguien sin habilitar. */
       'urgente_sin_leer',
+      /** El contratista aceptó a un trabajador que todavía no tiene contrato: se redacta. */
+      'contrato_por_redactar',
+      /** El ingreso de alguien lleva un día esperando a su empleador o su firma. */
+      'ingreso_detenido',
+      /** Hay gente con los documentos en regla y sin el ingreso aprobado. */
+      'ingreso_por_aprobar',
     ]),
     contratoMarcoId: z.string().nullable(),
     asignacionId: z.string().nullable(),
     fecha,
-    /** Con `sin_asistencia` y `sin_ficha`: a las 9:00 se recuerda y a las 10:00 se escala. */
+    /** Con `sin_asistencia` y `sin_ficha`: a las 9:00 se recuerda y a las 10:00 se escala. Con `ingreso_por_aprobar`: la segunda vez. */
     paso: z.enum(['recordar', 'escalar']).optional(),
     /** Con `contratista_no_responde`: en qué evento se le pidió y qué toca hacer ahora. */
     pedido: z

@@ -24,6 +24,7 @@ pnpm examen desvinculacion   # la revisión antes de desvincular
 pnpm examen carpeta          # la carpeta completa: 42 archivos mezclados de diez pintores
 pnpm examen mensaje          # la constructora le cuenta un acuerdo y una regla al agente
 pnpm examen iniciativas      # lo que el agente hace sin que nadie se lo pida
+pnpm examen ingreso      # un trabajador nuevo: contrato redactado, esperas avisadas e ingreso por aprobar; no llama al modelo
 pnpm examen consulta     # preguntas acotadas sobre un caso o lo propio
 pnpm examen ciclo        # un caso hasta cerrarlo: firma que no llega, recordatorio, escalamiento y cierre al comprobar la firma
 ```
