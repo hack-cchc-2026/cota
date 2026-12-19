@@ -1,0 +1,11 @@
+// Modelo de datos de la plataforma. Lo edita solo el área plataforma.
+// Se aplica con `pnpm db:push`; durante el evento no hay carpeta de migraciones.
+
+generator client {
+  provider = "prisma-client"
+  output   = "./generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
