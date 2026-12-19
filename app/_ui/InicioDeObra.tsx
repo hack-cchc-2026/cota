@@ -1,5 +1,6 @@
 import { Building2, ListChecks, Scale, TriangleAlert, UserCheck, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
+import { CasosAbiertos } from "@/app/casos/Abiertos";
 import { db } from "@/lib/db";
 import { estadoDelDiaPorContrato } from "@/lib/dia";
 import { alcance } from "@/lib/permisos";
@@ -120,6 +121,8 @@ export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
               )}
             </Indicador>
           </div>
+
+          <CasosAbiertos quien={sesion.quien} className="mt-4" />
 
           <div className="mt-4 grid items-start gap-4 @5xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
             <Tarjeta id="alertas" titulo="Necesita atención" icono={ListChecks} cuenta={alertas.length}>

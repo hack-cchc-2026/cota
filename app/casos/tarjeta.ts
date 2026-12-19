@@ -25,11 +25,19 @@ function selloDe(caso: CasoVisto): Pick<Caso, "tono" | "sello"> {
 // Hay propuestas que no se aprueban con un botón: el agente recomienda resolver algo antes o no hacer nada.
 const SIN_BOTON: AccionPropuesta[] = ["resolver_antes", "no_hacer_nada"];
 
-/** Un caso guardado, puesto en la forma de la tarjeta. El borrador que propone se lee con el alcance de quien mira. */
-export async function aTarjeta(caso: CasoVisto, ver: Alcance): Promise<Caso> {
+/**
+ * Un caso guardado, puesto en la forma de la tarjeta. El borrador que propone se lee con el
+ * alcance de quien mira; sin alcance no se lee, que es lo que basta para una lista.
+ */
+export async function aTarjeta(caso: CasoVisto, ver?: Alcance): Promise<Caso> {
   const documentoId = caso.propuesta?.documentoId ?? null;
-  const documento = documentoId ? await db.documento.findFirst({ where: { AND: [ver.documentos, { id: documentoId }] } }) : null;
+  const documento = documentoId && ver ? await db.documento.findFirst({ where: { AND: [ver.documentos, { id: documentoId }] } }) : null;
   const criterio = CriterioAplicado.safeParse(caso.criterioAplicado);
+  const sinBoton = caso.propuesta ? SIN_BOTON.includes(caso.propuesta.accion) : false;
+  // Un caso que volvió a «abierto» con una propuesta de aprobar es uno que alguien rechazó: esa
+  // propuesta ya no espera a nadie, y el agente prepara otra.
+  const propuesta = caso.estado === "abierto" && !sinBoton ? null : caso.propuesta;
+  const rechazada = caso.propuesta !== null && propuesta === null;
   return {
     id: caso.id,
     titulo: caso.titulo,
@@ -37,21 +45,27 @@ export async function aTarjeta(caso: CasoVisto, ver: Alcance): Promise<Caso> {
     ...selloDe(caso),
     consecuencia: caso.consecuencia,
     pasos: caso.pasos.map((paso) => ({ cuando: paso.en, texto: paso.texto })),
-    propuesta: caso.propuesta
+    propuesta: propuesta
       ? {
-          texto: caso.propuesta.resumen,
-          aprobar: APROBAR[caso.propuesta.accion],
-          decide: caso.puedeDecidir && !SIN_BOTON.includes(caso.propuesta.accion),
-          laDecide: SIN_BOTON.includes(caso.propuesta.accion)
-            ? undefined
-            : caso.propuesta.decide === "contratista"
-              ? (caso.contratista ?? "el contratista")
-              : "la constructora",
-          nota: caso.propuesta.accion === "enviar_a_firma" ? "En esta demostración la firma es simulada." : undefined,
+          texto: propuesta.resumen,
+          aprobar: APROBAR[propuesta.accion],
+          decide: caso.puedeDecidir && !sinBoton,
+          // Solo se nombra a quien decide cuando la propuesta espera a la otra parte.
+          laDecide:
+            caso.estado === "esperando_aprobacion" && !caso.puedeDecidir && !sinBoton
+              ? propuesta.decide === "contratista"
+                ? (caso.contratista ?? "el contratista")
+                : "la constructora"
+              : undefined,
+          nota: propuesta.accion === "enviar_a_firma" ? "En esta demostración la firma es simulada." : undefined,
         }
       : null,
-    siNoRespondes: [caso.plazo ? `El ${fechaCorta(caso.plazo)}:` : "", caso.siguientePaso ?? "Sigo el caso hasta que se cierre."].filter(Boolean).join(" "),
-    documentos: documento ? [{ id: documento.id, nombre: documento.nombre, texto: await textoDe(documento) }] : [],
+    siNoRespondes: rechazada
+      ? "Vuelvo a proponer tomando en cuenta lo que se respondió."
+      : [caso.siguientePaso ?? "Sigo el caso hasta que se cierre.", caso.plazo ? `Plazo: ${fechaCorta(caso.plazo)}.` : ""]
+          .filter(Boolean)
+          .join(" "),
+    documentos: documento && propuesta ? [{ id: documento.id, nombre: documento.nombre, texto: await textoDe(documento) }] : [],
     reglaAplicada: criterio.success ? criterio.data.texto : undefined,
   };
 }
