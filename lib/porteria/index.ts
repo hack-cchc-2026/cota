@@ -3,6 +3,7 @@ import { encolar } from "@/lib/eventos";
 import { alcance, puede, type Quien } from "@/lib/permisos";
 import { fechaEnChile, horaEnChile } from "@/lib/reglas";
 import { decidirEntrada, MOTIVO, type Motivo } from "./decidir";
+import { suspensionesVigentes } from "./suspension";
 import { reconocer, type Persona } from "./entender";
 import { avisoDeDesconocido, avisoDeEntrada, avisoDeIntento, responder } from "./frases";
 
@@ -115,6 +116,7 @@ export async function preguntarEnPorteria(
       hallazgos: { where: { estado: "abierto", cruce: { not: "practica_pago" } }, select: { regla: true } },
     },
   });
+  const suspendidas = await suspensionesVigentes(estados.map((e) => e.id));
   // Con dos asignaciones en la obra basta una que lo deje entrar; si ninguna, la primera dice por qué.
   const decisiones = estados.map((e) =>
     decidirEntrada(
@@ -124,6 +126,7 @@ export async function preguntarEnPorteria(
         inicioMarco: comoIso(e.contratoMarco.fechaInicio),
         terminoMarco: comoIso(e.contratoMarco.fechaTermino),
         reglasAbiertas: e.hallazgos.map((h) => h.regla),
+        suspension: suspendidas.get(e.id) ?? null,
       },
       dia,
     ),
@@ -181,10 +184,10 @@ export async function preguntarEnPorteria(
       await db.aviso.upsert({ where: { clave }, update: { ...aviso, leidoEn: null }, create: { ...comun, clave, paraEmpresaId: empresaId } });
     }
   });
-  const respuesta = responder.noAutorizado(esta.nombre, contratista, motivo, avisado);
+  const respuesta = responder.noAutorizado(esta.nombre, contratista, motivo, avisado, decision.porque);
   const { id } = await db.consultaPorteria.create({ data: { ...base, resultado: "no_autorizado", motivo: MOTIVO[motivo], respuesta } });
   await dejarEvento(obra, elegida.contratoMarcoId, esta.asignacionId, { entro: false, motivo: MOTIVO[motivo], hora, dia });
-  return { id, resultado: "no_autorizado", respuesta, titulo: esta.nombre, motivo: `No entra: ${MOTIVO[motivo]}.`, hora };
+  return { id, resultado: "no_autorizado", respuesta, titulo: esta.nombre, motivo: `No entra: ${MOTIVO[motivo]}${decision.porque ? ` porque ${decision.porque}` : ""}.`, hora };
 }
 
 /** Guarda un aviso; si falla, la portería no dice que avisó. */

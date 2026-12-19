@@ -21,6 +21,7 @@ export const MOTIVO_DICHO: Record<Motivo, string> = {
   falta_aprobar_ingreso: "falta que la constructora le apruebe el ingreso",
   ingreso_rechazado: "le rechazaron el ingreso",
   contrato_marco_no_vigente: "el contrato de su empresa con la obra no está vigente",
+  ingreso_suspendido: "el ingreso está suspendido",
 };
 
 export const responder = {
@@ -28,13 +29,24 @@ export const responder = {
     frase(`Afirmativo, ${nombreDicho(nombre)}, de ${contratista}, puede pasar. Quedó registrado a ${horaDicha(hora)}.`),
 
   // Si el aviso no quedó guardado, control no dice que avisó: le pide al portero que avise él.
-  noAutorizado: (nombre: string, contratista: string, motivo: Motivo, avisado = true) => {
+  noAutorizado: (nombre: string, contratista: string, motivo: Motivo, avisado = true, porque?: string) => {
     // Si lo que falta es la aprobación de la constructora, la que tiene que moverse es ella.
     const quien = motivo === "falta_aprobar_ingreso" ? "la constructora" : contratista;
+    const razon = porque ? `${MOTIVO_DICHO[motivo]} porque ${porque}` : MOTIVO_DICHO[motivo];
+    // Con el ingreso suspendido no hay nada que esperar en portería.
+    const cierre = motivo === "ingreso_suspendido" ? "Que no pase." : "Que espere ahí.";
     return frase(
-      `Negativo, ${nombreDicho(nombre)} no puede entrar: ${MOTIVO_DICHO[motivo]}. ${avisado ? `Ya le avisé a ${quien}.` : `No pude dejar el aviso: avísele usted a ${quien}.`} Que espere ahí.`,
+      `Negativo, ${nombreDicho(nombre)} no puede entrar: ${razon}. ${avisado ? `Ya le avisé a ${quien}.` : `No pude dejar el aviso: avísele usted a ${quien}.`} ${cierre}`,
     );
   },
+
+  // Lo que control le dice al portero sin que pregunte, cuando se suspende o se levanta un ingreso.
+  suspendido: (nombre: string, porque?: string | null) =>
+    frase(
+      `Atención, ${nombreDicho(nombre)} ya no puede entrar a la obra: se suspendió su ingreso${porque ? ` porque ${porque}` : ""}. Si llega, que no pase.`,
+    ),
+
+  levantado: (nombre: string) => frase(`Atención, ${nombreDicho(nombre)} ya puede entrar de nuevo: se levantó la suspensión.`),
 
   noRegistrado: (avisado = true) =>
     frase(
@@ -132,4 +144,15 @@ export function avisoDeDesconocido(datos: { hora: string; rut: string; obra: str
     asunto: `Llegó a ${datos.obra} alguien que no está registrado`,
     texto: `Hoy a las ${datos.hora} llegó a la portería de ${datos.obra} una persona con RUT ${datos.rut} que no está registrada en la obra. No entró.`,
   };
+}
+
+/**
+ * El porqué que se dice por radio: la primera oración del fundamento de la suspensión, que el
+ * agente escribe corta y general. Si es larga, la radio dice solo que el ingreso está suspendido.
+ */
+export function porqueDicho(fundamento: string): string | null {
+  const primera = fundamento.trim().split(/(?<=\.)\s/)[0]?.replace(/\.$/, "").trim() ?? "";
+  if (!primera || primera.length > 90) return null;
+  const sinPorque = primera.replace(/^porque\s+/i, "");
+  return sinPorque.charAt(0).toLowerCase() + sinPorque.slice(1);
 }
