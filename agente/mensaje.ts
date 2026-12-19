@@ -371,7 +371,7 @@ async function registrarAcuerdo(
     },
     siNadieResponde: {
       fechaLimite: limite < hoy ? hoy : limite,
-      siguientePaso: `Le recuerdo a ${contratista} que confirme el acuerdo; si sigue sin responder, se lo paso al administrador de obra.`,
+      siguientePaso: `Recordatorio a ${contratista} para que confirme el acuerdo; si sigue sin respuesta, aviso al administrador de obra.`,
     },
     textos: acuerdo.textos,
     evidencias: cita ? [cita] : [],

@@ -7,11 +7,13 @@ import { exigirUsuario } from "@/lib/sesion";
 import type { TipoPropuesta } from "@/prisma/generated/enums";
 import type { Falla } from "./fallas";
 
-const SANCIONES: TipoPropuesta[] = ["amonestacion", "multa", "retencion"];
+// Lo que decide el administrador de obra: las sanciones y devolver lo que se retuvo.
+const SANCIONES: TipoPropuesta[] = ["amonestacion", "multa", "retencion", "liberacion"];
 // La columna es un entero de 32 bits.
 const MONTO_MAXIMO = 2_000_000_000;
 const MOTIVO_MINIMO = 15;
 const BITACORA = { aprobada: "aprobar_sancion", rechazada: "rechazar_sancion" } as const;
+const BITACORA_DE_LIBERACION = { aprobada: "aprobar_liberacion", rechazada: "rechazar_liberacion" } as const;
 const APROBADA: Partial<Record<TipoPropuesta, string>> = {
   amonestacion: "una amonestación",
   multa: "una multa",
@@ -27,7 +29,7 @@ function volverA(datos: FormData): string {
 
 /**
  * El administrador de obra aprueba o rechaza una amonestación, una multa o una retención que
- * propuso el agente. La decisión queda en la propuesta, con quién la tomó y por qué, y en la
+ * propuso el agente, o liberar una retención cuando el contratista regularizó. La decisión queda en la propuesta, con quién la tomó y por qué, y en la
  * bitácora. El contratista ve la propuesta recién cuando queda aprobada.
  */
 export async function decidirSancion(propuestaId: string, decision: "aprobada" | "rechazada", datos: FormData) {
@@ -59,7 +61,9 @@ async function guardar(
   // Quien aprueba puede aplicar otro monto que el que calculó el agente, y escribe por qué.
   const escritoMonto = datos.get("monto");
   let monto = propuesta.monto;
-  if (decision === "aprobada" && propuesta.monto != null && typeof escritoMonto === "string" && escritoMonto.trim()) {
+  const esLiberacion = propuesta.tipo === "liberacion";
+  // Se libera lo que se retuvo, completo: ahí no se cambia el monto.
+  if (!esLiberacion && decision === "aprobada" && propuesta.monto != null && typeof escritoMonto === "string" && escritoMonto.trim()) {
     const digitos = escritoMonto.replace(/[.$\s]/g, "");
     const pedido = /^\d{1,10}$/.test(digitos) ? Number(digitos) : 0;
     if (pedido <= 0 || pedido > MONTO_MAXIMO) return "monto_invalido";
@@ -75,12 +79,18 @@ async function guardar(
       data: { estado: decision, monto, decididaPorId: quien.usuarioId, decididaEn: new Date(), motivoDecision: motivo || null },
     });
     if (count === 0) return 0;
+    if (esLiberacion && decision === "aprobada" && propuesta.liberaId) {
+      await tx.propuesta.updateMany({
+        where: { id: propuesta.liberaId, tipo: "retencion", estado: "aprobada", liberadaEn: null },
+        data: { liberadaEn: new Date() },
+      });
+    }
     await tx.bitacora.create({
       data: {
         obraId: propuesta.obraId,
         actor: "persona",
         usuarioId: quien.usuarioId,
-        accion: BITACORA[decision],
+        accion: (esLiberacion ? BITACORA_DE_LIBERACION : BITACORA)[decision],
         contratoMarcoId: propuesta.contratoMarcoId,
         asignacionId: propuesta.asignacionId,
         entrada: {
@@ -101,7 +111,9 @@ async function guardar(
           contratoMarcoId: propuesta.contratoMarcoId,
           asignacionId: propuesta.asignacionId,
           paraEmpresaId: propuesta.contratoMarco.contratistaId,
-          asunto: `La constructora aprobó ${APROBADA[propuesta.tipo] ?? "una sanción"}${monto ? ` por ${pesos(monto)}` : ""}`,
+          asunto: esLiberacion
+            ? `La constructora liberó la retención del estado de pago${monto ? ` por ${pesos(monto)}` : ""}`
+            : `La constructora aprobó ${APROBADA[propuesta.tipo] ?? "una sanción"}${monto ? ` por ${pesos(monto)}` : ""}`,
           texto: `${propuesta.fundamento}${motivo ? `\n\nLo que escribió quien la aprobó: ${motivo}` : ""}`,
           clave: `sancion:${propuesta.id}`,
         },

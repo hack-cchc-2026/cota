@@ -98,7 +98,13 @@ export default async function CargarTrabajador({ searchParams }: PageProps<"/con
             ? `${faena(asignacion.contratoMarco)} en ${asignacion.contratoMarco.obra.nombre}.`
             : "Sube su contrato y sus papeles. El agente los revisa y te dice si puede entrar o qué falta."
         }
-      />
+      >
+        {!asignacion && (
+          <Link href="/contratista/carpeta" className={boton("secundario")}>
+            Cargar una carpeta completa
+          </Link>
+        )}
+      </Encabezado>
       {mensaje && (
         <Aviso tono="mal" className="mt-6">
           {mensaje}

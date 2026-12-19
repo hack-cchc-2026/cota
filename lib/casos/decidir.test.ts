@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import type { Quien } from "@/lib/permisos";
 import { aprobarPropuesta, observarCaso, rechazarPropuesta, RechazoDeCaso } from "./decidir";
 import { casoDe } from "./index";
+import { alcance } from "@/lib/permisos";
 
 // Necesita la base con los datos inventados (`pnpm db:seed`).
 type Usuario = Extract<Quien, { tipo: "usuario" }>;
@@ -145,4 +146,12 @@ test("al mediar, cada parte lee solo su texto y el agente recibe lo que va para 
   });
   assert.deepEqual(eventos.map(({ porCuentaDeRol }) => porCuentaDeRol), ["contratista", "mandante"]);
   assert.ok(!JSON.stringify(eventos[0].datos).includes(motivo));
+
+  // Tampoco le llega por los criterios de la obra ni por la bitácora.
+  const ver = alcance(administrativo);
+  const criterios = await db.correccion.findMany({ where: { AND: [{ casoId: id }, ver.correcciones] } });
+  assert.equal(criterios.length, 0);
+  const bitacora = await db.bitacora.findMany({ where: { AND: [{ entrada: { path: ["casoId"], equals: id } }, ver.bitacora] } });
+  assert.ok(!JSON.stringify(bitacora).includes(motivo));
+  assert.ok(bitacora.some(({ accion }) => accion === "observar_caso"));
 });

@@ -1,4 +1,5 @@
 import { db } from '../lib/db'
+import { MOTIVO } from '../lib/porteria/decidir'
 import { sumarDias } from '../lib/reglas'
 import type { Evento, ResultadoDeEvento } from '../lib/tipos'
 import { anotarPasos, guardarCaso } from './casos'
@@ -31,6 +32,27 @@ export async function seguirIngresoImpedido(evento: IntentoDeIngreso): Promise<S
     return { estado: 'terminado', vueltas: 0 }
   }
 
+  // Si lo que falta es aprobar el ingreso, el que se tiene que mover es la constructora; si
+  // falta un papel, el contratista.
+  const toca = evento.motivo === MOTIVO.falta_aprobar_ingreso ? 'constructora' : 'contratista'
+  const paso = `${nombre} no pudo entrar a las ${evento.hora}: ${evento.motivo}. Avisé a ${contratista} y a la constructora.`
+
+  // Si el agente llega tarde y la persona ya entró, no hay caso que abrir.
+  const entroDespues = await db.consultaPorteria.count({
+    where: { asignacionId: asignacion.id, entro: true, creadaEn: { gt: new Date(evento.creadoEn) } },
+  })
+  if (entroDespues > 0) return { estado: 'terminado', vueltas: 0 }
+
+  // Si ya hay un caso de metas abierto por esta persona, es el mismo problema: se le suma el paso.
+  const deMetas = await db.caso.findFirst({
+    where: { asignacionId: asignacion.id, tipo: { in: ['meta_pendiente', 'meta_en_riesgo'] }, estado: { not: 'cerrado' } },
+    select: { id: true },
+  })
+  if (deMetas) {
+    await anotarPasos(contexto, deMetas.id, [paso])
+    return { estado: 'terminado', vueltas: 0 }
+  }
+
   await guardarCaso(contexto, {
     clave,
     tipo: 'ingreso_impedido',
@@ -41,16 +63,25 @@ export async function seguirIngresoImpedido(evento: IntentoDeIngreso): Promise<S
     propuesta: null,
     siNadieResponde: {
       fechaLimite: sumarDias(evento.fecha, 1),
-      siguientePaso: `Le recuerdo a ${contratista} lo que falta para que ${nombre} pueda entrar.`,
+      siguientePaso:
+        toca === 'constructora'
+          ? `Recordatorio al administrativo de obra para que apruebe el ingreso de ${nombre}; si sigue sin respuesta, aviso al administrador de obra.`
+          : `Recordatorio a ${contratista} para que resuelva lo que le falta a ${nombre}; si sigue sin respuesta, aviso al administrador de obra.`,
     },
     textos: {
-      administrativo: `${nombre}, de ${contratista}, intentó entrar a las ${evento.hora} y no pudo: ${evento.motivo}. Le avisé a ${contratista}. Cierro el caso cuando entre.`,
-      contratista: `${nombre} llegó a la portería a las ${evento.hora} y no pudo entrar: ${evento.motivo}. Resuélvelo para que pueda trabajar.`,
+      administrativo:
+        toca === 'constructora'
+          ? `${nombre}, de ${contratista}, intentó entrar a las ${evento.hora} y no pudo: ${evento.motivo}. Sus papeles están en regla; apruébalo en la bandeja para que pueda entrar. Cierro el caso cuando entre.`
+          : `${nombre}, de ${contratista}, intentó entrar a las ${evento.hora} y no pudo: ${evento.motivo}. Le avisé a ${contratista}. Cierro el caso cuando entre.`,
+      contratista:
+        toca === 'constructora'
+          ? `${nombre} llegó a la portería a las ${evento.hora} y no pudo entrar: ${evento.motivo}. No te toca hacer nada; ya se lo pedí a la constructora.`
+          : `${nombre} llegó a la portería a las ${evento.hora} y no pudo entrar: ${evento.motivo}. Resuélvelo para que pueda trabajar.`,
       trabajador: null,
     },
     evidencias: [],
     criterioAplicado: null,
-    pasos: [`${nombre} no pudo entrar a las ${evento.hora}: ${evento.motivo}. Avisé a ${contratista} y a la constructora.`],
+    pasos: [paso],
   })
   return { estado: 'terminado', vueltas: 0 }
 }

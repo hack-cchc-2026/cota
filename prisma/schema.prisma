@@ -652,6 +652,8 @@ enum TipoPropuesta {
   amonestacion
   multa
   retencion
+  // Devolver lo retenido cuando el contratista regularizó. La decide el administrador de obra.
+  liberacion
 }
 
 enum EstadoPropuesta {
@@ -689,6 +691,13 @@ model Propuesta {
   motivoDecision String?
   creadaEn       DateTime  @default(now())
   caso           Caso?
+
+  // Una retención aprobada sigue retenida hasta que una persona aprueba liberarla.
+  liberadaEn DateTime?
+  // En una propuesta de liberación: la retención que devuelve.
+  liberaId   String?
+  libera     Propuesta?  @relation("Liberacion", fields: [liberaId], references: [id])
+  liberacion Propuesta[] @relation("Liberacion")
 
   @@index([obraId, estado])
   @@index([asignacionId])
