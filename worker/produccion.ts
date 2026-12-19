@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { completarAmonestacion } from "@/prisma/amonestacion";
 import { completarHorario } from "@/prisma/horario";
 import { cargarNoviembre } from "@/prisma/noviembre";
+import { recuperarTrasReinicio } from "./cola";
 
 // En el despliegue, la web y el proceso de fondo corren en el mismo servicio porque
 // comparten la carpeta de archivos subidos. Si uno de los dos se cae, se detiene el otro y
@@ -50,6 +51,8 @@ async function completarNoviembre() {
 
 async function main() {
   await cargarSiEstaVacia();
+  const recuperados = await recuperarTrasReinicio();
+  if (recuperados > 0) console.log(`Vuelven a la cola ${recuperados} eventos que el reinicio dejó a medias.`);
   for (const senal of ["SIGINT", "SIGTERM"] as const) process.on(senal, () => detener(0));
   for (const comando of ["start", "worker"]) {
     const proceso = spawn("pnpm", [comando], { stdio: "inherit" });
