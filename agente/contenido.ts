@@ -2,8 +2,25 @@ import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Faena } from '../lib/reglas'
 
-// Provisorio hasta que obra publique contenido/obra/faenas.md.
-export const FAENAS: Faena[] = [{ nombre: 'pintura', oficios: ['pintor', 'pintora'] }]
+// La tabla del final de contenido/obra/faenas.md.
+export const FAENAS: Faena[] = [
+  {
+    nombre: 'pintura',
+    oficios: [
+      'pintor',
+      'pintora',
+      'maestro de pintura',
+      'ayudante de pintura',
+      'empastador',
+      'empastadora',
+      'barnizador',
+      'lacador',
+      'lijador',
+      'lijadora',
+      'preparador de superficies',
+    ],
+  },
+]
 
 /** Los textos de agente/instrucciones/, uno por situación. */
 export function instruccionesDeObra(): string {

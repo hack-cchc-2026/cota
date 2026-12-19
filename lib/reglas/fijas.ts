@@ -318,7 +318,7 @@ export function aplicarReglasFijas(entrada: Entrada): ResultadoDeReglas {
       pedirDato('jornada', 'la jornada')
       return
     }
-    const horario = delMarco('horario')
+    const horario = delMarco('horario_obra')
     const pactada = leerHorario(jornada.cita.texto)
     const horas = horasSemanales(jornada.cita.texto, pactada)
     const cabe = !horario || cabeEn(pactada, leerHorario(horario.cita.texto))

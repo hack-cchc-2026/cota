@@ -60,7 +60,7 @@ function revisar(cambios: Partial<Entrada> = {}) {
           contratista_rut: '77153294-2',
           obra: 'Edificio Torre B',
           faena: 'Pintura',
-          horario: 'de lunes a jueves de 8:00 a 17:30 horas y los viernes de 8:00 a 16:00 horas',
+          horario_obra: 'de lunes a jueves de 8:00 a 17:30 horas y los viernes de 8:00 a 16:00 horas',
           fecha_inicio: '2027-01-01',
           fecha_termino: '2027-04-30',
         }),

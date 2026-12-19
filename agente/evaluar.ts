@@ -20,7 +20,7 @@ export async function evaluar(contexto: Contexto, asignacionId: string) {
   // Vienen del más nuevo al más antiguo: si hay dos contratos, vale el último.
   const documentos = asignacion.documentos.map((d) => ({
     documentoId: d.id,
-    papel: d.papel ?? (d.tipo === 'papel_legajo' ? d.nombre : null),
+    papel: d.tipo === 'papel_legajo' ? `${d.papel ?? ''} ${d.nombre}` : d.papel,
     ficha: d.lectura ? FichaTrabajador.parse(d.lectura) : null,
   }))
   const leidos = documentos.flatMap(({ documentoId, ficha }) =>
