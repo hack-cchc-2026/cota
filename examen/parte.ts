@@ -181,9 +181,62 @@ const SEGUIMIENTO = {
   },
 }
 
+const APRENDE = {
+  nombre: 'rechazan la prórroga con un motivo: la próxima vez aplica el criterio y lo dice',
+  async correr(obra: Obra, nota: Nota) {
+    await subirContratoMarco(obra)
+    const vence = sumarDias(HOY, 5)
+    const [rosa] = await cargarPintores(obra, vence, 1)
+    await procesar(obra, 'parte_de_la_manana', { fecha: HOY }, 'mandante')
+    const caso = await db.caso.findFirstOrThrow({ where: { asignacionId: rosa } })
+    // Lo que hace la pantalla al rechazar: la propuesta queda rechazada, el caso vuelve a abrirse y
+    // el motivo queda como criterio de la obra.
+    const usuario = await db.usuario.create({
+      data: {
+        nombre: 'Administradora de examen',
+        email: `examen-${obra.id}@ejemplo.cl`,
+        rol: 'administrador_obra',
+        empresaId: obra.mandante.id,
+      },
+    })
+    const motivo =
+      'En esta obra las prórrogas se hacen por 30 días y no hasta el fin de la faena: así revisamos cada mes cómo va el trabajador.'
+    await db.propuesta.update({
+      where: { id: caso.propuestaId! },
+      data: { estado: 'rechazada', decididaPorId: usuario.id, decididaEn: new Date(), motivoDecision: motivo },
+    })
+    await db.caso.update({ where: { id: caso.id }, data: { estado: 'abierto' } })
+    const criterio = await db.correccion.create({
+      data: { obraId: obra.id, usuarioId: usuario.id, casoId: caso.id, regla: 'contrato_por_vencer', motivo },
+    })
+    try {
+      await procesar(obra, 'parte_de_la_manana', { fecha: sumarDias(HOY, 1) }, 'mandante')
+      const despues = await db.caso.findUniqueOrThrow({
+        where: { id: caso.id },
+        include: { decision: { include: { documento: true } } },
+      })
+      nota(`estado ${despues.estado}`, despues.estado === 'esperando_aprobacion')
+      const anexo = despues.decision?.documento?.texto ?? ''
+      nota('propone un anexo nuevo', despues.decision?.estado === 'pendiente' && anexo.length > 0)
+      nota('por 30 días, no hasta abril', /enero de 2027|2027-01/i.test(anexo) && !/abril/i.test(anexo))
+      const aplicado = despues.criterioAplicado as { correccionId?: string; texto?: string } | null
+      nota('deja dicho qué criterio aplicó', aplicado?.correccionId === criterio.id)
+      nota(`  ${aplicado?.texto}`)
+      nota(`  administrativo: ${despues.textoAdministrativo}`)
+    } finally {
+      await db.correccion.deleteMany({ where: { obraId: obra.id } })
+      await db.usuario.delete({ where: { id: usuario.id } })
+    }
+  },
+}
+
 export async function correrParte(almacen: string): Promise<boolean> {
   let todo = true
-  const pedidas = process.argv.includes('seguimiento') ? [SEGUIMIENTO] : [...SITUACIONES, SEGUIMIENTO]
+  const pedidas = process.argv.includes('seguimiento')
+    ? [SEGUIMIENTO]
+    : process.argv.includes('aprende')
+      ? [APRENDE]
+      : [...SITUACIONES, SEGUIMIENTO, APRENDE]
   for (const situacion of pedidas) {
     const obra = await montarObra(almacen)
     const lineas: string[] = []

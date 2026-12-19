@@ -77,6 +77,9 @@ async function revisarMarco(evento: Parte, contratoMarcoId: string): Promise<Sal
   if (porAbrir.length === 0 && plan.seguir.length === 0) return { estado: 'terminado', vueltas: 0 }
 
   const { marco } = contexto
+  // Los criterios van en el pedido: lo que una persona corrigió no puede depender de que el modelo
+  // se acuerde de consultarlo.
+  const criterios = await correccionesDeLaObra.ejecutar({}, contexto)
   const resumenDe = (c: (typeof casos)[number]) => ({
     clave: c.clave,
     titulo: c.titulo,
@@ -98,6 +101,7 @@ async function revisarMarco(evento: Parte, contratoMarcoId: string): Promise<Sal
       constructora: marco.obra.mandante.razonSocial,
       contratista: marco.contratista.razonSocial,
       faena: marco.faena,
+      criteriosDeLaObra: criterios,
       situaciones: porAbrir.map(({ evidencias: _, ...s }) => ({
         ...s,
         // Si el caso ya existía (por ejemplo, rechazaron la propuesta), lo que pasó hasta ahora.
