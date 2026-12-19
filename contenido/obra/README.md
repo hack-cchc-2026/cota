@@ -38,8 +38,12 @@ caso (las líneas `esperado:`, `Trabajador:`, la lista de papeles, «La jornada 
 
 ### Chat técnico: qué falta para conectarlo de verdad (para después del Hack)
 
-Hoy el chat se muestra con una maqueta suelta: `docs/maqueta-chat/index.html`. No toca la
-plataforma ni la base de datos. Los mensajes están como datos en `chat-mensajes.json`.
+Hoy hay dos cosas. En la plataforma, un chat de solo lectura (`app/_ui/Chat.tsx`,
+`lib/avisos/chat.ts`, `app/api/chat/`): muestra los avisos que el agente ya guarda, queda
+siempre abierto a la derecha y avisa en el título de la pestaña cuando llega algo nuevo.
+No cambió el modelo de datos. Y la maqueta suelta, `docs/maqueta-chat/index.html`, que
+muestra el chat completo con mensajes simulados; sus mensajes están como datos en
+`chat-mensajes.json`.
 
 Lo que ya existe en el código, por lo que se alcanzó a leer (no se revisó todo): los
 avisos del agente (`Aviso`), los plazos `sin_asistencia`, `sin_ficha`, `papel_por_vencer`,
