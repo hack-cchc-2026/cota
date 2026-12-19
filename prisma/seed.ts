@@ -1,9 +1,9 @@
 import "dotenv/config";
-import { createHmac } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { db } from "@/lib/db";
 import { citaExiste, estadoSegun, formatearRut } from "@/lib/reglas";
+import { codigoDeEnlace as enlace } from "@/lib/sesion/firma";
 import {
   Estado,
   FichaContratoMarco,
@@ -288,12 +288,6 @@ function leerMarco(texto: string): FichaContratoMarco {
 const dia = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const momento = (iso: string) => new Date(`${iso}-03:00`);
 
-/** Código del enlace personal: estable entre cargas, pero distinto en cada instalación. */
-function enlace(trabajadorId: string): string {
-  const secreto = process.env["SESSION_SECRET"] || "solo-para-desarrollo-local";
-  return createHmac("sha256", secreto).update(trabajadorId).digest("base64url").slice(0, 24);
-}
-
 async function vaciar() {
   const url = new URL(process.env["DATABASE_URL"] ?? "");
   const esLocal = ["localhost", "127.0.0.1", "::1"].includes(url.hostname);
@@ -302,6 +296,11 @@ async function vaciar() {
       `La base está en ${url.hostname}, no en este computador. Este comando borra todo antes de cargar: ` +
         "si de verdad quieres eso, corre `pnpm db:seed --borrar-todo`.",
     );
+  }
+  // Los enlaces de los trabajadores salen de SESSION_SECRET: con el valor de desarrollo,
+  // que está en el repositorio, cualquiera podría calcularlos.
+  if (!esLocal && !process.env["SESSION_SECRET"]) {
+    throw new Error("Falta SESSION_SECRET. Para cargar una base que no es local hay que definirla.");
   }
   const tablas = await db.$queryRaw<{ tablename: string }[]>`
     select tablename from pg_tables where schemaname = 'public'`;
@@ -608,10 +607,10 @@ async function main() {
   for (const usuario of await db.usuario.findMany({ orderBy: { creadoEn: "asc" } })) {
     console.log(`    ${usuario.rol.padEnd(20)} ${usuario.email}`);
   }
-  console.log("  Enlace personal de dos trabajadores (código):");
+  console.log("  Enlace personal de dos trabajadores:");
   for (const id of ["caso-01", "invitado"]) {
     const trabajador = await db.trabajador.findUniqueOrThrow({ where: { id } });
-    console.log(`    ${trabajador.nombre.padEnd(22)} ${trabajador.enlace}`);
+    console.log(`    ${trabajador.nombre.padEnd(22)} /t/${trabajador.enlace}`);
   }
 }
 
