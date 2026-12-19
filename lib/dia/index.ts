@@ -7,6 +7,7 @@ import { estadoDelDia, resumirDia, type EstadoDelDia } from "./cruce";
 import { abreLaObra } from "./trabajo";
 
 export * from "./cruce";
+export * from "./marcas";
 export * from "./fallas";
 export * from "./trabajo";
 
@@ -353,6 +354,7 @@ export async function asistenciaDelDia(ver: Alcance, fecha: string, obraId?: str
     obras,
     obra,
     fecha,
+    conectadaEn: obra.asistenciaConectadaEn,
     hojas,
     contratistas,
     sinContratista,

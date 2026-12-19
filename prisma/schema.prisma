@@ -72,6 +72,8 @@ model Obra {
   mandante   Empresa  @relation(fields: [mandanteId], references: [id])
   nombre     String
   direccion  String?
+  // Desde cuándo el sistema de asistencia de la obra manda sus marcas solo. Vacío: no está conectado.
+  asistenciaConectadaEn DateTime?
   creadaEn   DateTime @default(now())
 
   usuarios       Usuario[]

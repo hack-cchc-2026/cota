@@ -12,7 +12,8 @@ import { FORMATOS_ACEPTADOS } from "@/lib/documentos";
 import { alcance, puede } from "@/lib/permisos";
 import { fechaEnChile, fechaLarga } from "@/lib/reglas";
 import { exigirUsuario } from "@/lib/sesion";
-import { quitarAsistencia, subirAsistencia } from "./acciones";
+import { claveDeAsistencia } from "@/lib/sesion/firma";
+import { conectarAsistencia, quitarAsistencia, simularMarcas, subirAsistencia } from "./acciones";
 import { ElegirDia } from "./Dia";
 import { cruceEnFrase, Personas } from "./Personas";
 
@@ -44,6 +45,7 @@ export default async function AsistenciaDelDia({ searchParams }: PageProps<"/asi
   const { obra, hojas, contratistas, sinContratista, deLasHojas, resumen } = dia;
   const mensaje = mensajeDeFalla(falla);
   const puedeSubir = puede(sesion.quien, "cargar_asistencia");
+  const puedeConectar = puede(sesion.quien, "conectar_asistencia");
   // A un contratista sin nadie habilitado ni nadie en la obra no se le espera ficha.
   const seEspera = (c: (typeof contratistas)[number]) => c.habilitados > 0 || c.personas.length > 0;
 
@@ -153,11 +155,43 @@ export default async function AsistenciaDelDia({ searchParams }: PageProps<"/asi
               <div className="flex-1">
                 <h3 className="font-medium">Conectar el sistema de asistencia de la obra</h3>
                 <p className="mt-0.5 text-15 text-texto-suave">
-                  Las marcas llegan solas cada día, sin subir nada. En esta demostración la conexión no está activa:
-                  mientras tanto se usa el archivo que exporta el sistema.
+                  Las marcas del torniquete o del reloj llegan solas cada día, sin subir nada.
                 </p>
               </div>
-              <Estado punto="border-[1.5px] border-texto-tenue">Sin conectar</Estado>
+              {dia.conectadaEn ? (
+                <>
+                  <Estado punto="bg-bien">{`Conectado desde ${momentoCorto(dia.conectadaEn)}`}</Estado>
+                  {puedeConectar && (
+                    <>
+                      <details className="w-full text-15">
+                        <summary className="cursor-pointer text-primario">Datos para el sistema de la obra</summary>
+                        <p className="mt-2 text-texto-suave">Dirección a la que manda las marcas:</p>
+                        <p className="break-all font-mono text-13">POST /api/asistencia?obra={obra.id}</p>
+                        <p className="mt-2 text-texto-suave">Clave, en la cabecera Authorization: Bearer</p>
+                        <p className="break-all font-mono text-13">{claveDeAsistencia(obra.id)}</p>
+                      </details>
+                      <div className="flex flex-wrap gap-2">
+                        <form action={simularMarcas.bind(null, obra.id, fecha)}>
+                          <button className={boton("secundario", "chico")}>Simular las marcas de este día</button>
+                        </form>
+                        <form action={conectarAsistencia.bind(null, obra.id, false)}>
+                          <button className={boton("fantasma", "chico")}>Desconectar</button>
+                        </form>
+                      </div>
+                      <p className="text-13 text-texto-suave">
+                        En esta demostración no hay un torniquete de verdad: la simulación manda una marca por cada persona
+                        con ingreso aprobado, por el mismo camino.
+                      </p>
+                    </>
+                  )}
+                </>
+              ) : puedeConectar ? (
+                <form action={conectarAsistencia.bind(null, obra.id, true)}>
+                  <button className={boton("secundario")}>Conectar</button>
+                </form>
+              ) : (
+                <Estado punto="border-[1.5px] border-texto-tenue">Sin conectar</Estado>
+              )}
             </li>
           </ul>
         </section>

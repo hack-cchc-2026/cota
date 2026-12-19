@@ -189,6 +189,7 @@ const ACCIONES = {
   corregir_veredicto: ["administrador_obra", "administrativo_obra"],
   aprobar_ingreso: ["administrativo_obra"],
   cargar_asistencia: ["administrativo_obra"],
+  conectar_asistencia: ["administrador_obra", "administrativo_obra"],
   cargar_trabajador: ["contratista"],
   cerrar_ficha_del_dia: ["contratista"],
   enviar_a_firma: ["contratista"],
