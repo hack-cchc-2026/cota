@@ -33,7 +33,7 @@ const FIRMANTE: Record<string, string> = { trabajador: "trabajador", empleador: 
 export async function GET(_pedido: Request, { params }: RouteContext<"/legajo/[id]/respaldo">) {
   const noExiste = new Response("No existe o no lo puedes ver.", { status: 404 });
   const sesion = await sesionActual();
-  if (sesion?.quien.tipo !== "usuario" || sesion.quien.rol === "contratista") return noExiste;
+  if (sesion?.quien.tipo !== "usuario" || sesion.quien.rol === "contratista" || sesion.quien.rol === "portero") return noExiste;
   const ver = alcance(sesion.quien);
   const { id } = await params;
 

@@ -30,7 +30,7 @@ test('el 31 libre que se recupera un sábado: fuera del horario y la semana pasa
   ])
   const semana = r.puntos.find((p) => p.clave === 'sobre_jornada_semanal')!
   assert.match(semana.detalle!, /suma 41 horas.*llega a 49\.5/)
-  assert.equal(semana.porConfirmar, true)
+  assert.equal(semana.porConfirmar, reglas.puntos.find((p) => p.clave === semana.clave)!.por_confirmar)
 })
 
 test('recuperar en domingo o en una fecha pasada se marca', () => {

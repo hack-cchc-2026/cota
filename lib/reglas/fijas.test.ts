@@ -239,6 +239,12 @@ test('una faena en altura exige el examen vigente', () => {
   assert.deepEqual(revisar({ contrato, otros: [renovado[1]!], hoy: '2027-08-01' }), no)
 })
 
+test('un examen de altura vencido deja observado aunque la función no sea en altura', () => {
+  const contrato = con({ funcion: 'Pintor de interiores' })
+  assert.deepEqual(revisar({ contrato, otros: [acreditado('examen_altura', '2026-11-30')] }).hallazgos, ['examen_altura:observado'])
+  assert.deepEqual(revisar({ contrato, otros: [acreditado('examen_altura', '2027-06-30')] }), LIMPIO)
+})
+
 test('el permiso se pide solo a quien lo necesita', () => {
   const base = con({})
   const contrato = { ...base, ficha: { ...base.ficha, exigePermiso: true } }

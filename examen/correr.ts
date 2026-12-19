@@ -8,8 +8,12 @@ import { correrCierre } from './cierre'
 import { cargarCasos, cargarPropuestos, type Caso } from './casos'
 import { correrMarcoYReloj } from './marco'
 import { borrarObra, montarObra, procesar, subir, subirContratoMarco, type Obra } from './obra'
+import { correrCarpeta } from './carpeta'
 import { correrConsulta } from './consulta'
 import { correrDesvinculacion } from './desvinculacion'
+import { correrIniciativas } from './iniciativas'
+import { correrLiberar } from './liberar'
+import { correrMediar } from './mediar'
 import { correrMensaje } from './mensaje'
 import { correrParte } from './parte'
 import { correrPlazos } from './plazos'
@@ -19,6 +23,11 @@ import { correrPlazos } from './plazos'
 // situaciones del control diario, pnpm examen cierre para las del cierre de mes o pnpm examen plazos
 // para cuando el contratista no responde. Con pnpm examen propuestos corren los casos que todavía no
 // cuentan para el puntaje.
+//
+// Por defecto corre con un modelo de mentira, que no llama a la API: lo que necesita el modelo falla
+// sin gastar. Para usar el de verdad, de a una prueba: pnpm examen --modelo-real 05, o
+// pnpm examen --modelo-real parte. Lo que lee el modelo de verdad queda en examen/lecturas/ y las
+// pasadas siguientes lo usan sin llamarlo.
 
 async function rendir(obra: Obra, caso: Caso) {
   const inicio = Date.now()
@@ -101,7 +110,18 @@ async function correrPropuestos(almacen: string): Promise<boolean> {
 }
 
 async function main() {
-  const pedidos = process.argv.slice(2)
+  const real = process.argv.includes('--modelo-real')
+  const pedidos = process.argv.slice(2).filter((pedido) => pedido !== '--modelo-real')
+  const variosCasos = pedidos.filter((pedido) => /^\d+$/.test(pedido)).length > 1
+  if (real && (pedidos.length === 0 || pedidos[0] === 'propuestos' || variosCasos)) {
+    throw new Error('Con --modelo-real se corre una sola prueba: un caso (05) o un nombre (parte).')
+  }
+  // Las lecturas quedan grabadas: después de una pasada real, el examen las usa sin llamar al modelo.
+  process.env['LECTURAS_GRABADAS'] ??= path.join(process.cwd(), 'examen', 'lecturas')
+  if (!real) {
+    process.env['MODELO_DE_MENTIRA'] = '1'
+    console.log('Modelo de mentira: no se llama a la API. Lo que necesita el modelo va a fallar.')
+  }
   const almacen = await mkdtemp(path.join(tmpdir(), 'examen-'))
   process.env['ALMACEN_DIR'] = almacen
   try {
@@ -118,8 +138,16 @@ async function main() {
               ? await correrConsulta(almacen)
               : pedidos[0] === 'desvinculacion'
               ? await correrDesvinculacion(almacen)
+              : pedidos[0] === 'carpeta'
+              ? await correrCarpeta(almacen)
+              : pedidos[0] === 'liberar'
+              ? await correrLiberar(almacen)
+              : pedidos[0] === 'mediar'
+              ? await correrMediar(almacen)
               : pedidos[0] === 'mensaje'
               ? await correrMensaje(almacen)
+              : pedidos[0] === 'iniciativas'
+              ? await correrIniciativas(almacen)
               : pedidos[0] === 'parte'
               ? await correrParte(almacen)
               : pedidos[0] === 'propuestos'

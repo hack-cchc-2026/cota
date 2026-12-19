@@ -25,12 +25,12 @@ updated: 2026-12-19
 | 1. Reducir el riesgo legal | Cuándo retener, cuánto, pagar al trabajador o a la AFP, liberar. Prórroga y desvinculación sin errores (contrato que se vuelve indefinido, licencia, aviso, finiquito). | `lib/reglas/retencion.ts`, `contenido/legal/retencion.md` (PR #3); `desvinculacion.json` y `lib/reglas/parte.ts` (PR #1 y #2) |
 | 2. Pagar solo lo que está en regla | La regla devuelve la decisión antes de cada pago: retener, suspender por contrato, pagar o revisar. Tres preguntas obligatorias antes de aprobar el pago. | `retencion.md`, secciones 3 y 6 bis |
 | 3. Ahorrar horas | Lista de documentos en tres niveles: el agente pide primero los imprescindibles y solo ante una diferencia pide el resto. | `documentos-derecho-de-informacion.md` (PR #1) |
-| 4. Control en una vista | **Semáforo por contratista**, calculado por la regla: rojo (actuar antes de pagar), amarillo (falta un papel o revisar), verde (acreditó). Alertas al leer el correo de la DT. | `decidirRetencion(...).semaforo` (PR #3) |
+| 4. Control en una vista | El **semáforo por contratista** ya existe en `lib/semaforo/` (plataforma). Revisé sus fundamentos: retención vigente = pagar lo retenido; F30-1 vencido = retener o no tramitar (cl. 5.2); contrato vencido = se vuelve indefinido (art. 159 n.º 4); examen vencido = deber directo de seguridad (art. 183-E). Falta la alerta por correo de la DT. | `lib/semaforo/reglas.ts` (PR #3) |
 | 5. Preparado ante una fiscalización | Registro de cada retención con su artículo, monto, comprobante de pago al acreedor, respuestas antes del pago (quién y cuándo) y notificaciones de la DT. | `retencion.md`, secciones 5 y 6 bis |
 
 ## 3. Lo que esto cambia en el producto
 
-- **Semáforo:** lo calcula el código, no el modelo, con la misma regla de la retención.
+- **Semáforo:** un solo semáforo, el de `lib/semaforo/`. Propuesta: que su regla de retención vigente distinga lo retenido **pagado con comprobante** de lo retenido sin pagar (hoy `Medidas` no lo distingue).
 - **Cierre de mes:** antes de aprobar, las 3 preguntas y la decisión con su fundamento.
 - **Correo de la DT:** el agente lee lo que la constructora reenvía (art. 508: la DT notifica por correo y se entiende notificada al tercer día hábil) y alerta.
 - **Contrato marco:** la cláusula de aviso del contratista y la cláusula quinta n.º 2 son las que dan título para suspender el pago completo.

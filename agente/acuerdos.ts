@@ -92,7 +92,7 @@ export async function seguirAcuerdos(evento: Extract<Evento, { tipo: 'parte_de_l
         where: { id: caso.id },
         data: {
           plazo: new Date(`${nuevoPlazo}T00:00:00Z`),
-          siguientePaso: `Le aviso al administrador de obra que ${contratista.razonSocial} no ha confirmado.`,
+          siguientePaso: `Aviso al administrador de obra de que ${contratista.razonSocial} no ha confirmado.`,
         },
       })
       await paso(caso.id, 'recordar', `${contratista.razonSocial} no confirmó a tiempo: se lo recordé y le di hasta el ${fechaLarga(nuevoPlazo)}.`, evento.id)

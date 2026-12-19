@@ -115,6 +115,7 @@ export const ORDEN: Record<Rol, Consecuencia[]> = {
   administrador_obra: ["no_entra", "falta", "por_aprobar", "en_revision", "sin_documentos", "rechazado", "en_obra"],
   administrativo_obra: ["por_aprobar", "no_entra", "falta", "en_revision", "sin_documentos", "rechazado", "en_obra"],
   contratista: ["no_entra", "falta", "sin_documentos", "en_revision", "por_aprobar", "rechazado", "en_obra"],
+  portero: ["no_entra", "en_obra", "por_aprobar", "en_revision", "falta", "sin_documentos", "rechazado"],
 };
 
 // De listo a pendiente a sin nada: el orden en que se lee la barra de la obra.
@@ -122,3 +123,18 @@ export const EN_LA_BARRA: Consecuencia[] = ["en_obra", "por_aprobar", "en_revisi
 
 export const esConsecuencia = (clave: unknown): clave is Consecuencia =>
   typeof clave === "string" && clave in CONSECUENCIA;
+
+/**
+ * Hay documentos nuevos y la última revisión no terminó. No es «en revisión»: nadie los está
+ * leyendo hasta que alguien pida intentarlo de nuevo.
+ */
+export const REVISION_DETENIDA: Textos = {
+  nombre: "Revisión detenida",
+  titulo: "Revisión detenida",
+  punto: "bg-mal",
+  barra: "bg-mal",
+  sigue: (rol) =>
+    `El agente no terminó de revisar los documentos nuevos. Quedaron guardados: no hace falta subirlos otra vez.${
+      deContratista(rol) ? "" : " Se le puede pedir que lo intente de nuevo."
+    }`,
+};

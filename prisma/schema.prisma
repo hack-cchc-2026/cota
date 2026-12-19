@@ -42,6 +42,8 @@ enum Rol {
   administrador_obra
   administrativo_obra
   contratista
+  // De la constructora, puesto en una obra: solo pregunta si alguien puede entrar.
+  portero
 }
 
 model Usuario {
@@ -650,6 +652,8 @@ enum TipoPropuesta {
   amonestacion
   multa
   retencion
+  // Devolver lo retenido cuando el contratista regularizó. La decide el administrador de obra.
+  liberacion
 }
 
 enum EstadoPropuesta {
@@ -687,6 +691,13 @@ model Propuesta {
   motivoDecision String?
   creadaEn       DateTime  @default(now())
   caso           Caso?
+
+  // Una retención aprobada sigue retenida hasta que una persona aprueba liberarla.
+  liberadaEn DateTime?
+  // En una propuesta de liberación: la retención que devuelve.
+  liberaId   String?
+  libera     Propuesta?  @relation("Liberacion", fields: [liberaId], references: [id])
+  liberacion Propuesta[] @relation("Liberacion")
 
   @@index([obraId, estado])
   @@index([asignacionId])
@@ -845,6 +856,9 @@ model PasoCaso {
   eventoId  String?
   // Un evento reintentado no repite el paso.
   clave     String?       @unique
+  // «mandante» o «contratista» si el paso lo lee solo ese lado (el motivo de un rechazo, por
+  // ejemplo); vacío si lo leen los dos.
+  soloPara  String?
   creadoEn  DateTime      @default(now())
 
   @@index([casoId])
@@ -853,6 +867,36 @@ model PasoCaso {
 model Latido {
   id      String   @id
   vistoEn DateTime
+}
+
+// Una meta que declara el contratista: «el lunes 22 entran 5 pintores a la obra». El agente arma
+// el plan desde la fecha hacia atrás y persigue lo que falta con casos. Lleva solo ids, sin
+// relaciones, para no tocar las demás tablas.
+model Meta {
+  id              String    @id @default(cuid())
+  obraId          String
+  contratoMarcoId String
+  // El día en que tienen que entrar.
+  fecha           DateTime  @db.Date
+  cantidad        Int
+  faena           String
+  // Las asignaciones que cuentan para la meta. Pueden ser menos que la cantidad: faltan sus datos.
+  asignaciones    String[]
+  // activa, cumplida, incompleta o retirada.
+  estado          String    @default("activa")
+  declaradaPorId  String
+  // Lo que redactó el agente en su última revisión.
+  plan            String?
+  alternativa     String?
+  // La alternativa que propuso el agente, con la forma de Alternativa de lib/metas.
+  alternativaPropuesta Json?
+  // Cómo estaba cada persona en la última revisión, para avisar solo lo que cambió.
+  seguimiento     Json?
+  revisadaEn      DateTime?
+  creadoEn        DateTime  @default(now())
+  actualizadoEn   DateTime  @updatedAt
+
+  @@index([contratoMarcoId, estado])
 }
 
 enum EstadoPermisoAgente {
@@ -870,6 +914,8 @@ enum EstadoPermisoAgente {
 model PermisoDelAgente {
   id     String              @id @default(cuid())
   obraId String
+  // La propuesta la decide un contratista para su propia gente: el permiso es de su contrato marco.
+  contratoMarcoId String?
   // `<tipo de caso>:<acción>`, por ejemplo `contrato_por_vencer:enviar_a_firma`.
   clase  String
   estado EstadoPermisoAgente
@@ -883,6 +929,7 @@ model PermisoDelAgente {
   motivoRetiro  String?
 
   @@index([obraId, clase])
+  @@index([contratoMarcoId, clase])
 }
 
 // ───────── La semana del agente: rinde cuentas de lo que hizo ─────────
@@ -912,4 +959,36 @@ model ResumenSemanal {
   creadoEn      DateTime @default(now())
 
   @@index([paraEmpresaId, obraId, creadoEn])
+}
+
+// ───────── Portería: quién preguntó por quién en la puerta de la obra ─────────
+
+// Cada pregunta del portero, con lo que se le respondió. Una pregunta autorizada es además la
+// entrada del día de esa persona: una fuente de asistencia que no depende del contratista.
+// Los ids van sin relación para no tocar las tablas de otros.
+model ConsultaPorteria {
+  id            String   @id @default(cuid())
+  obraId        String
+  usuarioId     String
+  // El día en Chile, para cruzar después con la ficha diaria.
+  fecha         DateTime @db.Date
+  // Lo que se dijo o se escribió, tal cual, y si llegó por «voz» o «escrito».
+  pregunta      String
+  via           String
+  // autorizado, no_autorizado, no_registrado, no_encontrado o ambiguo.
+  resultado     String
+  // La frase general que oyó el portero, sin datos personales.
+  motivo        String
+  // Lo que respondió la voz, completo.
+  respuesta     String
+  rut           String?
+  nombre        String?
+  asignacionId  String?
+  contratistaId String?
+  // Solo cuando entró: es su entrada del día.
+  entro         Boolean  @default(false)
+  creadaEn      DateTime @default(now())
+
+  @@index([obraId, fecha])
+  @@index([asignacionId])
 }

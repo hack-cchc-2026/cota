@@ -4,6 +4,7 @@ export const NOMBRE_DE_ROL: Record<Rol, string> = {
   administrador_obra: "Administrador de obra",
   administrativo_obra: "Administrativo de obra",
   contratista: "Contratista",
+  portero: "Portería",
 };
 
 export const NOMBRE_DE_VEREDICTO: Record<EstadoVeredicto, string> = {

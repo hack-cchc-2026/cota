@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CONSECUENCIA, consecuenciaDe, type Consecuencia } from "@/app/_ui/consecuencia";
+import { CONSECUENCIA, consecuenciaDe, REVISION_DETENIDA, type Consecuencia } from "@/app/_ui/consecuencia";
 import { Dialogo } from "@/app/_ui/Dialogo";
 import { cargarActividad } from "@/app/_ui/Actividad";
 import { areaDeTexto, boton, campo, cx, enlace, rotulo } from "@/app/_ui/estilos";
@@ -20,11 +20,13 @@ import { Marco } from "@/app/_ui/Marco";
 import { Copiar } from "@/app/_ui/Copiar";
 import { Aviso, Encabezado, Vacio } from "@/app/_ui/Pagina";
 import { Estado as Punto, Veredicto } from "@/app/_ui/Veredicto";
+import { mensajeDeFalla } from "@/lib/casos/fallas";
 import { alcance, puede } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
 import { Estado } from "@/lib/tipos";
 import { corregirVeredicto, decidirIngreso, reintentarRevision, renovarEnlace, retirarIngreso } from "./acciones";
 import { cargarLegajo, fichaDe } from "./datos";
+import { Desvincular } from "./Desvincular";
 import { FALLAS, type Falla } from "./fallas";
 import { ParaCorregir, pideAnexo } from "./ParaCorregir";
 import { Subir } from "./Subir";
@@ -35,7 +37,7 @@ import { estaEnRevision } from "@/lib/revision";
 // Una ausencia que la descripción del hallazgo ya nombra no se repite debajo.
 const yaDicho = (descripcion: string, falta: string) => descripcion.toLowerCase().includes(falta.toLowerCase());
 
-const INICIO = { administrador_obra: "Trabajadores", administrativo_obra: "Trabajadores", contratista: "Mi gente" } as const;
+const INICIO = { administrador_obra: "Trabajadores", administrativo_obra: "Trabajadores", contratista: "Mi gente", portero: "Trabajadores" } as const;
 
 // Las pestañas del visor: primero lo del trabajador, al final el contrato marco con que se cruza.
 const ORDEN_DE_PESTANA: Record<string, number> = { contrato_trabajo: 0, anexo: 1, papel_legajo: 2, contrato_marco: 5 };
@@ -69,7 +71,8 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
     documentos.find((documento) => documento.tipo === "contrato_trabajo") ??
     documentos[0];
   const ficha = elegido ? fichaDe(elegido) : null;
-  const falla = typeof consulta.falla === "string" && consulta.falla in FALLAS ? FALLAS[consulta.falla as Falla] : null;
+  const falla =
+    typeof consulta.falla === "string" && consulta.falla in FALLAS ? FALLAS[consulta.falla as Falla] : mensajeDeFalla(consulta.falla);
 
   const enRevision = estaEnRevision(asignacion);
   // Lo que pasó con este legajo según la bitácora. El contratista no ve la bitácora de la obra.
@@ -90,7 +93,12 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
   const version = `${asignacion.veredicto}-${asignacion.ingreso}-${asignacion.correcciones.length}`;
   // Arriba va lo que su estado significa para entrar a la obra; el veredicto es la razón.
   const estado = consecuenciaDe({ ...asignacion, enRevision, documentos: asignacion.documentos.filter(({ origen }) => origen === "subido") });
-  const consecuencia = CONSECUENCIA[estado];
+  // Si la última revisión falló, los documentos nuevos no los está leyendo nadie.
+  const detenida = enRevision && Boolean(revision?.noTermino);
+  const consecuencia = detenida ? REVISION_DETENIDA : CONSECUENCIA[estado];
+  const sinRevisar = asignacion.documentos
+    .filter(({ origen, creadoEn }) => origen !== "redactado" && (!asignacion.veredictoEn || creadoEn > asignacion.veredictoEn))
+    .reduce<Date | null>((ultimo, { creadoEn }) => (!ultimo || creadoEn > ultimo ? creadoEn : ultimo), null);
   const esContratista = quien.rol === "contratista";
   // Un documento citado por un problema lleva una marca en su ficha del visor.
   const observados = new Set(
@@ -176,6 +184,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
             <button className={boton("secundario")}>Aprobar ingreso</button>
           </form>
         )}
+        {esContratista && <Desvincular asignacionId={asignacion.id} trabajador={trabajador.nombre} falla={falla} />}
         {esContratista && <Subir asignacionId={asignacion.id} trabajador={trabajador.nombre} documentos={documentos} pideAnexo={pideAnexo(hallazgos)} />}
         {asignacion.ingreso === "aprobado" && puede(quien, "aprobar_ingreso") && (
           <Dialogo
@@ -203,7 +212,10 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
       )}
       {revision?.noTermino && (
         <Aviso tono="mal" className="mt-6">
-          <p>El agente no pudo terminar de revisar estos documentos. No hace falta subirlos otra vez.</p>
+          <p>
+            El agente no pudo terminar de revisar los documentos que se subieron
+            {sinRevisar ? ` el ${momentoCorto(sinRevisar)}` : ""}. Quedaron guardados: no hace falta subirlos otra vez.
+          </p>
           <form action={reintentarRevision.bind(null, asignacion.id)} className="mt-3">
             <button className={boton("secundario")}>Pedirle que revise de nuevo</button>
           </form>
@@ -254,7 +266,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
 
         {esContratista ? (
           <div className="grid min-w-0 content-start gap-4">
-            <ParaCorregir legajo={legajo} consecuencia={estado} enRevision={enRevision} cita={cita} elegido={elegido} />
+            <ParaCorregir legajo={legajo} consecuencia={estado} enRevision={enRevision} detenida={detenida} cita={cita} elegido={elegido} />
             {historiaDelLegajo}
             {enlacePersonal}
           </div>
@@ -264,7 +276,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
             className={cx(
               TARJETA,
               "relative before:absolute before:inset-y-0 before:left-0 before:w-[3px]",
-              puedeDecidir ? "before:bg-primario" : MARCA[estado],
+              puedeDecidir ? "before:bg-primario" : detenida ? "before:bg-mal" : MARCA[estado],
             )}
           >
             <h2 className="text-22 font-medium">

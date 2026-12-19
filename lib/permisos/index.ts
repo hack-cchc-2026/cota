@@ -38,6 +38,7 @@ const NADA = { id: { in: [] as string[] } };
  */
 export function alcance(quien: Quien) {
   if (quien.tipo === "trabajador") return deTrabajador(quien.trabajadorId);
+  if (quien.tipo === "usuario" && quien.rol === "portero") return dePorteria(quien.empresaId, quien.usuarioId);
   if (quien.rol === "contratista") {
     return deContratista(quien.empresaId, quien.tipo === "parte" ? quien.obraId : null);
   }
@@ -96,7 +97,9 @@ function deMandante(empresaId: string, obra: Prisma.ObraWhereInput) {
     // La carpeta es el trabajo del contratista para ordenar a su gente: la constructora ve el
     // resultado en cada legajo, no los archivos sueltos.
     carpetas: NADA,
-    correcciones: { obra },
+    // Lo que escribió el contratista al rechazar o al mover un archivo es de su lado: la
+    // constructora ve los criterios que pusieron sus propias personas.
+    correcciones: { obra, usuario: { rol: { not: "contratista" } } },
     propuestas: { obra },
     // Ve que un contratista recibió un aviso, salvo lo que el trabajador le escribió a su
     // empleador: que mandó su solicitud o que no está de acuerdo con un documento.
@@ -110,9 +113,49 @@ function deMandante(empresaId: string, obra: Prisma.ObraWhereInput) {
     cierresMes: { asignacion: { contratoMarco } },
     // Lo que el trabajador hizo con su solicitud y sus datos de contratación es entre él y su
     // empleador: el mandante no ve esos datos, y tampoco el hecho.
-    bitacora: { obra, accion: { notIn: [...ENTRE_TRABAJADOR_Y_EMPLEADOR] } },
+    bitacora: {
+      obra,
+      accion: { notIn: [...ENTRE_TRABAJADOR_Y_EMPLEADOR] },
+      // El rechazo del contratista lleva su motivo, que es solo de su lado.
+      NOT: { accion: "rechazar_caso", usuario: { is: { rol: "contratista" } } },
+    },
     // La solicitud, los consentimientos y los datos de previsión, salud y banco son entre
     // el trabajador y su empleador.
+    solicitudes: NADA,
+    consentimientos: NADA,
+    datosContratacion: NADA,
+  } satisfies Filtros;
+}
+
+/**
+ * El portero de una obra: sabe quién está cargado para entrar y nada más. Ve el nombre y el
+ * RUT de la gente de sus obras para responder en la puerta, nunca sus documentos, contratos,
+ * sueldos, casos ni avisos. Las consultas de la portería leen solo esos campos.
+ */
+function dePorteria(empresaId: string, usuarioId: string) {
+  const obra: Prisma.ObraWhereInput = { mandanteId: empresaId, usuarios: { some: { id: usuarioId } } };
+  const asignaciones: Prisma.AsignacionWhereInput = {
+    contratoMarco: { obra },
+    OR: [{ solicitud: null }, { solicitud: { estado: "aceptada" } }],
+  };
+  return {
+    empresas: { id: empresaId },
+    obras: obra,
+    contratosMarco: NADA,
+    asignaciones,
+    trabajadores: { asignaciones: { some: asignaciones } },
+    documentos: NADA,
+    firmas: NADA,
+    hallazgos: NADA,
+    casos: NADA,
+    carpetas: NADA,
+    correcciones: NADA,
+    propuestas: NADA,
+    avisos: NADA,
+    fichasDiarias: NADA,
+    registrosDia: NADA,
+    cierresMes: NADA,
+    bitacora: NADA,
     solicitudes: NADA,
     consentimientos: NADA,
     datosContratacion: NADA,
@@ -233,6 +276,9 @@ const ACCIONES = {
   crear_obra: ["administrador_obra"],
   reintentar_evento: ["administrador_obra", "administrativo_obra"],
   pedir_parte: ["administrador_obra", "administrativo_obra"],
+  pedir_resumen_semanal: ["administrador_obra", "administrativo_obra", "contratista"],
+  // La carpeta ordenada para la Dirección del Trabajo o la mutual: la prepara la constructora.
+  preparar_fiscalizacion: ["administrador_obra", "administrativo_obra"],
   aprobar_ingreso: ["administrativo_obra"],
   cargar_asistencia: ["administrativo_obra"],
   conectar_asistencia: ["administrador_obra", "administrativo_obra"],
@@ -243,7 +289,13 @@ const ACCIONES = {
   cerrar_ficha_del_dia: ["contratista"],
   enviar_a_firma: ["contratista"],
   decidir_caso: ["administrador_obra", "administrativo_obra", "contratista"],
+  observar_caso: ["administrador_obra", "administrativo_obra"],
+  // Quien decide una clase de propuesta puede dejar que el agente la haga solo; quitarlo, cualquiera de las dos partes.
+  dar_permiso_al_agente: ["contratista"],
+  quitar_permiso_al_agente: ["administrador_obra", "administrativo_obra", "contratista"],
   cargar_cierre_de_mes: ["contratista"],
+  // Preguntar en la puerta si alguien entra. La constructora también, para probarlo.
+  consultar_porteria: ["portero", "administrador_obra", "administrativo_obra"],
 } satisfies Record<string, Rol[]>;
 export type Accion = keyof typeof ACCIONES;
 
@@ -257,6 +309,6 @@ export function puede(quien: Quien, accion: Accion): boolean {
  * alguien de otra empresa, y a nadie si quien pregunta no es de una constructora.
  */
 export function colegasDe(quien: Quien): Prisma.UsuarioWhereInput {
-  if (quien.tipo !== "usuario" || quien.rol === "contratista") return NADA;
+  if (quien.tipo !== "usuario" || quien.rol === "contratista" || quien.rol === "portero") return NADA;
   return { empresaId: quien.empresaId, rol: { in: ["administrador_obra", "administrativo_obra"] } };
 }

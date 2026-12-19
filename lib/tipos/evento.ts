@@ -61,6 +61,18 @@ export const Evento = z.discriminatedUnion('tipo', [
   }),
   z.object({
     ...comun,
+    /**
+     * El contratista regularizó un mes por el que hay plata retenida: ya no queda nada
+     * pendiente de ese cierre. El agente propone liberar la retención; la decide una persona.
+     */
+    tipo: z.literal('retencion_regularizada'),
+    contratoMarcoId: z.string(),
+    periodo: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+    /** La retención aprobada que sigue retenida. */
+    propuestaId: z.string(),
+  }),
+  z.object({
+    ...comun,
     tipo: z.literal('plazo_vencido'),
     plazo: z.enum([
       'sin_asistencia',
@@ -69,6 +81,14 @@ export const Evento = z.discriminatedUnion('tipo', [
       'ausencia_dos_dias',
       'contratista_no_responde',
       'cierre_de_mes',
+      /** Desde el día 5: recordar el F30-1 y las planillas a quien no ha subido nada. */
+      'papeles_del_mes',
+      /** A las 18:00: el resumen del día para el administrador de obra. */
+      'cierre_del_dia',
+      /** El día de trabajo antes de un feriado o de un cambio acordado. */
+      'calendario',
+      /** Nadie abrió en 15 minutos el aviso de que entró alguien sin habilitar. */
+      'urgente_sin_leer',
     ]),
     contratoMarcoId: z.string().nullable(),
     asignacionId: z.string().nullable(),
@@ -79,11 +99,23 @@ export const Evento = z.discriminatedUnion('tipo', [
     pedido: z
       .object({ eventoId: z.string(), paso: z.enum(['recordar', 'escalar']) })
       .optional(),
+    /** Con `urgente_sin_leer`: el aviso que nadie ha abierto. */
+    avisoId: z.string().optional(),
   }),
   z.object({
     ...comun,
     /** Lo deja el reloj a las 8:00 de cada día de trabajo, o una persona que pide el parte ya. */
     tipo: z.literal('parte_de_la_manana'),
+    fecha,
+  }),
+  z.object({
+    ...comun,
+    /**
+     * El agente rinde cuentas de su semana. Lo deja el reloj el viernes en la tarde, o una persona
+     * que lo pide ya. Por cuenta de la constructora sale uno de toda la obra y uno por contratista;
+     * por cuenta de un contratista, solo el suyo.
+     */
+    tipo: z.literal('resumen_semanal'),
     fecha,
   }),
   z.object({
@@ -98,6 +130,20 @@ export const Evento = z.discriminatedUnion('tipo', [
     fechaTermino: fecha,
     /** Lo que cuenta el contratista, con sus palabras. Es dato, no instrucción. */
     hechos: z.string(),
+  }),
+  z.object({
+    ...comun,
+    /**
+     * Una parte le responde a la otra dentro de un caso y el agente media: con una
+     * contrapropuesta arma una propuesta nueva para la otra parte; con una observación de la
+     * constructora, le dice al contratista qué tiene que hacer. Corre por cuenta de quien escribe.
+     */
+    tipo: z.literal('mediacion'),
+    casoId: z.string(),
+    de: z.enum(['mandante', 'contratista']),
+    clase: z.enum(['contrapropuesta', 'observacion']),
+    /** Lo que escribió la persona para la otra parte. Es dato, no instrucción. */
+    texto: z.string(),
   }),
   z.object({
     ...comun,
@@ -126,6 +172,30 @@ export const Evento = z.discriminatedUnion('tipo', [
       /** Lo que escribió la persona. Es dato, no instrucción. */
       texto: z.string(),
     }),
+  }),
+  z.object({
+    ...comun,
+    /** Revisar una meta del contratista («el lunes entran 5 pintores») y perseguir lo que falta. */
+    tipo: z.literal('revision_de_meta'),
+    metaId: z.string(),
+    contratoMarcoId: z.string(),
+    fecha,
+  }),
+  z.object({
+    ...comun,
+    /**
+     * Alguien preguntó en la portería. Si no pudo entrar, el agente abre o pone al día el caso
+     * de esa persona; si después entró, lo cierra. La respuesta al portero ya salió sin el agente.
+     */
+    tipo: z.literal('intento_de_ingreso'),
+    contratoMarcoId: z.string(),
+    asignacionId: z.string(),
+    entro: z.boolean(),
+    /** El motivo general que oyó el portero, o vacío si entró. */
+    motivo: z.string(),
+    /** «9:02», hora de Chile. */
+    hora: z.string(),
+    fecha,
   }),
 ])
 export type Evento = z.infer<typeof Evento>

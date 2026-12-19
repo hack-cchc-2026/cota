@@ -7,6 +7,7 @@ import { conMayuscula, cuantos, momentoCorto, rutConPuntos } from "@/app/_ui/for
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado, Vacio } from "@/app/_ui/Pagina";
 import { Iniciales, Tarjeta } from "@/app/_ui/Tarjeta";
+import { partesDe } from "@/app/_ui/retencion";
 import { FORMATOS_ACEPTADOS } from "@/lib/documentos";
 import { cierreDelMes, mensajeDeFalla, PAPELES_DEL_CIERRE, periodoPedido, type CierreDelMes } from "@/lib/mes";
 import { alcance } from "@/lib/permisos";
@@ -29,12 +30,6 @@ const ESTADO_DE_RETENCION = {
 const suma = (retenciones: Retencion[]) => retenciones.reduce((total, { monto }) => total + (monto ?? 0), 0);
 // Días trabajados que no aparecen cotizados. Quien no aparece en la planilla debe todos sus días.
 const sinCotizar = ({ diasTrabajados, diasCotizados }: Persona) => Math.max(0, diasTrabajados - (diasCotizados ?? 0));
-
-// El fundamento del agente trae el razonamiento y, aparte, el cálculo línea por línea.
-function partesDe(fundamento: string) {
-  const [razon = "", calculo] = fundamento.split(/\n\s*Cálculo:\s*\n/);
-  return { razon: razon.trim(), calculo: calculo ? calculo.split("\n").map((linea) => linea.trim()).filter(Boolean) : [] };
-}
 
 /** Lo primero que tiene que leer el contratista de un mes: qué arriesga y por qué. */
 function estadoDe(cierre: CierreDelMes, mes: string) {

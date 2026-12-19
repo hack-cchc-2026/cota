@@ -129,6 +129,10 @@ function pasoDe(fila: Fila): { texto: string; rechazo?: string } {
       const asunto = texto(entrada.asunto);
       return con(`${verbo} ${aQuien}${asunto ? `: ${asunto}` : ""}`, `Intentó avisar ${aQuien}`);
     }
+    case "resumir_semana": {
+      const para = entrada.para === "contratista" ? "para el contratista" : "de toda la obra";
+      return con(`Escribió el resumen de la semana ${para}`, "Intentó escribir el resumen de la semana");
+    }
     default: {
       const propuesto = PROPUESTO[fila.accion];
       if (propuesto) return con(`Propuso ${propuesto}. La decide una persona`, `Intentó proponer ${propuesto}`);
@@ -168,6 +172,7 @@ function resumenDelAgente(filas: Fila[], trabajador: string | null, contratista:
     avisos.length > 0 ? "avisó al contratista" : null,
     escalados.length > 0 ? "escaló a la constructora" : null,
     ...propuestas.map(({ accion }) => `propuso ${PROPUESTO[accion]}`),
+    de("resumir_semana").length > 0 ? "escribió el resumen de la semana" : null,
   ].filter(Boolean);
 
   const frase = (partes: (string | null)[]) => {
@@ -234,10 +239,18 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
       return `Corrigió de quién es un archivo de una carpeta${de}.`;
     case "aceptar_trabajador_nuevo":
       return `Aceptó crear a un trabajador que el agente encontró en una carpeta${de}.`;
+    case "aprobar_liberacion":
+      return `Aprobó liberar una retención del estado de pago${de}.`;
+    case "rechazar_liberacion":
+      return `Rechazó liberar una retención del estado de pago${de}.`;
+    case "observar_caso":
+      return `Dejó una observación para el contratista en un caso${de}.`;
     case "pedir_desvinculacion":
       return `Pidió revisar una desvinculación antes de firmar nada${de}.`;
     case "pedir_parte":
       return "Pidió el parte de la mañana.";
+    case "pedir_resumen_semanal":
+      return "Pidió el resumen de la semana del agente.";
     case "aprobar_caso":
       return `Aprobó lo que el agente proponía en un caso${de}.`;
     case "rechazar_caso":
@@ -282,6 +295,8 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
       return "Descargó la bitácora de la obra.";
     case "descargar_informe":
       return "Descargó el informe de documentos de la obra.";
+    case "elegir_alternativa_de_meta":
+      return "Eligió otra forma de cumplir la meta.";
     // Lo que hace el trabajador desde su carpeta.
     case "aceptar_consentimiento":
       return entrada.tipo === "firma_electronica" ? "Aceptó firmar desde el teléfono." : "Leyó y aceptó cómo se usan sus datos.";

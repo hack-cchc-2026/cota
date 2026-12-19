@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { db } from '../lib/db'
 import { alcance, type Quien } from '../lib/permisos'
 import {
+  citar,
   fechaEnChile,
   fechaLarga,
   horasSemanales,
@@ -12,6 +13,7 @@ import {
   normalizar,
   REGLA_DE_LA_EMPRESA,
   ReglasDeJornada,
+  respaldosPara,
   reunirMarco,
   revisarDiasDelAcuerdo,
   sumarDias,
@@ -22,7 +24,8 @@ import { avisarDelCaso, guardarCaso } from './casos'
 import { hechosDeLaObra } from './consulta'
 import { abrirContexto } from './contexto'
 import { marcoLeido } from './lecturas'
-import { clienteDelModelo, conReintento, MODELO } from './modelo'
+import { clienteDelModelo, conReintento, contar, modeloDelAgente } from './modelo'
+import { respaldosLegales } from './respaldos'
 
 // La constructora le escribe al agente lo que acordó o lo que quiere que se respete. El modelo
 // entiende el mensaje; el código saca las cuentas de jornada con el horario de la obra; el modelo
@@ -140,14 +143,14 @@ async function conversacion(evento: Mensaje) {
 }
 
 async function preguntarAlModelo<T extends z.ZodType>(esquema: T, contenido: object, effort: 'low' | 'medium') {
-  const respuesta = await conReintento(() =>
-    clienteDelModelo().messages.parse({
-      model: MODELO,
-      max_tokens: 16000,
+  const respuesta = await conReintento(async () =>
+    contar(await clienteDelModelo().messages.parse({
+      model: modeloDelAgente(),
+      max_tokens: 8000,
       system: INSTRUCCIONES,
       output_config: { effort, format: zodOutputFormat(esquema) },
       messages: [{ role: 'user', content: JSON.stringify(contenido) }],
-    }),
+    })),
   )
   const salida = respuesta.parsed_output as z.infer<T> | null
   if (respuesta.stop_reason !== 'end_turn' || !salida) {
@@ -188,11 +191,13 @@ function horasEntre(desde: string | null, hasta: string | null, colacionMinutos:
 }
 
 function comoLista(puntos: PuntoDelAcuerdo[]) {
+  const legales = respaldosLegales()
   return puntos
     .map((p) => {
       const detalle = p.detalle ? ` ${p.detalle}` : ''
       const origen = p.porConfirmar ? `por confirmar con el abogado (${p.fundamento})` : p.fundamento
-      return `- ${p.texto}${detalle} [${origen}]`
+      const citas = respaldosPara(legales, 'mandante', [p.clave]).map((r) => `\n  Respaldo: ${citar(r)}`)
+      return `- ${p.texto}${detalle} [${origen}]${citas.join('')}`
     })
     .join('\n')
 }
@@ -285,9 +290,13 @@ export async function responderMensaje(evento: Mensaje): Promise<Salida> {
     hecho.push(...(await guardarRegla(quien, redaccion.regla)))
   }
 
-  const fuentes = [...new Set(redaccion.fuentes)].filter((n) => n >= 1 && n <= hechos.length)
+  const revisado = comoLista(puntos)
+  const fuentes = [...new Set(redaccion.fuentes)].filter(
+    // Un respaldo legal ya citado en lo revisado no se repite abajo.
+    (n) => n >= 1 && n <= hechos.length && !revisado.includes(hechos[n - 1]!.texto),
+  )
   const partes = [redaccion.respuesta]
-  if (puntos.length > 0) partes.push(`Lo que revisé:\n${comoLista(puntos)}`)
+  if (puntos.length > 0) partes.push(`Lo que revisé:\n${revisado}`)
   if (hecho.length > 0) partes.push(`Lo que hice:\n${hecho.map((h) => `- ${h}`).join('\n')}`)
   if (fuentes.length > 0) {
     partes.push(`De dónde lo saco:\n${fuentes.map((n) => `- ${hechos[n - 1]!.fuente}: ${hechos[n - 1]!.texto}`).join('\n')}`)
@@ -371,7 +380,7 @@ async function registrarAcuerdo(
     },
     siNadieResponde: {
       fechaLimite: limite < hoy ? hoy : limite,
-      siguientePaso: `Le recuerdo a ${contratista} que confirme el acuerdo; si sigue sin responder, se lo paso al administrador de obra.`,
+      siguientePaso: `Recordatorio a ${contratista} para que confirme el acuerdo; si sigue sin respuesta, aviso al administrador de obra.`,
     },
     textos: acuerdo.textos,
     evidencias: cita ? [cita] : [],

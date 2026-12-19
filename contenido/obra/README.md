@@ -19,6 +19,9 @@ Todos los datos son inventados.
 | `faenas.md` | Oficios que cubren cada faena, con sus variantes |
 | `asistencia-ejemplo.md` | Una hoja del libro de asistencia |
 | `ficha-diaria-ejemplo.md` | La ficha del mismo día, declarada por el contratista |
+| `chat-ejemplo.md` | Una conversación del chat técnico de la obra |
+| `chat-mensajes.json` | Los mensajes del agente en el chat, como datos: disparador, destino, tipo, texto, link y si es reservado |
+| `calendario-ejemplo.md` | Calendario con feriados y el cambio del 31 de diciembre |
 | `situaciones/` | Seis situaciones de obra con la respuesta esperada del agente |
 
 Los contratos de los trabajadores están en `examen/casos/` y el comportamiento del agente
@@ -33,7 +36,68 @@ caso (las líneas `esperado:`, `Trabajador:`, la lista de papeles, «La jornada 
 
 ## Pendiente de otras áreas
 
-Cosas que obra necesita y que no puede hacer sola. Cada una trae el texto para avisar.
+### Chat técnico: qué falta para conectarlo de verdad (para después del Hack)
+
+Hoy el chat se muestra con una maqueta suelta: `docs/maqueta-chat/index.html`. No toca la
+plataforma ni la base de datos. Los mensajes están como datos en `chat-mensajes.json`.
+
+Lo que ya existe en el código, por lo que se alcanzó a leer (no se revisó todo): los
+avisos del agente (`Aviso`), los plazos `sin_asistencia`, `sin_ficha`, `papel_por_vencer`,
+`papeles_del_mes`, `cierre_del_dia`, `calendario` y `urgente_sin_leer`, el resumen semanal,
+los feriados de fecha fija y los cambios de día acordados.
+
+Lo que falta, por área:
+
+**Plataforma**
+
+- **Pantalla:** una vista de chat por contratista y obra, con sus cuatro participantes.
+  Hoy los avisos se ven en otras pantallas, no como conversación.
+- **Destino:** un aviso va hoy a una empresa o a un trabajador. Falta dirigirlo a una
+  persona o a un rol (administrativo, administrador).
+- **Tipo de mensaje:** falta informativo, acción requerida y urgente. `TipoAviso` dice en
+  qué paso va el pedido (aviso, recordatorio, escalamiento), que es otra cosa.
+- **Permisos:** una marca de «reservado» que `lib/permisos/` respete: lo reservado solo
+  lo ve su destinatario directo, y nunca aparece en el chat grupal.
+- **Acuerdos:** guardar qué se acordó, responsable, fecha y estado, a la vista de todos.
+- **Calendario:** una pantalla para verlo y para que el administrador de obra registre un
+  cambio de día. Faltan los feriados que cambian cada año.
+- **Link:** cada mensaje de acción requerida con la ruta exacta a lo que hay que revisar.
+- **Envío real:** hoy el envío es simulado; falta la salida por WhatsApp o correo.
+
+**Agente**
+
+- Que `enviar_aviso` lleve destino, tipo y la marca de reservado, con un candado en
+  código: un mensaje a todos no puede llevar sueldos, licencias, datos personales ni
+  situación migratoria.
+- Eventos que no se encontraron: el contratista anuncia gente para mañana, un accidente
+  informado, la pregunta «¿qué me falta?» y un acuerdo tomado en el chat.
+- Seguimiento de acuerdos: preguntar al responsable el día acordado y cerrarlo.
+- Responder «¿qué me falta?» con los pendientes por trabajador.
+- El semáforo por contratista dentro del resumen semanal.
+
+**Legal**
+
+- Si un acuerdo tomado en el chat obliga a las partes o tiene que ir al libro de obra.
+- Cómo se documenta que los trabajadores aceptaron un cambio de día.
+- Qué datos de un trabajador puede ver el mandante en un mensaje directo, y cuánto
+  tiempo se guardan los mensajes.
+
+**Obra**
+
+- Probar el chat real con un contratista y un administrativo, y ajustar los textos de
+  `chat-mensajes.json` con lo que no se entienda.
+- Mantener iguales los textos de la maqueta y los del JSON: la maqueta los lleva copiados
+  dentro, porque un archivo abierto desde el computador no puede leer otro archivo.
+
+Aviso corto para el grupo:
+
+> Plataforma y agente: dejé una maqueta del chat en `docs/maqueta-chat/index.html` (un
+> archivo suelto, no toca la app ni la base) y los mensajes como datos en
+> `contenido/obra/chat-mensajes.json`. No modifiqué nada de `lib/`, `prisma/` ni `app/`.
+> En `contenido/obra/README.md` está la lista de lo que faltaría para conectarlo de
+> verdad, para después del Hack. Lo principal: destino por persona o rol, tipo de mensaje
+> (informativo, acción requerida, urgente) y una marca de «reservado» que respete
+> `lib/permisos/`.
 
 **Agente**
 

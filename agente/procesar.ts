@@ -13,7 +13,7 @@ import {
   type ProcesarEvento,
   type ResultadoDeEvento,
 } from '../lib/tipos'
-import type { Evento as FilaDeEvento } from '../prisma/generated/client'
+import type { Evento as FilaDeEvento, Prisma } from '../prisma/generated/client'
 import { anotar, correrBucle } from './bucle'
 import { abrirContexto, alcanceDe, buscarAsignacion, type Contexto } from './contexto'
 import { comoFecha, cruzarYGuardar, registrarMarcas, repartoDelDia } from './dia'
@@ -26,24 +26,52 @@ import {
 import { fichaDeAsistencia } from './lecturas'
 import { afectados, recibirMarco } from './marco'
 import { cerrarMes, explicarCalculo, pedidosAnteriores, recibirPapeles } from './mes'
+import { ordenarCarpeta } from './carpeta'
+import { proponerLiberacion } from './liberar'
+import { mediar } from './mediar'
 import { responderConsulta } from './consulta'
 import { revisarPedidoDeDesvinculacion } from './desvinculacion'
+import { perseguirMeta } from './meta'
 import { responderMensaje } from './mensaje'
 import { parteDeLaManana } from './parte'
+import { seguirIngresoImpedido } from './porteria'
+import { resumenSemanal } from './semana'
 import { reunirPedido } from './plazos'
+import { avisarCalendario, insistirUrgente, recordarPapelesDelMes, resumirElDia } from './iniciativas'
 import { avisarVencimientos, pedirAsistencia, pedirFicha } from './reloj'
+import { faltoElModelo, medirConsumo, type Consumo } from './modelo'
+import { terminarCierreSinModelo } from './cierre-sin-modelo'
 import { sistema } from './sistema'
 
 type EventoDe<T extends Evento['tipo']> = Extract<Evento, { tipo: T }>
 type Salida = Pick<ResultadoDeEvento, 'estado' | 'vueltas'>
 
 export const procesarEvento: ProcesarEvento = async (evento) => {
+  const { resultado, consumo } = medirConsumo(() => atender(evento))
   try {
-    return { eventoId: evento.id, ...(await atender(evento)), error: null }
+    return { eventoId: evento.id, ...(await resultado), error: null }
   } catch (error) {
     console.error(`Falló el evento ${evento.id}:`, error)
     const mensaje = error instanceof Error ? error.message : String(error)
     return { eventoId: evento.id, estado: 'fallido', vueltas: 0, error: mensaje }
+  } finally {
+    await guardarConsumo(evento.id, consumo())
+  }
+}
+
+/**
+ * Los tokens que gastó el evento quedan en sus datos, por modelo. Al volver a leer el evento el
+ * esquema descarta la clave, así que un reintento no la arrastra.
+ */
+async function guardarConsumo(eventoId: string, consumo: Consumo[]) {
+  if (consumo.length === 0) return
+  try {
+    const fila = await db.evento.findUnique({ where: { id: eventoId }, select: { datos: true } })
+    if (!fila) return
+    const datos = { ...(fila.datos as Prisma.JsonObject), consumo } as Prisma.InputJsonValue
+    await db.evento.update({ where: { id: eventoId }, data: { datos } })
+  } catch (error) {
+    console.error(`No se pudo guardar el consumo del evento ${eventoId}:`, error)
   }
 }
 
@@ -75,7 +103,23 @@ async function atender(evento: Evento): Promise<Salida> {
       return revisarMes(contexto, evento.periodo)
     }
     case 'plazo_vencido': {
-      const { plazo, contratoMarcoId, asignacionId, pedido, paso } = evento
+      const { plazo, contratoMarcoId, asignacionId, pedido, paso, avisoId } = evento
+      if (plazo === 'cierre_del_dia') {
+        await resumirElDia(evento)
+        return { estado: 'terminado', vueltas: 0 }
+      }
+      if (plazo === 'calendario') {
+        await avisarCalendario(evento)
+        return { estado: 'terminado', vueltas: 0 }
+      }
+      if (plazo === 'urgente_sin_leer' && avisoId) {
+        await insistirUrgente(evento, avisoId)
+        return { estado: 'terminado', vueltas: 0 }
+      }
+      if (contratoMarcoId && plazo === 'papeles_del_mes') {
+        await recordarPapelesDelMes(await abrirContexto(evento, contratoMarcoId), evento)
+        return { estado: 'terminado', vueltas: 0 }
+      }
       if (plazo === 'sin_asistencia' && paso) {
         await pedirAsistencia(evento, paso)
         return { estado: 'terminado', vueltas: 0 }
@@ -98,14 +142,24 @@ async function atender(evento: Evento): Promise<Salida> {
     }
     case 'parte_de_la_manana':
       return parteDeLaManana(evento)
+    case 'resumen_semanal':
+      return resumenSemanal(evento)
     case 'carpeta_recibida':
-      throw new Error('El agente todavía no ordena carpetas.')
+      return ordenarCarpeta(evento, procesarEvento)
     case 'revision_de_desvinculacion':
       return revisarPedidoDeDesvinculacion(evento)
     case 'consulta':
       return responderConsulta(evento)
+    case 'retencion_regularizada':
+      return proponerLiberacion(evento)
+    case 'mediacion':
+      return mediar(evento)
+    case 'revision_de_meta':
+      return perseguirMeta(evento)
     case 'mensaje_al_agente':
       return responderMensaje(evento)
+    case 'intento_de_ingreso':
+      return seguirIngresoImpedido(evento)
   }
 }
 
@@ -321,7 +375,9 @@ async function revisarMes(contexto: Contexto, periodo: string): Promise<Salida> 
   if (contexto.porAvisar.size === 0) return { estado: 'terminado', vueltas: 0 }
 
   const { retencion } = contexto
-  return correrBucle({
+  let salida: Salida
+  try {
+    salida = await correrBucle({
     contexto,
     herramientas: HERRAMIENTAS_DEL_MES,
     sistema: sistema(),
@@ -358,6 +414,14 @@ async function revisarMes(contexto: Contexto, periodo: string): Promise<Salida> 
       return faltan.length > 0 ? `Falta avisar a: ${faltan.join(', ')}.` : null
     },
   })
+  } catch (error) {
+    if (!faltoElModelo(error)) throw error
+    console.error(`El modelo no respondió en el cierre de ${mes}; lo termina el código:`, error)
+    salida = { estado: 'terminado', vueltas: 0 }
+  }
+  // Retener y avisar no dependen de que el modelo responda.
+  await terminarCierreSinModelo(contexto, { mes, plazo: limiteDelMes(periodo), vencido, hallazgos })
+  return salida.estado === 'tope_de_vueltas' ? { ...salida, estado: 'terminado' } : salida
 }
 
 async function insistir(

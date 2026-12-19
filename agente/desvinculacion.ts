@@ -2,9 +2,11 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { db } from '../lib/db'
 import {
+  citar,
   contratoVigente,
   fechaEnChile,
   fechaLarga,
+  respaldosPara,
   reunirMarco,
   ReglasDeDesvinculacion,
   revisarDesvinculacion,
@@ -17,6 +19,7 @@ import { abrirContexto, buscarAsignacion } from './contexto'
 import { correccionesDeLaObra } from './herramientas/consultar'
 import { abrirCaso, redactarBorrador } from './herramientas/casos'
 import { marcoLeido } from './lecturas'
+import { respaldosLegales } from './respaldos'
 import { sistemaDeCasos } from './sistema-casos'
 import { registrarSituaciones, type SituacionDelCaso } from './situaciones'
 
@@ -110,7 +113,7 @@ export async function revisarPedidoDeDesvinculacion(evento: Pedido): Promise<Sal
   }
   const estado = registrarSituaciones(contexto, hoy, new Map([[clave, situacion]]))
 
-  return correrBucle({
+  const salida = await correrBucle({
     contexto,
     herramientas: [correccionesDeLaObra, redactarBorrador, abrirCaso],
     sistema: sistemaDeCasos(),
@@ -127,4 +130,21 @@ export async function revisarPedidoDeDesvinculacion(evento: Pedido): Promise<Sal
     }),
     loQueFalta: () => (estado.abiertos.has(clave) ? null : `Falta abrir el caso ${clave}.`),
   })
+  await anotarRespaldos(clave, evento.id, revision)
+  return salida
+}
+
+/** En qué se apoya la revisión, como pasos del caso. Lo escribe el código y, si se revisa otra vez, se reemplaza. */
+async function anotarRespaldos(clave: string, eventoId: string, { causal, impedimentos, riesgos }: RevisionDeDesvinculacion) {
+  const caso = await db.caso.findUnique({ where: { clave }, select: { id: true, estado: true } })
+  if (!caso || caso.estado === 'cerrado') return
+  const reglas = [...(causal ? [causal.clave] : []), ...[...impedimentos, ...riesgos].map((o) => o.clave)]
+  const citados = respaldosPara(respaldosLegales(), 'contratista', reglas)
+  const prefijo = `respaldo:${caso.id}:`
+  await db.$transaction([
+    db.pasoCaso.deleteMany({ where: { casoId: caso.id, clave: { startsWith: prefijo } } }),
+    db.pasoCaso.createMany({
+      data: citados.map((r) => ({ casoId: caso.id, clave: `${prefijo}${r.clave}`, eventoId, texto: `Respaldo: ${citar(r)}` })),
+    }),
+  ])
 }

@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { textoDeCierre } from "./cierre";
 import { alcance, type Quien } from "@/lib/permisos";
 import { PropuestaDelCaso } from "@/lib/tipos/caso";
 import type { EstadoCaso } from "@/prisma/generated/enums";
@@ -65,11 +66,13 @@ export async function casosDe(quien: Quien, filtro: { cerrados?: boolean; asigna
       pasos:
         quien.tipo === "trabajador"
           ? []
-          : caso.pasos.map((paso) => ({ en: paso.creadoEn, texto: paso.texto, actor: paso.actor })),
+          : caso.pasos
+              .filter((paso) => paso.soloPara === null || paso.soloPara === (quien.rol === "contratista" ? "contratista" : "mandante"))
+              .map((paso) => ({ en: paso.creadoEn, texto: paso.texto, actor: paso.actor })),
       abiertoEn: caso.abiertoEn,
       actualizadoEn: caso.actualizadoEn,
       cerradoEn: caso.cerradoEn,
-      cierre: quien.tipo === "trabajador" ? null : caso.cierre,
+      cierre: quien.tipo === "trabajador" ? null : textoDeCierre(caso.cierre, caso.pasos),
     };
   });
   const orden = (estado: EstadoCaso) => (estado === "esperando_aprobacion" ? 0 : estado === "escalado" ? 1 : 2);

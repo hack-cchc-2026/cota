@@ -114,6 +114,20 @@ La cláusula no reemplaza a la notificación de la DT (art. 183-C inc. final), p
 3. **Usar la retención de garantía** para deudas laborales: depende del contrato (cláusula novena n.º 4).
 4. **La jurisprudencia de "retener sin pagar"** (Rol 3.293-2022) se conoce por prensa: verificar el fallo.
 
+## 8. Retener no es guardar la plata: cómo pagar
+
+Retener es desviar el pago: lo que se le debía al contratista se le paga directamente a sus trabajadores y a la AFP (183-C inc. 3: "estará obligado a pagar con ella").
+
+- **A cada trabajador:** contra su liquidación y con recibo firmado. En la práctica conviene un **pago conjunto**, con el contratista presente.
+- **A la AFP:** con comprobante. Por verificar cómo paga un tercero las cotizaciones de otro empleador.
+- **Sin comprobante, lo retenido cuenta como no pagado** y la regla sigue en "pagar lo retenido".
+- Con 50 trabajadores impagos: si se les paga con lo retenido, las deudas se extinguen y la mayoría de las demandas no parte; lo que falte, la constructora lo responde solo si el contratista no paga (183-D).
+
+**Zonas grises adicionales (revisar con el abogado laboral):**
+5. **Quiebra del contratista:** si el liquidador puede reclamar lo retenido como bien del contratista, y cómo juega el deber del 183-C inc. 3.
+6. **Monto por trabajador incierto:** si conviene pagar por consignación ante el tribunal. No verificado.
+7. **Nulidad del despido:** si pagar las cotizaciones por el contratista corta la deuda que sigue corriendo (art. 162). No verificado.
+
 ## Relacionado
 
 - `lib/reglas/retencion.ts` y `lib/reglas/retencion.test.ts`: la regla y sus pruebas.

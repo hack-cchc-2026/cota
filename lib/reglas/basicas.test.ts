@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  copiaUnTrozo,
   citaExiste,
   contieneFrase,
   cubreFaena,
@@ -61,4 +62,12 @@ test('estadoSegun toma el hallazgo más grave', () => {
 
 test('la fecha larga no cambia de día por la zona horaria', () => {
   assert.equal(fechaLarga('2026-12-15'), 'martes 15 de diciembre')
+})
+
+test('un texto que copia un trozo del motivo de otro', () => {
+  const motivo = 'La constructora nos paga siempre con atraso de cuarenta y cinco días.'
+  assert.equal(copiaUnTrozo('Pinturas Soto dice que les pagan con atraso de cuarenta y cinco dias.', motivo), true)
+  assert.equal(copiaUnTrozo('Pinturas Soto no aceptó la prórroga hasta abril.', motivo), false)
+  assert.equal(copiaUnTrozo('No, gracias.', 'Muy caro'), false)
+  assert.equal(copiaUnTrozo('Dijo que era muy caro.', 'Muy caro'), true)
 })

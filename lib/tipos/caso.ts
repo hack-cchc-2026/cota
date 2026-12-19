@@ -18,8 +18,14 @@ export const TipoCaso = z.enum([
   'sin_respuesta',
   /** El contratista pidió desvincular a un trabajador: revisión antes de firmar nada. */
   'desvinculacion',
+  /** A una persona de una meta del contratista le falta algo para entrar en la fecha. */
+  'meta_pendiente',
+  /** Una meta ya no se cumple completa: el agente propone una alternativa. */
+  'meta_en_riesgo',
   /** La constructora acordó algo con un contratista (un día libre que se recupera): queda registrado. */
   'acuerdo',
+  /** Alguien llegó a la portería y no pudo entrar. Se cierra cuando entra. */
+  'ingreso_impedido',
 ])
 export type TipoCaso = z.infer<typeof TipoCaso>
 
@@ -47,6 +53,11 @@ export const AccionPropuesta = z.enum([
   'no_hacer_nada',
   /** Que el contratista confirme un acuerdo con la constructora. Al confirmarlo queda registrado. */
   'confirmar_acuerdo',
+  /**
+   * Aceptar lo que propuso la otra parte al rechazar la propuesta anterior. Si trae documento, es
+   * la versión nueva ya redactada; al aceptarla vuelve a quien firma.
+   */
+  'aceptar_contrapropuesta',
 ])
 export type AccionPropuesta = z.infer<typeof AccionPropuesta>
 
@@ -64,7 +75,7 @@ export type PropuestaDelCaso = z.infer<typeof PropuestaDelCaso>
 export const SiNadieResponde = z.object({
   /** AAAA-MM-DD: el día en que, sin respuesta, el agente da el paso siguiente. */
   fechaLimite: z.iso.date(),
-  /** Qué hace el agente ese día, en primera persona: «Le recuerdo a Pinturas Soto». */
+  /** Qué pasa ese día, sin hablarle a nadie, porque lo leen las dos partes: «Recordatorio a Pinturas Soto». */
   siguientePaso: z.string(),
 })
 export type SiNadieResponde = z.infer<typeof SiNadieResponde>
