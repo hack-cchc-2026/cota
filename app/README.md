@@ -53,6 +53,14 @@ con veredicto apto) y cualquiera de la constructora puede corregir el veredicto
 escribiendo por qué. Esa corrección se guarda en `Correccion`, ligada a la obra, y es lo
 que el agente lee después como criterio. El contratista ve lo mismo sin poder decidir.
 
+- `/criterios`: los criterios de la obra, es decir, cada corrección con su motivo, quién la
+  hizo y a quién le cambió el veredicto (`criteriosDeLaObra(ver)` en `lib/correcciones`). El
+  administrador de obra puede retirar uno (`retirarCriterio`): queda en la historia y el agente
+  deja de leerlo. Se llega desde `/agente`.
+- Si el agente no pudo terminar una revisión (el evento quedó fallido o llegó al tope de
+  vueltas), el legajo lo dice y ofrece pedirla de nuevo (`reintentarRevision`): vuelve a la
+  cola el mismo evento, sin subir nada otra vez.
+
 ## El expediente del mandante
 
 - `/expediente`: lleva al expediente de la obra (si hay más de una, las lista). Se llega
@@ -116,6 +124,8 @@ Etapa 3: lo que pasa cada día en la obra contra los contratos.
   (`cerrarFicha`). Una ficha cerrada no se vuelve a abrir, pero se corrige con un motivo
   (`corregirFicha`, campos `vino-<asignacionId>` y `motivo` de 15 letras o más): queda escrito
   cuándo y por qué, y el agente cruza el día de nuevo. Después muestra el cruce de su gente.
+  El campo `faenaDelDia` dice en qué se trabajó (por defecto, la faena del contrato) y
+  `faena-<asignacionId>` lo cambia para una persona: el agente revisa que calce con su contrato.
 - `/asistencia` — la constructora ve el día de la obra. El administrativo sube la foto del libro
   de un contratista o el archivo de toda la obra (`subirAsistencia`; acepta también `.csv`). No
   se acepta un día fuera del plazo de los contratos. Una hoja que no sirvió (otra fecha, sin
@@ -185,7 +195,9 @@ Etapa 3: lo que pasa cada día en la obra contra los contratos.
   propuso el agente. El administrador de obra la decide con `decidirSancion`.
 - Los datos salen de `cierreDelMes(ver, periodo, contratoMarcoId?)` en `lib/mes`: papeles,
   días trabajados, cotizados y pagados por trabajador, lo que no calza y las retenciones del mes.
-  El contratista ve una retención recién cuando alguien la aprobó.
+  El contratista ve una retención recién cuando alguien la aprobó. Con el cuarto argumento
+  (`conRespuestas`, solo la constructora) cada persona trae cuántos días del mes confirmó y
+  cuántos dijo que no calzan.
 - `app/cierre/Mes.tsx` y `Periodo.tsx` son las piezas que comparten las dos páginas.
 - La carga de datos trae la asistencia de noviembre de 2026 (`prisma/noviembre.ts`), que es
   contra lo que se cruzan las planillas.
@@ -195,7 +207,8 @@ Etapa 3: lo que pasa cada día en la obra contra los contratos.
 
 Etapa 4. El trabajador entra con su enlace (`/t/<código>`), sin cuenta, desde el teléfono.
 
-- `/trabajador`: sus pasos, con lo pendiente marcado, y la copia de sus documentos.
+- `/trabajador`: lo último que le avisaron, sus pasos con lo pendiente marcado y la copia de
+  sus documentos.
 - `/trabajador/bienvenida`: acepta por separado cómo se usan sus datos y firmar desde el
   teléfono (`aceptar(tipo)`; `firmarEnPapel()` si prefiere papel). Cada aceptación es una fila
   de `Consentimiento` con la versión del texto. Los textos están en `lib/carpeta/textos.ts` y

@@ -29,7 +29,18 @@ before(async () => {
   await db.documento.create({
     data: { id: LIBRO, obraId: "torre-b", contratoMarcoId: "marco-pintura", tipo: "asistencia", nombre: "Libro de prueba" },
   });
-  const marca = { obraId: "torre-b", fecha: new Date("2026-12-16"), enFicha: false, enAsistencia: true };
+  // Dos borradores del agente para Carlos: uno sin enviar y otro que su empleador ya envió a firma.
+  const borrador = { obraId: "torre-b", asignacionId: "asignacion-01", tipo: "anexo" as const, origen: "redactado" as const, texto: "Prueba" };
+  await db.documento.createMany({
+    data: [
+      { ...borrador, id: `${PRUEBA}-borrador`, nombre: "Borrador sin enviar" },
+      { ...borrador, id: `${PRUEBA}-a-firma`, nombre: "Borrador enviado a firma", enviadoAFirmaEn: new Date() },
+    ],
+  });
+  await db.aviso.create({
+    data: { id: PRUEBA, tipo: "aviso", obraId: "torre-b", contratoMarcoId: "marco-pintura", paraEmpresaId: "soto", asunto: "Prueba", texto: "Prueba" },
+  });
+  const marca = { obraId: "torre-b", fecha: new Date("2026-09-16"), enFicha: false, enAsistencia: true };
   await db.registroDia.createMany({
     data: [
       { ...marca, id: PRUEBA, rut: "11111111-1", nombre: "Marca del control", asistenciaDocumentoId: PRUEBA },
@@ -40,6 +51,7 @@ before(async () => {
 });
 
 async function limpiar() {
+  await db.aviso.deleteMany({ where: { id: PRUEBA } });
   await db.datosContratacion.deleteMany({ where: { id: PRUEBA } });
   await db.propuesta.deleteMany({ where: { id: PRUEBA } });
   await db.registroDia.deleteMany({ where: { id: { startsWith: PRUEBA } } });
@@ -137,13 +149,29 @@ test("un trabajador ve solo su carpeta", async () => {
   const ver = alcance(carlos);
   assert.deepEqual(ids(await db.trabajador.findMany({ where: ver.trabajadores })), ["caso-01"]);
   assert.deepEqual(ids(await db.asignacion.findMany({ where: ver.asignaciones })), ["asignacion-01"]);
-  const documentos = await db.documento.findMany({ where: ver.documentos });
+  const documentos = await db.documento.findMany({ where: { AND: [ver.documentos, { NOT: { id: { startsWith: PRUEBA } } }] } });
   assert.equal(documentos.length, 4);
   assert.ok(documentos.every((documento) => documento.asignacionId === "asignacion-01"));
   assert.equal(await db.contratoMarco.count({ where: ver.contratosMarco }), 0);
   assert.equal(await db.hallazgo.count({ where: ver.hallazgos }), 0);
   assert.equal(await db.datosContratacion.count({ where: ver.datosContratacion }), 1);
   assert.deepEqual(ids(await db.empresa.findMany({ where: ver.empresas })), ["andes", "soto"]);
+});
+
+test("un trabajador ve un borrador del agente recién cuando su empleador lo envió a firma", async () => {
+  const suyos = ids(await db.documento.findMany({ where: { AND: [{ id: { startsWith: PRUEBA } }, alcance(carlos).documentos] } }));
+  assert.deepEqual(suyos, [`${PRUEBA}-a-firma`]);
+  // Su empleador ve los dos.
+  assert.equal(await db.documento.count({ where: { AND: [{ origen: "redactado", id: { startsWith: PRUEBA } }, alcance(soto).documentos] } }), 2);
+});
+
+test("un aviso a un contratista no lo ve otro contratista ni el trabajador", async () => {
+  const lo = (quien: Quien) => db.aviso.count({ where: { AND: [{ id: PRUEBA }, alcance(quien).avisos] } });
+  assert.equal(await lo(soto), 1);
+  assert.equal(await lo(maipo), 0);
+  assert.equal(await lo(carlos), 0);
+  // La constructora ve que se le avisó a su contratista.
+  assert.equal(await lo(administrador), 1);
 });
 
 test("el agente queda limitado a la parte y a la obra por cuenta de las que actúa", async () => {
@@ -169,5 +197,12 @@ test("cada rol puede hacer solo lo suyo", () => {
   assert.ok(puede(administrador, "decidir_sancion"));
   assert.ok(!puede(administrativo, "decidir_sancion"));
   assert.ok(!puede(carlos, "confirmar_reglas"));
+  assert.ok(puede(soto, "confirmar_reglas") && puede(administrador, "confirmar_reglas"));
+  assert.ok(!puede(administrativo, "confirmar_reglas"));
+  assert.ok(puede(soto, "enviar_a_firma"));
+  assert.ok(!puede(administrador, "enviar_a_firma") && !puede(administrativo, "enviar_a_firma"));
+  assert.ok(puede(administrativo, "conectar_asistencia") && !puede(soto, "conectar_asistencia"));
+  assert.ok(puede(administrador, "retirar_criterio"));
+  assert.ok(!puede(administrativo, "retirar_criterio") && !puede(soto, "retirar_criterio"));
   assert.ok(!puede({ tipo: "parte", rol: "mandante", empresaId: "andes", obraId: "torre-b" }, "aprobar_ingreso"));
 });

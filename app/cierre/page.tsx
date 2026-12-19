@@ -17,7 +17,7 @@ export default async function CierreDeMes({ searchParams }: PageProps<"/cierre">
   const { contrato, periodo: pedido, falla } = await searchParams;
   const periodo = periodoPedido(pedido);
   const contratoMarcoId = typeof contrato === "string" && contrato ? contrato : undefined;
-  const cierre = await cierreDelMes(alcance(sesion.quien), periodo, contratoMarcoId);
+  const cierre = await cierreDelMes(alcance(sesion.quien), periodo, contratoMarcoId, true);
   if (!cierre && contratoMarcoId) notFound();
 
   if (!cierre) {

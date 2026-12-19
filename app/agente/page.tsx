@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cargarActividad, type Hecho } from "@/app/_ui/Actividad";
-import { cx, enlace } from "@/app/_ui/estilos";
+import { boton, cx, enlace } from "@/app/_ui/estilos";
 import { cuantos } from "@/app/_ui/formato";
 import { Marca } from "@/app/_ui/Marca";
 import { Marco } from "@/app/_ui/Marco";
@@ -67,7 +67,11 @@ export default async function Agente({ searchParams }: PageProps<"/agente">) {
       <Encabezado
         titulo="Agente"
         estado="Nadie le pregunta nada. Lo despierta un documento que llega, la ficha o la asistencia del día, o un plazo que vence. Aquí queda cada cosa que hizo y lo que decidió cada persona."
-      />
+      >
+        <Link href="/criterios" className={boton("secundario")}>
+          Criterios de la obra
+        </Link>
+      </Encabezado>
 
       <dl className="mt-7 grid gap-x-8 gap-y-4 border-y border-borde py-5 @3xl:grid-cols-3">
         {ALCANCES.map((alcanceDelAgente) => (
