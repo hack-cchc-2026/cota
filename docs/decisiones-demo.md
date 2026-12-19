@@ -86,3 +86,15 @@ para no detener el trabajo. Cada una dice qué se eligió y por qué, para poder
   archivo queda entero,** como antes. Tope: 60 páginas.
 - **La llamada al modelo de este paso no se pudo probar antes de subirla:** el servidor local
   no tiene la clave. Se prueba en la página desplegada con el legajo inventado.
+
+## La carpeta en vivo
+
+- **Urgencia de un arreglo, por confirmar con obra.** Sale solo del contrato leído, en código
+  (`app/_ui/urgencia.ts`): si el trabajador empieza en tres días o menos, o su contrato ya
+  empezó, es urgente, porque sin el arreglo no pasa la portería. Si entra después, se dice que
+  se puede arreglar en los próximos días. Si el contrato no trae fecha de inicio, no se marca
+  urgente. Los tres días cubren un viernes para el lunes.
+- **«Agregar a los tres» agrega a todos los nuevos de la carpeta y la da por buena.** Cada RUT
+  se valida igual que al agregarlos de a uno. Queda el botón para agregar solo a una persona.
+- **Lo que se mueve en pantalla sale de lo guardado.** La página se pide de nuevo cada dos
+  segundos mientras el agente lee o revisa; no hay avance simulado.

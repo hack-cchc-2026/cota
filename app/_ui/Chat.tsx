@@ -2,7 +2,7 @@
 
 import { ArrowUp, LoaderCircle, MessageSquare, Plus, ScanSearch, X, FolderUp } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { enviarMensaje, marcarCumplida, subirCarpetaAlChat } from "@/app/chat/acciones";
 import type { ChatDeLaObra, ClaseDeMensaje, MensajeDelChat } from "@/lib/chat";
@@ -72,6 +72,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
   const carpeta = useRef<HTMLInputElement>(null);
   const carpetaEntera = useRef<HTMLInputElement>(null);
   const [enviando, enviar] = useTransition();
+  const router = useRouter();
   const conocidos = useRef(new Set(inicial.mensajes.map((m) => m.id)));
   const fin = useRef<HTMLDivElement>(null);
   const titulo = useRef("");
@@ -254,9 +255,18 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
     datos.set("envio", crypto.randomUUID());
     setFallaDeCarpeta(null);
     enviar(async () => {
+      const antes = new Set(conocidos.current);
       const resultado = await subirCarpetaAlChat(actual, datos);
       if ("falla" in resultado) setFallaDeCarpeta(resultado.falla);
-      else ponerAlDia(resultado);
+      else {
+        ponerAlDia(resultado);
+        // La carpeta se sigue en su pantalla: ahí aparece cada trabajador a medida que el agente lo lee.
+        const avance = resultado.mensajes.find((m) => !antes.has(m.id) && m.enlace?.href.startsWith("/contratista/carpeta?"))?.enlace;
+        if (avance) {
+          if (!window.matchMedia(ANCHO).matches) setAbierto(false);
+          router.push(avance.href);
+        }
+      }
       if (carpeta.current) carpeta.current.value = "";
       if (carpetaEntera.current) carpetaEntera.current.value = "";
     });

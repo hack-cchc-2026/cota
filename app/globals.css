@@ -151,3 +151,16 @@
     background: #fff;
   }
 }
+
+/* Lo que llega mientras el agente trabaja (un trabajador, un archivo leído, un veredicto) entra
+   con un movimiento corto, para que se note qué cambió. Solo pasa cuando llega algo de verdad. */
+@theme {
+  --animate-llega: llega 450ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+  @keyframes llega {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
