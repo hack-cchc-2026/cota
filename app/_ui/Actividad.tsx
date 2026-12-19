@@ -317,7 +317,7 @@ export function UltimoDelAgente({ hechos, className }: { hechos: Hecho[]; classN
   const suyos = hechos.filter((hecho) => hecho.delAgente).slice(0, 3);
   return (
     <section aria-labelledby="ultimo-del-agente" className={className}>
-      <div className="rounded-bloque bg-hundido px-4 py-3.5">
+      <div className="@container rounded-bloque border border-borde bg-superficie px-5 py-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
           <h2 id="ultimo-del-agente" className="flex items-center gap-2 text-15 font-medium">
             <Marca className="size-4 self-center text-primario" />

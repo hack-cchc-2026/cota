@@ -95,14 +95,8 @@ export function Contratos({
 }: Pick<Cargado, "contratos" | "gente" | "avisos"> & { rol: Rol; className?: string }) {
   const esContratista = rol === "contratista";
   return (
-    <section aria-labelledby="contratos" className={className}>
-      <h2 id="contratos" className="text-19 font-medium">
-        {esContratista ? "Por obra" : "Por contratista"}
-      </h2>
-      <p className="mt-0.5 max-w-[72ch] text-15 text-texto-suave">
-        Cada contrato marco fija las reglas con que el agente revisa a su gente: obra, faena, plazo y condiciones.
-      </p>
-      <div className="mt-3 border-t border-borde" role="table" aria-labelledby="contratos">
+    <div className={className}>
+      <div role="table" aria-label={esContratista ? "Por obra" : "Por contratista"}>
         {contratos.map((contrato) => {
           const suya = gente.filter(({ contratoMarcoId }) => contratoMarcoId === contrato.id);
           const cuenta = contarPor(suya);
@@ -165,7 +159,7 @@ export function Contratos({
           );
         })}
       </div>
-    </section>
+    </div>
   );
 }
 

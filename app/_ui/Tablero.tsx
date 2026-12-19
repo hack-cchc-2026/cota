@@ -1,31 +1,9 @@
-import Link from "next/link";
 import type { EstadoDelDiaPorContrato } from "@/lib/dia";
 import type { Rol } from "@/prisma/generated/enums";
-import { Barra, Leyenda } from "./Barra";
 import { CONSECUENCIA, ORDEN, type Consecuencia } from "./consecuencia";
-import { boton, cx } from "./estilos";
 import { cuantos, nombreDeRegla } from "./formato";
-import { contarPor, type Persona } from "./Gente";
-import { Aviso, enumerar } from "./Pagina";
-
-/** Cuántos pueden entrar hoy, de cuántos, y cómo se reparte el resto. */
-export function Entrada({ gente, deQuien, className }: { gente: Persona[]; deQuien: string; className?: string }) {
-  const cuenta = contarPor(gente);
-  return (
-    <section aria-labelledby="entrada" className={className}>
-      <h2 id="entrada" className="flex flex-wrap items-baseline gap-x-3">
-        <span className="text-34 font-medium tabular-nums">
-          {cuenta("en_obra")} de {gente.length}
-        </span>
-        <span className="text-19 text-texto-suave">
-          {deQuien} {cuenta("en_obra") === 1 ? "puede" : "pueden"} entrar hoy
-        </span>
-      </h2>
-      <Barra cuenta={cuenta} className="mt-4 h-3.5" />
-      <Leyenda cuenta={cuenta} className="mt-2" />
-    </section>
-  );
-}
+import type { Persona } from "./Gente";
+import { enumerar } from "./Pagina";
 
 type Alerta = {
   clave: string;
@@ -196,53 +174,4 @@ export function alertasDe(gente: Persona[], contratos: Contrato[], dia: EstadoDe
     });
   }
   return alertas;
-}
-
-export function Alertas({
-  gente,
-  contratos,
-  dia,
-  sanciones = 0,
-  rol,
-  className,
-}: {
-  gente: Persona[];
-  contratos: Contrato[];
-  dia: EstadoDelDiaPorContrato[];
-  /** Cuántas sanciones propuestas siguen sin decidir. */
-  sanciones?: number;
-  rol: Rol;
-  className?: string;
-}) {
-  const alertas = alertasDe(gente, contratos, dia, sanciones, rol);
-  return (
-    <section aria-labelledby="alertas" className={className}>
-      <h2 id="alertas" className="flex items-baseline gap-2.5 text-19 font-medium">
-        Necesita atención
-        {alertas.length > 0 && <span className="text-15 font-normal text-texto-tenue tabular-nums">{alertas.length}</span>}
-      </h2>
-      {alertas.length === 0 ? (
-        <Aviso tono="bien" className="mt-3">
-          Nada espera a nadie hoy. Cuando llegue un documento, el agente lo revisa solo y lo que haga falta aparece aquí.
-        </Aviso>
-      ) : (
-        <ul className="mt-1">
-          {alertas.map((alerta) => (
-            <li key={alerta.clave} className="flex flex-wrap items-start gap-x-5 gap-y-2.5 border-b border-borde py-4 last:border-b-0">
-              <span aria-hidden className={cx("mt-[0.55em] size-2 shrink-0 rounded-full", alerta.punto)} />
-              <div className="min-w-0 flex-1 basis-64">
-                <p className="font-medium text-pretty">{alerta.titulo}</p>
-                <p className="mt-0.5 text-15 text-texto-suave">{alerta.detalle}</p>
-              </div>
-              {alerta.accion && (
-                <Link href={alerta.accion.href} className={cx(boton(alerta.accion.principal ? "principal" : "secundario"), "ml-7 @md:ml-0")}>
-                  {alerta.accion.nombre}
-                </Link>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
 }
