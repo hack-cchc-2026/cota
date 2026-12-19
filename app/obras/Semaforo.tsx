@@ -11,7 +11,8 @@ export const cuantos = (n: number, uno: string, varios: string) => `${n} ${n ===
 
 /** Los números que respaldan el color, en una línea. */
 export function respaldo({ medidas }: ObraConSemaforo["contratistas"][number]): string {
-  const partes = [`${medidas.enRegla} de ${medidas.trabajadores} en regla`];
+  const porciento = medidas.trabajadores > 0 ? ` (${Math.round((medidas.enRegla / medidas.trabajadores) * 100)} %)` : "";
+  const partes = [`${medidas.enRegla} de ${medidas.trabajadores} en regla${porciento}`];
   if (medidas.vencidos) partes.push(cuantos(medidas.vencidos, "vencido", "vencidos"));
   if (medidas.porVencer) partes.push(`${medidas.porVencer} por vencer`);
   if (medidas.cierre.exigible) {

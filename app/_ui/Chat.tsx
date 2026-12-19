@@ -121,7 +121,7 @@ export function Chat({ iniciales, esContratista }: { iniciales: MensajeDelChat[]
       <aside
         aria-label="Chat de la obra"
         className={cx(
-          "fixed inset-y-0 right-0 z-30 w-full max-w-sm xl:sticky xl:top-0 xl:z-auto xl:flex xl:h-dvh xl:w-80 xl:shrink-0 xl:py-2 xl:pr-2",
+          "fixed inset-y-0 right-0 z-30 w-full max-w-sm print:hidden! xl:sticky xl:top-0 xl:z-auto xl:flex xl:h-dvh xl:w-80 xl:shrink-0 xl:py-2 xl:pr-2",
           abierto ? "flex" : "hidden",
         )}
       >
@@ -216,7 +216,7 @@ export function Chat({ iniciales, esContratista }: { iniciales: MensajeDelChat[]
             setAbierto(true);
             marcarVistos(actual);
           }}
-          className={cx(boton("principal"), "fixed right-4 bottom-4 z-20 shadow-flota xl:hidden")}
+          className={cx(boton("principal"), "fixed right-4 bottom-4 z-20 shadow-flota print:hidden xl:hidden")}
         >
           <MessageSquare size={18} strokeWidth={1.75} aria-hidden />
           Chat de la obra
