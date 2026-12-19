@@ -67,7 +67,11 @@ export default async function InicioDeTrabajador() {
     <Marco sesion={sesion}>
       <h1 className="text-28 font-medium">Hola, {sesion.nombre.split(" ")[0]}</h1>
       <p className="mt-1.5 text-16 text-texto-suave">
-        {empleador ? `Trabajas para ${empleador.razonSocial}` : "Todavía no tienes un empleador asignado"}
+        {!empleador
+          ? "Todavía no tienes un empleador asignado"
+          : carpeta && !carpeta.contratado
+            ? `${empleador.razonSocial} te invitó a trabajar`
+            : `Trabajas para ${empleador.razonSocial}`}
         {obras.length > 0 && ` en ${enumerar(obras.map((obra) => obra.nombre))}`}.
       </p>
 

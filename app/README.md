@@ -11,6 +11,14 @@ La web no llama al modelo. Cuando alguien sube algo, lo guarda y deja un evento 
 - `/entrar`: se elige un usuario de prueba, sin contraseña. Es una entrada de demostración
   y así se dice en pantalla.
 - `/t/<código>`: el enlace personal de un trabajador. Lo deja en su carpeta sin crear cuenta.
+  Su empleador lo ve en el legajo y puede crearle uno nuevo (`renovarEnlace`): el anterior deja
+  de servir y las sesiones abiertas con él se cierran, porque la sesión guarda una huella del
+  enlace con que se entró.
+- `/administrador/contratista`: el administrador de obra suma un contratista a su obra
+  (`agregarContratista`): la empresa por su RUT, la persona que entra por ella y un contrato
+  marco vacío, listo para subirle el documento. En la demostración no se manda una invitación.
+- `/api/salud`: dice si la web llega a la base y cuántos segundos lleva esperando la cola. No
+  entrega datos de la obra.
 
 Cada rol tiene su carpeta (`administrador/`, `administrativo/`, `contratista/`,
 `trabajador/`). Toda pantalla y toda acción empieza con `exigirUsuario(rol)` o
@@ -26,10 +34,14 @@ Lo que comparten las pantallas está en `_ui/`.
   cita, para las dos partes. Cada parte confirma por su lado con `confirmarReglas`
   (el administrador de obra por la constructora, el contratista por la suya). Si se sube otro
   contrato, el agente borra las dos confirmaciones. Datos: `reglasDelContrato(ver, id)` en
-  `lib/marco`.
+  `lib/marco`. Si el contratista no está de acuerdo con una regla, lo escribe (`objetarReglas`):
+  le llega como alerta a la constructora y queda a la vista de las dos partes. Las reglas se
+  cambian subiendo el anexo o el contrato correcto, no a mano.
 
 Las dos guardan los archivos con `lib/documentos.ts`, crean las filas de `Documento` y
 dejan un evento con `lib/eventos.ts`. El formato se reconoce por el contenido del archivo.
+Una planilla Excel (`.xlsx`) se guarda ya pasada a texto, una línea por fila, con las fechas y
+horas escritas (`lib/excel.ts`, sin dependencias): es lo que el lector del agente sabe leer.
 
 Los archivos subidos no tienen dirección pública. Salen solo por `/documentos/<id>`, que
 los entrega a quien tiene ese documento en su alcance.
@@ -43,7 +55,12 @@ los entrega a quien tiene ese documento en su alcance.
 - `/trabajadores`: la lista completa, para los tres roles con cuenta, agrupada por lo que
   su estado significa para entrar a la obra. Cada fila dice qué falta y qué arreglo hay.
 - `/agente`: todo lo que hizo el agente y lo que decidió cada persona, sacado de la
-  bitácora. Solo para la constructora.
+  bitácora. Solo para la constructora. Arriba, si hay algo que decir, cómo está la cola
+  (`estadoDeLaCola(ver)` en `lib/eventos.ts`): cuánto espera, cuánto está en proceso, si parece
+  detenida y qué no pudo terminar, con «Intentar de nuevo» (`reintentarEvento`).
+- En el legajo, el administrativo puede retirar un ingreso ya aprobado (`retirarIngreso`, con
+  motivo): el contratista recibe el aviso y, con documentos nuevos, el ingreso vuelve a quedar
+  por decidir.
 - `/legajo/<asignación>`: el legajo de un trabajador, para los tres roles con cuenta. A un
   lado el documento y al otro lo que leyó el agente. Al elegir una cita, su texto queda
   marcado en el documento; lo elegido viaja en la dirección (`?doc=` y `?cita=`).
@@ -70,6 +87,9 @@ que el agente lee después como criterio. El contratista ve lo mismo sin poder d
 
 Los datos salen de `expedienteDeObra(ver, obraId)` en `lib/expediente/`, ya filtrados por
 alcance. Las columnas son el contrato de trabajo y los papeles de `PAPELES_EXIGIDOS`.
+`meses` trae los meses ya cerrados: por trabajador, días trabajados, cotizados y pagados, y
+si está al día (`estadoDelMes`). Va sin montos. La página lo muestra en «Por mes» y el informe
+descargable lo incluye.
 
 ## El diseño de las pantallas
 
@@ -171,8 +191,11 @@ Etapa 3: lo que pasa cada día en la obra contra los contratos.
   solo el administrador de obra, sobre una amonestación, multa o retención pendiente. Rechazar
   pide `motivo` (15 letras o más). El campo `volver` dice a qué dirección de la plataforma se
   vuelve; los errores llegan como `?falla=` con un código de `app/propuestas/fallas.ts`.
+  Al aprobar se puede mandar `monto` para aplicar otro que el que calculó el agente; en ese
+  caso `motivo` es obligatorio y la bitácora guarda los dos montos.
 - `/alertas` («Alertas» para la constructora, «Avisos» para el contratista): lo que el agente
-  le escribió o le escaló a la empresa de quien mira, lo por leer primero. Datos:
+  le escribió o le escaló a la empresa de quien mira, y lo que reclamó o respondió otra parte
+  (un trabajador, un contratista), lo por leer primero. Datos:
   `avisosDeMiEmpresa(quien)` en `lib/avisos`; el menú muestra cuántos hay por leer
   (`avisosPorLeer`). `marcarAvisoLeido(avisoId)` en `app/avisos/acciones.ts`: lo marca alguien de
   la empresa a la que va dirigido el aviso.
@@ -221,7 +244,9 @@ Etapa 4. El trabajador entra con su enlace (`/t/<código>`), sin cuenta, desde e
   acuerdo sin firmar (`objetarDocumento`). La firma y la copia al correo son simuladas.
 - `/trabajador/dias`: confirma cada día que le registraron o dice que no calza
   (`responderDia`). Un «no calza» lleva su versión y llega como alerta a la constructora; el
-  empleador no ve la respuesta.
+  empleador no ve la respuesta. La constructora le contesta desde `/asistencia`
+  (`responderReclamo`): la respuesta queda junto al día y le llega como aviso. No cambia lo
+  registrado.
 - Todo sale de `carpetaDelTrabajador(ver)` en `lib/carpeta`. Las fallas llegan como `?falla=`
   con un código de `lib/carpeta/fallas.ts`.
 

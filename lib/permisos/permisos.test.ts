@@ -202,6 +202,9 @@ test("cada rol puede hacer solo lo suyo", () => {
   assert.ok(puede(soto, "enviar_a_firma"));
   assert.ok(!puede(administrador, "enviar_a_firma") && !puede(administrativo, "enviar_a_firma"));
   assert.ok(puede(administrativo, "conectar_asistencia") && !puede(soto, "conectar_asistencia"));
+  assert.ok(puede(administrador, "agregar_contratista") && !puede(administrativo, "agregar_contratista"));
+  assert.ok(puede(administrativo, "reintentar_evento") && !puede(soto, "reintentar_evento"));
+  assert.ok(puede(administrativo, "responder_reclamo") && !puede(soto, "responder_reclamo") && !puede(carlos, "responder_reclamo"));
   assert.ok(puede(administrador, "retirar_criterio"));
   assert.ok(!puede(administrativo, "retirar_criterio") && !puede(soto, "retirar_criterio"));
   assert.ok(!puede({ tipo: "parte", rol: "mandante", empresaId: "andes", obraId: "torre-b" }, "aprobar_ingreso"));
