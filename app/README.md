@@ -50,3 +50,32 @@ que el agente lee después como criterio. El contratista ve lo mismo sin poder d
 
 Los datos salen de `expedienteDeObra(ver, obraId)` en `lib/expediente/`, ya filtrados por
 alcance. Las columnas son el contrato de trabajo y los papeles de `PAPELES_EXIGIDOS`.
+
+## El diseño de las pantallas
+
+Todo lo que comparten las pantallas vive en `_ui/` y se escribe aquí; no viene de otro
+proyecto.
+
+- **Colores, letra y radios:** `globals.css`. Los valores crudos se nombran por su uso
+  (`bg-superficie`, `text-texto-suave`, `border-borde`, `text-primario`, `bg-bien`, `bg-ojo`,
+  `bg-mal`) y las pantallas usan solo esos nombres, así el tema oscuro sale solo. Hay un
+  color de marca, para la acción principal, los enlaces y lo que está elegido. Verde, ámbar y
+  rojo son estados, nunca adorno. Tamaños de letra: `text-13`, `15`, `16`, `19`, `22`, `28` y `34`.
+- **El marco:** `Marco` pone el menú lateral (plegable; cajón en teléfono) y la superficie
+  de trabajo. Las secciones del menú salen de `DESTINOS` en `Marco.tsx`: una página nueva se
+  agrega ahí. El trabajador ve una columna para teléfono, sin menú.
+- **El orden de toda pantalla** (`Pagina.tsx`): `Encabezado` con el título, una frase que
+  dice cómo está lo que se mira y las acciones a la derecha, con una sola acción principal;
+  `Resumen`, frases que salen de reglas sobre los datos y solo aparecen si algo espera una
+  decisión; `Cifras`, una franja y no tarjetas; `Pildoras` para filtrar, con el filtro en
+  la dirección; y después el trabajo. `Vacio` cuando no hay nada todavía.
+- **Estados:** un punto y la palabra (`Estado`, `Veredicto`), sin etiquetas de color.
+- **Botones y campos:** las clases de `estilos.ts` (`boton`, `enlace`, `campo`, `rotulo`,
+  `archivo`). Los diálogos son `Dialogo`; lo que se confirma o se explica va ahí.
+- **Las listas** son rejillas de columnas alineadas que, en pantallas angostas, se apilan
+  por fila. Se miden con el ancho del contenedor (`@3xl:`), no con el de la ventana.
+- **El documento** se muestra como una hoja, en letra con remates: es lo único que no usa
+  la letra de la interfaz.
+
+Librerías: `@base-ui/react` (diálogo, cajón del menú, rótulos flotantes), `motion` (el
+indicador que se desliza entre filtros) y `lucide-react` (íconos).

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cx } from "@/app/_ui/estilos";
-import { conMayuscula, NOMBRE_DE_INGRESO, rutConPuntos } from "@/app/_ui/formato";
+import { conMayuscula, cuantos, NOMBRE_DE_INGRESO, rutConPuntos } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { Cifras, Encabezado, enumerar, Resumen, Vacio } from "@/app/_ui/Pagina";
 import { Pildoras } from "@/app/_ui/Pildoras";
@@ -20,7 +20,6 @@ const GRUPOS = [
 ] as const;
 type Grupo = (typeof GRUPOS)[number]["clave"];
 
-const cuantos = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 const COLUMNAS = "grid gap-x-6 @3xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_9rem_minmax(0,1.8fr)]";
 
 export default async function Bandeja({ searchParams }: PageProps<"/administrativo">) {

@@ -19,6 +19,9 @@ export const NOMBRE_DE_INGRESO: Record<EstadoIngreso, string> = {
 };
 
 /** Los lectores copian la faena y la función como vienen en el contrato, muchas veces en minúscula. */
+/** «1 trabajador», «3 trabajadores». */
+export const cuantos = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+
 export const conMayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
 
 const corta = new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
