@@ -26,7 +26,8 @@ import { correrPlazos } from './plazos'
 //
 // Por defecto corre con un modelo de mentira, que no llama a la API: lo que necesita el modelo falla
 // sin gastar. Para usar el de verdad, de a una prueba: pnpm examen --modelo-real 05, o
-// pnpm examen --modelo-real parte.
+// pnpm examen --modelo-real parte. Lo que lee el modelo de verdad queda en examen/lecturas/ y las
+// pasadas siguientes lo usan sin llamarlo.
 
 async function rendir(obra: Obra, caso: Caso) {
   const inicio = Date.now()
@@ -115,6 +116,8 @@ async function main() {
   if (real && (pedidos.length === 0 || pedidos[0] === 'propuestos' || variosCasos)) {
     throw new Error('Con --modelo-real se corre una sola prueba: un caso (05) o un nombre (parte).')
   }
+  // Las lecturas quedan grabadas: después de una pasada real, el examen las usa sin llamar al modelo.
+  process.env['LECTURAS_GRABADAS'] ??= path.join(process.cwd(), 'examen', 'lecturas')
   if (!real) {
     process.env['MODELO_DE_MENTIRA'] = '1'
     console.log('Modelo de mentira: no se llama a la API. Lo que necesita el modelo va a fallar.')

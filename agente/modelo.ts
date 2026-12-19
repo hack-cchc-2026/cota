@@ -74,3 +74,9 @@ export function esDelArchivo(error: unknown): boolean {
   if (error instanceof Error && ES_DE_LA_CUENTA.test(error.message)) return false
   return !(error instanceof Anthropic.APIError) || error instanceof Anthropic.BadRequestError
 }
+
+/** El modelo no respondió o no se pudo usar: sin saldo, sin conexión, de mentira o cortado a medias. */
+export function faltoElModelo(error: unknown): boolean {
+  if (error instanceof Anthropic.APIError) return true
+  return error instanceof Error && /modelo de mentira|el modelo se detuvo/i.test(error.message)
+}
