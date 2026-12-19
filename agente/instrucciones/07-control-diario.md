@@ -42,7 +42,7 @@ problemas no molesta a nadie.
 | Problema | Qué hace | A quién | Plazo |
 |---|---|---|---|
 | Entró alguien no habilitado | Avisa de inmediato con nombre y hora. Pide regularizar o retirarlo | Administrador de obra y contratista | El mismo día |
-| Entró con contrato vencido | Igual que el anterior. Trae redactado el anexo de prórroga | Administrador de obra y contratista | El mismo día |
+| Entró con contrato vencido | Igual que el anterior. No propone prórroga: si siguió trabajando después del vencimiento y el empleador lo sabía, el contrato a plazo fijo pasa a indefinido (art. 159 n.º 4). Lo deriva al abogado | Administrador de obra y contratista | El mismo día |
 | Marcó asistencia fuera del horario de la obra, más allá de los 30 minutos de tolerancia y sin autorización | Avisa con nombre y hora: a esa hora nadie lo supervisa | Administrador de obra | El mismo día |
 | A un trabajador le vence el examen de altura física o el permiso de trabajo | Avisa **30 días antes** y otra vez 7 días antes. Si vence sin renovar, el trabajador deja de estar habilitado para esa faena desde ese día | Contratista; el día del vencimiento, también administrador de obra | Antes del vencimiento |
 | Alguien trabaja en altura con el examen vencido | Avisa de inmediato | Administrador de obra, prevencionista y contratista | El mismo día |

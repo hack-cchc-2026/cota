@@ -25,11 +25,11 @@ trabajadores y sus días. Avisa al administrador de obra que el contratista est�
 
 | Problema | Qué hace | A quién | Plazo |
 |---|---|---|---|
-| No llegó el F30-1 o las planillas | Lo recuerda. Si no llega, lo escala | Contratista; después administrador de obra | Hasta el día 10 del mes. Si no llegan, recomienda retener el estado de pago y avisa al mandante |
+| No llegó el F30-1 o las planillas | Lo recuerda. Si no llega, lo escala | Contratista; después administrador de obra | Hasta el día 10 del mes. Si no llegan, avisa al administrador de obra: el contrato marco permite retener solo lo adeudado a los trabajadores que el contratista no acredite haber pagado (art. 183-C) |
 | Alguien trabajó y no aparece cotizado | Lista quién y cuántos días. Pide la planilla corregida | Contratista | Recordatorio a las 24 horas; a las 48, al administrador de obra |
 | Días cotizados menores a los trabajados | Muestra la diferencia por trabajador | Contratista | Recordatorio a las 24 horas; a las 48, al administrador de obra |
 | El F30-1 declara deuda | Avisa con el monto que declara el certificado | Administrador de obra | El mismo día |
-| No se corrige en el plazo | **Propone** una retención, con el monto y su cálculo. Decide el administrador de obra | Administrador de obra | — |
+| No se corrige en el plazo | **Propone** una retención por el monto que consta en el documento que la respalda (el agente no calcula sueldos). Lo retenido se paga al trabajador o a la institución previsional. Decide el administrador de obra | Administrador de obra | — |
 
 ## Qué nunca hace
 
