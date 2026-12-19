@@ -1,0 +1,142 @@
+import { z } from 'zod'
+import { db } from '../../lib/db'
+import { AccionPropuesta } from '../../lib/tipos'
+import { anotarPasos, avisarDelCaso, casoCerrado, guardarCaso, proponerDelCaso } from '../casos'
+import { ErrorDeHerramienta, type Contexto } from '../contexto'
+import { situacionesDe, type SituacionDelCaso } from '../situaciones'
+import { definir } from './definir'
+
+// Los borradores que pide un caso: sin el documento listo, la propuesta no se puede aprobar.
+const PIDE_BORRADOR: Record<string, 'anexo' | 'carta'> = {
+  contrato_por_vencer: 'anexo',
+  termino_de_contrato: 'carta',
+}
+
+function situacion(contexto: Contexto, clave: string): SituacionDelCaso {
+  const s = situacionesDe(contexto).situaciones.get(clave)
+  if (!s) throw new ErrorDeHerramienta(`No hay una situación con la clave ${clave}.`)
+  return s
+}
+
+const ESPACIO = /_{3,}|\[[^\]]*\]|\.{5,}/
+
+export const redactarBorrador = definir({
+  nombre: 'redactar_borrador',
+  descripcion:
+    'Guarda el documento que resuelve una situación, completo y listo para firmar: el anexo de prórroga o la carta de aviso de término. Usa los datos de la situación; no dejes espacios en blanco. Es un borrador: no se envía ni se firma solo.',
+  entrada: z.object({
+    clave: z.string().describe('La clave de la situación'),
+    nombre: z.string().describe('Título del documento, por ejemplo «Anexo de prórroga de contrato»'),
+    texto: z.string(),
+  }),
+  async ejecutar({ clave, nombre, texto }, contexto) {
+    const s = situacion(contexto, clave)
+    const tipo = PIDE_BORRADOR[s.tipo]
+    if (!tipo) throw new ErrorDeHerramienta('Esta situación no se resuelve con un documento.')
+    if (ESPACIO.test(texto)) {
+      throw new ErrorDeHerramienta(
+        'El texto tiene espacios para llenar. Completa con los datos de la situación o deja fuera la frase.',
+      )
+    }
+    const estado = situacionesDe(contexto)
+    const anterior = estado.borradores.get(clave)
+    // Un segundo intento en la misma ejecución reemplaza al primero.
+    if (anterior) await db.documento.deleteMany({ where: { id: anterior, enviadoAFirmaEn: null } })
+    const { id } = await db.documento.create({
+      data: {
+        obraId: contexto.marco.obraId,
+        contratoMarcoId: contexto.marco.id,
+        asignacionId: s.asignacionId,
+        tipo: tipo === 'anexo' ? 'anexo' : 'otro',
+        origen: 'redactado',
+        nombre,
+        texto,
+      },
+    })
+    estado.borradores.set(clave, id)
+    return { documentoId: id }
+  },
+})
+
+export const abrirCaso = definir({
+  nombre: 'abrir_caso',
+  descripcion:
+    'Abre o actualiza el caso de una situación: qué pasa, qué consecuencia tiene, qué propones y qué harás si nadie responde, con un texto para cada rol. Avisa solo al contratista y al trabajador con su texto. Si la propuesta lleva documento, redáctalo antes.',
+  entrada: z.object({
+    clave: z.string().describe('La clave de la situación'),
+    titulo: z.string().describe('Una línea para la lista, con el nombre y la fecha'),
+    quePasa: z.string(),
+    consecuencia: z.string().describe('Qué pasa si no se hace nada, en concreto'),
+    propuesta: z
+      .object({
+        accion: AccionPropuesta,
+        resumen: z.string().describe('Qué propones, en una frase'),
+        decide: z.enum(['mandante', 'contratista']),
+        documentoId: z.string().nullable(),
+      })
+      .nullable(),
+    siNadieResponde: z
+      .object({
+        fechaLimite: z.iso.date(),
+        siguientePaso: z.string().describe('En primera persona: «Le recuerdo a Pinturas Soto»'),
+      })
+      .nullable(),
+    textos: z.object({
+      administrativo: z.string(),
+      contratista: z.string(),
+      trabajador: z
+        .string()
+        .nullable()
+        .describe('Tuteando, cercano y sin jerga. null si al trabajador no le corresponde saberlo'),
+    }),
+    loQueHice: z
+      .array(z.string())
+      .describe('Lo que hiciste en este caso, en primera persona y en pasado: «Redacté el anexo»'),
+  }),
+  async ejecutar(entrada, contexto) {
+    const s = situacion(contexto, entrada.clave)
+    const estado = situacionesDe(contexto)
+    if (await casoCerrado(entrada.clave)) {
+      estado.abiertos.add(entrada.clave)
+      return { nota: 'Ese caso ya está cerrado: no se reabre.' }
+    }
+    const { propuesta } = entrada
+    const borrador = estado.borradores.get(entrada.clave)
+    if (PIDE_BORRADOR[s.tipo]) {
+      if (!borrador) throw new ErrorDeHerramienta('Primero redacta el documento con redactar_borrador.')
+      if (propuesta?.accion !== 'enviar_a_firma' || propuesta.documentoId !== borrador) {
+        throw new ErrorDeHerramienta(
+          `Propón enviar a firma el documento ${borrador}: la firma la aprueba el contratista, que es el empleador.`,
+        )
+      }
+    } else if (propuesta?.accion === 'enviar_a_firma') {
+      throw new ErrorDeHerramienta('Esta situación no lleva documento para firmar.')
+    }
+    if (propuesta?.documentoId && propuesta.documentoId !== borrador) {
+      throw new ErrorDeHerramienta('El documento no es el que redactaste para esta situación.')
+    }
+    if (entrada.siNadieResponde && entrada.siNadieResponde.fechaLimite < estado.hoy) {
+      throw new ErrorDeHerramienta('La fecha límite no puede ser anterior a hoy.')
+    }
+
+    const para: ('contratista' | 'trabajador')[] = ['contratista', 'trabajador']
+    const caso = await guardarCaso(contexto, {
+      ...entrada,
+      tipo: s.tipo,
+      asignacionId: s.asignacionId,
+      evidencias: s.evidencias,
+      criterioAplicado: null,
+      pasos: [],
+    })
+    if (propuesta?.accion === 'enviar_a_firma') {
+      await proponerDelCaso(contexto, caso.id, s.asignacionId, propuesta)
+    }
+    const avisados = await avisarDelCaso(contexto, caso, entrada.textos, para)
+    await anotarPasos(contexto, caso.id, [
+      ...entrada.loQueHice,
+      ...(avisados.length > 0 ? [`Le avisé a ${avisados.join(' y a ')}.`] : []),
+    ])
+    estado.abiertos.add(entrada.clave)
+    return { casoId: caso.id, estado: caso.estado }
+  },
+})

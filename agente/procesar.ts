@@ -26,6 +26,7 @@ import {
 import { fichaDeAsistencia } from './lecturas'
 import { afectados, recibirMarco } from './marco'
 import { cerrarMes, explicarCalculo, pedidosAnteriores, recibirPapeles } from './mes'
+import { parteDeLaManana } from './parte'
 import { reunirPedido } from './plazos'
 import { avisarVencimientos, pedirAsistencia, pedirFicha } from './reloj'
 import { sistema } from './sistema'
@@ -93,6 +94,7 @@ async function atender(evento: Evento): Promise<Salida> {
       throw new Error(`El agente todavía no atiende el plazo ${plazo} de este evento.`)
     }
     case 'parte_de_la_manana':
+      return parteDeLaManana(evento)
     case 'revision_de_desvinculacion':
     case 'consulta':
       throw new Error(`El agente todavía no atiende ${evento.tipo}.`)
