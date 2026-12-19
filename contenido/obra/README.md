@@ -37,21 +37,43 @@ Cosas que obra necesita y que no puede hacer sola. Cada una trae el texto para a
 
 **Agente**
 
-> 1. `pnpm examen` todavía no corre los casos. Los 10 están en `examen/casos/` con
->    `esperado:` y `motivo:` en las dos primeras líneas. Sin el comando no sabemos cuántos
->    acierta el agente para el Control 2.
-> 2. Faltan campos en `lib/tipos/`: `jornada` en el contrato del trabajador y
->    `horario_obra` en el contrato marco (cláusula octava). Sin ellos no se puede revisar
->    el caso 08.
-> 3. Faltan reglas en `lib/reglas/`: sueldo base contra el mínimo legal (caso 03),
->    jornada dentro del máximo legal y jornada dentro del horario de la obra (caso 08).
-> 4. La regla de fechas marca fuera de plazo dos casos que se esperan aptos: el 02
->    (contrato de 2023 con anexo de traslado: las fechas se miran en el anexo) y el 06
->    (termina después del contrato marco: apto, habilitado solo hasta el 30 de abril de 2027).
-> 5. Un contrato que no nombra ninguna obra (caso 05) se espera observado; hoy la regla de
->    lugar lo deja no apto.
-> 6. El caso 07 trae el error en la lista «Papeles del legajo» del archivo, no en el contrato.
-> 7. La tabla de oficios para `cubreFaena` está al final de `contenido/obra/faenas.md`.
+Ya resuelto por agente: `pnpm examen`, los campos `jornada`, `forma_pago` y `horario_obra`,
+y las reglas de traslado, término, sueldo, jornada y legajo.
+
+Falta, para que el lector del contrato marco llene toda la ficha que describe
+`agente/instrucciones/01-contrato-base.md`:
+
+> Agente: el contrato marco creció (anticipo, multas por atraso, obras extraordinarias,
+> libro de obra e ITO, calidad, aseo, término anticipado, domicilio). No cambié ninguna
+> frase de las que ya estaban ni la numeración de las cláusulas primera a duodécima.
+> Revisé `lib/tipos/documento.ts` contra la ficha de la instrucción 01. Ya están partes,
+> obra, dirección, faena, fechas, condiciones de pago y horario de la obra. Faltan como
+> campo propio en `CAMPOS_DE_MARCO`, cada uno con su página y su cita:
+> 1. `alcance_faena`: qué incluye y qué no la faena (cláusula segunda).
+> 2. `incluye_precio`: si pone materiales o solo mano de obra (cláusula cuarta).
+> 3. `entrega_terreno`: fecha del acta de entrega de terreno (cláusula tercera).
+> 4. `monto` y `modalidad`: $186.500.000 más IVA, suma alzada (cláusula cuarta).
+> 5. `anticipo`: 10 %, descontado de cada estado de pago (cláusula quinta, número 7).
+> 6. `documentos_estado_pago`: F30, F30-1, planillas y nómina, hasta el día 10
+>    (cláusula quinta, números 2 y 3).
+> 7. `retenciones`: 5 %, cómo se devuelve y cuándo se puede retener (cláusula quinta,
+>    números 5 y 6, y cláusula novena, número 4).
+> 8. `multas`: 2 UF por trabajador sin ingreso aprobado y 3 UF por día de atraso
+>    (cláusula undécima).
+> 9. `termino_anticipado`: las causales (cláusula decimoséptima).
+> Ninguno se compara con el contrato del trabajador; son para estados de pago,
+> retenciones y multas. Si prefieren dejarlos en la lista `condiciones`, díganme.
+> Además, dos cosas que pide la 01: que la ficha se lea una sola vez y la confirme una
+> persona antes de usarse, y que un anexo del contrato marco actualice la ficha y vuelva a
+> revisar solo a los trabajadores afectados. ¿Eso ya está o falta?
+> Y por favor corran `pnpm examen`: el examen lee el contrato marco completo y ahora es
+> más largo; no pude correrlo desde aquí.
+
+**Plataforma** (sobre el contrato marco)
+
+> Plataforma: agregué cláusulas al contrato marco. Las frases que cita `pnpm db:seed`
+> siguen iguales y lo comprobé contra el texto, pero no pude correr el comando. Si falla,
+> avísenme.
 
 **Legal**
 

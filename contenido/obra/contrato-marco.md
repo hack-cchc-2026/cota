@@ -37,27 +37,48 @@ que comprende:
 No forman parte de este contrato otras faenas. Cualquier trabajo distinto de la pintura
 requiere un anexo firmado por las dos partes antes de empezar.
 
+La faena se ejecuta según los siguientes documentos, que las partes firman como anexos y
+forman parte de este contrato:
+
+- Anexo A: especificaciones técnicas de terminaciones de la Obra;
+- Anexo B: planos de arquitectura y cuadro de colores por recinto;
+- Anexo C: presupuesto itemizado de la partida de pintura, con cantidades y precios unitarios;
+- Anexo D: programa de la faena, por pisos.
+
 ## Tercero: Plazo
 
 La faena comienza el **2 de noviembre de 2026** y termina el **30 de abril de 2027**.
 
+El plazo es de 180 días corridos, contados desde el **acta de entrega de terreno**, que
+las partes firman el 2 de noviembre de 2026. El Mandante entrega los recintos por pisos,
+según el programa del Anexo D, y deja constancia de cada entrega en el libro de obra.
+
 El plazo solo se extiende por anexo firmado por las dos partes. Ningún trabajador del
 Contratista puede permanecer en la Obra después de la fecha de término vigente.
 
-## Cuarto: Precio
+## Cuarto: Modalidad y precio
+
+El contrato es a **suma alzada**: el valor total es fijo, sin reajustes ni intereses, y
+solo cambia por las obras extraordinarias de la cláusula decimotercera.
 
 El precio es la suma alzada de **$186.500.000** (ciento ochenta y seis millones quinientos
 mil pesos) más IVA, que incluye mano de obra, materiales, herramientas, andamios menores,
 elementos de protección personal, leyes sociales, gastos generales y utilidad.
 
+Los materiales los pone el Contratista: pinturas, pastas, selladores, barnices, lijas y
+todo lo necesario para la faena. El Mandante aporta los andamios de fachada, la energía
+eléctrica, el agua y una bodega con llave.
+
 ## Quinto: Condiciones de pago
 
 1. El precio se paga por **estados de pago mensuales**, según el avance de la faena
-   recibido conforme por el Mandante al último día de cada mes.
+   recibido conforme por el Mandante al último día de cada mes. El avance físico lo
+   verifica la inspección técnica de obra (ITO) contra el presupuesto del Anexo C.
 2. El Contratista presenta su estado de pago y los documentos del mes **hasta el día 10 del
    mes siguiente**. **El estado de pago no se tramita sin el certificado F30-1 del mes
    anterior.**
 3. Con cada estado de pago, el Contratista entrega:
+   - el certificado de antecedentes laborales y previsionales (F30) vigente;
    - el certificado de cumplimiento de obligaciones laborales y previsionales (F30-1) del
      mes, emitido para esta Obra;
    - las planillas de cotizaciones previsionales pagadas de todos los trabajadores que
@@ -68,9 +89,16 @@ elementos de protección personal, leyes sociales, gastos generales y utilidad.
 5. De cada estado de pago se retiene un **5 %** como garantía de correcta ejecución. Las
    retenciones se devuelven al final, **contra la recepción conforme del trabajo y los
    finiquitos de todos los trabajadores del Contratista** que prestaron servicios en la Obra.
+   La recepción conforme consta en el acta de recepción definitiva, que se firma 60 días
+   después de la recepción provisoria si no quedan observaciones pendientes.
 6. Si el Contratista no entrega los documentos del número 3, o si de ellos resulta que hay
    trabajadores con días trabajados sin cotizar, el Mandante puede **retener del estado de
    pago** el monto necesario para cubrir esas obligaciones, mientras no se regularicen.
+7. **Anticipo.** A la firma del acta de entrega de terreno, el Mandante paga un anticipo
+   del **10 %** del precio, contra factura y una garantía por el mismo monto. El anticipo
+   se descuenta en la misma proporción de cada estado de pago.
+8. **Estado de pago final.** El último estado de pago se cursa contra el acta de recepción
+   provisoria de la faena y los certificados F30 y F30-1 al día.
 
 ## Sexto: Trabajadores del Contratista
 
@@ -140,6 +168,12 @@ El Contratista cumple el reglamento especial para empresas contratistas de la Ob
 instrucciones del prevencionista del Mandante. Todo accidente se informa de inmediato al
 prevencionista y al administrador de obra.
 
+El personal es de responsabilidad exclusiva del Contratista, que cumple respecto de él las
+normas del Código del Trabajo, las leyes previsionales y el seguro de accidentes del
+trabajo y enfermedades profesionales. El Contratista entrega a su gente los elementos de
+protección personal que exige la faena y mantiene las medidas de seguridad en los trabajos
+en altura y con productos inflamables.
+
 ## Undécimo: Incumplimientos
 
 El Mandante puede aplicar las siguientes medidas, previo aviso escrito:
@@ -149,7 +183,14 @@ El Mandante puede aplicar las siguientes medidas, previo aviso escrito:
 2. **Multa de 2 UF por trabajador y por día**, si una persona trabaja en la Obra sin
    ingreso aprobado.
 3. **Retención del estado de pago**, en los casos de la cláusula quinta, número 6.
-4. **Término anticipado del contrato**, si los incumplimientos se repiten.
+4. **Término anticipado del contrato**, en los casos de la cláusula decimoséptima.
+5. **Multa por atraso de 3 UF por cada día corrido** de atraso en el término de la faena
+   o en la entrega de un piso según el programa del Anexo D, con un tope del 10 % del
+   precio. No hay multa si el atraso se debe a que el Mandante no entregó los recintos a
+   tiempo y consta en el libro de obra.
+
+Las multas se descuentan del estado de pago siguiente, del último estado de pago o de las
+retenciones.
 
 ## Duodécimo: Información entre las partes
 
@@ -160,7 +201,68 @@ este contrato. El Mandante no usa esos datos para otro fin ni los comparte con t
 Las comunicaciones del día a día se hacen por la plataforma de la Obra y por mensajes al
 teléfono que cada parte informe.
 
-## Decimotercero: Ejemplares
+## Decimotercero: Obras extraordinarias
+
+Todo trabajo que no esté en el presupuesto del Anexo C, o que aumente sus cantidades, es
+una obra extraordinaria. El Contratista la cotiza y el Mandante la aprueba **por escrito, o
+en el libro de obra, antes de ejecutarla**. Lo que se ejecute sin esa aprobación no se paga.
+
+Los aumentos de obra que cambien el alcance de la faena o su plazo se formalizan en un
+anexo de este contrato.
+
+## Decimocuarto: Libro de obra e inspección técnica
+
+1. La Obra lleva un **libro de obra** foliado. En él quedan las instrucciones del
+   Mandante, las aprobaciones, los avances, las entregas de recintos, las paralizaciones y
+   las recepciones.
+2. La inspección técnica de obra (ITO) actúa por el Mandante: verifica el avance, recibe
+   los trabajos y deja sus observaciones en el libro de obra.
+3. El Contratista mantiene en la Obra a un supervisor con facultades para recibir
+   instrucciones y firmar el libro de obra.
+
+## Decimoquinto: Calidad y garantía
+
+1. Los materiales son nuevos, de primera calidad y de las marcas y colores que indican las
+   especificaciones técnicas del Anexo A. Cada partida de pintura se aplica previa
+   aprobación de una muestra por la ITO.
+2. Los trabajos rechazados por la ITO se rehacen por cuenta del Contratista, sin costo
+   para el Mandante y sin aumento de plazo.
+3. El Contratista responde por los defectos de la faena, incluidos los que no se ven al
+   momento de la recepción, conforme a las normas generales sobre responsabilidad en la
+   construcción. Durante **12 meses** desde la recepción definitiva repara a su costo
+   desprendimientos, manchas, diferencias de tono y demás fallas de la pintura.
+
+## Decimosexto: Aseo y cuidado de la faena
+
+1. El Contratista entrega cada recinto limpio, sin restos de pintura en pisos, ventanas,
+   artefactos ni quincallería, y retira a diario sus envases y residuos al punto de acopio
+   que indique el Mandante.
+2. El Contratista protege los elementos ya terminados por otros (pisos, ventanas, muebles,
+   artefactos) y responde por los daños que su gente cause.
+3. Los productos inflamables se guardan solo en la bodega asignada.
+4. Los materiales y herramientas del Contratista son de su cuidado y responsabilidad.
+
+## Decimoséptimo: Término anticipado
+
+El Mandante puede poner término anticipado a este contrato, con aviso escrito y sin
+indemnización para el Contratista, en estos casos:
+
+1. paralización de la faena por más de 5 días hábiles sin causa justificada;
+2. incumplimiento grave o repetido de las especificaciones técnicas;
+3. **no pago de remuneraciones o de cotizaciones previsionales** de los trabajadores que
+   prestan servicios en la Obra;
+4. personas trabajando en la Obra sin ingreso aprobado, de forma repetida;
+5. atraso que alcance el tope de multas de la cláusula undécima.
+
+Al término anticipado, las partes levantan un acta con el avance ejecutado. El Mandante
+paga lo ejecutado y recibido, con los descuentos y retenciones que correspondan.
+
+## Decimoctavo: Domicilio
+
+Para todos los efectos de este contrato, las partes fijan su domicilio en la ciudad de
+Santiago y se someten a la competencia de sus tribunales ordinarios de justicia.
+
+## Decimonoveno: Ejemplares
 
 Este contrato se firma en dos ejemplares del mismo tenor, uno para cada parte.
 
