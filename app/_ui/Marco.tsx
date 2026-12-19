@@ -11,12 +11,12 @@ import { Menu, type Destino } from "./Menu";
 // Solo las pantallas que existen. Una sección nueva se agrega aquí cuando ya tiene su página.
 const DESTINOS: Record<Rol, Destino[]> = {
   administrador_obra: [
-    { href: "/administrador", nombre: "Obras", icono: "obras" },
-    { href: "/expediente", nombre: "Expediente", icono: "expediente" },
+    { href: "/administrador", nombre: "Trabajadores", icono: "gente" },
+    { href: "/agente", nombre: "Agente", icono: "agente" },
   ],
   administrativo_obra: [
-    { href: "/administrativo", nombre: "Ingresos", icono: "ingresos" },
-    { href: "/expediente", nombre: "Expediente", icono: "expediente" },
+    { href: "/administrativo", nombre: "Trabajadores", icono: "gente" },
+    { href: "/agente", nombre: "Agente", icono: "agente" },
   ],
   contratista: [
     { href: "/contratista", nombre: "Mi gente", icono: "gente" },
