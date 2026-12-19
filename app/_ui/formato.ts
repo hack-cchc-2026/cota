@@ -120,6 +120,16 @@ const NOMBRE_DE_CAMPO: Record<string, string> = {
   faena: "Faena",
   condiciones_pago: "Condiciones de pago",
   horario_obra: "Horario de la obra",
+  alcance_faena: "Alcance de la faena",
+  incluye_precio: "Qué incluye el precio",
+  entrega_terreno: "Entrega de terreno",
+  monto: "Monto",
+  modalidad: "Modalidad",
+  anticipo: "Anticipo",
+  documentos_estado_pago: "Documentos para el estado de pago",
+  retenciones: "Retenciones",
+  multas: "Multas",
+  termino_anticipado: "Término anticipado",
 };
 
 const NOMBRE_DE_REGLA: Record<string, string> = {
