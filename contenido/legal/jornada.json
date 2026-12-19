@@ -1,0 +1,55 @@
+{
+  "_nota": "Lo que el agente revisa cuando la constructora le cuenta un acuerdo sobre días u horarios (un día libre que se recupera, una jornada especial). Todo está POR CONFIRMAR por el abogado del equipo: mientras diga \"por_confirmar\": true, el agente lo presenta como algo a revisar, nunca como un hecho. Se corrige aquí, sin tocar código. Las claves las usa lib/reglas/acuerdos.ts.",
+  "horas_semanales_maximas": 42,
+  "horas_diarias_maximas": 10,
+  "puntos": [
+    {
+      "clave": "no_cambia_contratos",
+      "texto": "Un acuerdo entre la constructora y el contratista no cambia la jornada de los trabajadores. La jornada la pacta el contratista, que es el empleador, con cada trabajador.",
+      "fundamento": "Código del Trabajo, art. 5 y art. 10 N°5",
+      "por_confirmar": true
+    },
+    {
+      "clave": "avisar_a_los_trabajadores",
+      "texto": "Los trabajadores tienen que saber con anticipación qué día no se trabaja y qué día se recupera, por escrito.",
+      "fundamento": "Práctica de obra; el plazo de aviso está por definir",
+      "por_confirmar": true
+    },
+    {
+      "clave": "recuperar_no_es_permiso",
+      "texto": "Las horas que se trabajan para compensar un permiso no son horas extra solo si el trabajador pidió el permiso por escrito y el empleador lo autorizó. Si el día libre lo da la empresa, las horas que se recuperan pueden contar como horas extra.",
+      "fundamento": "Código del Trabajo, art. 32, inciso final",
+      "por_confirmar": true
+    },
+    {
+      "clave": "sobre_jornada_semanal",
+      "texto": "Las horas que pasan del máximo semanal son horas extra: necesitan un pacto escrito con cada trabajador, máximo 2 por día, y se pagan con al menos 50% de recargo.",
+      "fundamento": "Código del Trabajo, arts. 22, 31 y 32; Ley 21.561",
+      "por_confirmar": true
+    },
+    {
+      "clave": "sobre_jornada_diaria",
+      "texto": "La jornada ordinaria no puede pasar de 10 horas en un día.",
+      "fundamento": "Código del Trabajo, art. 28",
+      "por_confirmar": true
+    },
+    {
+      "clave": "domingo_o_feriado",
+      "texto": "Los domingos y feriados son de descanso. Recuperar en uno de esos días necesita una excepción que la construcción normalmente no tiene.",
+      "fundamento": "Código del Trabajo, arts. 35 y 38",
+      "por_confirmar": true
+    },
+    {
+      "clave": "fuera_del_horario_de_la_obra",
+      "texto": "El día que se recupera está fuera del horario que fija el contrato marco para la obra: la constructora tiene que abrir la obra ese día (acceso, supervisión, prevención de riesgos).",
+      "fundamento": "Contrato marco",
+      "por_confirmar": false
+    },
+    {
+      "clave": "fecha_pasada",
+      "texto": "Una de las fechas ya pasó: el acuerdo no puede cambiar lo que ya ocurrió.",
+      "fundamento": "Fechas del acuerdo",
+      "por_confirmar": false
+    }
+  ]
+}

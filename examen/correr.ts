@@ -10,6 +10,7 @@ import { correrMarcoYReloj } from './marco'
 import { borrarObra, montarObra, procesar, subir, subirContratoMarco, type Obra } from './obra'
 import { correrConsulta } from './consulta'
 import { correrDesvinculacion } from './desvinculacion'
+import { correrMensaje } from './mensaje'
 import { correrParte } from './parte'
 import { correrPlazos } from './plazos'
 
@@ -117,6 +118,8 @@ async function main() {
               ? await correrConsulta(almacen)
               : pedidos[0] === 'desvinculacion'
               ? await correrDesvinculacion(almacen)
+              : pedidos[0] === 'mensaje'
+              ? await correrMensaje(almacen)
               : pedidos[0] === 'parte'
               ? await correrParte(almacen)
               : pedidos[0] === 'propuestos'
