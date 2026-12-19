@@ -53,16 +53,16 @@ Igual para todos los contratos. No depende del contrato marco.
 | Qué | Calza si… | No calza si… |
 |---|---|---|
 | **Sueldo mínimo** | El sueldo base no es menor al mínimo legal y la forma de pago está escrita (cuánto, cada cuánto y cómo) | El sueldo base es menor al mínimo, o el contrato no dice cuánto ni cómo se paga |
-| **Jornada máxima** | Las horas semanales no pasan el máximo legal vigente | Pasan el máximo. Las horas extra solo cuentan si están pactadas por escrito |
+| **Jornada máxima** | Las horas semanales no pasan el máximo legal vigente | Pasan el máximo legal vigente (42 horas desde el 26 de abril de 2026, sin contar la colación). Las horas sobre la jornada pactada son extraordinarias aunque no haya pacto escrito, si el empleador las conocía (art. 32 inc. 2); el pacto escrito dura como máximo tres meses |
 | **Firmas** | Están la del trabajador y la del empleador, en el contrato y en cada anexo | Falta alguna |
 | **Permiso para trabajar** | Si el trabajador es extranjero, hay un permiso vigente para trabajar en Chile (visa o permiso de trabajo) | Se identifica con pasaporte o RUT provisorio y no hay permiso vigente |
-| **Edad mínima** | El trabajador tiene 18 años cumplidos al iniciar | Por la fecha de nacimiento del contrato o por su RUN, es menor de 18: la faena de construcción es un trabajo peligroso |
+| **Menor de 18** | El trabajador tiene 18 años cumplidos al iniciar | Por la fecha de nacimiento escrita en un documento, es menor de 18: los trabajos de construcción están prohibidos a menores de 18 (Decreto 1 de 2021). Si no hay fecha de nacimiento, observado y se pide. No se estima la edad por el RUN |
 | **Documentos obligatorios** | Están firmados por el trabajador el derecho a saber, la entrega de EPP y la entrega del reglamento interno (`05-documentos-de-ingreso.md`) | Falta alguno, está sin firma o es de otra persona |
 
 Cuando hay bono de producción o trato por m², el mínimo se compara contra el **sueldo base**.
 
 En permiso y edad el agente guarda lo mínimo: «autorizado para trabajar hasta [fecha]» o
-«no cumple edad mínima para la faena». No guarda la situación migratoria, la nacionalidad,
+"menor de 18: faena prohibida". No guarda la situación migratoria, la nacionalidad,
 la edad ni la fecha de nacimiento.
 
 Lo que se puede comprobar sin opinar (fechas, RUT, firmas, ubicación igual a la obra, horas

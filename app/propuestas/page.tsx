@@ -266,7 +266,7 @@ export default async function Sanciones({ searchParams }: PageProps<"/propuestas
                           abrir="Aprobar"
                           variante="principal"
                           titulo={`Aprobar ${la} a ${aQuien}`}
-                          descripcion="La decisión queda registrada a tu nombre y el contratista la ve de inmediato. La plataforma no descuenta ni paga nada: eso se hace fuera."
+                          descripcion="Se anota quién decidió y cuándo, y el contratista la ve de inmediato. La plataforma no descuenta ni paga nada: eso se hace fuera."
                         >
                           <form action={decidirSancion.bind(null, p.id, "aprobada")} className="space-y-5">
                             <input type="hidden" name="volver" value={VOLVER} />

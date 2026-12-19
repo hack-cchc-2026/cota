@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
+import { borrar } from '../lib/almacen'
 import { db } from '../lib/db'
 import { esFecha, reunirMarco } from '../lib/reglas'
 import {
@@ -32,10 +33,17 @@ export async function fichaDeTrabajador(documento: Documento): Promise<FichaTrab
   if (sonAntecedentes(documento.nombre)) return ANTECEDENTES
   if (documento.lectura) return FichaTrabajador.parse(documento.lectura)
   const ficha = await leerDeTrabajador(await abrirArchivo(documento))
+  // Un certificado con otro nombre de archivo se reconoce recién al leerlo: no queda guardado.
+  const esAntecedentes = ficha === ANTECEDENTES
   await db.documento.update({
     where: { id: documento.id },
-    data: { lectura: ficha, leidoEn: new Date() },
+    data: {
+      lectura: ficha,
+      leidoEn: new Date(),
+      ...(esAntecedentes && { ruta: null, mime: null }),
+    },
   })
+  if (esAntecedentes) await borrar(documento.ruta)
   return ficha
 }
 

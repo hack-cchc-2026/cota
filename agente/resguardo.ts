@@ -1,4 +1,4 @@
-import { contieneFrase, esFecha } from '../lib/reglas'
+import { esFecha, pareceAntecedentes } from '../lib/reglas'
 import type { FichaTrabajador, LecturaDeTrabajador } from '../lib/tipos'
 
 const EDAD_MINIMA = 18
@@ -16,7 +16,7 @@ export const ANTECEDENTES: FichaTrabajador = {
   ilegibles: [],
 }
 
-export const sonAntecedentes = (nombre: string) => contieneFrase(nombre, 'antecedentes')
+export const sonAntecedentes = pareceAntecedentes
 
 /**
  * Lo único que sale del lector. La fecha de nacimiento, la nacionalidad, el tipo de identificación y

@@ -8,6 +8,7 @@ import { abrir, borrar, guardar } from "@/lib/almacen";
 import { AFP, RechazoDeLaCarpeta, SALUD, TIPOS_DE_CONSENTIMIENTO, TIPOS_DE_CUENTA, VERSION_DE_TEXTOS } from "@/lib/carpeta";
 import { db } from "@/lib/db";
 import { encolar } from "@/lib/eventos";
+import { guardarAvisoAnterior } from "@/lib/constancia";
 import { alcance } from "@/lib/permisos";
 import { comoDia, enPlazoDelMarco, esDiaUsable } from "@/lib/dia";
 import { AusenciaGuardada, avisarAcuerdo, fechaEnChile, fechaLarga, formatearRut, PAPEL_DE_AUSENCIA } from "@/lib/reglas";
@@ -45,11 +46,12 @@ async function evidencia() {
 
 /**
  * Le deja un aviso a su empleador sobre algo que hizo el trabajador. Con la misma clave no se
- * repite: si vuelve a pasar, se actualiza y queda otra vez por leer.
+ * repite: si vuelve a pasar, se actualiza y queda otra vez por leer, y lo que decía queda en la
+ * bitácora.
  */
 async function avisarAlEmpleador(
   tx: Prisma.TransactionClient,
-  asignacion: { id: string; contratoMarcoId: string; contratoMarco: { obraId: string; contratistaId: string } },
+  asignacion: { id: string; trabajadorId: string; contratoMarcoId: string; contratoMarco: { obraId: string; contratistaId: string } },
   aviso: { asunto: string; texto: string; clave: string },
 ) {
   const datos = {
@@ -61,6 +63,7 @@ async function avisarAlEmpleador(
     asunto: aviso.asunto,
     texto: aviso.texto,
   };
+  await guardarAvisoAnterior(tx, aviso.clave, asignacion);
   await tx.aviso.upsert({
     where: { clave: aviso.clave },
     update: { asunto: datos.asunto, texto: datos.texto, leidoEn: null },
@@ -120,7 +123,7 @@ export async function aceptar(tipo: TipoConsentimiento) {
   });
 }
 
-/** Prefiere firmar en papel: vale lo mismo, y queda anotado para su empleador. */
+/** Prefiere firmar en papel: queda anotado para su empleador. */
 export async function firmarEnPapel() {
   const { quien } = await exigirTrabajador();
   await conRechazo("/trabajador/bienvenida", async () => {

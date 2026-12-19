@@ -26,7 +26,7 @@ El plazo depende de qué está pendiente:
 |---|---|---|
 | **Un papel sin el cual el trabajador no puede entrar hoy** | Inmediato | A las 2 horas, aviso al administrador de obra: hay gente parada |
 | **Una corrección que no impide trabajar** | Inmediato | Recordatorio a las 24 horas; a las 48 horas, aviso al administrador de obra |
-| **Documentos mensuales** (F30-1 y cotizaciones) | Al cierre del mes | Plazo hasta el día 10. Si no llegan, recomienda retener el estado de pago y avisa al mandante |
+| **Documentos mensuales** (F30-1 y cotizaciones) | Al cierre del mes | Plazo hasta el día 10. Si no llegan, propone al administrador de obra retener lo adeudado a los trabajadores que el contratista no acredite haber pagado (art. 183-C) |
 
 Al avisar al administrador de obra, entrega el resumen: qué se pidió, cuándo, cuántas
 veces y qué riesgo hay. La retención es una **propuesta**: decide el administrador.

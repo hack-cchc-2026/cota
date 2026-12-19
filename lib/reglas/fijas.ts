@@ -41,9 +41,10 @@ export const REGLAS_FIJAS = [
 ] as const
 export type ReglaFija = (typeof REGLAS_FIJAS)[number]
 
-// Ingreso mínimo mensual desde el 1 de mayo de 2026 (Ley 21.830, art. 1). El decreto del reajuste
-// de 2027 sale a más tardar el 15 de enero: hay que actualizarlo ese día. Con 30 horas semanales o
-// menos se compara en proporción. Según legal; falta que lo confirme el abogado.
+// Ley 21.830, art. 1: $553.553 desde el 1 de mayo de 2026 (mayores de 18 y hasta 65 años);
+// $412.938 para menores de 18 y mayores de 65 (art. 2). Se reajusta el 1 de enero de 2027, con
+// decreto a más tardar el 15 de enero de 2027: actualizar los dos montos con ese decreto. Jornada
+// de 30 horas o menos: proporcional; más de 30: íntegro. POR CONFIRMAR CON EL ABOGADO.
 export const SUELDO_MINIMO = 553_553
 
 /** Lo que el código no puede resolver y le toca juzgar al modelo. */
@@ -322,7 +323,7 @@ export function aplicarReglasFijas(entrada: Entrada): ResultadoDeReglas {
     } else if (monto < SUELDO_MINIMO) {
       preguntar(
         'sueldo_minimo',
-        `El sueldo escrito es $${monto.toLocaleString('es-CL')}, menos que el mínimo mensual de $${SUELDO_MINIMO.toLocaleString('es-CL')}. ¿Es el sueldo base mensual y la jornada pasa de 30 horas semanales? Si lo es, no apto. Si la jornada es de 30 horas o menos, se compara en proporción y queda observado. Si es por día o a trato, observado.`,
+        `El sueldo escrito es $${monto.toLocaleString('es-CL')}, menos que el mínimo mensual de $${SUELDO_MINIMO.toLocaleString('es-CL')}. ¿Es el sueldo base mensual y la jornada pasa de 30 horas semanales? Si lo es, no apto. Con 30 horas o menos se compara en proporción y queda observado. Si es por día o a trato, observado y se revisa al cierre del mes.`,
         [sueldo, vigente('jornada')],
       )
     }
@@ -356,7 +357,7 @@ export function aplicarReglasFijas(entrada: Entrada): ResultadoDeReglas {
     observar(
       'edad_minima',
       'no_apto',
-      'No cumple la edad mínima para la faena. No se arregla con un anexo.',
+      'Es menor de 18 años: los trabajos de construcción están prohibidos a menores de 18 (Decreto 1 de 2021). No se arregla con un anexo.',
       [{ clase: 'ausencia', documentoId, falta: 'Edad mínima para la faena' }],
       null,
     )

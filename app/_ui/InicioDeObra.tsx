@@ -91,13 +91,13 @@ export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
                 "Nadie espera una aprobación."
               ) : aprueba ? (
                 <>
-                  Tienen todo en regla.{" "}
+                  Tienen sus documentos revisados y sin observaciones.{" "}
                   <Link href="/trabajadores?ver=por_aprobar" className={enlace}>
                     Revisar y aprobar
                   </Link>
                 </>
               ) : (
-                "Tienen todo en regla. Los aprueba el administrativo de obra."
+                "Tienen sus documentos revisados y sin observaciones. Los aprueba el administrativo de obra."
               )}
             </Indicador>
             <Indicador
