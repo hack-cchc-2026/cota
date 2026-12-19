@@ -72,8 +72,8 @@ los entrega a quien tiene ese documento en su alcance.
 - En el legajo, «Historia de este legajo» muestra lo que pasó con ese trabajador según la
   bitácora (`cargarActividad(ver, tope, asignacionId)`); el contratista no ve la bitácora.
 - `/legajo/<asignación>/respaldo`: el legajo de un trabajador como planilla `.csv`: documentos y
-  firmas, lo que observó el agente con sus citas, veredictos corregidos, historia, días y meses
-  cerrados. Es lo que la constructora ya ve en pantalla, junto; queda anotado quién lo bajó.
+  firmas, lo que observó el agente con sus citas, veredictos corregidos, historia, días, los
+  días que el trabajador reclama y no aparecen (con lo que se le respondió) y meses cerrados. Es lo que la constructora ya ve en pantalla, junto; queda anotado quién lo bajó.
 - `/vencimientos` («Lo que vence», desde el expediente y el inicio del contratista): el contrato
   marco, los contratos de trabajo y los papeles con vigencia, por la fecha en que terminan
   (`vencimientos(ver)` en `lib/vencimientos`). Solo muestra; recordar es del agente.
@@ -245,8 +245,8 @@ Etapa 3: lo que pasa cada día en la obra contra los contratos.
 - Los datos salen de `cierreDelMes(ver, periodo, contratoMarcoId?)` en `lib/mes`: papeles,
   días trabajados, cotizados y pagados por trabajador, lo que no calza y las retenciones del mes.
   El contratista ve una retención recién cuando alguien la aprobó. Con el cuarto argumento
-  (`conRespuestas`, solo la constructora) cada persona trae cuántos días del mes confirmó y
-  cuántos dijo que no calzan.
+  (`conRespuestas`, solo la constructora) cada persona trae cuántos días del mes confirmó,
+  cuántos dijo que no calzan y cuántos reclama porque no aparecen.
 - `app/cierre/Mes.tsx` y `Periodo.tsx` son las piezas que comparten las dos páginas.
 - La carga de datos trae la asistencia de noviembre de 2026 (`prisma/noviembre.ts`), que es
   contra lo que se cruzan las planillas.
