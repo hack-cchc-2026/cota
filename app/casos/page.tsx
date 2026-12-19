@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { FilaDeCaso, TarjetaDeCaso } from "@/app/_ui/Caso";
-import { cx, enlace } from "@/app/_ui/estilos";
+import { boton, cx, enlace } from "@/app/_ui/estilos";
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado } from "@/app/_ui/Pagina";
 import { Pildoras } from "@/app/_ui/Pildoras";
 import { casosDe } from "@/lib/casos";
 import { mensajeDeFalla } from "@/lib/casos/fallas";
-import { alcance } from "@/lib/permisos";
+import { db } from "@/lib/db";
+import { alcance, puede } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
-import { aprobarCaso, rechazarCaso } from "./acciones";
+import { aprobarCaso, pedirParte, rechazarCaso } from "./acciones";
 import { casosDeEjemplo } from "./ejemplos";
 import { aTarjeta } from "./tarjeta";
 
@@ -17,7 +18,13 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
   const esContratista = sesion.quien.rol === "contratista";
   const consulta = await searchParams;
 
-  const guardados = await casosDe(sesion.quien);
+  const [guardados, obras] = await Promise.all([
+    casosDe(sesion.quien),
+    // El parte lo pide la constructora, por obra. El servidor vuelve a comprobar el permiso al pedirlo.
+    puede(sesion.quien, "pedir_parte")
+      ? db.obra.findMany({ where: alcance(sesion.quien).obras, orderBy: { nombre: "asc" }, select: { id: true, nombre: true } })
+      : [],
+  ]);
   // Simulado: mientras la obra no tenga casos guardados se muestran unos de ejemplo, y la pantalla lo dice.
   const deEjemplo = guardados.length === 0;
   const casos = deEjemplo
@@ -34,7 +41,22 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
       <Encabezado
         titulo="Casos"
         estado={`${casos.length} casos abiertos, ${porResponder === 1 ? "1 espera" : `${porResponder} esperan`} tu respuesta. El agente se hace cargo de cada uno: dice qué hizo y qué propone. Tú decides.`}
-      />
+      >
+        {obras.map((obra) => (
+          <form key={obra.id} action={pedirParte.bind(null, obra.id)}>
+            <button type="submit" className={boton("secundario")}>
+              {obras.length === 1 ? "Pedir el parte ahora" : `Pedir el parte de ${obra.nombre}`}
+            </button>
+          </form>
+        ))}
+      </Encabezado>
+
+      {consulta.parte === "pedido" && !mensaje && (
+        <Aviso tono="bien" className="mt-6">
+          El agente está preparando el parte de la mañana. Tarda unos minutos: los casos aparecen en esta pantalla y el
+          resumen llega a tus avisos.
+        </Aviso>
+      )}
 
       {mensaje && (
         <Aviso tono="mal" className="mt-6">
@@ -42,14 +64,14 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
         </Aviso>
       )}
       {deEjemplo && (
-        <Aviso className="mt-6">
+        <Aviso className={mensaje || consulta.parte === "pedido" ? "mt-3" : "mt-6"}>
           Estos casos son de ejemplo, para ver la forma de la tarjeta: la obra todavía no tiene casos guardados. Los botones
-          no hacen nada.
+          de estas tarjetas no hacen nada.
         </Aviso>
       )}
 
       {abierto && (
-        <div className={cx(deEjemplo || mensaje ? "mt-4" : "mt-6", documento && "grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]")}>
+        <div className={cx(deEjemplo || mensaje || consulta.parte === "pedido" ? "mt-4" : "mt-6", documento && "grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]")}>
           <div className="grid min-w-0 content-start gap-3">
             {casos.map((caso) =>
               caso.id === abierto.id ? (
