@@ -6,8 +6,7 @@ import { boton, cx } from "./estilos";
 
 const CAJA = {
   cargado: "border-transparent bg-bien-suave",
-  // Lo que falta es lo que hay que hacer en el panel: lleva el borde y el botón de la acción principal.
-  falta: "border-primario bg-superficie shadow-[inset_3px_0_0_var(--color-primario)]",
+  falta: "border-borde-fuerte bg-superficie hover:border-texto-tenue",
   opcional: "border-borde bg-superficie hover:border-borde-fuerte",
 } as const;
 
@@ -52,12 +51,11 @@ export function Archivo({
       <span className="min-w-0 flex-1">
         <span className="block font-medium">{nombre}</span>
         <span className="flex items-center gap-1.5 text-13 text-texto-suave">
-          <span className={cx("truncate", !listo && estado === "falta" && "font-medium text-texto")}>
-            {listo ? `Para subir: ${elegidos.join(", ")}` : detalle}
-          </span>
+          {!listo && estado === "falta" && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-ojo" />}
+          <span className="truncate">{listo ? `Para subir: ${elegidos.join(", ")}` : detalle}</span>
         </span>
       </span>
-      <span className={boton(listo ? "secundario" : cargado ? "fantasma" : estado === "falta" ? "principal" : "secundario", listo || estado !== "falta" ? "chico" : "medio")}>
+      <span className={boton(cargado && !listo ? "fantasma" : "secundario", "chico")}>
         {listo ? "Cambiar" : cargado ? "Reemplazar" : "Elegir archivo"}
       </span>
       <input
