@@ -72,3 +72,17 @@ para no detener el trabajo. Cada una dice qué se eligió y por qué, para poder
   reglas de permiso de trabajo, edad mínima y examen de altura por faena. Tampoco se pudo
   correr `pnpm examen`: pide la clave del modelo y una base de datos que este computador no
   tiene.
+
+## Un legajo completo en un solo PDF
+
+- **Se comprobó en la página que el agente no lo separaba:** un PDF inventado de cuatro
+  páginas (contrato y tres papeles) quedó entero como «Contrato de trabajo».
+- **Ahora el agente lo separa antes de leerlo** (`agente/separar.ts`): el lector dice qué
+  documento hay en cada tramo de páginas y el código corta el archivo en uno por papel. Las
+  páginas no se reescriben.
+- **El archivo original se borra una vez separado.** Todas sus páginas quedan en las partes;
+  guardarlo además entero lo dejaría como un archivo «sin dueño» en el resumen.
+- **Si la separación falla o el lector devuelve algo que no cubre todas las páginas, el
+  archivo queda entero,** como antes. Tope: 60 páginas.
+- **La llamada al modelo de este paso no se pudo probar antes de subirla:** el servidor local
+  no tiene la clave. Se prueba en la página desplegada con el legajo inventado.

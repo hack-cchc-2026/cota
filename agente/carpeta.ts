@@ -11,6 +11,7 @@ import type { Prisma } from '../prisma/generated/client'
 import { anotar } from './bucle'
 import { abrirContexto, type Contexto } from './contexto'
 import { fichaDeTrabajador } from './lecturas'
+import { separarLegajos } from './separar'
 
 // El contratista sube los papeles de toda su gente de una vez, mezclados. El lector dice qué es
 // cada archivo y qué RUT trae, con su cita; el código lo pone en el legajo de su dueño; la revisión
@@ -52,8 +53,11 @@ export async function ordenarCarpeta(evento: CarpetaRecibida, revisar: ProcesarE
   })
   const lista = asignaciones.map((a) => ({ asignacionId: a.id, nombre: a.trabajador.nombre, rut: a.trabajador.rut }))
 
+  // Un PDF con todos los papeles de una persona se separa primero en un documento por papel.
+  const documentos = await separarLegajos(carpeta.documentos)
+
   // Un archivo ya clasificado no se vuelve a clasificar: un reintento no deshace lo que corrigió una persona.
-  const archivos = await deAPoco(carpeta.documentos, LEER_A_LA_VEZ, async (documento): Promise<ArchivoOrdenado> => {
+  const archivos = await deAPoco(documentos, LEER_A_LA_VEZ, async (documento): Promise<ArchivoOrdenado> => {
     const guardada = ClasificacionDeArchivo.safeParse(documento.clasificacion).data
     let ficha: FichaTrabajador | null = null
     try {
