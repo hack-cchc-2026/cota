@@ -40,8 +40,13 @@ muestran sobre los pasos de arriba, sin alargar la demo.
 Qué se dice: «Nadie le preguntó nada. Avisó a quien tenía que decidir, y en el grupo no
 aparece ningún sueldo ni ninguna licencia».
 
-Si el chat no alcanza a estar construido, estos cuatro mensajes se muestran como avisos en
-las pantallas que ya existen. El CLAUDE.md pone el chat como lo primero que se sacrifica.
+**Si el chat real no está listo, se muestra la maqueta:** `docs/maqueta-chat/index.html`.
+Se abre con doble clic en cualquier navegador, sin instalar nada y sin internet. El botón
+«Siguiente» avanza por los cuatro momentos, en este mismo orden. Con «Ver como» se muestra
+que el contratista no ve los mensajes directos al administrador ni al administrativo.
+
+Al mostrarla se dice en voz alta que es una maqueta con mensajes simulados; la pantalla
+también lo dice. El CLAUDE.md pone el chat como lo primero que se sacrifica.
 
 ## Las cinco preguntas del jurado
 
@@ -72,3 +77,4 @@ WhatsApp, el control de acceso y las planillas de cotizaciones.
 - [ ] Los casos 08 y 09 ya procesados, por si la red falla.
 - [ ] La foto del libro de asistencia a mano.
 - [ ] Puntaje del examen corrido ese mismo día.
+- [ ] La maqueta del chat abierta en otra pestaña, en «Momento 0 de 4».
