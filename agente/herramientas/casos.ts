@@ -6,12 +6,6 @@ import { ErrorDeHerramienta, type Contexto } from '../contexto'
 import { situacionesDe, type SituacionDelCaso } from '../situaciones'
 import { definir } from './definir'
 
-// Los borradores que pide un caso: sin el documento listo, la propuesta no se puede aprobar.
-const PIDE_BORRADOR: Record<string, 'anexo' | 'carta'> = {
-  contrato_por_vencer: 'anexo',
-  termino_de_contrato: 'carta',
-}
-
 function situacion(contexto: Contexto, clave: string): SituacionDelCaso {
   const s = situacionesDe(contexto).situaciones.get(clave)
   if (!s) throw new ErrorDeHerramienta(`No hay una situación con la clave ${clave}.`)
@@ -31,7 +25,7 @@ export const redactarBorrador = definir({
   }),
   async ejecutar({ clave, nombre, texto }, contexto) {
     const s = situacion(contexto, clave)
-    const tipo = PIDE_BORRADOR[s.tipo]
+    const tipo = s.borrador
     if (!tipo) throw new ErrorDeHerramienta('Esta situación no se resuelve con un documento.')
     if (ESPACIO.test(texto)) {
       throw new ErrorDeHerramienta(
@@ -89,6 +83,15 @@ export const abrirCaso = definir({
         .nullable()
         .describe('Tuteando, cercano y sin jerga. null si al trabajador no le corresponde saberlo'),
     }),
+    criterioAplicado: z
+      .object({
+        correccionId: z.string(),
+        texto: z
+          .string()
+          .describe('«Esto antes lo habría observado; lo dejo pasar por el criterio del 19 de diciembre»'),
+      })
+      .nullable()
+      .describe('El criterio de la obra que cambió lo que habrías hecho, o null'),
     loQueHice: z
       .array(z.string())
       .describe('Lo que hiciste en este caso, en primera persona y en pasado: «Redacté el anexo»'),
@@ -102,30 +105,37 @@ export const abrirCaso = definir({
     }
     const { propuesta } = entrada
     const borrador = estado.borradores.get(entrada.clave)
-    if (PIDE_BORRADOR[s.tipo]) {
-      if (!borrador) throw new ErrorDeHerramienta('Primero redacta el documento con redactar_borrador.')
-      if (propuesta?.accion !== 'enviar_a_firma' || propuesta.documentoId !== borrador) {
-        throw new ErrorDeHerramienta(
-          `Propón enviar a firma el documento ${borrador}: la firma la aprueba el contratista, que es el empleador.`,
-        )
-      }
-    } else if (propuesta?.accion === 'enviar_a_firma') {
-      throw new ErrorDeHerramienta('Esta situación no lleva documento para firmar.')
+    if (s.borrador && !borrador) {
+      throw new ErrorDeHerramienta('Primero redacta el documento con redactar_borrador.')
+    }
+    if (!propuesta || !s.acciones.includes(propuesta.accion)) {
+      throw new ErrorDeHerramienta(`En esta situación se propone: ${s.acciones.join(' o ')}.`)
+    }
+    if (propuesta.accion === 'enviar_a_firma' && propuesta.documentoId !== borrador) {
+      throw new ErrorDeHerramienta(`Propón enviar a firma el documento ${borrador}.`)
     }
     if (propuesta?.documentoId && propuesta.documentoId !== borrador) {
       throw new ErrorDeHerramienta('El documento no es el que redactaste para esta situación.')
+    }
+    if (entrada.criterioAplicado) {
+      const existe = await db.correccion.count({
+        where: { id: entrada.criterioAplicado.correccionId, obraId: contexto.marco.obraId, retiradaEn: null },
+      })
+      if (!existe) throw new ErrorDeHerramienta('Ese criterio no existe en esta obra o fue retirado.')
     }
     if (entrada.siNadieResponde && entrada.siNadieResponde.fechaLimite < estado.hoy) {
       throw new ErrorDeHerramienta('La fecha límite no puede ser anterior a hoy.')
     }
 
-    const para: ('contratista' | 'trabajador')[] = ['contratista', 'trabajador']
+    const para: ('contratista' | 'trabajador')[] = s.alTrabajador
+      ? ['contratista', 'trabajador']
+      : ['contratista']
+    if (!s.alTrabajador) entrada.textos.trabajador = null
     const caso = await guardarCaso(contexto, {
       ...entrada,
       tipo: s.tipo,
       asignacionId: s.asignacionId,
       evidencias: s.evidencias,
-      criterioAplicado: null,
       pasos: [],
     })
     if (propuesta?.accion === 'enviar_a_firma') {

@@ -5,9 +5,10 @@ import {
   situacionesDelParte,
   sumarDias,
   type FechaCitada,
+  type RevisionDeDesvinculacion,
   type Situacion,
 } from '../lib/reglas'
-import { FichaTrabajador, type Evidencia } from '../lib/tipos'
+import { FichaTrabajador, type AccionPropuesta, type Evidencia } from '../lib/tipos'
 import type { Contexto } from './contexto'
 import { comoFecha } from './dia'
 import { marcoLeido } from './lecturas'
@@ -15,13 +16,34 @@ import { marcoLeido } from './lecturas'
 // Lo que el código encontró para el parte, y lo que el agente va haciendo con cada situación en
 // esta ejecución. Vive aparte del contexto general para no cambiar las demás corridas.
 
-export type SituacionDelCaso = Situacion & {
+type Desvinculacion = {
+  tipo: 'desvinculacion'
+  clave: string
+  asignacionId: string
+  nombre: string
+  revision: RevisionDeDesvinculacion
+}
+
+export type SituacionDelCaso = (Situacion | Desvinculacion) & {
   evidencias: Evidencia[]
   /** Los datos del contrato del trabajador, para redactar el anexo o la carta sin inventar. */
   contratoDelTrabajador: Record<string, string> | null
+  /** El documento que tiene que quedar redactado antes de abrir el caso. */
+  borrador: 'anexo' | 'carta' | null
+  /** Lo que el agente puede proponer en esta situación. */
+  acciones: AccionPropuesta[]
+  /** Si al trabajador se le puede escribir sobre esto. */
+  alTrabajador: boolean
 }
 
-type EstadoDelParte = {
+const QUE_SE_HACE: Record<Situacion['tipo'], Pick<SituacionDelCaso, 'borrador' | 'acciones' | 'alTrabajador'>> = {
+  contrato_por_vencer: { borrador: 'anexo', acciones: ['enviar_a_firma'], alTrabajador: true },
+  termino_de_contrato: { borrador: 'carta', acciones: ['enviar_a_firma'], alTrabajador: true },
+  papel_por_vencer: { borrador: null, acciones: ['pedir_documento'], alTrabajador: true },
+  ausencias_repetidas: { borrador: null, acciones: ['pedir_documento', 'no_hacer_nada'], alTrabajador: false },
+}
+
+export type EstadoDelParte = {
   hoy: string
   situaciones: Map<string, SituacionDelCaso>
   borradores: Map<string, string>
@@ -148,10 +170,20 @@ export async function prepararSituaciones(contexto: Contexto, hoy: string) {
           : [cita(s.contrato), ...(s.faenaHasta ? [cita(s.faenaHasta)] : [])]
     situaciones.set(s.clave, {
       ...s,
+      ...QUE_SE_HACE[s.tipo],
       evidencias,
       contratoDelTrabajador: datosDe.get(s.asignacionId) ?? null,
     })
   }
+  return registrarSituaciones(contexto, hoy, situaciones)
+}
+
+/** Deja las situaciones a mano de las herramientas de caso durante esta ejecución. */
+export function registrarSituaciones(
+  contexto: Contexto,
+  hoy: string,
+  situaciones: Map<string, SituacionDelCaso>,
+): EstadoDelParte {
   const estado: EstadoDelParte = { hoy, situaciones, borradores: new Map(), abiertos: new Set() }
   estados.set(contexto, estado)
   return estado

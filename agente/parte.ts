@@ -114,7 +114,7 @@ async function entregarParte(evento: Parte, obra: { id: string; nombre: string; 
   const linea = (c: (typeof casos)[number]) => {
     const propuesta = PropuestaDelCaso.safeParse(c.propuesta).data
     const decide = propuesta?.decide === 'mandante' ? 'la decides tú' : `decide ${quien(c)}`
-    if (c.estado === 'esperando_aprobacion' && propuesta) return `- ${c.titulo}. ${propuesta.resumen} (${decide}).`
+    if (c.estado === 'esperando_aprobacion' && propuesta) return `- ${c.titulo}. ${propuesta.resumen.replace(/\.$/, "")} (${decide}).`
     const plazo = c.plazo ? ` Si no hay respuesta el ${fechaConAno(c.plazo.toISOString().slice(0, 10))}: ${c.siguientePaso ?? 'sigo yo'}` : ''
     return `- ${c.titulo}.${plazo}`
   }
