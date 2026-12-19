@@ -160,6 +160,35 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
     fin.current?.scrollIntoView({ block: "end" });
   }, [mensajes.length, abierto, actual]);
 
+  // En el teléfono el teclado tapa la parte de abajo de la pantalla: el panel se ajusta a lo que
+  // queda a la vista, para que el campo de escribir quede siempre sobre el teclado.
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const vista = window.visualViewport;
+    if (!abierto || !vista) return;
+    const ajustar = () => {
+      const p = panel.current;
+      if (!p) return;
+      if (window.matchMedia(ANCHO).matches) {
+        p.style.removeProperty("height");
+        p.style.removeProperty("top");
+        return;
+      }
+      p.style.height = `${vista.height}px`;
+      p.style.top = `${vista.offsetTop}px`;
+      fin.current?.scrollIntoView({ block: "end" });
+    };
+    ajustar();
+    vista.addEventListener("resize", ajustar);
+    vista.addEventListener("scroll", ajustar);
+    return () => {
+      vista.removeEventListener("resize", ajustar);
+      vista.removeEventListener("scroll", ajustar);
+      panel.current?.style.removeProperty("height");
+      panel.current?.style.removeProperty("top");
+    };
+  }, [abierto]);
+
   function mandar(alAgente = false, pregunta?: string) {
     const texto = (pregunta ?? borrador).trim();
     if (!texto || actual === TODAS || enviando) return;
@@ -180,6 +209,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
   return (
     <>
       <aside
+        ref={panel}
         aria-label="Chat de la obra"
         className={cx(
           "fixed inset-y-0 right-0 z-30 w-full max-w-sm print:hidden! xl:sticky xl:top-0 xl:z-auto xl:flex xl:h-dvh xl:w-80 xl:shrink-0 xl:py-2 xl:pr-2",
@@ -203,13 +233,17 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                 type="button"
                 onClick={() => setAbierto(false)}
                 aria-label="Cerrar el chat"
-                className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-texto-suave hover:bg-hundido xl:hidden"
+                className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-texto-suave hover:bg-hundido xl:hidden"
               >
                 <X size={20} strokeWidth={1.75} aria-hidden />
               </button>
             </div>
             {conversaciones.length > 1 && (
-              <div role="tablist" aria-label="Conversaciones" className="mt-2 flex flex-wrap gap-1.5 pr-2">
+              <div
+                role="tablist"
+                aria-label="Conversaciones"
+                className="-mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] xl:mx-0 xl:flex-wrap xl:overflow-visible xl:px-0 xl:pr-2 xl:pb-0"
+              >
                 {[{ clave: TODAS, nombre: "Todos", color: undefined, nuevos: sinVer.length }, ...pestanas].map((pestana) => (
                   <button
                     key={pestana.clave}
@@ -221,7 +255,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                       marcarVistos(pestana.clave);
                     }}
                     className={cx(
-                      "flex h-8 max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-13 transition-colors duration-150",
+                      "flex h-11 max-w-full shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-15 transition-colors duration-150 xl:h-8 xl:shrink xl:px-2.5 xl:text-13",
                       pestana.clave === actual
                         ? "border-primario bg-primario-suave font-medium text-primario"
                         : "border-borde-fuerte text-texto-suave hover:bg-hundido hover:text-texto",
@@ -258,7 +292,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                     key={mensaje.id}
                     className={cx(
                       "rounded-bloque px-3 py-2.5",
-                      mensaje.esMio && "ml-6",
+                      mensaje.esMio ? "ml-8" : mensaje.autor && "mr-8",
                       mensaje.clase === "falla"
                         ? "bg-mal-suave"
                         : mensaje.clase === "escalamiento" || mensaje.clase === "plazo"
@@ -322,7 +356,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
             <div ref={fin} />
           </div>
 
-          <footer className="border-t border-borde px-3 py-2.5">
+          <footer className="border-t border-borde px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
             {actual === TODAS ? (
               <p className="px-1 text-13 text-texto-suave">Elige {esContratista ? "una obra" : "un contratista"} arriba para escribir.</p>
             ) : (
@@ -333,14 +367,19 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                 }}
                 className="grid gap-2"
               >
-                <div className={cx("flex flex-wrap gap-1.5", !agenteEncendido && "hidden")}>
+                <div
+                  className={cx(
+                    "-mx-3 flex gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] *:shrink-0 xl:mx-0 xl:flex-wrap xl:px-0 xl:*:shrink",
+                    !agenteEncendido && "hidden",
+                  )}
+                >
                   {PREGUNTAS.map((pregunta) => (
                     <button
                       key={pregunta}
                       type="button"
                       disabled={enviando}
                       onClick={() => mandar(true, pregunta)}
-                      className="cursor-pointer rounded-full border border-borde-fuerte px-2.5 py-1 text-left text-13 text-texto-suave hover:bg-hundido hover:text-texto disabled:opacity-50"
+                      className="min-h-11 cursor-pointer rounded-full border border-borde-fuerte px-3 py-1 text-left text-15 text-texto-suave hover:bg-hundido hover:text-texto disabled:opacity-50 xl:min-h-0 xl:px-2.5 xl:text-13"
                     >
                       {pregunta}
                     </button>
@@ -360,7 +399,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                     rows={2}
                     maxLength={LARGO_MAXIMO}
                     placeholder={`${esContratista ? "Escríbele a la constructora" : "Escríbele al contratista"}${agenteEncendido ? ", o al agente con @agente" : ""}`}
-                    className="block w-full resize-none rounded-fila border border-borde-fuerte bg-superficie px-2.5 py-2 text-15 text-texto placeholder:text-texto-tenue"
+                    className="block w-full resize-none rounded-fila border border-borde-fuerte bg-superficie px-2.5 py-2 text-[16px] text-texto placeholder:text-texto-tenue max-xl:h-11 max-xl:focus:h-20 xl:text-15"
                   />
                 </label>
                 <div className="flex flex-wrap justify-end gap-2">
@@ -375,12 +414,12 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                     disabled={enviando || !borrador.trim() || !agenteEncendido}
                     title={agenteEncendido ? undefined : "El agente del chat está apagado en este despliegue"}
                     onClick={() => mandar(true)}
-                    className={boton("secundario", "chico")}
+                    className={cx(boton("secundario", "chico"), "max-xl:h-11 max-xl:px-4 max-xl:text-15")}
                   >
                     <ScanSearch size={14} strokeWidth={1.75} aria-hidden />
                     Preguntar al agente
                   </button>
-                  <button type="submit" disabled={enviando || !borrador.trim()} className={boton("principal", "chico")}>
+                  <button type="submit" disabled={enviando || !borrador.trim()} className={cx(boton("principal", "chico"), "max-xl:h-11 max-xl:px-4 max-xl:text-15")}>
                     <Send size={14} strokeWidth={1.75} aria-hidden />
                     Enviar
                   </button>
