@@ -35,6 +35,11 @@ const ARREGLO = {
 
 const INICIO = { administrador_obra: "Obras", administrativo_obra: "Ingresos", contratista: "Mi gente" } as const;
 
+// Las pestañas del visor: primero lo del trabajador, al final el contrato marco con que se cruza.
+const ORDEN_DE_PESTANA: Record<string, number> = { contrato_trabajo: 0, anexo: 1, papel_legajo: 2, contrato_marco: 5 };
+const lugarDe = ({ tipo, origen }: { tipo: string; origen: string }) =>
+  origen === "redactado" ? 4 : (ORDEN_DE_PESTANA[tipo] ?? 3);
+
 const titulo = "text-16 font-medium";
 // Una cita o un dato leído: al elegirlo queda marcado aquí y en el documento.
 const elegible = (elegida: boolean) =>
@@ -81,7 +86,7 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
       <Encabezado
         volver={{ href: inicioDe(sesion), nombre: INICIO[quien.rol] }}
         titulo={trabajador.nombre}
-        estado={`${asignacion.funcion ? conMayuscula(asignacion.funcion) : "Función sin leer"} de ${contratoMarco.contratista.razonSocial} en ${contratoMarco.obra.nombre}. RUT ${rutConPuntos(trabajador.rut)}.`}
+        estado={`${contratoMarco.contratista.razonSocial} en ${contratoMarco.obra.nombre}. ${asignacion.funcion ? conMayuscula(asignacion.funcion) : "Función sin leer"}. RUT ${rutConPuntos(trabajador.rut)}.`}
       >
         {puedeDecidir && (
           <>
@@ -124,11 +129,18 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
             <Visor
               documento={elegido}
               cita={cita}
-              pestanas={documentos.map((documento) => ({
-                clave: documento.id,
-                href: `/legajo/${asignacion.id}?doc=${documento.id}`,
-                nombre: documento.origen === "redactado" ? `${documento.nombre} (borrador)` : documento.nombre,
-              }))}
+              pestanas={documentos
+                .toSorted((a, b) => lugarDe(a) - lugarDe(b))
+                .map((documento) => ({
+                  clave: documento.id,
+                  href: `/legajo/${asignacion.id}?doc=${documento.id}`,
+                  nombre:
+                    documento.tipo === "contrato_marco"
+                      ? "Contrato marco"
+                      : documento.origen === "redactado"
+                        ? `Borrador: ${documento.nombre}`
+                        : documento.nombre,
+                }))}
             />
           ) : (
             <Vacio

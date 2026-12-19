@@ -5,6 +5,9 @@ import { Pildoras, type Pildora } from "@/app/_ui/Pildoras";
 import type { Documento } from "@/prisma/generated/client";
 import { textoDe, type Cita } from "./datos";
 
+// Algunos textos vienen con marcas de título («## Primero»); en la hoja se leen sin ellas.
+const sinMarcas = (texto: string) => texto.replace(/^#{1,6} +/gm, "");
+
 /**
  * El documento sobre la mesa: es lo que se mira, y todo lo demás de la pantalla apunta a él.
  * Cuando es un texto, la cita elegida queda marcada dentro.
@@ -52,12 +55,12 @@ export async function Visor({
           <div className="mx-auto max-w-[44rem] px-6 py-7 font-papel text-16 leading-[1.7] whitespace-pre-wrap text-texto @xl:px-10 @xl:py-9">
             {partes ? (
               <>
-                {partes[0]}
+                {sinMarcas(partes[0])}
                 <Marcado>{partes[1]}</Marcado>
-                {partes[2]}
+                {sinMarcas(partes[2])}
               </>
             ) : (
-              texto
+              sinMarcas(texto)
             )}
           </div>
         ) : documento.mime?.startsWith("image/") ? (

@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import Link from "next/link";
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { cx } from "./estilos";
 
 export type Pildora = { clave: string; href: string; nombre: string; cuenta?: number };
@@ -24,8 +24,21 @@ export function Pildoras({
 }) {
   const grupo = useId();
   const pestana = forma === "pestana";
+  const fila = useRef<HTMLElement>(null);
+
+  // Si las opciones no caben, la fila se desliza sola hasta la elegida.
+  useEffect(() => {
+    const elegida = fila.current?.querySelector<HTMLElement>("[aria-current]");
+    if (!fila.current || !elegida) return;
+    const { left, right } = elegida.getBoundingClientRect();
+    const marco = fila.current.getBoundingClientRect();
+    if (left < marco.left || right > marco.right) {
+      fila.current.scrollTo({ left: fila.current.scrollLeft + left - marco.left - 16 });
+    }
+  }, [activa]);
+
   return (
-    <nav aria-label={rotulo} className={cx("overflow-x-auto", pestana ? "border-b border-borde" : "-mx-1 px-1 py-1")}>
+    <nav ref={fila} aria-label={rotulo} className={cx("overflow-x-auto", pestana ? "border-b border-borde" : "-mx-1 px-1 py-1")}>
       <ul className={cx("flex w-max", pestana ? "gap-5" : "gap-1")}>
         {opciones.map((opcion) => {
           const elegida = opcion.clave === activa;
@@ -48,7 +61,9 @@ export function Pildoras({
                     transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                   />
                 )}
-                <span className="relative">{opcion.nombre}</span>
+                <span className={cx("relative", pestana && "max-w-56 truncate")} title={pestana ? opcion.nombre : undefined}>
+                  {opcion.nombre}
+                </span>
                 {opcion.cuenta !== undefined && (
                   <span className={cx("relative text-13 tabular-nums", elegida ? "text-primario" : "text-texto-tenue")}>
                     {opcion.cuenta}
