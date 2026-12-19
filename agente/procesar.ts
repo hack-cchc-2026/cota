@@ -39,7 +39,8 @@ import { resumenSemanal } from './semana'
 import { reunirPedido } from './plazos'
 import { avisarCalendario, insistirUrgente, recordarPapelesDelMes, resumirElDia } from './iniciativas'
 import { avisarVencimientos, pedirAsistencia, pedirFicha } from './reloj'
-import { medirConsumo, type Consumo } from './modelo'
+import { faltoElModelo, medirConsumo, type Consumo } from './modelo'
+import { terminarCierreSinModelo } from './cierre-sin-modelo'
 import { sistema } from './sistema'
 
 type EventoDe<T extends Evento['tipo']> = Extract<Evento, { tipo: T }>
@@ -374,7 +375,9 @@ async function revisarMes(contexto: Contexto, periodo: string): Promise<Salida> 
   if (contexto.porAvisar.size === 0) return { estado: 'terminado', vueltas: 0 }
 
   const { retencion } = contexto
-  return correrBucle({
+  let salida: Salida
+  try {
+    salida = await correrBucle({
     contexto,
     herramientas: HERRAMIENTAS_DEL_MES,
     sistema: sistema(),
@@ -411,6 +414,14 @@ async function revisarMes(contexto: Contexto, periodo: string): Promise<Salida> 
       return faltan.length > 0 ? `Falta avisar a: ${faltan.join(', ')}.` : null
     },
   })
+  } catch (error) {
+    if (!faltoElModelo(error)) throw error
+    console.error(`El modelo no respondió en el cierre de ${mes}; lo termina el código:`, error)
+    salida = { estado: 'terminado', vueltas: 0 }
+  }
+  // Retener y avisar no dependen de que el modelo responda.
+  await terminarCierreSinModelo(contexto, { mes, plazo: limiteDelMes(periodo), vencido, hallazgos })
+  return salida.estado === 'tope_de_vueltas' ? { ...salida, estado: 'terminado' } : salida
 }
 
 async function insistir(
