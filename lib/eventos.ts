@@ -78,6 +78,7 @@ const TRABAJO: Record<string, string> = {
   cierre_de_mes_recibido: "Revisar el cierre de mes",
   plazo_vencido: "Revisar un plazo vencido",
   resumen_semanal: "Escribir el resumen de la semana",
+  mensaje_del_chat: "Responder en el chat de la obra",
 };
 
 // Con trabajo esperando hace más que esto y nada en proceso, lo más probable es que el

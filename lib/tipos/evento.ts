@@ -197,6 +197,18 @@ export const Evento = z.discriminatedUnion('tipo', [
     hora: z.string(),
     fecha,
   }),
+  z.object({
+    ...comun,
+    /**
+     * Alguien escribió en el chat de la obra, en la conversación de un contratista. Corre siempre
+     * por cuenta de ese contratista: lo que el agente diga ahí lo leen las dos partes.
+     */
+    tipo: z.literal('mensaje_del_chat'),
+    contratoMarcoId: z.string(),
+    mensajeId: z.string(),
+    /** Le preguntaron al agente, solo lo lee por si le afecta, o venció el plazo de una solicitud. */
+    motivo: z.enum(['pregunta', 'lectura', 'plazo']),
+  }),
 ])
 export type Evento = z.infer<typeof Evento>
 

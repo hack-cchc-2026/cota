@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageSquare, Send, X } from "lucide-react";
+import { MessageSquare, ScanSearch, Send, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -29,6 +29,14 @@ const nombreCorto = (razonSocial: string) => razonSocial.replace(/,?\s+(limitada
 const ANCHO = "(min-width: 80rem)";
 const TODAS = "todas";
 const LARGO_MAXIMO = 1000;
+// Pasado este rato sin respuesta, se deja de decir que el agente está respondiendo.
+const ESPERA_DEL_AGENTE_MS = 3 * 60_000;
+const PREGUNTAS = [
+  "¿Qué falta para el estado de pago?",
+  "¿Quién está habilitado hoy?",
+  "¿Qué observaciones siguen abiertas?",
+  "¿Qué papeles vencen pronto?",
+];
 
 /**
  * El chat de la obra, siempre a la vista: una conversación por contratista y obra, donde escriben
@@ -146,14 +154,17 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
     fin.current?.scrollIntoView({ block: "end" });
   }, [mensajes.length, abierto, actual]);
 
-  function mandar() {
-    const texto = borrador.trim();
+  function mandar(alAgente = false, pregunta?: string) {
+    const texto = (pregunta ?? borrador).trim();
     if (!texto || actual === TODAS || enviando) return;
     enviar(async () => {
-      ponerAlDia(await enviarMensaje(actual, texto));
-      setBorrador("");
+      ponerAlDia(await enviarMensaje(actual, texto, alAgente));
+      if (!pregunta) setBorrador("");
     });
   }
+  const esperandoAlAgente = visibles.some(
+    (m) => m.alAgente && !m.respondido && Date.now() - Date.parse(m.creadoEn) < ESPERA_DEL_AGENTE_MS,
+  );
 
   return (
     <>
@@ -263,6 +274,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                 ))}
               </ul>
             )}
+            {esperandoAlAgente && <p className="mt-2.5 px-1 text-13 text-texto-suave">El agente está respondiendo…</p>}
             <div ref={fin} />
           </div>
 
@@ -275,9 +287,22 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                   evento.preventDefault();
                   mandar();
                 }}
-                className="flex items-end gap-2"
+                className="grid gap-2"
               >
-                <label className="min-w-0 flex-1">
+                <div className="flex flex-wrap gap-1.5">
+                  {PREGUNTAS.map((pregunta) => (
+                    <button
+                      key={pregunta}
+                      type="button"
+                      disabled={enviando}
+                      onClick={() => mandar(true, pregunta)}
+                      className="cursor-pointer rounded-full border border-borde-fuerte px-2.5 py-1 text-left text-13 text-texto-suave hover:bg-hundido hover:text-texto disabled:opacity-50"
+                    >
+                      {pregunta}
+                    </button>
+                  ))}
+                </div>
+                <label className="block">
                   <span className="sr-only">Escribe un mensaje</span>
                   <textarea
                     value={borrador}
@@ -290,13 +315,20 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                     }}
                     rows={2}
                     maxLength={LARGO_MAXIMO}
-                    placeholder={esContratista ? "Escríbele a la constructora" : "Escríbele al contratista"}
+                    placeholder={`${esContratista ? "Escríbele a la constructora" : "Escríbele al contratista"}, o al agente con @agente`}
                     className="block w-full resize-none rounded-fila border border-borde-fuerte bg-superficie px-2.5 py-2 text-15 text-texto placeholder:text-texto-tenue"
                   />
                 </label>
-                <button type="submit" disabled={enviando || !borrador.trim()} aria-label="Enviar" className={cx(boton("principal"), "px-3")}>
-                  <Send size={18} strokeWidth={1.75} aria-hidden />
-                </button>
+                <div className="flex flex-wrap justify-end gap-2">
+                  <button type="button" disabled={enviando || !borrador.trim()} onClick={() => mandar(true)} className={boton("secundario", "chico")}>
+                    <ScanSearch size={14} strokeWidth={1.75} aria-hidden />
+                    Preguntar al agente
+                  </button>
+                  <button type="submit" disabled={enviando || !borrador.trim()} className={boton("principal", "chico")}>
+                    <Send size={14} strokeWidth={1.75} aria-hidden />
+                    Enviar
+                  </button>
+                </div>
               </form>
             )}
             <p className="mt-2 px-1 text-13 text-texto-tenue">

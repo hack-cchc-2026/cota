@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { encolar } from "@/lib/eventos";
 import { alcance, type Quien } from "@/lib/permisos";
 import { semaforoDe, type Color } from "@/lib/semaforo";
 
@@ -7,6 +8,8 @@ type Usuario = Extract<Quien, { tipo: "usuario" }>;
 const ULTIMOS_AVISOS = 120;
 const ULTIMOS_MENSAJES = 200;
 export const LARGO_MAXIMO = 1000;
+// «@agente» en cualquier parte del mensaje es una pregunta para él.
+const AL_AGENTE = /@agente\b/i;
 const RETIRADO = "Mensaje retirado: traía un dato de salud, que no va en el chat.";
 
 /** Las clases de lo que se ve en el chat: las tres de un aviso del agente y las de lo conversado. */
@@ -30,6 +33,9 @@ export type MensajeDelChat = {
   /** Solo en un aviso: a qué empresa iba. */
   para: string;
   esParaMi: boolean;
+  /** La persona le preguntó al agente con este mensaje, y si él ya le respondió. */
+  alAgente: boolean;
+  respondido: boolean;
   /** Solo en una solicitud. */
   plazo: string | null;
   resuelta: boolean;
@@ -76,6 +82,7 @@ export async function chatDe(quien: Usuario) {
     }),
   ]);
   const porId = new Map(conversaciones.map((c) => [c.contratoMarcoId, c]));
+  const respondidos = new Set(escritos.map((e) => e.enRespuestaA));
 
   const mensajes: MensajeDelChat[] = [
     ...avisos.map((aviso) => {
@@ -99,6 +106,8 @@ export async function chatDe(quien: Usuario) {
         obra: aviso.obra.nombre,
         para: aviso.paraEmpresa?.razonSocial ?? "",
         esParaMi: aviso.paraEmpresaId === quien.empresaId,
+        alAgente: false,
+        respondido: false,
         plazo: null,
         resuelta: false,
       };
@@ -119,6 +128,8 @@ export async function chatDe(quien: Usuario) {
         obra: suya.obra,
         para: "",
         esParaMi: false,
+        alAgente: escrito.alAgente,
+        respondido: respondidos.has(escrito.id),
         plazo: escrito.plazo?.toISOString() ?? null,
         resuelta: escrito.resueltaEn != null,
       };
@@ -147,11 +158,31 @@ export async function coloresDelChat(quien: Usuario): Promise<Record<string, Col
  * Guarda lo que alguien escribió en la conversación de un contratista. Solo escriben la
  * constructora y ese contratista: si el contrato marco no está en su alcance, no se guarda nada.
  */
-export async function escribirEnElChat(quien: Usuario, autor: string, contratoMarcoId: string, escrito: string) {
+export async function escribirEnElChat(quien: Usuario, autor: string, contratoMarcoId: string, escrito: string, preguntar = false) {
   const texto = escrito.trim().slice(0, LARGO_MAXIMO);
   const suya = (await conversacionesDe(quien)).find((c) => c.contratoMarcoId === contratoMarcoId);
   if (!suya || !texto) return null;
-  return db.mensajeDeChat.create({
-    data: { obraId: suya.obraId, contratoMarcoId, usuarioId: quien.usuarioId, empresaId: quien.empresaId, autor, texto },
+  const alAgente = preguntar || AL_AGENTE.test(texto);
+  return db.$transaction(async (base) => {
+    const mensaje = await base.mensajeDeChat.create({
+      data: { obraId: suya.obraId, contratoMarcoId, usuarioId: quien.usuarioId, empresaId: quien.empresaId, autor, texto, alAgente },
+    });
+    // La web no llama al modelo: deja el evento y el proceso de fondo despierta al agente. Corre
+    // por cuenta del contratista de la conversación, que es quien menos ve de los dos.
+    if (alAgente) {
+      await encolar(
+        base,
+        {
+          tipo: "mensaje_del_chat",
+          obraId: suya.obraId,
+          porCuentaDe: { rol: "contratista", empresaId: suya.contratistaId },
+          contratoMarcoId,
+          mensajeId: mensaje.id,
+          motivo: "pregunta",
+        },
+        `chat:${mensaje.id}`,
+      );
+    }
+    return mensaje;
   });
 }

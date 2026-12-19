@@ -27,6 +27,7 @@ import { fichaDeAsistencia } from './lecturas'
 import { afectados, recibirMarco } from './marco'
 import { cerrarMes, explicarCalculo, pedidosAnteriores, recibirPapeles } from './mes'
 import { ordenarCarpeta } from './carpeta'
+import { conversarEnElChat } from './chat'
 import { proponerLiberacion } from './liberar'
 import { mediar } from './mediar'
 import { responderConsulta } from './consulta'
@@ -160,6 +161,8 @@ async function atender(evento: Evento): Promise<Salida> {
       return responderMensaje(evento)
     case 'intento_de_ingreso':
       return seguirIngresoImpedido(evento)
+    case 'mensaje_del_chat':
+      return conversarEnElChat(evento)
   }
 }
 
