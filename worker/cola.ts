@@ -1,0 +1,65 @@
+import { eventoDesdeFila } from "@/agente/procesar";
+import { db } from "@/lib/db";
+import type { ProcesarEvento } from "@/lib/tipos";
+import type { Evento, Prisma } from "@/prisma/generated/client";
+
+const INTENTOS = 3;
+const ESPERA_ENTRE_INTENTOS = 30_000;
+// Pasado este tiempo, un evento «en proceso» es de un proceso de fondo que se cayó.
+const ABANDONO = 30 * 60_000;
+
+/**
+ * Toma el evento pendiente más antiguo, o null si no hay. Lo marca «en proceso» con una
+ * actualización condicionada: si dos procesos lo intentan a la vez, solo uno se lo lleva.
+ */
+export async function tomar(filtro: Prisma.EventoWhereInput = {}): Promise<Evento | null> {
+  for (;;) {
+    const ahora = new Date();
+    const siguiente = await db.evento.findFirst({
+      where: { AND: [filtro, { estado: "pendiente", disponibleEn: { lte: ahora } }] },
+      orderBy: { creadoEn: "asc" },
+      select: { id: true },
+    });
+    if (!siguiente) return null;
+    const { count } = await db.evento.updateMany({
+      where: { id: siguiente.id, estado: "pendiente" },
+      data: { estado: "en_proceso", tomadoEn: ahora, intentos: { increment: 1 } },
+    });
+    if (count === 1) return db.evento.findUniqueOrThrow({ where: { id: siguiente.id } });
+  }
+}
+
+/** Corre el agente sobre un evento ya tomado y deja anotado cómo terminó. */
+export async function atender(fila: Evento, procesar: ProcesarEvento) {
+  let estado: "terminado" | "tope_de_vueltas" | "fallido" = "fallido";
+  let vueltas: number | null = null;
+  let error: string | null = null;
+  let reintentar = false;
+  try {
+    const resultado = await procesar(eventoDesdeFila(fila));
+    ({ estado, vueltas, error } = resultado);
+    reintentar = estado === "fallido" && fila.intentos < INTENTOS;
+  } catch (falla) {
+    // Un evento que no se puede ni armar no mejora con otro intento.
+    error = falla instanceof Error ? falla.message : String(falla);
+  }
+
+  if (reintentar) {
+    await db.evento.update({
+      where: { id: fila.id },
+      data: { estado: "pendiente", error, disponibleEn: new Date(Date.now() + fila.intentos * ESPERA_ENTRE_INTENTOS) },
+    });
+    return "pendiente" as const;
+  }
+  await db.evento.update({ where: { id: fila.id }, data: { estado, vueltas, error, terminadoEn: new Date() } });
+  return estado;
+}
+
+/** Devuelve a la cola los eventos que un proceso caído dejó a medias. */
+export async function recuperarAbandonados(): Promise<number> {
+  const { count } = await db.evento.updateMany({
+    where: { estado: "en_proceso", tomadoEn: { lt: new Date(Date.now() - ABANDONO) } },
+    data: { estado: "pendiente" },
+  });
+  return count;
+}

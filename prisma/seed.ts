@@ -2,6 +2,7 @@ import "dotenv/config";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { db } from "@/lib/db";
+import { codigoDePapel as codigoDelPapel } from "@/lib/documentos";
 import { citaExiste, estadoSegun, formatearRut } from "@/lib/reglas";
 import { codigoDeEnlace as enlace } from "@/lib/sesion/firma";
 import {
@@ -192,12 +193,10 @@ const RECETAS: Record<string, Receta> = {
   "10": { regla: "firmas_presentes", origen: "codigo", arreglo: "pedir_firma", evidencia: { falta: "firma_trabajador" } },
 };
 
-// Códigos provisorios de los papeles, hasta que exista contenido/legal/legajo.md.
 function codigoDePapel(nombre: string): string {
-  if (/derecho a saber/i.test(nombre)) return "derecho_a_saber";
-  if (/protección personal/i.test(nombre)) return "entrega_epp";
-  if (/reglamento interno/i.test(nombre)) return "reglamento_interno";
-  throw new Error(`Papel del legajo sin código: ${nombre}`);
+  const codigo = codigoDelPapel(nombre);
+  if (!codigo) throw new Error(`Papel del legajo que lib/reglas no conoce: ${nombre}`);
+  return codigo;
 }
 
 // ───────── El contrato marco ─────────
@@ -397,6 +396,7 @@ async function cargar() {
       texto: textoMarco,
       lectura: fichaMarco,
       leidoEn: momento("2026-10-27T09:30:00"),
+      creadoEn: momento("2026-10-27T09:25:00"),
       subidoPorId: "administrador",
     },
   });
@@ -481,6 +481,7 @@ async function cargar() {
           texto: documento.texto,
           lectura: documento.ficha,
           leidoEn: momento("2026-11-05T08:55:00"),
+          creadoEn: momento("2026-11-05T08:50:00"),
           subidoPorId: "contratista",
         })),
         ...caso.papeles
@@ -492,6 +493,7 @@ async function cargar() {
             tipo: "papel_legajo" as const,
             papel: codigoDePapel(papel.nombre),
             nombre: papel.nombre,
+            creadoEn: momento("2026-11-05T08:50:00"),
             subidoPorId: "contratista",
           })),
       ],

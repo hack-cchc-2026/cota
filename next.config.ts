@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   agentRules: false,
   experimental: {
     agentUpgrade: false,
+    // Un legajo son varios PDF o fotos en un solo envío.
+    serverActions: { bodySizeLimit: "40mb" },
   },
 };
 

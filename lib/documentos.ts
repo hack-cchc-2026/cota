@@ -1,0 +1,55 @@
+import { randomUUID } from "node:crypto";
+import { guardar, reconocer } from "@/lib/almacen";
+import { contieneFrase, normalizar, PAPELES_EXIGIDOS } from "@/lib/reglas";
+import type { TipoDocumento } from "@/prisma/generated/enums";
+
+export const MAXIMO_POR_ARCHIVO = 10 * 1024 * 1024;
+export const FORMATOS_ACEPTADOS = ".pdf,.jpg,.jpeg,.png,.webp,.txt";
+
+/** Código de un papel del legajo, a partir de su nombre. La lista la define lib/reglas. */
+export function codigoDePapel(nombre: string): string | null {
+  const papel = PAPELES_EXIGIDOS.find(({ formas }) => formas.some((forma) => contieneFrase(nombre, forma)));
+  return papel ? normalizar(papel.formas[0]!).toLowerCase().replaceAll(" ", "_") : null;
+}
+
+export const FALLAS = {
+  sin_archivos: "Elige al menos un archivo.",
+  sin_contrato: "Falta el contrato de trabajo.",
+  archivo_grande: "Un archivo pesa más de 10 MB. Súbelo más liviano.",
+  formato: "Un archivo no se puede leer. Sube un PDF o una foto JPG, PNG o WebP.",
+  falta_nombre: "Escribe el nombre completo del trabajador.",
+  rut_invalido: "El RUT no es válido. Revisa el número y el dígito verificador.",
+  no_existe: "Eso no existe o no lo puedes ver.",
+} as const;
+export type Falla = keyof typeof FALLAS;
+
+/** Un pedido que no se puede cumplir, con el motivo que se le muestra a la persona. */
+export class Rechazo extends Error {
+  constructor(public falla: Falla) {
+    super(FALLAS[falla]);
+  }
+}
+
+/** Los archivos que de verdad vienen en un campo: un campo vacío llega como un archivo sin nombre. */
+export function archivosDe(datos: FormData, campo: string): File[] {
+  return datos.getAll(campo).filter((valor): valor is File => valor instanceof File && valor.size > 0);
+}
+
+type Destino = { tipo: TipoDocumento; nombre: string; papel?: string | null };
+
+/** Valida un archivo y lo guarda en el almacén. Devuelve lo que falta para crear su Documento. */
+export async function recibir(archivo: File, destino: Destino) {
+  if (archivo.size > MAXIMO_POR_ARCHIVO) throw new Rechazo("archivo_grande");
+  const contenido = Buffer.from(await archivo.arrayBuffer());
+  const formato = reconocer(contenido, archivo.name);
+  if (!formato) throw new Rechazo("formato");
+  const id = randomUUID();
+  return {
+    id,
+    tipo: destino.tipo,
+    nombre: destino.nombre,
+    papel: destino.papel ?? null,
+    ruta: await guardar(id, contenido, formato),
+    mime: formato.mime,
+  };
+}

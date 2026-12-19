@@ -16,3 +16,15 @@ Cada rol tiene su carpeta (`administrador/`, `administrativo/`, `contratista/`,
 `trabajador/`). Toda pantalla y toda acción empieza con `exigirUsuario(rol)` o
 `exigirTrabajador()` de `lib/sesion` y consulta la base con el filtro de `lib/permisos`.
 Lo que comparten las pantallas está en `_ui/`.
+
+## Cómo se sube un documento
+
+- `/contratista/cargar`: el contratista carga un trabajador con su legajo, o agrega
+  documentos a uno que ya tiene.
+- `/administrador/contrato-marco/<id>`: el administrador sube el contrato marco.
+
+Las dos guardan los archivos con `lib/documentos.ts`, crean las filas de `Documento` y
+dejan un evento con `lib/eventos.ts`. El formato se reconoce por el contenido del archivo.
+
+Los archivos subidos no tienen dirección pública. Salen solo por `/documentos/<id>`, que
+los entrega a quien tiene ese documento en su alcance.
