@@ -14,6 +14,7 @@ pnpm examen 05 08    # solo esos
 pnpm examen asistencia   # el control diario
 pnpm examen cierre       # el cierre de mes
 pnpm examen plazos       # el contratista no responde
+pnpm examen propuestos   # los casos que todavía no cuentan para el puntaje
 ```
 
 Necesita `ANTHROPIC_API_KEY` y `DATABASE_URL` en `.env`, con la base al día. Crea una obra de prueba, corre cada caso con el agente de verdad y borra lo que creó. Termina con error si algún caso falla.

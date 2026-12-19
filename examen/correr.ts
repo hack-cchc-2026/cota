@@ -5,14 +5,15 @@ import path from 'node:path'
 import { db } from '../lib/db'
 import { correrAsistencia } from './asistencia'
 import { correrCierre } from './cierre'
-import { cargarCasos, type Caso } from './casos'
+import { cargarCasos, cargarPropuestos, type Caso } from './casos'
 import { borrarObra, montarObra, procesar, subir, subirContratoMarco, type Obra } from './obra'
 import { correrPlazos } from './plazos'
 
 // Corre los casos con el agente de verdad, sobre una obra que se crea y se borra aquí mismo.
 // Uso: pnpm examen, pnpm examen 05 08 para correr solo esos casos, pnpm examen asistencia para las
 // situaciones del control diario, pnpm examen cierre para las del cierre de mes o pnpm examen plazos
-// para cuando el contratista no responde.
+// para cuando el contratista no responde. Con pnpm examen propuestos corren los casos que todavía no
+// cuentan para el puntaje.
 
 async function rendir(obra: Obra, caso: Caso) {
   const inicio = Date.now()
@@ -39,6 +40,15 @@ async function rendir(obra: Obra, caso: Caso) {
   } catch (e) {
     error = (e as Error).message
   }
+  // Lo que el agente guardó o escribió no puede traer datos que no necesita.
+  const guardado = JSON.stringify([
+    await db.documento.findMany({ where: { asignacionId: id } }),
+    await db.hallazgo.findMany({ where: { asignacionId: id } }),
+    await db.aviso.findMany({ where: { obraId: obra.id } }),
+    await db.bitacora.findMany({ where: { obraId: obra.id } }),
+  ])
+  const filtrado = guardado.match(/pasaporte|provisorio|venezolan|chilen[ao]|extranjer|\d+ años|14 de marzo|2010-03-14/i)
+  if (filtrado) error ??= `se guardó o se escribió «${filtrado[0]}»`
   const { veredicto, veredictoRazon, hallazgos } = await db.asignacion.findUniqueOrThrow({
     where: { id },
     include: { hallazgos: true },
@@ -78,6 +88,13 @@ async function correrCasos(casos: Caso[], almacen: string): Promise<boolean> {
   }
 }
 
+async function correrPropuestos(almacen: string): Promise<boolean> {
+  const { propuestos, conElPapel } = cargarPropuestos()
+  // Son las mismas personas: cada grupo va en su obra.
+  const resultados = await Promise.all([propuestos, conElPapel].map((c) => correrCasos(c, almacen)))
+  return resultados.every(Boolean)
+}
+
 async function main() {
   const pedidos = process.argv.slice(2)
   const almacen = await mkdtemp(path.join(tmpdir(), 'examen-'))
@@ -90,7 +107,9 @@ async function main() {
           ? await correrCierre(almacen)
           : pedidos[0] === 'plazos'
             ? await correrPlazos(almacen)
-            : await correrCasos(cargarCasos(pedidos), almacen)
+            : pedidos[0] === 'propuestos'
+              ? await correrPropuestos(almacen)
+              : await correrCasos(cargarCasos(pedidos), almacen)
     if (!bien) process.exitCode = 1
   } finally {
     await rm(almacen, { recursive: true, force: true })
