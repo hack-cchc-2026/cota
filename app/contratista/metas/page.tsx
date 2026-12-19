@@ -1,6 +1,7 @@
 import { Flag } from "lucide-react";
 import Link from "next/link";
 import { boton, campo, cx, rotulo } from "@/app/_ui/estilos";
+import { conMayuscula } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado, Vacio } from "@/app/_ui/Pagina";
 import { Tarjeta } from "@/app/_ui/Tarjeta";
@@ -72,7 +73,7 @@ export default async function MetasDelContratista({ searchParams }: PageProps<"/
                         {avance.listas} de {meta.cantidad} listos para el {fechaLarga(meta.fecha)}
                       </p>
                       <p className="mt-0.5 text-15 text-texto-suave">
-                        {meta.faena} en {meta.marco.obra.nombre}
+                        {conMayuscula(meta.faena)} en {meta.marco.obra.nombre}
                       </p>
                     </div>
                     <span className="flex shrink-0 items-center gap-2 text-13 text-texto-suave">

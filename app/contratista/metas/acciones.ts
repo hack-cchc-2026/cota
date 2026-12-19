@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { Prisma } from "@/prisma/generated/client";
 import { encolar } from "@/lib/eventos";
 import { avanceDe, claveDeAlternativa, esHabil, metasDe } from "@/lib/metas";
 import { alcance } from "@/lib/permisos";
@@ -128,7 +129,7 @@ export async function elegirAlternativa(metaId: string, opcion: number) {
     cambio = { asignaciones: [...sinElla, elegida.asignacionId] };
     texto = `${sesion.nombre} reemplazó a ${elegida.en} por ${elegida.nombre}.`;
   }
-  await db.meta.update({ where: { id: meta.id }, data: { ...cambio, alternativa: null, plan: null } });
+  await db.meta.update({ where: { id: meta.id }, data: { ...cambio, alternativa: null, alternativaPropuesta: Prisma.DbNull, plan: null } });
   await anotarEnElCaso(meta.id, sesion.quien.usuarioId, texto);
   await db.bitacora.create({
     data: {

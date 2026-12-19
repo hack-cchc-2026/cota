@@ -2,7 +2,7 @@ import { Bot, ListChecks } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { boton, cx, enlace } from "@/app/_ui/estilos";
-import { momentoCorto } from "@/app/_ui/formato";
+import { conMayuscula, momentoCorto } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Cifras, Encabezado } from "@/app/_ui/Pagina";
 import { Tarjeta } from "@/app/_ui/Tarjeta";
@@ -39,6 +39,8 @@ export default async function MetaDelContratista({ params, searchParams }: PageP
   });
   const activa = meta.estado === "activa";
   const estado = ESTADO_DE_META[activa ? avance.estado : (meta.estado as keyof typeof ESTADO_DE_META)] ?? ESTADO_DE_META.activa;
+  const propuesta = JSON.stringify(meta.alternativaPropuesta);
+  const principal = Math.max(0, avance.alternativas.findIndex((a) => JSON.stringify(a) === propuesta));
   const proximo = avance.personas.flatMap((p) => p.pendientes.filter((x) => x.entrega === "contratista" || x.entrega === "trabajador")).map((x) => x.plazo).filter((plazo) => plazo >= hoy).sort()[0];
 
   return (
@@ -46,7 +48,7 @@ export default async function MetaDelContratista({ params, searchParams }: PageP
       <Encabezado
         volver={{ href: "/contratista/metas", nombre: "Metas" }}
         titulo={`${meta.cantidad} ${meta.cantidad === 1 ? "persona" : "personas"} el ${fechaLarga(meta.fecha)}`}
-        estado={`${avance.listas} de ${meta.cantidad} listos para el ${fechaLarga(meta.fecha)}. ${meta.faena} en ${meta.marco.obra.nombre}.`}
+        estado={`${avance.listas} de ${meta.cantidad} listos para el ${fechaLarga(meta.fecha)}. ${conMayuscula(meta.faena)} en ${meta.marco.obra.nombre}.`}
       >
         {activa && (
           <>
@@ -96,7 +98,7 @@ export default async function MetaDelContratista({ params, searchParams }: PageP
             <div className="mt-3 flex flex-wrap gap-2">
               {avance.alternativas.map((alternativa, i) => (
                 <form key={i} action={elegirAlternativa.bind(null, meta.id, i)}>
-                  <button type="submit" className={boton(i === 0 ? "principal" : "secundario", "chico")}>
+                  <button type="submit" className={boton(i === principal ? "principal" : "secundario", "chico")}>
                     {alternativaEnPalabras(alternativa, meta.fecha)}
                   </button>
                 </form>

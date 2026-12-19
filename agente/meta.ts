@@ -230,7 +230,7 @@ export async function perseguirMeta(evento: Revision): Promise<Salida> {
       })
       const avisados = await avisarDelCaso(ctx, caso, { ...entrada.textos, trabajador: null }, ['contratista'])
       await anotarPasos(ctx, caso.id, [...entrada.loQueHice, ...(avisados.length > 0 ? [`Le avisé a ${avisados[0]}.`] : [])])
-      await db.meta.update({ where: { id: meta.id }, data: { alternativa: entrada.resumen } })
+      await db.meta.update({ where: { id: meta.id }, data: { alternativa: entrada.resumen, alternativaPropuesta: elegida } })
       hechos.alternativa = true
       return { casoId: caso.id }
     },

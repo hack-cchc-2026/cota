@@ -827,6 +827,8 @@ model Meta {
   // Lo que redactó el agente en su última revisión.
   plan            String?
   alternativa     String?
+  // La alternativa que propuso el agente, con la forma de Alternativa de lib/metas.
+  alternativaPropuesta Json?
   // Cómo estaba cada persona en la última revisión, para avisar solo lo que cambió.
   seguimiento     Json?
   revisadaEn      DateTime?
