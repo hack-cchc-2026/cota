@@ -1,14 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { boton, enlace } from "@/app/_ui/estilos";
-import { conMayuscula, fechaCorta, momentoCorto, nombreDeCampo, valorLegible } from "@/app/_ui/formato";
+import { boton } from "@/app/_ui/estilos";
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado } from "@/app/_ui/Pagina";
-import { Estado } from "@/app/_ui/Veredicto";
 import { FALLAS_DEL_MARCO, reglasDelContrato, type FallaDelMarco } from "@/lib/marco";
-import { alcance, puede } from "@/lib/permisos";
+import { alcance } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
-import { confirmarReglas } from "./acciones";
+import { Reglas } from "../Reglas";
 
 export default async function ReglasDelContratoMarco({ params, searchParams }: PageProps<"/contrato-marco/[id]">) {
   const sesion = await exigirUsuario("administrador_obra", "administrativo_obra", "contratista");
@@ -18,118 +16,31 @@ export default async function ReglasDelContratoMarco({ params, searchParams }: P
   if (!marco) notFound();
 
   const esContratista = quien.rol === "contratista";
-  const miConfirmacion = esContratista ? marco.confirmadoPorContratistaEn : marco.confirmadoPorMandanteEn;
-  const puedeConfirmar = puede(quien, "confirmar_reglas") && marco.reglas !== null && !miConfirmacion;
   const mensaje = typeof falla === "string" && falla in FALLAS_DEL_MARCO ? FALLAS_DEL_MARCO[falla as FallaDelMarco] : null;
-  const cita = (documentoId: string | undefined) => `/documentos/${documentoId ?? marco.documentoId}`;
-  const partes = [
-    { nombre: "La constructora", cuando: marco.confirmadoPorMandanteEn },
-    { nombre: marco.contratista, cuando: marco.confirmadoPorContratistaEn },
-  ];
 
   return (
-    <Marco sesion={sesion}>
+    <Marco sesion={sesion} lienzo>
       <Encabezado
-        volver={{ href: "/trabajadores", nombre: esContratista ? "Mi gente" : "Trabajadores" }}
+        volver={esContratista ? { href: "/contratista/contratos", nombre: "Mis contratos" } : { href: "/trabajadores", nombre: "Trabajadores" }}
         titulo={esContratista ? `Contrato marco de ${marco.obra.nombre}` : `Contrato marco con ${marco.contratista}`}
-        estado={
-          marco.leyendo
-            ? "El agente está leyendo el contrato. Vuelve en un momento."
-            : marco.reglas === null
-              ? "Todavía no hay un contrato marco leído."
-              : `${marco.faena ? conMayuscula(marco.faena) : "Faena sin leer"}${
-                  marco.fechaInicio ? `, del ${fechaCorta(marco.fechaInicio)} al ${fechaCorta(marco.fechaTermino)}` : ""
-                }. Con estas reglas el agente revisa a cada trabajador.`
-        }
+        estado="Lo que fija el contrato entre la constructora y el contratista. Con estas reglas el agente revisa a cada trabajador."
       >
-        {quien.rol === "administrador_obra" && (
+        {quien.rol === "administrador_obra" && marco.documentos.length > 0 && (
           <Link href={`/administrador/contrato-marco/${marco.id}`} className={boton("secundario")}>
-            {marco.documentos.length > 0 ? "Subir otro contrato" : "Subir el contrato"}
+            Subir otro contrato
           </Link>
         )}
       </Encabezado>
 
       {mensaje && (
-        <Aviso tono="mal" className="mt-7">
+        <Aviso tono="mal" className="mt-6">
           {mensaje}
         </Aviso>
       )}
-      {marco.noSePudoLeer && (
-        <Aviso tono="mal" className="mt-7">
-          El agente no pudo leer el último contrato que se subió: {marco.noSePudoLeer}
-        </Aviso>
-      )}
 
-      {marco.reglas && (
-        <>
-          <section className="mt-7 max-w-3xl">
-            <h2 className="text-19 font-medium">Confirmación de las partes</h2>
-            <p className="mt-0.5 max-w-[72ch] text-15 text-texto-suave">
-              Cada parte revisa que el agente leyó bien el contrato y lo confirma por su lado. Si se sube otro
-              contrato, se confirma de nuevo.
-            </p>
-            <ul className="mt-3 space-y-1.5">
-              {partes.map(({ nombre, cuando }) => (
-                <li key={nombre}>
-                  {cuando ? (
-                    <Estado punto="bg-bien">{`${nombre} confirmó el ${momentoCorto(cuando)}`}</Estado>
-                  ) : (
-                    <Estado punto="bg-ojo">{`${nombre} todavía no confirma`}</Estado>
-                  )}
-                </li>
-              ))}
-            </ul>
-            {puedeConfirmar && (
-              <form action={confirmarReglas.bind(null, marco.id)} className="mt-4">
-                <button className={boton("principal")}>Confirmar que las reglas están bien leídas</button>
-              </form>
-            )}
-          </section>
-
-          <section className="mt-9 max-w-3xl">
-            <h2 className="text-19 font-medium">Lo que leyó el agente</h2>
-            <dl className="mt-3 border-t border-borde">
-              {marco.reglas.datos.map((dato, indice) => (
-                <div key={`${dato.campo}-${indice}`} className="grid gap-x-6 gap-y-0.5 border-b border-borde py-3 @2xl:grid-cols-[14rem_minmax(0,1fr)]">
-                  <dt className="text-texto-suave">{nombreDeCampo(dato.campo)}</dt>
-                  <dd className="min-w-0">
-                    <p>{valorLegible(dato.campo, dato.valor) || "No lo dice"}</p>
-                    {dato.texto && (
-                      <p className="mt-0.5 text-13 text-texto-tenue">
-                        «{dato.texto}»{" "}
-                        <a href={cita(dato.documentoId)} target="_blank" rel="noreferrer" className={enlace}>
-                          página {dato.pagina}
-                        </a>
-                      </p>
-                    )}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-
-          {marco.reglas.condiciones.length > 0 && (
-            <section className="mt-9 max-w-3xl">
-              <h2 className="text-19 font-medium">Otras condiciones sobre los trabajadores</h2>
-              <ul className="mt-3 border-t border-borde">
-                {marco.reglas.condiciones.map((condicion, indice) => (
-                  <li key={indice} className="border-b border-borde py-3">
-                    <p>{condicion.resumen}</p>
-                    {condicion.texto && (
-                      <p className="mt-0.5 text-13 text-texto-tenue">
-                        «{condicion.texto}»{" "}
-                        <a href={cita(condicion.documentoId)} target="_blank" rel="noreferrer" className={enlace}>
-                          página {condicion.pagina}
-                        </a>
-                      </p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </>
-      )}
+      <div className="mt-6">
+        <Reglas marco={marco} quien={quien} />
+      </div>
     </Marco>
   );
 }
