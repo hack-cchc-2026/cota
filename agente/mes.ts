@@ -242,8 +242,15 @@ export async function pedidosAnteriores({ evento, marco }: Contexto, periodo: st
 }
 
 /** El cálculo lo escribe el código, para que nunca lo haga el modelo. */
-export function explicarCalculo({ monto, detalle }: Retencion): string {
-  if (detalle.length === 0) return 'Sin monto: faltan los papeles con qué calcularlo.'
+export function explicarCalculo({ monto, detalle, deudas }: Retencion): string {
+  if (detalle.length === 0 && deudas.length === 0) {
+    return 'Sin monto: faltan los papeles con qué calcularlo.'
+  }
+  const declaradas = deudas.map((d) =>
+    d.monto === null
+      ? 'Deuda o reclamo que declara el F30-1, sin monto escrito'
+      : `Deuda o reclamo que declara el F30-1: ${pesos(d.monto)}`,
+  )
   const lineas = detalle.map(({ nombre, dias, valorDiario, estimado }) => {
     const faltan = `${nombre}: ${dias} ${dias === 1 ? 'día' : 'días'} sin cotizar`
     if (valorDiario === null) return faltan
@@ -254,7 +261,11 @@ export function explicarCalculo({ monto, detalle }: Retencion): string {
   })
   const total =
     monto === null
-      ? 'Sin monto: la planilla no trae los valores con qué calcularlo.'
+      ? 'Sin monto: los papeles no traen todos los valores con qué calcularlo.'
       : `Total: ${pesos(monto)}. Es una referencia para decidir, no lo que se le debe a cada trabajador.`
-  return [...lineas, total].join('\n')
+  const ambas =
+    lineas.length > 0 && declaradas.length > 0
+      ? ['La deuda declarada y los días sin cotizar no se suman, porque pueden ser por lo mismo: se toma la mayor.']
+      : []
+  return [...lineas, ...declaradas, ...ambas, total].join('\n')
 }

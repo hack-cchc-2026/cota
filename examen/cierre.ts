@@ -38,8 +38,12 @@ export const COTIZADOS = tabla(
   'Planilla de cotizaciones de noviembre',
 ).map(([nombre, dias]) => ({ ...LISTA.find((p) => p.nombre === nombre)!, dias: Number(dias) }))
 
-export const f30 = (mes = 'noviembre de 2026') =>
-  `Certificado de cumplimiento de obligaciones laborales y previsionales (F30-1)\n\nEmpresa contratista: Pinturas Soto Limitada, RUT 77.153.294-2\nEmpresa principal: Constructora Andes SpA\nObra: Edificio Torre B\nPeríodo: ${mes}\n\nNo registra deudas previsionales ni reclamos pendientes.`
+const DEUDA = 1_250_000
+
+export const f30 = (mes = 'noviembre de 2026', deuda = 0) =>
+  `Certificado de cumplimiento de obligaciones laborales y previsionales (F30-1)\n\nEmpresa contratista: Pinturas Soto Limitada, RUT 77.153.294-2\nEmpresa principal: Constructora Andes SpA\nObra: Edificio Torre B\nPeríodo: ${mes}\n\n${
+    deuda ? `Registra deuda previsional pendiente por ${pesos(deuda)}.` : 'No registra deudas previsionales ni reclamos pendientes.'
+  }`
 
 export const planilla = (filas: (Persona & { dias: number })[], conMontos = true) =>
   `Planilla de cotizaciones previsionales\nEmpleador: Pinturas Soto Limitada, RUT 77.153.294-2\nMes de remuneraciones: noviembre de 2026\n\nTrabajador | RUT | Días cotizados${conMontos ? ' | Total cotizado' : ''}\n${filas
@@ -118,6 +122,36 @@ const SITUACIONES: Situacion[] = [
         esperados: [],
         contratista: [],
         mandante: ['noviembre de 2026'],
+      },
+    ],
+  },
+  {
+    nombre: 'los días calzan, pero el F30-1 declara una deuda',
+    pasos: [
+      {
+        nombre: 'el 4 de diciembre llegan los papeles',
+        dia: '2026-12-04',
+        papeles: { f30: f30('noviembre de 2026', DEUDA), planilla: planilla(DIAS) },
+        esperados: ['declara_deuda:'],
+        contratista: [],
+        mandante: [pesos(DEUDA)],
+      },
+      {
+        nombre: 'vence el plazo del día 10',
+        dia: '2026-12-10',
+        esperados: ['declara_deuda:'],
+        contratista: [],
+        mandante: [pesos(DEUDA)],
+        retencion: DEUDA,
+      },
+      {
+        nombre: 'el 14 llega un F30-1 sin deuda',
+        dia: '2026-12-14',
+        papeles: { f30: f30() },
+        esperados: [],
+        contratista: [],
+        mandante: ['sin decidir'],
+        retencion: DEUDA,
       },
     ],
   },
