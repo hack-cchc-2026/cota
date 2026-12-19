@@ -32,6 +32,17 @@ Cada minuto le pregunta al agente qué plazos vencieron (`plazosVencidos()` de
 contratista que no responde, un papel por vencer, el cierre del mes. Cada plazo lleva una
 clave única, así que entra a la cola una sola vez aunque haya dos procesos corriendo.
 
+## Cuando algo falla
+
+- Si la base no responde, el trabajador que estaba tomando o anotando un evento espera diez
+  segundos y sigue: no se detiene.
+- Un evento que quedó «en proceso» más de 30 minutos vuelve a la cola; si ya gastó sus tres
+  intentos, queda fallido.
+- El final de un evento lo anota solo quien todavía lo tiene tomado.
+- Al arrancar no se recuperan los eventos «en proceso»: en local puede haber más de un
+  proceso sobre la misma base. Tras un reinicio esperan esos 30 minutos, o se reintentan a
+  mano desde `/agente`.
+
 ## Señal de vida
 
 En cada vuelta del reloj el proceso pone al día su fila de `Latido`. Con tres minutos sin

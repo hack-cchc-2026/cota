@@ -91,3 +91,26 @@ test("un evento que quedó a medias vuelve a la cola", async () => {
   assert.ok((await recuperarAbandonados()) >= 1);
   assert.equal((await tomar(soloDePrueba))?.id, id);
 });
+
+test("un evento que quedó a medias por tercera vez queda fallido, no vuelve a la cola", async () => {
+  const { id } = await nuevo("abandonado-tres-veces");
+  await db.evento.update({
+    where: { id },
+    data: { estado: "en_proceso", intentos: 3, tomadoEn: new Date(Date.now() - 31 * 60_000) },
+  });
+  await recuperarAbandonados();
+  assert.equal((await db.evento.findUniqueOrThrow({ where: { id } })).estado, "fallido");
+});
+
+test("quien ya no tiene tomado el evento no escribe su final", async () => {
+  const { id } = await nuevo("tomado-dos-veces");
+  const primera = (await tomar(soloDePrueba))!;
+  assert.equal(primera.id, id);
+  // Tardó tanto que el evento volvió a la cola y otro lo tomó.
+  await db.evento.update({ where: { id }, data: { estado: "pendiente" } });
+  const segunda = (await tomar(soloDePrueba))!;
+  await atender(primera, async (evento) => ({ eventoId: evento.id, estado: "fallido", vueltas: 1, error: "tarde" }));
+  assert.equal((await db.evento.findUniqueOrThrow({ where: { id } })).estado, "en_proceso");
+  await atender(segunda, async (evento) => ({ eventoId: evento.id, estado: "terminado", vueltas: 1, error: null }));
+  assert.equal((await db.evento.findUniqueOrThrow({ where: { id } })).estado, "terminado");
+});
