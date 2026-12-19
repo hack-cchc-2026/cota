@@ -103,11 +103,12 @@ model Trabajador {
   enlace   String   @unique
   creadoEn DateTime @default(now())
 
-  asignaciones    Asignacion[]
-  consentimientos Consentimiento[]
-  firmas          FirmaElectronica[]
-  avisos          Aviso[]
-  bitacora        Bitacora[]
+  asignaciones      Asignacion[]
+  datosContratacion DatosContratacion?
+  consentimientos   Consentimiento[]
+  firmas            FirmaElectronica[]
+  avisos            Aviso[]
+  bitacora          Bitacora[]
 
   @@unique([contratistaId, rut])
 }
@@ -164,6 +165,11 @@ model Asignacion {
   contratoMarcoId String
   contratoMarco   ContratoMarco @relation(fields: [contratoMarcoId], references: [id])
   funcion         String?
+
+  // Condiciones del contrato de trabajo. Las pone el contratista; el agente no las fija.
+  // El sueldo es mensual, en pesos.
+  sueldo  Int?
+  jornada String?
 
   // Vacío mientras el agente no ha dictaminado.
   veredicto      EstadoVeredicto?
@@ -393,6 +399,22 @@ model Consentimiento {
   evidencia    Json?
 
   @@index([trabajadorId, tipo])
+}
+
+// Lo que se pide recién al contratar, nunca en la solicitud. Son datos del trabajador
+// para su empleador: el mandante no los ve.
+model DatosContratacion {
+  id            String     @id @default(cuid())
+  trabajadorId  String     @unique
+  trabajador    Trabajador @relation(fields: [trabajadorId], references: [id])
+  // Previsión: la AFP. Salud: Fonasa o el nombre de la isapre.
+  afp           String?
+  salud         String?
+  banco         String?
+  tipoCuenta    String?
+  numeroCuenta  String?
+  creadoEn      DateTime   @default(now())
+  actualizadoEn DateTime   @updatedAt
 }
 
 enum Firmante {
