@@ -71,7 +71,10 @@ export function compararEscenarios(
   ].filter((c) => c.monto > 0)
   const juicio = conSueldo.length > 0 ? { monto: conceptos.reduce((total, c) => total + c.monto, 0), conceptos } : null
 
-  const quienes = conSueldo.length === 1 ? '1 trabajador' : `${conSueldo.length} trabajadores`
+  const demanda =
+    conSueldo.length === 1
+      ? 'si demandara el trabajador con días sin cotizar, y ganara'
+      : `si demandaran los ${conSueldo.length} trabajadores con días sin cotizar, y todos ganaran`
   return {
     deuda,
     juicio,
@@ -86,7 +89,7 @@ export function compararEscenarios(
         clave: 'retener_sin_pagar',
         titulo: 'Retener y no pagar',
         sinCubrir: juicio && juicio.monto,
-        explicacion: 'Lo retenido cubre la deuda, pero los trabajadores siguen sin cobrar y pueden demandar.',
+        explicacion: 'Lo retenido cubre la deuda, pero nadie la ha pagado todavía y puede haber una demanda.',
       },
       {
         clave: 'pagar_igual',
@@ -96,7 +99,7 @@ export function compararEscenarios(
       },
     ],
     supuestos: [
-      ...(juicio ? [`Se calcula como si demandaran ${quienes} con días sin cotizar, y todos ganaran.`] : []),
+      ...(juicio ? [`Se calcula como ${demanda}.`] : []),
       ...(sinSueldo.length > 0
         ? [`No entra en la cuenta, porque no conozco su sueldo: ${sinSueldo.map((a) => a.nombre).join(', ')}.`]
         : []),
@@ -107,16 +110,16 @@ export function compararEscenarios(
   }
 }
 
-/** La comparación en texto, para el aviso al mandante. null si no hay ningún monto que mostrar. */
+/**
+ * La comparación en texto, para el aviso al mandante. null si no hay ningún monto que mostrar.
+ * No trae el desglose del juicio: con un solo afectado, se leería su sueldo en el mensaje.
+ */
 export function explicarRiesgo({ juicio, escenarios, supuestos }: Riesgo): string | null {
   if (!juicio) return null
   return [
-    'Cuánto podría quedar sin cubrir si esto termina en una demanda (estimación):',
-    ...escenarios.map(
-      (e) => `- ${e.titulo}: ${e.sinCubrir === null ? 'sin monto, faltan datos' : pesos(e.sinCubrir)}. ${e.explicacion}`,
-    ),
+    'Si esto termina en una demanda, podría quedar sin cubrir (estimación):',
+    ...escenarios.map((e) => `- ${e.titulo}: ${e.sinCubrir === null ? 'sin monto, faltan datos' : pesos(e.sinCubrir)}.`),
     '',
-    `De dónde sale: ${juicio.conceptos.map((c) => `${c.concepto.toLowerCase()}, ${pesos(c.monto)}`).join('; ')}.`,
-    ...supuestos.map((s) => `- ${s}`),
+    supuestos.join(' '),
   ].join('\n')
 }

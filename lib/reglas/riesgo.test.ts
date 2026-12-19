@@ -51,4 +51,6 @@ test('el texto muestra los montos y dice que es una estimación por confirmar', 
   assert.match(texto, /Pagar el estado de pago sin retener: \$4\.319\.000/)
   assert.match(texto, /estimación/)
   assert.match(texto, /por confirmar con el abogado/)
+  // Con un solo afectado, el mes de aviso es su sueldo.
+  assert.doesNotMatch(texto, /600\.000/)
 })
