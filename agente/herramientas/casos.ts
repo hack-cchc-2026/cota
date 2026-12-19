@@ -64,7 +64,7 @@ export const abrirCaso = definir({
     propuesta: z
       .object({
         accion: AccionPropuesta,
-        resumen: z.string().describe('Qué propones, en una frase'),
+        resumen: z.string().describe('Qué propones, en una frase y sin decir quién lo decide'),
         decide: z.enum(['mandante', 'contratista']),
         documentoId: z.string().nullable(),
       })

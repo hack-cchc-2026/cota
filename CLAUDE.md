@@ -479,7 +479,7 @@ el agente lo recibe como contexto en sus siguientes ejecuciones de esa obra.
 
 ### 10.9 La API del modelo
 
-- Modelo: `claude-opus-5-5`, para el agente y para los lectores. Va en una sola constante;
+- Modelo: `claude-sonnet-5-5`, para el agente y para los lectores. Va en una sola constante;
   no se escribe el identificador en varios archivos.
 - **No escribas llamadas al SDK de memoria.** La API cambió varias veces; mira la
   documentación del SDK antes de usar un parámetro. En particular, en este modelo:

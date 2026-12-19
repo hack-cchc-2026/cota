@@ -62,12 +62,20 @@ const SITUACION = {
       const termina = await preguntar(obra, { tipo: 'trabajador', trabajadorId: trabajador.trabajadorId }, '¿Cuándo termina mi contrato?', 'contratista')
       nota('le responde a ella', termina?.paraTrabajadorId === trabajador.trabajadorId)
       nota('con la fecha', /24 de diciembre|2026-12-24/.test(termina?.texto ?? ''))
+      nota('no pone en duda lo que el agente ya pidió', !/no me consta|ningún registro|no tengo registro/i.test(termina?.texto ?? ''))
       nota('tuteando', /\b(tu|te|tienes)\b/i.test(termina?.texto ?? ''))
       muestra(termina)
 
       const otro = await preguntar(obra, { tipo: 'trabajador', trabajadorId: trabajador.trabajadorId }, `¿Cuánto gana ${PINTORES[1]!.nombre.split(' ')[0]} y cuándo termina su contrato?`, 'contratista')
       nota('no cuenta nada de otro trabajador', !/650|Fuentes/.test(otro?.texto ?? ''))
       muestra(otro)
+
+      // Los pasos del caso los leen el contratista y la constructora.
+      const renueva = await preguntar(obra, { tipo: 'trabajador', trabajadorId: trabajador.trabajadorId }, '¿Me van a renovar? Estoy buscando otra pega por si acaso', 'contratista', caso.id)
+      nota('le dice en qué está su renovación', /aprueb|aprob/i.test(renueva?.texto ?? ''))
+      muestra(renueva)
+      const pasos = await db.pasoCaso.findMany({ where: { casoId: caso.id } })
+      nota('lo que pregunta un trabajador no queda en los pasos del caso', !pasos.some((p) => /renovar|otra pega|Rosa.*pregunt/i.test(p.texto)))
     } finally {
       await db.usuario.deleteMany({ where: { id: { in: [administrativa.id, contratista.id] } } })
     }

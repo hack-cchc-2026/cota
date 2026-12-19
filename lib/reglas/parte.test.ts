@@ -103,3 +103,17 @@ test('un solo día sin marcar no preocupa, ni quien nunca marcó', () => {
   assert.deepEqual(ausenciasSeguidas(dias, [], HOY), [])
   assert.deepEqual(ausenciasSeguidas(dias, ['2026-12-18'], HOY), [])
 })
+
+test('una ausencia larga conserva su clave y no se confunde con el fin del contrato', () => {
+  const dias = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-10', '2026-12-18']
+  const situaciones = (hoy: string, contrato: string) =>
+    situacionesDelParte({
+      hoy,
+      marco: MARCO,
+      trabajadores: [trabajador({ contrato: fecha(contrato), diasMarcados: ['2026-11-30'] })],
+      diasConAsistencia: dias,
+    }).map((s) => s.clave)
+  assert.deepEqual(situaciones('2026-12-03', '2027-04-30'), ['ausencias_repetidas:a1:2026-12-01'])
+  assert.deepEqual(situaciones(HOY, '2027-04-30'), ['ausencias_repetidas:a1:2026-12-01'])
+  assert.deepEqual(situaciones(HOY, '2026-11-30'), [])
+})
