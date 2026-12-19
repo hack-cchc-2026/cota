@@ -19,6 +19,9 @@ Compara cuatro cosas. El contrato marco manda.
 En pago **no se compara contra el monto del contrato marco**: lo que el mandante le paga
 al contratista no tiene que ver con el sueldo de cada trabajador.
 
+Si el trabajador viene de otra obra con un contrato anterior al contrato marco, el lugar y
+las fechas se miran en el **anexo de traslado**, no en el contrato original.
+
 Lo que se puede comprobar sin opinar (fechas, RUT, firmas, lugar igual a la obra) lo hacen
 las reglas fijas. El agente solo usa su criterio para lo que no es exacto: si una función
 cubre la faena, o si un plazo quedó demasiado abierto.
