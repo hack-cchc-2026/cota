@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { salir } from "@/app/entrar/acciones";
 import { avisosPorLeer } from "@/lib/avisos";
-import { mensajesDelChat } from "@/lib/avisos/chat";
+import { chatDe } from "@/lib/chat";
 import { AvisosDePorteria } from "./AvisosDePorteria";
 import type { Sesion } from "@/lib/sesion";
 import type { Rol } from "@/prisma/generated/enums";
@@ -95,10 +95,10 @@ export async function Marco({
   const { rol } = sesion.quien;
   // La portería no recibe avisos: para ella no hay chat.
   const conChat = rol !== "portero";
-  const [almacen, porLeer, mensajes] = await Promise.all([
+  const [almacen, porLeer, chat] = await Promise.all([
     cookies(),
     avisosPorLeer(sesion.quien),
-    conChat ? mensajesDelChat(sesion.quien) : [],
+    conChat ? chatDe(sesion.quien) : null,
   ]);
   const plegado = almacen.get("menu")?.value === "plegado";
   const destinos = DESTINOS[rol].map((destino) =>
@@ -127,7 +127,7 @@ export async function Marco({
           {children}
         </main>
       </div>
-      {conChat && <Chat iniciales={mensajes} esContratista={rol === "contratista"} />}
+      {chat && <Chat inicial={chat} esContratista={rol === "contratista"} />}
     </div>
   );
 }

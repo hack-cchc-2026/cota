@@ -1,0 +1,141 @@
+import { db } from "@/lib/db";
+import { alcance, type Quien } from "@/lib/permisos";
+
+type Usuario = Extract<Quien, { tipo: "usuario" }>;
+
+const ULTIMOS_AVISOS = 120;
+const ULTIMOS_MENSAJES = 200;
+export const LARGO_MAXIMO = 1000;
+const RETIRADO = "Mensaje retirado: traía un dato de salud, que no va en el chat.";
+
+/** Las clases de lo que se ve en el chat: las tres de un aviso del agente y las de lo conversado. */
+export type ClaseDeMensaje = "aviso" | "recordatorio" | "escalamiento" | "mensaje" | "respuesta" | "sugerencia" | "solicitud" | "plazo";
+
+export type MensajeDelChat = {
+  id: string;
+  clase: ClaseDeMensaje;
+  /** Un aviso que el agente ya había mandado, o algo escrito en el chat. */
+  esAviso: boolean;
+  /** Quien lo escribió en el chat; null si fue el agente o si es un aviso. */
+  autor: string | null;
+  empresa: string | null;
+  esMio: boolean;
+  asunto: string | null;
+  texto: string;
+  creadoEn: string;
+  /** La conversación: un contratista en una obra. null en un aviso que no nombra a ninguno. */
+  contratoMarcoId: string | null;
+  obra: string;
+  /** Solo en un aviso: a qué empresa iba. */
+  para: string;
+  esParaMi: boolean;
+  /** Solo en una solicitud. */
+  plazo: string | null;
+  resuelta: boolean;
+};
+
+/** Las conversaciones que quien mira puede abrir: una por contratista y obra. */
+export async function conversacionesDe(quien: Usuario) {
+  if (quien.rol === "portero") return [];
+  const marcos = await db.contratoMarco.findMany({
+    where: alcance(quien).contratosMarco,
+    orderBy: { creadoEn: "asc" },
+    include: { obra: { select: { nombre: true, mandante: { select: { razonSocial: true } } } }, contratista: { select: { razonSocial: true } } },
+  });
+  return marcos.map((marco) => ({
+    contratoMarcoId: marco.id,
+    obraId: marco.obraId,
+    contratistaId: marco.contratistaId,
+    contratista: marco.contratista.razonSocial,
+    mandante: marco.obra.mandante.razonSocial,
+    obra: marco.obra.nombre,
+  }));
+}
+export type Conversacion = Awaited<ReturnType<typeof conversacionesDe>>[number];
+
+/**
+ * El chat de quien mira: sus conversaciones y, del más viejo al más nuevo, los avisos a empresas
+ * que tiene en su alcance junto con lo que se escribió. El contratista ve solo lo suyo; la
+ * constructora, lo de sus contratistas. Lo que va a un trabajador no entra: es de su carpeta.
+ */
+export async function chatDe(quien: Usuario) {
+  const conversaciones = await conversacionesDe(quien);
+  if (conversaciones.length === 0) return { conversaciones, mensajes: [] as MensajeDelChat[] };
+  const [avisos, escritos] = await Promise.all([
+    db.aviso.findMany({
+      where: { AND: [alcance(quien).avisos, { paraEmpresaId: { not: null } }] },
+      orderBy: { creadoEn: "desc" },
+      take: ULTIMOS_AVISOS,
+      include: { obra: { select: { nombre: true } }, paraEmpresa: { select: { id: true, tipo: true, razonSocial: true } } },
+    }),
+    db.mensajeDeChat.findMany({
+      where: { contratoMarcoId: { in: conversaciones.map((c) => c.contratoMarcoId) } },
+      orderBy: { creadoEn: "desc" },
+      take: ULTIMOS_MENSAJES,
+    }),
+  ]);
+  const porId = new Map(conversaciones.map((c) => [c.contratoMarcoId, c]));
+
+  const mensajes: MensajeDelChat[] = [
+    ...avisos.map((aviso) => {
+      // Un aviso sin contrato marco es de la conversación del contratista que lo recibió en esa obra.
+      const suya =
+        (aviso.contratoMarcoId && porId.get(aviso.contratoMarcoId)) ||
+        (aviso.paraEmpresa?.tipo === "contratista"
+          ? conversaciones.find((c) => c.contratistaId === aviso.paraEmpresaId && c.obraId === aviso.obraId)
+          : undefined);
+      return {
+        id: aviso.id,
+        clase: aviso.tipo,
+        esAviso: true,
+        autor: null,
+        empresa: null,
+        esMio: false,
+        asunto: aviso.asunto,
+        texto: aviso.texto,
+        creadoEn: aviso.creadoEn.toISOString(),
+        contratoMarcoId: suya?.contratoMarcoId ?? null,
+        obra: aviso.obra.nombre,
+        para: aviso.paraEmpresa?.razonSocial ?? "",
+        esParaMi: aviso.paraEmpresaId === quien.empresaId,
+        plazo: null,
+        resuelta: false,
+      };
+    }),
+    ...escritos.map((escrito) => {
+      const suya = porId.get(escrito.contratoMarcoId)!;
+      return {
+        id: escrito.id,
+        clase: escrito.clase as ClaseDeMensaje,
+        esAviso: false,
+        autor: escrito.usuarioId ? escrito.autor : null,
+        empresa: escrito.empresaId ? (escrito.empresaId === suya.contratistaId ? suya.contratista : suya.mandante) : null,
+        esMio: escrito.usuarioId === quien.usuarioId,
+        asunto: null,
+        texto: escrito.retiradoEn ? RETIRADO : escrito.texto,
+        creadoEn: escrito.creadoEn.toISOString(),
+        contratoMarcoId: escrito.contratoMarcoId,
+        obra: suya.obra,
+        para: "",
+        esParaMi: false,
+        plazo: escrito.plazo?.toISOString() ?? null,
+        resuelta: escrito.resueltaEn != null,
+      };
+    }),
+  ].sort((a, b) => a.creadoEn.localeCompare(b.creadoEn));
+  return { conversaciones, mensajes };
+}
+export type ChatDeLaObra = Awaited<ReturnType<typeof chatDe>>;
+
+/**
+ * Guarda lo que alguien escribió en la conversación de un contratista. Solo escriben la
+ * constructora y ese contratista: si el contrato marco no está en su alcance, no se guarda nada.
+ */
+export async function escribirEnElChat(quien: Usuario, autor: string, contratoMarcoId: string, escrito: string) {
+  const texto = escrito.trim().slice(0, LARGO_MAXIMO);
+  const suya = (await conversacionesDe(quien)).find((c) => c.contratoMarcoId === contratoMarcoId);
+  if (!suya || !texto) return null;
+  return db.mensajeDeChat.create({
+    data: { obraId: suya.obraId, contratoMarcoId, usuarioId: quien.usuarioId, empresaId: quien.empresaId, autor, texto },
+  });
+}
