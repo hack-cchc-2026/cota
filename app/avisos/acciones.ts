@@ -56,7 +56,7 @@ export async function responderDiaFaltante(avisoId: string, datos: FormData) {
     }),
     db.aviso.update({ where: { id: alerta.id }, data: { leidoEn: alerta.leidoEn ?? new Date() } }),
     db.bitacora.create({
-      data: { ...referencia, actor: "persona", usuarioId: quien.usuarioId, accion: "responder_reclamo", entrada: { fecha } },
+      data: { ...referencia, actor: "persona", usuarioId: quien.usuarioId, accion: "responder_reclamo", entrada: { fecha, diaFaltante: true, respuesta } },
     }),
   ]);
   revalidatePath("/", "layout");

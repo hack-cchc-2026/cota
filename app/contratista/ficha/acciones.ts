@@ -6,8 +6,37 @@ import { comoDia, enPlazoDelMarco, esDiaUsable, RechazoDelDia } from "@/lib/dia"
 import { encolar } from "@/lib/eventos";
 import { alcance, puede } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
+import type { Prisma } from "@/prisma/generated/client";
 
 const LARGO_DE_FAENA = 120;
+
+type Declarado = { enFicha: boolean; fichaDiariaId: string; faenaDeclarada: string | null; asignacionId: string };
+
+/**
+ * Deja a una persona en la ficha del día. El día de una persona en la obra es una sola fila,
+ * por RUT, y la comparten la ficha y la asistencia: si esa fila ya es de la gente de otro
+ * contrato marco, no se toca. Si no, un contratista que cargue a alguien con el RUT de un
+ * trabajador ajeno se quedaría con su día y con lo que ese trabajador respondió.
+ */
+async function declarar(
+  tx: Prisma.TransactionClient,
+  marco: { id: string; obraId: string },
+  dia: Date,
+  persona: { rut: string; nombre: string },
+  declarado: Declarado,
+) {
+  const llave = { obraId_fecha_rut: { obraId: marco.obraId, fecha: dia, rut: persona.rut } };
+  const existente = await tx.registroDia.findUnique({
+    where: llave,
+    select: { asignacion: { select: { contratoMarcoId: true } } },
+  });
+  if (existente?.asignacion && existente.asignacion.contratoMarcoId !== marco.id) throw new RechazoDelDia("dia_de_otro");
+  await tx.registroDia.upsert({
+    where: llave,
+    update: declarado,
+    create: { ...declarado, obraId: marco.obraId, fecha: dia, rut: persona.rut, nombre: persona.nombre },
+  });
+}
 
 /**
  * El contratista declara quién vino hoy y en qué trabajó, y cierra la ficha. La web solo
@@ -73,12 +102,7 @@ async function guardar(
     if (count === 0) throw new RechazoDelDia("ya_cerrada");
 
     for (const { asignacionId, rut, nombre, faena } of vinieron) {
-      const declarado = { enFicha: true, fichaDiariaId: ficha.id, faenaDeclarada: faena, asignacionId };
-      await tx.registroDia.upsert({
-        where: { obraId_fecha_rut: { obraId: marco.obraId, fecha: dia, rut } },
-        update: declarado,
-        create: { ...declarado, obraId: marco.obraId, fecha: dia, rut, nombre },
-      });
+      await declarar(tx, marco, dia, { rut, nombre }, { enFicha: true, fichaDiariaId: ficha.id, faenaDeclarada: faena, asignacionId });
     }
     await encolar(tx, {
       tipo: "ficha_diaria_recibida",
@@ -149,11 +173,7 @@ export async function corregirFicha(datos: FormData) {
     await db.$transaction(async (tx) => {
       for (const { id, trabajador } of agregados) {
         const declarado = { enFicha: true, fichaDiariaId: ficha.id, asignacionId: id, faenaDeclarada: faenaDe(texto, id) };
-        await tx.registroDia.upsert({
-          where: { obraId_fecha_rut: { obraId: marco.obraId, fecha: dia, rut: trabajador.rut! } },
-          update: declarado,
-          create: { ...declarado, obraId: marco.obraId, fecha: dia, rut: trabajador.rut!, nombre: trabajador.nombre },
-        });
+        await declarar(tx, marco, dia, { rut: trabajador.rut!, nombre: trabajador.nombre }, declarado);
       }
       await tx.registroDia.updateMany({
         where: { id: { in: quitados.map((r) => r.id) } },

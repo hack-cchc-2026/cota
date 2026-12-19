@@ -9,6 +9,8 @@ export const FALLAS_DEL_DIA = {
   no_cerrada: "Esa ficha todavía no está cerrada: márcala y ciérrala.",
   falta_motivo: "Escribe por qué corriges la ficha, en una frase.",
   sin_cambios: "La ficha quedó igual: no hay nada que corregir.",
+  dia_de_otro:
+    "Una de las personas que marcaste ya figura ese día con otro contratista de la obra. Avisa al administrativo de obra antes de declararla.",
   sin_marcas: "No llegó ninguna marca.",
   no_conectada: "El sistema de asistencia de esta obra no está conectado.",
   nadie_habilitado: "No hay nadie con ingreso aprobado para simular sus marcas.",

@@ -40,6 +40,15 @@ pnpm db:seed
 pnpm exec tsx --test lib/permisos/permisos.test.ts
 ```
 
+## Lo que la constructora no ve
+
+- A quien solo fue invitado o postuló: una asignación con solicitud entra a su alcance cuando el
+  contratista la aceptó.
+- Lo que pasa entre el trabajador y su empleador antes del contrato: en la bitácora, la
+  invitación, la solicitud y su respuesta, los consentimientos y los datos de contratación; en
+  los avisos, lo que el trabajador le escribe a su empleador (claves `solicitud-enviada:` y
+  `objetado:`).
+
 ## Pendiente de legal
 
 Qué documentos puede ver la constructora por su derecho de información. Mientras no esté

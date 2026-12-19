@@ -44,8 +44,9 @@ function periodoDe(evento: EventoDelMes): string | null {
  * recién cuando una persona la aprobó.
  */
 /**
- * `conRespuestas`: trae además cuántos días del mes confirmó cada trabajador y cuántos dijo que
- * no calzan. Lo pide solo la constructora: el empleador no ve lo que respondió su trabajador.
+ * `conRespuestas`: trae además cuántos días del mes confirmó cada trabajador, cuántos dijo que
+ * no calzan y cuántos reclamó porque no aparecen. Lo pide solo la constructora: el empleador no
+ * ve lo que respondió su trabajador.
  */
 export async function cierreDelMes(ver: Alcance, periodo: string, contratoMarcoId?: string, conRespuestas = false) {
   const contratos = await db.contratoMarco.findMany({
@@ -116,6 +117,23 @@ export async function cierreDelMes(ver: Alcance, periodo: string, contratoMarcoI
         _count: true,
       })
     : [];
+  // Un día que el trabajador dice haber trabajado y no está en ningún registro: no entra en
+  // los días trabajados, pero quien decide la retención tiene que verlo.
+  const faltantes = conRespuestas
+    ? await db.aviso.findMany({
+        where: {
+          AND: [
+            ver.avisos,
+            {
+              contratoMarcoId: marco.id,
+              paraEmpresaId: marco.obra.mandanteId,
+              clave: { startsWith: "dia-faltante:", contains: `:${periodo}-` },
+            },
+          ],
+        },
+        select: { asignacionId: true },
+      })
+    : [];
   const respondio = (asignacionId: string, confirmacion: "confirmado" | "no_calza") =>
     conRespuestas
       ? (respuestas.find((r) => r.asignacionId === asignacionId && r.confirmacion === confirmacion)?._count ?? 0)
@@ -149,6 +167,7 @@ export async function cierreDelMes(ver: Alcance, periodo: string, contratoMarcoI
       montoPagado: c.montoPagado,
       diasConfirmados: respondio(c.asignacionId, "confirmado"),
       diasQueNoCalzan: respondio(c.asignacionId, "no_calza"),
+      diasQueReclamaFaltantes: conRespuestas ? faltantes.filter((f) => f.asignacionId === c.asignacionId).length : null,
     })),
     observaciones: hallazgos
       .filter((h) => periodoDe(h.evento) === periodo)

@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { archivosDe, Rechazo, recibir } from "@/lib/documentos";
-import { encolar } from "@/lib/eventos";
+import { claveDeEnvio, encolar, yaLlego } from "@/lib/eventos";
 import { alcance, puede } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
 
@@ -13,6 +13,8 @@ export async function subirContratoMarco(contratoMarcoId: string, datos: FormDat
   const { quien } = sesion;
   try {
     if (!puede(quien, "subir_contrato_marco")) throw new Rechazo("no_existe");
+    const envio = claveDeEnvio(datos);
+    if (await yaLlego(envio)) redirect("/administrador");
     const marco = await db.contratoMarco.findFirst({
       where: { AND: [{ id: contratoMarcoId }, alcance(quien).contratosMarco] },
     });
@@ -29,13 +31,17 @@ export async function subirContratoMarco(contratoMarcoId: string, datos: FormDat
       await tx.documento.create({
         data: { ...subido, obraId: marco.obraId, contratoMarcoId: marco.id, subidoPorId: quien.usuarioId },
       });
-      await encolar(tx, {
-        tipo: "contrato_marco_recibido",
-        obraId: marco.obraId,
-        porCuentaDe: { rol: "mandante", empresaId: quien.empresaId },
-        contratoMarcoId: marco.id,
-        documentoId: subido.id,
-      });
+      await encolar(
+        tx,
+        {
+          tipo: "contrato_marco_recibido",
+          obraId: marco.obraId,
+          porCuentaDe: { rol: "mandante", empresaId: quien.empresaId },
+          contratoMarcoId: marco.id,
+          documentoId: subido.id,
+        },
+        envio,
+      );
       await tx.bitacora.create({
         data: {
           obraId: marco.obraId,

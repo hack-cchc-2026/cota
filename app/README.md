@@ -51,6 +51,10 @@ Las dos guardan los archivos con `lib/documentos.ts`, crean las filas de `Docume
 dejan un evento con `lib/eventos.ts`. El formato se reconoce por el contenido del archivo.
 Una planilla Excel (`.xlsx`) se guarda ya pasada a texto, una línea por fila, con las fechas y
 horas escritas (`lib/excel.ts`, sin dependencias): es lo que el lector del agente sabe leer.
+Los formularios que suben archivos (cargar trabajador, cierre de mes, contrato marco) llevan
+un campo oculto `envio` con un identificador nuevo en cada dibujo de la página: es la clave
+del evento (`claveDeEnvio`), así que dos clics en el mismo botón no duplican los documentos
+ni despiertan dos veces al agente.
 
 Los archivos subidos no tienen dirección pública. Salen solo por `/documentos/<id>`, que
 los entrega a quien tiene ese documento en su alcance.
@@ -72,8 +76,8 @@ los entrega a quien tiene ese documento en su alcance.
 - En el legajo, «Historia de este legajo» muestra lo que pasó con ese trabajador según la
   bitácora (`cargarActividad(ver, tope, asignacionId)`); el contratista no ve la bitácora.
 - `/legajo/<asignación>/respaldo`: el legajo de un trabajador como planilla `.csv`: documentos y
-  firmas, lo que observó el agente con sus citas, veredictos corregidos, historia, días y meses
-  cerrados. Es lo que la constructora ya ve en pantalla, junto; queda anotado quién lo bajó.
+  firmas, lo que observó el agente con sus citas, veredictos corregidos, historia, días, los
+  días que el trabajador reclama y no aparecen (con lo que se le respondió) y meses cerrados. Es lo que la constructora ya ve en pantalla, junto; queda anotado quién lo bajó.
 - `/vencimientos` («Lo que vence», desde el expediente y el inicio del contratista): el contrato
   marco, los contratos de trabajo y los papeles con vigencia, por la fecha en que terminan
   (`vencimientos(ver)` en `lib/vencimientos`). Solo muestra; recordar es del agente.
@@ -194,7 +198,10 @@ Etapa 3: lo que pasa cada día en la obra contra los contratos.
 - Un contratista ve solo su gente y su propio libro. La hoja de toda la obra no la puede abrir.
 - Reglas de `cerrarFicha`: no acepta un día fuera del plazo del contrato marco
   (`fuera_de_plazo`); cerrar sin nadie marcado pide confirmarlo con el campo `sinNadie=si`
-  (`sin_nadie`); de dos envíos a la vez solo uno cierra y deja evento (`ya_cerrada`).
+  (`sin_nadie`); de dos envíos a la vez solo uno cierra y deja evento (`ya_cerrada`). El día
+  de una persona en la obra es una sola fila por RUT: si ya es de la gente de otro contrato
+  marco, la ficha no la toca (`dia_de_otro`), para que nadie se quede con el día de un
+  trabajador ajeno cargando su RUT.
 - Mientras la ficha está abierta, `fichaDelDia` no entrega la asistencia ni las observaciones
   de ese día: el contratista declara sin ver lo que marcó el control de acceso. También dice
   `esHoy`, `seTrabaja` (si la obra abre ese día) y `enPlazo`.
@@ -245,8 +252,8 @@ Etapa 3: lo que pasa cada día en la obra contra los contratos.
 - Los datos salen de `cierreDelMes(ver, periodo, contratoMarcoId?)` en `lib/mes`: papeles,
   días trabajados, cotizados y pagados por trabajador, lo que no calza y las retenciones del mes.
   El contratista ve una retención recién cuando alguien la aprobó. Con el cuarto argumento
-  (`conRespuestas`, solo la constructora) cada persona trae cuántos días del mes confirmó y
-  cuántos dijo que no calzan.
+  (`conRespuestas`, solo la constructora) cada persona trae cuántos días del mes confirmó,
+  cuántos dijo que no calzan y cuántos reclama porque no aparecen.
 - `app/cierre/Mes.tsx` y `Periodo.tsx` son las piezas que comparten las dos páginas.
 - La carga de datos trae la asistencia de noviembre de 2026 (`prisma/noviembre.ts`), que es
   contra lo que se cruzan las planillas.
@@ -284,7 +291,9 @@ Del lado del contratista:
 - `/contratista/cargar`: además de cargar el legajo, invita por enlace (`invitarTrabajador`),
   responde la solicitud que mandó el invitado (`responderSolicitud`; rechazar pide motivo) y ve
   a los aceptados que todavía no tienen contrato cargado. Aceptar una solicitud no deja entrar
-  a nadie a la obra.
+  a nadie a la obra. Cargarle el contrato a quien venía por solicitud la deja aceptada. La
+  constructora no ve a quien solo fue invitado o postuló: aparece recién cuando su empleador
+  aceptó la solicitud o lo cargó él mismo.
 - En el legajo, un borrador que redactó el agente se completa (`completarBorrador`: el agente
   deja en blanco lo que no sabe) y después se envía a firma (`enviarAFirma`, que no acepta un
   texto con espacios por llenar). Con la firma del empleador y la del trabajador, el borrador

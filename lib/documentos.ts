@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { guardar, reconocer } from "@/lib/almacen";
+import { borrar, guardar, reconocer } from "@/lib/almacen";
 import { pareceExcel, textoDeExcel } from "@/lib/excel";
 import { contieneFrase, normalizar, PAPELES_EXIGIDOS } from "@/lib/reglas";
 import type { TipoDocumento } from "@/prisma/generated/enums";
@@ -59,4 +59,20 @@ export async function recibir(archivo: File, destino: Destino) {
     ruta: await guardar(id, contenido, formato),
     mime: formato.mime,
   };
+}
+
+/** Saca del almacén archivos que al final no quedaron como Documento. */
+export const descartar = (subidos: { ruta: string }[]) =>
+  Promise.all(subidos.map(({ ruta }) => borrar(ruta).catch(() => undefined)));
+
+/** Recibe un lote: si un archivo no vale, no queda guardado ninguno. */
+export async function recibirTodos(lote: { archivo: File; destino: Destino }[]) {
+  const resultados = await Promise.allSettled(lote.map(({ archivo, destino }) => recibir(archivo, destino)));
+  const subidos = resultados.flatMap((resultado) => (resultado.status === "fulfilled" ? [resultado.value] : []));
+  const rechazo = resultados.find((resultado) => resultado.status === "rejected");
+  if (rechazo) {
+    await descartar(subidos);
+    throw rechazo.reason;
+  }
+  return subidos;
 }

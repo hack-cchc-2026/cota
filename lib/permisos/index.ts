@@ -51,6 +51,20 @@ export function alcance(quien: Quien) {
 }
 export type Alcance = ReturnType<typeof alcance>;
 
+// Lo que pasa entre el trabajador y su empleador antes de que haya contrato: la constructora
+// no ve esos hechos en la bitácora ni los avisos que el trabajador le deja a su empleador
+// (las claves son las que escribe `app/trabajador/acciones.ts`).
+const ENTRE_TRABAJADOR_Y_EMPLEADOR = [
+  "enviar_solicitud",
+  "aceptar_consentimiento",
+  "guardar_datos_de_contratacion",
+  "invitar_trabajador",
+  "aceptar_solicitud",
+  "rechazar_solicitud",
+  "renovar_enlace",
+];
+const DEL_TRABAJADOR_A_SU_EMPLEADOR = ["solicitud-enviada:", "objetado:"];
+
 function deMandante(empresaId: string, obra: Prisma.ObraWhereInput) {
   const contratoMarco: Prisma.ContratoMarcoWhereInput = { obra };
   const documentos: Prisma.DocumentoWhereInput = {
@@ -62,24 +76,36 @@ function deMandante(empresaId: string, obra: Prisma.ObraWhereInput) {
       { tipo: "otro", asignacionId: null, contratoMarcoId: { not: null } },
     ],
   };
+  // Quien solo postuló, o no siguió, todavía no es trabajador del contratista: la constructora
+  // lo ve recién cuando su empleador aceptó la solicitud o lo cargó él mismo.
+  const asignaciones: Prisma.AsignacionWhereInput = {
+    contratoMarco,
+    OR: [{ solicitud: null }, { solicitud: { estado: "aceptada" } }],
+  };
   return {
     empresas: { OR: [{ id: empresaId }, { contratosMarco: { some: contratoMarco } }] },
     obras: obra,
     contratosMarco: contratoMarco,
-    asignaciones: { contratoMarco },
-    trabajadores: { asignaciones: { some: { contratoMarco } } },
+    asignaciones,
+    trabajadores: { asignaciones: { some: asignaciones } },
     documentos,
     firmas: { documento: documentos },
     hallazgos: { obra },
     correcciones: { obra },
     propuestas: { obra },
-    avisos: { obra, paraTrabajadorId: null },
+    // Ve que un contratista recibió un aviso, salvo lo que el trabajador le escribió a su
+    // empleador: que mandó su solicitud o que no está de acuerdo con un documento.
+    avisos: {
+      obra,
+      paraTrabajadorId: null,
+      OR: [{ clave: null }, { NOT: { OR: DEL_TRABAJADOR_A_SU_EMPLEADOR.map((inicio) => ({ clave: { startsWith: inicio } })) } }],
+    },
     fichasDiarias: { contratoMarco },
     registrosDia: { obra },
     cierresMes: { asignacion: { contratoMarco } },
     // Lo que el trabajador hizo con su solicitud y sus datos de contratación es entre él y su
     // empleador: el mandante no ve esos datos, y tampoco el hecho.
-    bitacora: { obra, accion: { notIn: ["enviar_solicitud", "aceptar_consentimiento", "guardar_datos_de_contratacion"] } },
+    bitacora: { obra, accion: { notIn: [...ENTRE_TRABAJADOR_Y_EMPLEADOR] } },
     // La solicitud, los consentimientos y los datos de previsión, salud y banco son entre
     // el trabajador y su empleador.
     solicitudes: NADA,

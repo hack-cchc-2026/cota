@@ -3,8 +3,8 @@
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { archivosDe, codigoDePapel, Rechazo, recibir } from "@/lib/documentos";
-import { encolar } from "@/lib/eventos";
+import { archivosDe, codigoDePapel, descartar, Rechazo, recibirTodos } from "@/lib/documentos";
+import { claveDeEnvio, encolar, yaLlego } from "@/lib/eventos";
 import { alcance, puede } from "@/lib/permisos";
 import { formatearRut, PAPELES_EXIGIDOS } from "@/lib/reglas";
 import { exigirUsuario } from "@/lib/sesion";
@@ -40,6 +40,8 @@ async function guardar(
   datos: FormData,
 ) {
   if (!puede(quien, "cargar_trabajador")) throw new Rechazo("no_existe");
+  const envio = claveDeEnvio(datos);
+  if (await yaLlego(envio)) return;
   const ver = alcance(quien);
 
   const existente = asignacionId
@@ -67,12 +69,13 @@ async function guardar(
   if (!existente && contratos.length === 0) throw new Rechazo("sin_contrato");
   if (contratos.length + anexos.length + papeles.length === 0) throw new Rechazo("sin_archivos");
 
-  const subidos = await Promise.all([
-    ...contratos.map((archivo) => recibir(archivo, { tipo: "contrato_trabajo", nombre: "Contrato de trabajo" })),
-    ...anexos.map((archivo) => recibir(archivo, { tipo: "anexo", nombre: "Anexo de contrato de trabajo" })),
-    ...papeles.map(({ archivo, papel }) =>
-      recibir(archivo, { tipo: "papel_legajo", nombre: papel.nombre, papel: codigoDePapel(papel.nombre) }),
-    ),
+  const subidos = await recibirTodos([
+    ...contratos.map((archivo) => ({ archivo, destino: { tipo: "contrato_trabajo" as const, nombre: "Contrato de trabajo" } })),
+    ...anexos.map((archivo) => ({ archivo, destino: { tipo: "anexo" as const, nombre: "Anexo de contrato de trabajo" } })),
+    ...papeles.map(({ archivo, papel }) => ({
+      archivo,
+      destino: { tipo: "papel_legajo" as const, nombre: papel.nombre, papel: codigoDePapel(papel.nombre) },
+    })),
   ]);
 
   await db.$transaction(async (tx) => {
@@ -87,6 +90,12 @@ async function guardar(
       const llave = { trabajadorId: trabajador.id, contratoMarcoId: marco.id };
       destino = (await tx.asignacion.upsert({ where: { trabajadorId_contratoMarcoId: llave }, update: {}, create: llave })).id;
     }
+    // Cargarle el contrato a quien venía por solicitud es aceptarlo: si la solicitud quedara
+    // abierta, él no podría seguir con su contratación y la constructora no vería su legajo.
+    await tx.solicitud.updateMany({
+      where: { asignacionId: destino, estado: { not: "aceptada" } },
+      data: { estado: "aceptada", decididaPorId: quien.usuarioId, decididaEn: new Date(), motivoRechazo: null },
+    });
     // Con documentos nuevos, un ingreso rechazado vuelve a quedar por decidir.
     await tx.asignacion.updateMany({
       where: { id: destino, ingreso: "rechazado" },
@@ -96,13 +105,17 @@ async function guardar(
     await tx.documento.createMany({
       data: subidos.map((subido) => ({ ...subido, obraId: marco.obraId, asignacionId: destino, subidoPorId: quien.usuarioId })),
     });
-    await encolar(tx, {
-      tipo: "documentos_recibidos",
-      obraId: marco.obraId,
-      porCuentaDe: { rol: "contratista", empresaId: marco.contratistaId },
-      contratoMarcoId: marco.id,
-      documentos,
-    });
+    await encolar(
+      tx,
+      {
+        tipo: "documentos_recibidos",
+        obraId: marco.obraId,
+        porCuentaDe: { rol: "contratista", empresaId: marco.contratistaId },
+        contratoMarcoId: marco.id,
+        documentos,
+      },
+      envio,
+    );
     await tx.bitacora.create({
       data: {
         obraId: marco.obraId,
@@ -114,6 +127,10 @@ async function guardar(
         entrada: { documentos: subidos.map(({ id, tipo, nombre }) => ({ documentoId: id, tipo, nombre })) },
       },
     });
+  }).catch(async (error: unknown) => {
+    // Si la base no los guardó, los archivos no se quedan sueltos en el almacén.
+    await descartar(subidos);
+    throw error;
   });
 }
 
@@ -128,6 +145,8 @@ export async function responderSolicitud(asignacionId: string, decision: "acepta
   const { quien } = await exigirUsuario("contratista");
   try {
     if (!puede(quien, "cargar_trabajador")) throw new Rechazo("no_existe");
+    // La decisión viaja desde el navegador: solo valen estas dos.
+    if (decision !== "aceptada" && decision !== "rechazada") throw new Rechazo("no_existe");
     const asignacion = await db.asignacion.findFirst({
       where: { AND: [{ id: asignacionId }, alcance(quien).asignaciones] },
       include: { solicitud: true, contratoMarco: true },

@@ -49,14 +49,34 @@ export async function GET(_pedido: Request, { params }: RouteContext<"/legajo/[i
   });
   if (!asignacion) return noExiste;
   const { trabajador, contratoMarco } = asignacion;
-  const [historia, dias, meses] = await Promise.all([
+  const [historia, dias, meses, reclamos, respuestas] = await Promise.all([
     cargarActividad(ver, 2000, asignacion.id),
     db.registroDia.findMany({
       where: { AND: [ver.registrosDia, { asignacionId: asignacion.id, OR: [{ enFicha: true }, { enAsistencia: true }] }] },
       orderBy: { fecha: "asc" },
     }),
     db.cierreMes.findMany({ where: { AND: [ver.cierresMes, { asignacionId: asignacion.id }] }, orderBy: { periodo: "asc" } }),
+    db.aviso.findMany({
+      where: { AND: [ver.avisos, { clave: { startsWith: `dia-faltante:${asignacion.id}:` } }] },
+      orderBy: { clave: "asc" },
+    }),
+    db.bitacora.findMany({
+      where: { AND: [ver.bitacora, { asignacionId: asignacion.id, accion: "responder_reclamo" }] },
+      orderBy: { creadaEn: "asc" },
+    }),
   ]);
+  // La respuesta le llega al trabajador como aviso suyo, que la constructora no lee de vuelta:
+  // lo que respondió sale de su propia bitácora.
+  const respuestaDe = new Map<string, string>();
+  for (const { entrada } of respuestas) {
+    const dato = entrada as { fecha?: string; diaFaltante?: boolean; respuesta?: string } | null;
+    if (dato?.diaFaltante && dato.fecha && dato.respuesta) respuestaDe.set(dato.fecha, dato.respuesta);
+  }
+  // La clave del reclamo termina en la fecha; su constancia y su respuesta, no.
+  const faltantes = reclamos.filter((aviso) => /:\d{4}-\d{2}-\d{2}$/.test(aviso.clave ?? "")).map((aviso) => {
+    const fecha = aviso.clave!.slice(-10);
+    return { fecha, reclamadoEn: aviso.creadoEn, texto: aviso.texto, respuesta: respuestaDe.get(fecha) ?? null };
+  });
 
   const nombreDe = new Map(asignacion.documentos.map((documento) => [documento.id, documento.nombre]));
   const evidencia = (cruda: unknown) =>
@@ -132,6 +152,10 @@ export async function GET(_pedido: Request, { params }: RouteContext<"/legajo/[i
       registro.comentarioTrabajador,
       registro.respuestaReclamo,
     ]),
+    [],
+    ["Días que dice que trabajó y no aparecen"],
+    ["Día", "Cuándo lo reclamó", "Lo que dijo", "Respuesta de la constructora"],
+    ...faltantes.map((reclamo) => [reclamo.fecha, cuando(reclamo.reclamadoEn), reclamo.texto, reclamo.respuesta]),
     [],
     ["Meses cerrados"],
     ["Mes", "Días trabajados", "Días pagados", "Días cotizados"],

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Archivo } from "@/app/_ui/Archivo";
@@ -287,6 +288,7 @@ export default async function CierreDelContratista({ searchParams }: PageProps<"
             detalle={`Se entregan hasta el ${fechaLarga(cierre.limite)}${cierre.vencido ? ": el plazo ya venció" : ""}.`}
           >
             <form action={enviarCierre} className="space-y-2.5 pt-1 pb-3">
+              <input type="hidden" name="envio" value={randomUUID()} />
               <input type="hidden" name="contratoMarcoId" value={cierre.marco.id} />
               <input type="hidden" name="periodo" value={periodo} />
               {entregas.map((papel) => (

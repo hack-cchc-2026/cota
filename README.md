@@ -32,6 +32,10 @@ pnpm worker            # en otra terminal: toma los eventos y corre el agente (p
 
 Antes de integrar a `main`: `pnpm type-check`.
 
+Las pruebas: `pnpm test` corre las que no necesitan nada (reglas, lectores, formatos, planillas).
+`pnpm test:base` corre las de permisos y de la cola: piden la base recién cargada con
+`pnpm db:seed` y el proceso de fondo detenido.
+
 ## El despliegue
 
 Corre en Railway:

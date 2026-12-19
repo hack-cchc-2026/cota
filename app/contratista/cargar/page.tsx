@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { CalendarRange, Link2, MapPin, PaintRoller, PenLine } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -189,6 +190,7 @@ export default async function CargarTrabajador({ searchParams }: PageProps<"/con
       <div className="mt-4 grid items-start gap-4 @5xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 gap-4">
         <form action={enviarDocumentos} className="grid min-w-0 gap-4">
+          <input type="hidden" name="envio" value={randomUUID()} />
           {asignacion ? (
             <input type="hidden" name="asignacionId" value={asignacion.id} />
           ) : (

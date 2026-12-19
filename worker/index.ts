@@ -11,6 +11,7 @@ import { atender, recuperarAbandonados, tomar } from "./cola";
 
 const A_LA_VEZ = 3;
 const PAUSA_SIN_EVENTOS = 2_000;
+const PAUSA_TRAS_UNA_FALLA = 10_000;
 const CADA_MINUTO = 60_000;
 
 let detener = false;
@@ -19,14 +20,21 @@ const decir = (texto: string) => console.log(`${hora()}  ${texto}`);
 
 async function trabajar() {
   while (!detener) {
-    const fila = await tomar();
-    if (!fila) {
-      await esperar(PAUSA_SIN_EVENTOS);
-      continue;
+    // Si la base no responde un momento, este trabajador espera y sigue: sin esto se detenía
+    // para siempre mientras la señal de vida seguía diciendo que todo andaba bien.
+    try {
+      const fila = await tomar();
+      if (!fila) {
+        await esperar(PAUSA_SIN_EVENTOS);
+        continue;
+      }
+      decir(`toma    ${fila.tipo} ${fila.id} (intento ${fila.intentos})`);
+      const estado = await atender(fila, procesarEvento);
+      decir(`${estado === "pendiente" ? "reintenta" : estado}  ${fila.tipo} ${fila.id}`);
+    } catch (error) {
+      console.error("No se pudo tomar o anotar un evento:", error);
+      await esperar(PAUSA_TRAS_UNA_FALLA);
     }
-    decir(`toma    ${fila.tipo} ${fila.id} (intento ${fila.intentos})`);
-    const estado = await atender(fila, procesarEvento);
-    decir(`${estado === "pendiente" ? "reintenta" : estado}  ${fila.tipo} ${fila.id}`);
   }
 }
 

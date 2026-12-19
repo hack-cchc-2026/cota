@@ -45,6 +45,9 @@ before(async () => {
   await db.bitacora.create({
     data: { id: PRUEBA, obraId: "torre-b", actor: "trabajador", trabajadorId: "caso-01", accion: "enviar_solicitud", asignacionId: "asignacion-01" },
   });
+  await db.aviso.create({
+    data: { id: `${PRUEBA}-objetado`, clave: `objetado:${PRUEBA}`, tipo: "aviso", obraId: "torre-b", contratoMarcoId: "marco-pintura", paraEmpresaId: "soto", asunto: "Prueba", texto: "Prueba" },
+  });
   const marca = { obraId: "torre-b", fecha: new Date("2026-09-16"), enFicha: false, enAsistencia: true };
   await db.registroDia.createMany({
     data: [
@@ -57,7 +60,7 @@ before(async () => {
 
 async function limpiar() {
   await db.bitacora.deleteMany({ where: { id: PRUEBA } });
-  await db.aviso.deleteMany({ where: { id: PRUEBA } });
+  await db.aviso.deleteMany({ where: { id: { in: [PRUEBA, `${PRUEBA}-objetado`] } } });
   await db.datosContratacion.deleteMany({ where: { id: PRUEBA } });
   await db.propuesta.deleteMany({ where: { id: PRUEBA } });
   await db.registroDia.deleteMany({ where: { id: { startsWith: PRUEBA } } });
@@ -99,7 +102,8 @@ test("la constructora ve a todos los contratistas de su obra", async () => {
     const ver = alcance(quien);
     assert.deepEqual(ids(await db.obra.findMany({ where: ver.obras })), ["torre-b"]);
     assert.equal(await db.contratoMarco.count({ where: ver.contratosMarco }), 2);
-    assert.equal(await db.trabajador.count({ where: ver.trabajadores }), 13);
+    // Los 13 de la carga menos el invitado, que todavía no es trabajador de nadie.
+    assert.equal(await db.trabajador.count({ where: ver.trabajadores }), 12);
     assert.equal(await db.hallazgo.count({ where: ver.hallazgos }), 6);
   }
 });
@@ -109,6 +113,20 @@ test("la constructora no ve en la bitácora que el trabajador mandó su solicitu
   assert.equal(await db.bitacora.count({ where: { AND: [laFila, alcance(administrador).bitacora] } }), 0);
   assert.equal(await db.bitacora.count({ where: { AND: [laFila, alcance(administrativo).bitacora] } }), 0);
   assert.equal(await db.bitacora.count({ where: { AND: [laFila, alcance(soto).bitacora] } }), 0);
+});
+
+test("la constructora no ve a quien solo postuló ni lo que el trabajador le escribió a su empleador", async () => {
+  const invitado = { id: "asignacion-invitado" };
+  for (const quien of [administrador, administrativo]) {
+    const ver = alcance(quien);
+    assert.equal(await db.asignacion.count({ where: { AND: [invitado, ver.asignaciones] } }), 0);
+    assert.equal(await db.trabajador.count({ where: { AND: [{ asignaciones: { some: invitado } }, ver.trabajadores] } }), 0);
+    assert.equal(await db.aviso.count({ where: { AND: [{ id: `${PRUEBA}-objetado` }, ver.avisos] } }), 0);
+    // Un aviso corriente al contratista, sin clave, sí lo ve.
+    assert.equal(await db.aviso.count({ where: { AND: [{ id: PRUEBA }, ver.avisos] } }), 1);
+  }
+  assert.equal(await db.asignacion.count({ where: { AND: [invitado, alcance(soto).asignaciones] } }), 1);
+  assert.equal(await db.aviso.count({ where: { AND: [{ id: `${PRUEBA}-objetado` }, alcance(soto).avisos] } }), 1);
 });
 
 test("la constructora no ve la solicitud ni los datos de previsión, salud y banco", async () => {

@@ -36,7 +36,7 @@ export async function GET(pedido: Request) {
     ...cierre.faltan.map((nombre) => [nombre, "Falta"]),
     [],
     ["Por trabajador"],
-    ["Trabajador", "RUT", "Días trabajados", "Días pagados", "Días cotizados", "Días sin cotizar", "Días que confirmó", "Días que dice que no calzan"],
+    ["Trabajador", "RUT", "Días trabajados", "Días pagados", "Días cotizados", "Días sin cotizar", "Días que confirmó", "Días que dice que no calzan", "Días que dice que trabajó y no aparecen"],
     ...cierre.personas.map((persona) => [
       persona.nombre,
       rutConPuntos(persona.rut),
@@ -46,6 +46,7 @@ export async function GET(pedido: Request) {
       persona.diasCotizados == null ? null : Math.max(0, persona.diasTrabajados - persona.diasCotizados),
       persona.diasConfirmados,
       persona.diasQueNoCalzan,
+      persona.diasQueReclamaFaltantes,
     ]),
     [],
     ["Lo que observó el agente"],
