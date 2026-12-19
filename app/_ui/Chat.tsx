@@ -8,6 +8,7 @@ import { enviarMensaje, marcarCumplida } from "@/app/chat/acciones";
 import type { ChatDeLaObra, ClaseDeMensaje, MensajeDelChat } from "@/lib/chat";
 import type { Color } from "@/lib/semaforo";
 import { boton, cx, enlace } from "./estilos";
+import { TextoConFormato } from "./TextoConFormato";
 import { momentoCorto } from "./formato";
 
 const CLASE: Record<ClaseDeMensaje, string> = {
@@ -269,18 +270,27 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
                             : "bg-hundido",
                     )}
                   >
-                    <p className="text-13 text-texto-tenue">
+                    <p className="flex items-center gap-1 text-13 text-texto-tenue">
+                      {!mensaje.autor && <ScanSearch size={13} strokeWidth={1.75} aria-hidden className="shrink-0" />}
+                      <span>
                       {mensaje.esAviso
                         ? `${CLASE[mensaje.clase]} para ${mensaje.esParaMi ? "tu empresa" : mensaje.para}`
                         : mensaje.autor
                           ? `${mensaje.esMio ? "Tú" : mensaje.autor}${mensaje.empresa && !mensaje.esMio ? `, ${mensaje.empresa}` : ""}`
                           : CLASE[mensaje.clase] || "Agente"}
                       , {momentoCorto(new Date(mensaje.creadoEn))}
+                      </span>
                     </p>
                     {mensaje.asunto && <p className="mt-0.5 text-15 font-medium">{mensaje.asunto}</p>}
-                    <p className={cx("mt-0.5 whitespace-pre-line text-15 [overflow-wrap:anywhere]", mensaje.esAviso ? "text-texto-suave" : "text-texto")}>
-                      {mensaje.texto}
-                    </p>
+                    {mensaje.autor ? (
+                      <p className="mt-0.5 whitespace-pre-line text-15 text-texto [overflow-wrap:anywhere]">{mensaje.texto}</p>
+                    ) : (
+                      // Lo del agente puede traer listas y negritas: se muestra con formato, sin HTML.
+                      <TextoConFormato
+                        texto={mensaje.texto}
+                        className={cx("mt-0.5 text-15", mensaje.esAviso ? "text-texto-suave" : "text-texto")}
+                      />
+                    )}
                     {mensaje.clase === "solicitud" &&
                       (mensaje.resuelta ? (
                         <p className="mt-1 text-13 font-medium text-texto-suave">Cumplida</p>
