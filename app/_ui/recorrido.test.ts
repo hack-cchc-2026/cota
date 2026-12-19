@@ -19,6 +19,13 @@ test("cada verbo marca su etapa, con o sin tilde", () => {
   assert.equal(etapaDe("Le avisé a Pinturas Soto Limitada."), null);
 });
 
+test("la clave del paso manda sobre el texto", () => {
+  assert.equal(etapaDe("Pinturas Soto todavía no responde.", false, "recordar:abc"), "recorde");
+  assert.equal(etapaDe("El caso pasa a Rodrigo.", false, "escalar:abc"), "escale");
+  assert.equal(etapaDe("Quedó firmado. Cierro el caso.", false, "cierre:abc"), "comprobe");
+  assert.equal(etapaDe("Redacté el anexo.", false, "otra:abc"), "prepare");
+});
+
 test("de una persona solo cuenta la aprobación", () => {
   assert.equal(etapaDe("Luis Soto Bravo aprobó la propuesta: «Anexo»", true), "ejecute");
   assert.equal(etapaDe("Luis Soto Bravo rechazó la propuesta: «No»", true), null);

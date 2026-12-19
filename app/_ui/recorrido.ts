@@ -29,8 +29,17 @@ const VERBOS: [Etapa, RegExp][] = [
   ["detecte", /^(DETECTE|REVISE|ENCONTRE)/],
 ];
 
+// Los pasos que deja el código llevan una clave fija: es más seguro que el texto, que puede escribir el modelo.
+const CLAVES: [string, Etapa][] = [
+  ["recordar:", "recorde"],
+  ["escalar:", "escale"],
+  ["cierre:", "comprobe"],
+];
+
 /** La etapa de un paso, o null si el paso no marca una (un aviso, una respuesta cualquiera). */
-export function etapaDe(texto: string, dePersona = false): Etapa | null {
+export function etapaDe(texto: string, dePersona = false, clave?: string | null): Etapa | null {
+  const porClave = clave ? CLAVES.find(([prefijo]) => clave.startsWith(prefijo))?.[1] : undefined;
+  if (porClave) return porClave;
   const limpio = sinTildes(texto.trim());
   // Lo que hace una persona solo cuenta cuando aprueba: ahí se ejecuta lo propuesto.
   if (dePersona) return /\bAPROBO\b|\bREEMPLAZO\b/.test(limpio) ? "ejecute" : null;
@@ -48,7 +57,7 @@ export function recorridoDe(caso: {
   estado: string;
   abiertoEn?: Date | null;
   cerradoEn?: Date | null;
-  pasos: { cuando: Date; texto: string; dePersona?: boolean }[];
+  pasos: { cuando: Date; texto: string; dePersona?: boolean; clave?: string | null }[];
 }): PasoDelRecorrido[] {
   const primera = new Map<Etapa, Date>();
   const marcar = (etapa: Etapa, cuando: Date | null | undefined) => {
@@ -56,7 +65,7 @@ export function recorridoDe(caso: {
   };
   marcar("detecte", caso.abiertoEn ?? caso.pasos[0]?.cuando);
   for (const paso of caso.pasos) {
-    const etapa = etapaDe(paso.texto, paso.dePersona);
+    const etapa = etapaDe(paso.texto, paso.dePersona, paso.clave);
     if (etapa) marcar(etapa, paso.cuando);
   }
   const ultimo = caso.pasos.at(-1)?.cuando ?? null;

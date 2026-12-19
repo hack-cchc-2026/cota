@@ -10,7 +10,7 @@ import { mensajeDeFalla } from "@/lib/casos/fallas";
 import { db } from "@/lib/db";
 import { alcance, puede } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
-import { aprobarCaso, observar, pedirParte, rechazarCaso } from "./acciones";
+import { adelantarUnDia, aprobarCaso, observar, pedirParte, rechazarCaso } from "./acciones";
 import { LoQueHaceSolo, OfertasDelAgente } from "./Autonomia";
 import { aTarjeta } from "./tarjeta";
 
@@ -34,6 +34,9 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
   const documento = abierto?.documentos.find(({ id }) => id === consulta.doc) ?? null;
   const porResponder = casos.filter(({ propuesta }) => propuesta?.decide).length;
   const mensaje = mensajeDeFalla(consulta.falla);
+  const adelantados = typeof consulta.adelantado === "string" ? Number(consulta.adelantado) : null;
+  // Solo para la demostración: el servidor vuelve a exigir administrador de obra.
+  const adelanta = sesion.quien.rol === "administrador_obra";
   // El servidor vuelve a comprobar este permiso al recibir la observación.
   const puedeObservar = puede(sesion.quien, "observar_caso");
   const contratistaDe = new Map(guardados.map(({ id, contratista }) => [id, contratista]));
@@ -106,6 +109,31 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
           </form>
         ))}
       </Encabezado>
+
+      {adelanta && obras.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-13 text-texto-suave">
+          <span>
+            <span className="font-medium text-texto">Demostración:</span> simula que pasó un día.
+          </span>
+          {obras.map((obra) => (
+            <form key={obra.id} action={adelantarUnDia.bind(null, obra.id)}>
+              <button type="submit" className={boton("secundario", "chico")}>
+                {obras.length === 1 ? "Adelantar un día" : `Adelantar un día en ${obra.nombre}`}
+              </button>
+            </form>
+          ))}
+        </div>
+      )}
+
+      {adelantados !== null && !mensaje && (
+        <Aviso tono="bien" className="mt-6">
+          <span className="font-medium">Pasó un día.</span>{" "}
+          {adelantados === 0
+            ? "Ningún caso tenía un plazo que correr."
+            : `${adelantados === 1 ? "1 caso corrió su plazo" : `${adelantados} casos corrieron su plazo`}: recuerdo a quien no respondió y escalo lo que ya venció. Lo verás aquí en un momento.`}{" "}
+          Es una demostración: los plazos se simulan.
+        </Aviso>
+      )}
 
       {recienCerrado && !mensaje && (
         <Aviso tono="bien" className="mt-6">

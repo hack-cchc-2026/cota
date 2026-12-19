@@ -43,7 +43,7 @@ export async function aTarjeta(caso: CasoVisto, ver?: Alcance): Promise<Caso> {
   // propuesta ya no espera a nadie, y el agente prepara otra.
   const propuesta = caso.estado === "abierto" && !sinBoton ? null : caso.propuesta;
   const rechazada = caso.propuesta !== null && propuesta === null;
-  const pasos = caso.pasos.map((paso) => ({ cuando: paso.en, texto: paso.texto, dePersona: paso.actor === "persona" }));
+  const pasos = caso.pasos.map((paso) => ({ cuando: paso.en, texto: paso.texto, dePersona: paso.actor === "persona", clave: paso.clave }));
   return {
     id: caso.id,
     titulo: caso.titulo,
