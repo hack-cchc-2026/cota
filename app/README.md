@@ -194,7 +194,10 @@ Etapa 3: lo que pasa cada día en la obra contra los contratos.
 - Un contratista ve solo su gente y su propio libro. La hoja de toda la obra no la puede abrir.
 - Reglas de `cerrarFicha`: no acepta un día fuera del plazo del contrato marco
   (`fuera_de_plazo`); cerrar sin nadie marcado pide confirmarlo con el campo `sinNadie=si`
-  (`sin_nadie`); de dos envíos a la vez solo uno cierra y deja evento (`ya_cerrada`).
+  (`sin_nadie`); de dos envíos a la vez solo uno cierra y deja evento (`ya_cerrada`). El día
+  de una persona en la obra es una sola fila por RUT: si ya es de la gente de otro contrato
+  marco, la ficha no la toca (`dia_de_otro`), para que nadie se quede con el día de un
+  trabajador ajeno cargando su RUT.
 - Mientras la ficha está abierta, `fichaDelDia` no entrega la asistencia ni las observaciones
   de ese día: el contratista declara sin ver lo que marcó el control de acceso. También dice
   `esHoy`, `seTrabaja` (si la obra abre ese día) y `enPlazo`.
@@ -284,7 +287,9 @@ Del lado del contratista:
 - `/contratista/cargar`: además de cargar el legajo, invita por enlace (`invitarTrabajador`),
   responde la solicitud que mandó el invitado (`responderSolicitud`; rechazar pide motivo) y ve
   a los aceptados que todavía no tienen contrato cargado. Aceptar una solicitud no deja entrar
-  a nadie a la obra.
+  a nadie a la obra. Cargarle el contrato a quien venía por solicitud la deja aceptada. La
+  constructora no ve a quien solo fue invitado o postuló: aparece recién cuando su empleador
+  aceptó la solicitud o lo cargó él mismo.
 - En el legajo, un borrador que redactó el agente se completa (`completarBorrador`: el agente
   deja en blanco lo que no sabe) y después se envía a firma (`enviarAFirma`, que no acepta un
   texto con espacios por llenar). Con la firma del empleador y la del trabajador, el borrador

@@ -87,6 +87,12 @@ async function guardar(
       const llave = { trabajadorId: trabajador.id, contratoMarcoId: marco.id };
       destino = (await tx.asignacion.upsert({ where: { trabajadorId_contratoMarcoId: llave }, update: {}, create: llave })).id;
     }
+    // Cargarle el contrato a quien venía por solicitud es aceptarlo: si la solicitud quedara
+    // abierta, él no podría seguir con su contratación y la constructora no vería su legajo.
+    await tx.solicitud.updateMany({
+      where: { asignacionId: destino, estado: { not: "aceptada" } },
+      data: { estado: "aceptada", decididaPorId: quien.usuarioId, decididaEn: new Date(), motivoRechazo: null },
+    });
     // Con documentos nuevos, un ingreso rechazado vuelve a quedar por decidir.
     await tx.asignacion.updateMany({
       where: { id: destino, ingreso: "rechazado" },
@@ -128,6 +134,8 @@ export async function responderSolicitud(asignacionId: string, decision: "acepta
   const { quien } = await exigirUsuario("contratista");
   try {
     if (!puede(quien, "cargar_trabajador")) throw new Rechazo("no_existe");
+    // La decisión viaja desde el navegador: solo valen estas dos.
+    if (decision !== "aceptada" && decision !== "rechazada") throw new Rechazo("no_existe");
     const asignacion = await db.asignacion.findFirst({
       where: { AND: [{ id: asignacionId }, alcance(quien).asignaciones] },
       include: { solicitud: true, contratoMarco: true },
