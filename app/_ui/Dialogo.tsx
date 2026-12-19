@@ -2,7 +2,7 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { boton } from "./estilos";
 
 type Variante = Parameters<typeof boton>[0];
@@ -28,12 +28,16 @@ export function Dialogo({
   children: ReactNode;
 }) {
   const [abierto, setAbierto] = useState(false);
+  const cuerpo = useRef<HTMLDivElement>(null);
   return (
     <Dialog.Root open={abierto} onOpenChange={setAbierto}>
       <Dialog.Trigger className={boton(variante, tamano)}>{abrir}</Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-30 bg-velo transition-opacity duration-200 ease-salida data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
-        <Dialog.Popup className="fixed top-1/2 left-1/2 z-40 max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-grande bg-superficie p-6 shadow-flota transition-[opacity,scale] duration-200 ease-salida data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0">
+        <Dialog.Popup
+          // Al abrir, el cursor queda en el primer campo y no en el botón de cerrar.
+          initialFocus={() => cuerpo.current?.querySelector<HTMLElement>("select, textarea, input:not([type=hidden])") ?? true}
+          className="fixed top-1/2 left-1/2 z-40 max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-grande bg-superficie p-6 shadow-flota transition-[opacity,scale] duration-200 ease-salida data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0">
           <div className="flex items-start justify-between gap-4">
             <Dialog.Title className="text-19 font-medium">{titulo}</Dialog.Title>
             <Dialog.Close
@@ -46,7 +50,9 @@ export function Dialogo({
           {descripcion && (
             <Dialog.Description className="mt-1.5 text-15 text-texto-suave">{descripcion}</Dialog.Description>
           )}
-          <div className="mt-5">{children}</div>
+          <div ref={cuerpo} className="mt-5">
+            {children}
+          </div>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
