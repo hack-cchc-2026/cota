@@ -147,7 +147,7 @@ export async function perseguirMeta(evento: Revision): Promise<Salida> {
       titulo: z.string(),
       quePasa: z.string(),
       consecuencia: z.string().describe('Cuántos entran si esto no llega a tiempo'),
-      pido: z.string().describe('Qué le pides al contratista, en una frase'),
+      pido: z.string().describe('Lo que pides, en infinitivo y en una frase: «Subir el anexo de Rosa antes del miércoles 23»'),
       siNadieResponde: z.object({
         fechaLimite: z.iso.date(),
         siguientePaso: z.string().describe('En primera persona: «Le recuerdo a Pinturas Soto»'),
@@ -339,7 +339,7 @@ async function avisarALaConstructora(
 async function cerrar(contexto: Contexto, casoId: string, texto: string) {
   await db.caso.update({
     where: { id: casoId },
-    data: { estado: 'cerrado', cerradoEn: new Date(), cierre: 'meta', plazo: null, siguientePaso: null },
+    data: { estado: 'cerrado', cerradoEn: new Date(), cierre: texto, plazo: null, siguientePaso: null },
   })
   await db.pasoCaso.upsert({
     where: { clave: `cierre:${casoId}` },
