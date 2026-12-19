@@ -1,4 +1,3 @@
-import Anthropic from '@anthropic-ai/sdk'
 import { db } from '../lib/db'
 import {
   cambiosDelMarco,
@@ -13,13 +12,10 @@ import type { CampoDeMarco, ReglasDelMarco } from '../lib/tipos'
 import { ErrorDeHerramienta, type Contexto } from './contexto'
 import { evaluar } from './evaluar'
 import { fichaDeMarco, marcoLeido } from './lecturas'
+import { esDelArchivo } from './modelo'
 
 // Lo que pasa cuando llega el contrato marco o un anexo, de agente/instrucciones/01-contrato-base.md.
 // Extraer y comprobar no necesita decisiones: lo hace el código.
-
-/** Si falla la API, falla el evento y se reintenta. Un archivo malo hay que pedirlo de nuevo. */
-export const esDelArchivo = (error: unknown) =>
-  !(error instanceof Anthropic.APIError) || error instanceof Anthropic.BadRequestError
 
 type Lectura = {
   documentoId: string

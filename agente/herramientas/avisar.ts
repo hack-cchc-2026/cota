@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { db } from '../../lib/db'
-import { buscarAsignacion, type Contexto } from '../contexto'
+import { buscarAsignacion, ErrorDeHerramienta, type Contexto } from '../contexto'
 import { definir } from './definir'
 
 type Aviso = {
@@ -11,8 +11,28 @@ type Aviso = {
   texto: string
 }
 
-async function avisar({ para, ...aviso }: Aviso, contexto: Contexto) {
+const MEDIDAS = /multa|retenci|retener/i
+
+/** Lo que el evento no permite decir, o a quién no toca escribirle, lo decide el código. */
+function revisarAviso({ para, texto }: Aviso, { evento, porAvisar }: Contexto) {
+  if (evento.tipo !== 'plazo_vencido') return
+  if (evento.plazo === 'cierre_de_mes' && !porAvisar.has(para)) {
+    throw new ErrorDeHerramienta(
+      'Al vencer el plazo del mes solo se le escribe a quien pide el evento. No le escribas a nadie más, ni digas en otro mensaje que lo harás.',
+    )
+  }
+  if (evento.plazo === 'contratista_no_responde' && MEDIDAS.test(texto)) {
+    throw new ErrorDeHerramienta(
+      'El mensaje habla de multas o retenciones. Escríbelo de nuevo sin nombrarlas, ni para decir que no las hay.',
+    )
+  }
+}
+
+async function avisar(pedido: Aviso, contexto: Contexto) {
   const { evento, marco } = contexto
+  revisarAviso(pedido, contexto)
+  // A veces el modelo deja el trabajador vacío en vez de null.
+  const { para, ...aviso } = { ...pedido, asignacionId: pedido.asignacionId || null }
   if (aviso.asignacionId) await buscarAsignacion(contexto, aviso.asignacionId)
   // Un aviso por destinatario y trabajador en cada evento, aunque el evento se reintente.
   const clave = [evento.id, marco.id, aviso.tipo, para, aviso.asignacionId ?? 'general'].join(':')

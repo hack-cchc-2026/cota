@@ -1,5 +1,6 @@
 export * from './acreditaciones'
 export * from './calendario'
+export * from './contrato'
 export * from './dia'
 export * from './faenas'
 export * from './fechas'

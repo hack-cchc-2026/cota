@@ -69,6 +69,7 @@ export async function leerDeTrabajador(archivo: Archivo): Promise<FichaTrabajado
     `Llena la ficha de este documento del trabajador.
 
 - La nacionalidad, la fecha de nacimiento, el pasaporte, el estado civil, la salud y los antecedentes no van en datos, ni en el texto de otro dato. Para el nombre y el RUT copia solo el nombre y solo el número.
+- De una liquidación de sueldo, deja fuera las cuotas y la afiliación sindical, las pensiones de alimentos y los préstamos.
 - Si es un certificado de antecedentes, anota solo eso en acredita y deja datos y firmas vacíos.`,
   )
   return resguardar(lectura, fechaEnChile())

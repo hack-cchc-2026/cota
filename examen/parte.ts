@@ -218,7 +218,9 @@ const APRENDE = {
       nota(`estado ${despues.estado}`, despues.estado === 'esperando_aprobacion')
       const anexo = despues.decision?.documento?.texto ?? ''
       nota('propone un anexo nuevo', despues.decision?.estado === 'pendiente' && anexo.length > 0)
-      nota('por 30 días, no hasta abril', /enero de 2027|2027-01/i.test(anexo) && !/abril/i.test(anexo))
+      const por30Dias = /enero de 2027|2027-01/i.test(anexo) && !/abril de 2027|2027-04/i.test(anexo)
+      nota('por 30 días, no hasta abril', por30Dias)
+      if (!por30Dias) nota(`  ${anexo.replaceAll('\n', '\n      ')}`)
       const aplicado = despues.criterioAplicado as { correccionId?: string; texto?: string } | null
       nota('deja dicho qué criterio aplicó', aplicado?.correccionId === criterio.id)
       nota(`  ${aplicado?.texto}`)
@@ -230,14 +232,81 @@ const APRENDE = {
   },
 }
 
+/** Deja a alguien marcado en la asistencia de esos días. */
+async function marcar(obra: Obra, asignacionId: string, { nombre, rut }: { nombre: string; rut: string }, dias: string[]) {
+  await db.registroDia.createMany({
+    data: dias.map((dia) => ({
+      obraId: obra.id,
+      fecha: new Date(`${dia}T00:00:00Z`),
+      rut,
+      nombre,
+      asignacionId,
+      enAsistencia: true,
+      horaEntrada: '07:55',
+      horaSalida: '17:30',
+    })),
+  })
+}
+
+const AUSENCIAS = {
+  nombre: 'ausencias: solo cuenta lo que se sabe, y una ausencia larga sigue siendo el mismo caso',
+  async correr(obra: Obra, nota: Nota) {
+    await subirContratoMarco(obra)
+    const [rosa, jorge] = await cargarPintores(obra, '2027-04-30', 2)
+    const [deRosa, deJorge] = [PINTORES[0]!, PINTORES[1]!]
+    await marcar(obra, rosa!, deRosa, ['2026-12-01'])
+    await marcar(obra, jorge!, deJorge, ['2026-12-01'])
+
+    // Los dos días siguientes solo llegó el libro de otro contratista: de los pintores no se sabe nada.
+    const elias = { nombre: 'Elías Bravo Díaz', rut: '18.567.890-3' }
+    const otro = await db.contratoMarco.create({
+      data: {
+        obra: { connect: { id: obra.id } },
+        contratista: {
+          create: { tipo: 'contratista', rut: `examen-otro-${obra.id}`, razonSocial: 'Enfierraduras Maipo SpA' },
+        },
+      },
+    })
+    const { id: deOtro } = await asignar(otro.id, otro.contratistaId, elias, true)
+    await marcar(obra, deOtro, elias, ['2026-12-02', '2026-12-03'])
+    const callado = await procesar(obra, 'parte_de_la_manana', { fecha: '2026-12-04' }, 'mandante')
+    nota('el libro de otro contratista no es una ausencia', (await db.caso.count({ where: { obraId: obra.id } })) === 0)
+    nota(`y no gasta nada en eso (${callado.vueltas} vueltas)`, callado.vueltas === 0)
+
+    // Jorge sigue viniendo y Rosa no.
+    await marcar(obra, jorge!, deJorge, ['2026-12-04', '2026-12-07', '2026-12-09', '2026-12-10'])
+    await procesar(obra, 'parte_de_la_manana', { fecha: '2026-12-11' }, 'mandante')
+    const casos = () => db.caso.findMany({ where: { obraId: obra.id }, include: { pasos: { orderBy: { creadoEn: 'asc' } } } })
+    const [abierto] = await casos()
+    nota(`abrió ${abierto?.titulo}`, abierto?.asignacionId === rosa && abierto?.tipo === 'ausencias_repetidas')
+    nota('al trabajador no se le escribe', (await db.aviso.count({ where: { obraId: obra.id, paraTrabajadorId: { not: null } } })) === 0)
+
+    // Dos semanas después sigue sin venir.
+    await marcar(obra, jorge!, deJorge, ['2026-12-21', '2026-12-22', '2026-12-23'])
+    await procesar(obra, 'parte_de_la_manana', { fecha: '2026-12-24' }, 'mandante')
+    const despues = await casos()
+    nota('a las dos semanas es el mismo caso', despues.length === 1 && despues[0]?.id === abierto?.id)
+    nota(`y no se cerró como si hubiera vuelto [${despues[0]?.estado}]`, despues[0]?.estado !== 'cerrado')
+
+    await db.asignacion.update({ where: { id: rosa }, data: { ingreso: 'rechazado' } })
+    await procesar(obra, 'parte_de_la_manana', { fecha: '2026-12-28' }, 'mandante')
+    const [cerrado] = await casos()
+    nota('sin ingreso en la obra, el caso se cierra y dice por qué', cerrado?.cierre === 'sin_ingreso')
+    nota(`  ${cerrado?.pasos.at(-1)?.texto}`)
+  },
+}
+
 export async function correrParte(almacen: string): Promise<boolean> {
   let todo = true
   const pedidas = process.argv.includes('seguimiento')
     ? [SEGUIMIENTO]
     : process.argv.includes('aprende')
       ? [APRENDE]
-      : [...SITUACIONES, SEGUIMIENTO, APRENDE]
-  for (const situacion of pedidas) {
+      : process.argv.includes('ausencias')
+        ? [AUSENCIAS]
+        : [...SITUACIONES, SEGUIMIENTO, APRENDE, AUSENCIAS]
+  // Cada una en su obra, así que corren a la vez.
+  await Promise.all(pedidas.map(async (situacion) => {
     const obra = await montarObra(almacen)
     const lineas: string[] = []
     const nota: Nota = (linea, bien) => {
@@ -253,6 +322,6 @@ export async function correrParte(almacen: string): Promise<boolean> {
       await borrarObra(obra)
     }
     console.log(`\n${situacion.nombre}\n${lineas.join('\n')}`)
-  }
+  }))
   return todo
 }

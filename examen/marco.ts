@@ -189,13 +189,16 @@ const SITUACIONES: Situacion[] = [
       const { veredicto } = await db.asignacion.update({ where: { id }, data: { ingreso: 'aprobado' } })
       nota('entra apto', veredicto === 'apto')
       nota('31 días antes no toca', !(await plazosVencidos(en('2026-12-10', '08:00'), obra.id)).some((v) => v.clave.startsWith('papel')))
-      for (const dia of ['2026-12-11', '2027-01-03']) {
-        const { plazos, avisos } = await pasaLaHora(obra, en(dia, '08:00'))
-        nota(`${dia}: ${plazos}`, plazos.includes('papel_por_vencer'))
-        const suyos = avisos.filter((a) => a.asignacionId === id)
-        nota('un recordatorio al contratista, con la fecha', suyos.length === 1 && suyos[0]!.paraEmpresaId === obra.contratista.id && /10 de enero de 2027/.test(suyos[0]!.texto))
-        nota('no se repite', (await sinParte(en(dia, '08:30'), obra.id)).length === 0)
-      }
+      const treinta = await pasaLaHora(obra, en('2026-12-11', '08:00'))
+      nota(`30 días antes: ${treinta.plazos}`, treinta.plazos.includes('papel_por_vencer'))
+      const suyos = treinta.avisos.filter((a) => a.asignacionId === id)
+      nota('un recordatorio al contratista, con la fecha', suyos.length === 1 && suyos[0]!.paraEmpresaId === obra.contratista.id && /10 de enero de 2027/.test(suyos[0]!.texto))
+      nota('no se repite', (await sinParte(en('2026-12-11', '08:30'), obra.id)).length === 0)
+      // Diez días antes lo toma el parte de la mañana.
+      await procesar(obra, 'parte_de_la_manana', { fecha: '2026-12-31' }, 'mandante')
+      nota('el parte abre el caso', (await db.caso.count({ where: { asignacionId: id, tipo: 'papel_por_vencer' } })) === 1)
+      const siete = await pasaLaHora(obra, en('2027-01-03', '08:00'))
+      nota('7 días antes el reloj no escribe lo mismo otra vez', siete.plazos.includes('papel_por_vencer') && siete.avisos.every((a) => a.asignacionId !== id))
       const { avisos } = await pasaLaHora(obra, en('2027-01-11', '08:00'))
       const ahora = await db.asignacion.findUniqueOrThrow({ where: { id } })
       nota(`al vencer: ${ahora.veredicto}. ${ahora.veredictoRazon}`, ahora.veredicto === 'no_apto')

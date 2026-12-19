@@ -2,14 +2,16 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { db } from '../lib/db'
 import {
+  contratoVigente,
   fechaEnChile,
   fechaLarga,
   reunirMarco,
   ReglasDeDesvinculacion,
   revisarDesvinculacion,
   tipoDeContrato,
+  type RevisionDeDesvinculacion,
 } from '../lib/reglas'
-import { Evidencia, FichaTrabajador, type Evento, type ResultadoDeEvento } from '../lib/tipos'
+import { Evidencia, FichaTrabajador, type AccionPropuesta, type Evento, type ResultadoDeEvento } from '../lib/tipos'
 import { anotar, correrBucle } from './bucle'
 import { abrirContexto, buscarAsignacion } from './contexto'
 import { correccionesDeLaObra } from './herramientas/consultar'
@@ -30,6 +32,15 @@ function reglas(): ReglasDeDesvinculacion {
 }
 
 /**
+ * Con un impedimento, la carta queda redactada pero no se propone firmarla. Si solo falta confirmar
+ * lo que la plataforma no puede ver, se propone: el contratista lo confirma antes de aprobarla.
+ */
+function accionesPosibles({ conclusion, riesgos }: RevisionDeDesvinculacion): AccionPropuesta[] {
+  if (conclusion === 'frenar') return ['resolver_antes']
+  return riesgos.length > 0 ? ['enviar_a_firma', 'resolver_antes'] : ['enviar_a_firma']
+}
+
+/**
  * El contratista quiere desvincular a alguien. Antes de que firme nada, el código revisa la causal,
  * las fechas y lo que impediría el término; el agente lo explica, redacta la carta y propone el
  * orden. Nunca dice que es legal: dice qué ve, qué no puede ver y que decide la persona.
@@ -42,15 +53,13 @@ export async function revisarPedidoDeDesvinculacion(evento: Pedido): Promise<Sal
   const asignacion = await buscarAsignacion(contexto, evento.asignacionId)
   const hoy = fechaEnChile(new Date(evento.creadoEn))
 
-  let contrato: { ficha: FichaTrabajador; documentoId: string } | null = null
-  for (const documento of asignacion.documentos) {
-    const ficha = FichaTrabajador.safeParse(documento.lectura).data
-    if (ficha && (documento.tipo === 'contrato_trabajo' || documento.tipo === 'anexo')) {
-      contrato = { ficha, documentoId: documento.id }
-      break
-    }
-  }
-  const dato = (campo: string) => contrato?.ficha.datos.find((d) => d.campo === campo)
+  const { dato, datos: contrato } = contratoVigente(
+    asignacion.documentos.flatMap(({ id, lectura }) => {
+      const ficha = FichaTrabajador.safeParse(lectura).data
+      return ficha ? [{ documentoId: id, ficha }] : []
+    }),
+  )
+  const termino = dato('fecha_termino')
   const marco = reunirMarco(await marcoLeido(contexto.marco.id))
   const faenaHasta = marco?.ficha.datos.find((d) => d.campo === 'fecha_termino')?.valor ?? null
 
@@ -67,8 +76,8 @@ export async function revisarPedidoDeDesvinculacion(evento: Pedido): Promise<Sal
     causal: evento.causal,
     hoy,
     fechaTermino: evento.fechaTermino,
-    tipo: tipoDeContrato(dato('plazo')?.valor, dato('fecha_termino')?.valor),
-    contratoHasta: dato('fecha_termino')?.valor ?? null,
+    tipo: tipoDeContrato(dato('plazo')?.valor, termino?.valor),
+    contratoHasta: termino?.valor ?? null,
     faenaHasta,
     cotizacionesPendientes:
       cierres === 0 && deCotizacion.length === 0
@@ -81,16 +90,7 @@ export async function revisarPedidoDeDesvinculacion(evento: Pedido): Promise<Sal
 
   const evidencias: Evidencia[] = [
     ...deCotizacion.flatMap((h) => Evidencia.array().safeParse(h.evidencias).data ?? []),
-    ...(contrato && dato('fecha_termino')
-      ? [
-          {
-            clase: 'cita' as const,
-            documentoId: contrato.documentoId,
-            pagina: dato('fecha_termino')!.pagina,
-            texto: dato('fecha_termino')!.texto,
-          },
-        ]
-      : []),
+    ...(termino ? [termino.cita] : []),
   ]
   const clave = `desvinculacion:${asignacion.id}:${evento.fechaTermino}`
   const situacion: SituacionDelCaso = {
@@ -103,12 +103,9 @@ export async function revisarPedidoDeDesvinculacion(evento: Pedido): Promise<Sal
       evidencias.length > 0
         ? evidencias
         : [{ clase: 'ausencia', documentoId: null, falta: 'Contrato de trabajo leído' }],
-    contratoDelTrabajador: contrato
-      ? Object.fromEntries(contrato.ficha.datos.map((d) => [d.campo, d.valor]))
-      : null,
+    contratoDelTrabajador: contrato,
     borrador: 'carta',
-    // Con un impedimento, la carta queda redactada pero no se propone firmarla.
-    acciones: revision.conclusion === 'frenar' ? ['resolver_antes'] : ['enviar_a_firma', 'resolver_antes'],
+    acciones: accionesPosibles(revision),
     alTrabajador: false,
   }
   const estado = registrarSituaciones(contexto, hoy, new Map([[clave, situacion]]))

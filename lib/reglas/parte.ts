@@ -23,7 +23,7 @@ export type TrabajadorDelParte = {
   contrato: FechaCitada | null
   /** Papeles del legajo con vigencia: examen de altura, permiso de trabajo. */
   papeles: (FechaCitada & { papel: string })[]
-  /** Días en que marcó asistencia, AAAA-MM-DD. */
+  /** Días en que vino, AAAA-MM-DD. Basta el último: la racha de ausencias parte después de él. */
   diasMarcados: string[]
 }
 
@@ -121,7 +121,10 @@ export function situacionesDelParte({
         documento: papel,
       })
     }
-    const faltas = ausenciasSeguidas(diasConAsistencia, t.diasMarcados, hoy)
+    // Después de su último día de contrato nadie lo espera: no es una ausencia.
+    const faltas = ausenciasSeguidas(diasConAsistencia, t.diasMarcados, hoy).filter(
+      (dia) => !contrato || dia <= contrato.fecha,
+    )
     if (faltas.length >= AUSENCIAS_QUE_PREOCUPAN) {
       const ultimo = [...t.diasMarcados].sort().at(-1) ?? null
       situaciones.push({
