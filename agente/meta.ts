@@ -35,6 +35,8 @@ Para cada persona que trae «toca» abre o actualiza su caso con seguir_persona_
 - siNadieResponde: la fecha del plazo más próximo y qué harás ese día («Le recuerdo a Pinturas Soto»).
 - Según «toca»: abrir es el primer aviso; recordar, el plazo es hoy o mañana; atraso, ya pasó un plazo pero aún llega si entrega antes del límite; no_llega, ya no alcanza para la fecha.
 - Al trabajador escríbele solo si una de sus cosas la entrega él (por ejemplo, firmar), tuteando y sin contarle problemas entre empresas. Si no, null.
+- Si lo único que falta es que la constructora apruebe el ingreso, el caso es para el administrativo de obra: pídele que lo apruebe antes del plazo y dile cuántos entran si no. Al contratista no le pidas nada.
+- loQueHice: solo lo que hiciste en esta revisión (revisé, pedí, avisé). No digas que propusiste, aprobaste o enviaste algo que no hiciste con tus herramientas.
 Un cupo «sin datos» es una persona que el contratista todavía no carga: pídele sus datos, su contrato y sus papeles.
 
 Si la meta ya no se cumple completa, propón una de las alternativas que trae el pedido con proponer_alternativa, la que mejor sirva a la obra: entrar con menos en la fecha, mover la fecha o reemplazar a alguien por una persona que ya está aprobada. Dilo antes de la fecha y con la cuenta: «el lunes entran 4 de 5». La decisión es del contratista.
@@ -163,6 +165,8 @@ export async function perseguirMeta(evento: Revision): Promise<Salida> {
       if (entrada.siNadieResponde.fechaLimite < hoy) throw new ErrorDeHerramienta('La fecha límite no puede ser anterior a hoy.')
       const { persona } = pedida
       if (!persona.pendientes.some((p) => p.entrega === 'trabajador')) entrada.textos.trabajador = null
+      // Si lo único que falta es la aprobación de la constructora, al contratista no se le pide nada.
+      const delContratista = persona.pendientes.some((p) => p.entrega === 'contratista' || p.entrega === 'trabajador')
       const caso = await guardarCaso(ctx, {
         clave: entrada.clave,
         tipo: 'meta_pendiente',
@@ -170,14 +174,18 @@ export async function perseguirMeta(evento: Revision): Promise<Salida> {
         titulo: entrada.titulo,
         quePasa: entrada.quePasa,
         consecuencia: entrada.consecuencia,
-        propuesta: { accion: 'pedir_documento', resumen: entrada.pido, decide: 'contratista', documentoId: null },
+        propuesta: delContratista
+          ? { accion: 'pedir_documento', resumen: entrada.pido, decide: 'contratista', documentoId: null }
+          : null,
         siNadieResponde: entrada.siNadieResponde,
         textos: entrada.textos,
         evidencias: evidenciasDe(persona),
         criterioAplicado: null,
         pasos: [],
       })
-      const avisados = await avisarDelCaso(ctx, caso, entrada.textos, ['contratista', 'trabajador'])
+      const avisados = delContratista
+        ? await avisarDelCaso(ctx, caso, entrada.textos, ['contratista', 'trabajador'])
+        : await avisarALaConstructora(ctx, caso, entrada.textos.administrativo)
       await anotarPasos(ctx, caso.id, [
         ...entrada.loQueHice,
         ...(avisados.length > 0 ? [`Le avisé a ${avisados.join(' y a ')}.`] : []),
@@ -301,6 +309,31 @@ function evidenciasDe(persona: AvanceDePersona): Evidencia[] {
     documentoId: null,
     falta: `${persona.nombre}: ${p.que} (para el ${p.plazo})`,
   }))
+}
+
+async function avisarALaConstructora(
+  contexto: Contexto,
+  caso: { id: string; titulo: string; asignacionId: string | null },
+  texto: string,
+) {
+  const { evento, marco } = contexto
+  const clave = `caso:${caso.id}:${evento.id}:mandante`
+  await db.aviso.upsert({
+    where: { clave },
+    update: {},
+    create: {
+      clave,
+      tipo: 'aviso',
+      obraId: marco.obraId,
+      contratoMarcoId: marco.id,
+      asignacionId: caso.asignacionId,
+      eventoId: evento.id,
+      paraEmpresaId: marco.obra.mandanteId,
+      asunto: caso.titulo,
+      texto,
+    },
+  })
+  return [marco.obra.mandante.razonSocial]
 }
 
 async function cerrar(contexto: Contexto, casoId: string, texto: string) {
