@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { salir } from "@/app/entrar/acciones";
 import { avisosPorLeer } from "@/lib/avisos";
+import { AvisosDePorteria } from "./AvisosDePorteria";
 import type { Sesion } from "@/lib/sesion";
 import type { Rol } from "@/prisma/generated/enums";
 import { boton, cx } from "./estilos";
@@ -95,6 +96,7 @@ export async function Marco({
   );
   return (
     <div className="min-h-dvh md:flex">
+      {rol !== "portero" && <AvisosDePorteria />}
       <Menu
         destinos={destinos}
         nombre={sesion.nombre}
