@@ -22,9 +22,9 @@ export default async function CierreDeMes({ searchParams }: PageProps<"/cierre">
 
   if (!cierre) {
     return (
-      <Marco sesion={sesion}>
+      <Marco sesion={sesion} lienzo>
         <Encabezado titulo="Cierre de mes" />
-        <div className="mt-7">
+        <div className="mt-6">
           <Vacio>Todavía no hay contratos marco en tus obras.</Vacio>
         </div>
       </Marco>
@@ -36,7 +36,7 @@ export default async function CierreDeMes({ searchParams }: PageProps<"/cierre">
   const mensaje = typeof falla === "string" && falla in FALLAS ? FALLAS[falla as keyof typeof FALLAS] : null;
 
   return (
-    <Marco sesion={sesion}>
+    <Marco sesion={sesion} lienzo>
       <Encabezado
         titulo="Cierre de mes"
         estado={`${conMayuscula(nombreDelMes(periodo))}, ${cierre.marco.contratista.razonSocial} en ${cierre.marco.obra.nombre}. Días trabajados contra días cotizados.`}
@@ -49,7 +49,7 @@ export default async function CierreDeMes({ searchParams }: PageProps<"/cierre">
       </Encabezado>
       <Periodo cierre={cierre} deQuien="contratista" />
       {mensaje && (
-        <Aviso tono="mal" className="mt-7">
+        <Aviso tono="mal" className="mt-5">
           {mensaje}
         </Aviso>
       )}
@@ -57,19 +57,19 @@ export default async function CierreDeMes({ searchParams }: PageProps<"/cierre">
         cierre={cierre}
         decidir={(retencion) =>
           decide ? (
-            <form className="mt-4 border-t border-borde pt-4">
+            <form className="mt-2 grid max-w-2xl gap-x-4 gap-y-3 @2xl:grid-cols-[12rem_minmax(0,1fr)]">
               <input type="hidden" name="volver" value={volver} />
               {retencion.monto != null && (
-                <label className={cx(rotulo, "mb-4 max-w-xs")}>
+                <label className={rotulo}>
                   Monto a retener, en pesos
-                  <input name="monto" inputMode="numeric" defaultValue={retencion.monto} className={campo} />
+                  <input name="monto" inputMode="numeric" defaultValue={retencion.monto} className={cx(campo, "tabular-nums")} />
                 </label>
               )}
-              <label className={rotulo}>
-                Motivo (obligatorio para rechazar o para cambiar el monto)
+              <label className={cx(rotulo, retencion.monto == null && "@2xl:col-span-2")}>
+                Motivo <span className="font-normal text-texto-tenue">(obligatorio para rechazar o para cambiar el monto)</span>
                 <textarea name="motivo" rows={2} maxLength={600} className={areaDeTexto} />
               </label>
-              <div className="mt-3 flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-3 @2xl:col-span-2">
                 <button formAction={decidirSancion.bind(null, retencion.propuestaId, "aprobada")} className={boton("principal")}>
                   Aprobar la retención
                 </button>
@@ -78,9 +78,7 @@ export default async function CierreDeMes({ searchParams }: PageProps<"/cierre">
                 </button>
               </div>
             </form>
-          ) : (
-            <p className="mt-3 text-13 text-texto-suave">La decide el administrador de obra.</p>
-          )
+          ) : undefined
         }
       />
     </Marco>
