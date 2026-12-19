@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { db } from '../lib/db'
 import {
+  contratoVigente,
   fechaEnChile,
   fechaLarga,
   reunirMarco,
@@ -42,15 +43,13 @@ export async function revisarPedidoDeDesvinculacion(evento: Pedido): Promise<Sal
   const asignacion = await buscarAsignacion(contexto, evento.asignacionId)
   const hoy = fechaEnChile(new Date(evento.creadoEn))
 
-  let contrato: { ficha: FichaTrabajador; documentoId: string } | null = null
-  for (const documento of asignacion.documentos) {
-    const ficha = FichaTrabajador.safeParse(documento.lectura).data
-    if (ficha && (documento.tipo === 'contrato_trabajo' || documento.tipo === 'anexo')) {
-      contrato = { ficha, documentoId: documento.id }
-      break
-    }
-  }
-  const dato = (campo: string) => contrato?.ficha.datos.find((d) => d.campo === campo)
+  const { dato, datos: contrato } = contratoVigente(
+    asignacion.documentos.flatMap(({ id, lectura }) => {
+      const ficha = FichaTrabajador.safeParse(lectura).data
+      return ficha ? [{ documentoId: id, ficha }] : []
+    }),
+  )
+  const termino = dato('fecha_termino')
   const marco = reunirMarco(await marcoLeido(contexto.marco.id))
   const faenaHasta = marco?.ficha.datos.find((d) => d.campo === 'fecha_termino')?.valor ?? null
 
@@ -67,8 +66,8 @@ export async function revisarPedidoDeDesvinculacion(evento: Pedido): Promise<Sal
     causal: evento.causal,
     hoy,
     fechaTermino: evento.fechaTermino,
-    tipo: tipoDeContrato(dato('plazo')?.valor, dato('fecha_termino')?.valor),
-    contratoHasta: dato('fecha_termino')?.valor ?? null,
+    tipo: tipoDeContrato(dato('plazo')?.valor, termino?.valor),
+    contratoHasta: termino?.valor ?? null,
     faenaHasta,
     cotizacionesPendientes:
       cierres === 0 && deCotizacion.length === 0
@@ -81,16 +80,7 @@ export async function revisarPedidoDeDesvinculacion(evento: Pedido): Promise<Sal
 
   const evidencias: Evidencia[] = [
     ...deCotizacion.flatMap((h) => Evidencia.array().safeParse(h.evidencias).data ?? []),
-    ...(contrato && dato('fecha_termino')
-      ? [
-          {
-            clase: 'cita' as const,
-            documentoId: contrato.documentoId,
-            pagina: dato('fecha_termino')!.pagina,
-            texto: dato('fecha_termino')!.texto,
-          },
-        ]
-      : []),
+    ...(termino ? [termino.cita] : []),
   ]
   const clave = `desvinculacion:${asignacion.id}:${evento.fechaTermino}`
   const situacion: SituacionDelCaso = {
@@ -103,9 +93,7 @@ export async function revisarPedidoDeDesvinculacion(evento: Pedido): Promise<Sal
       evidencias.length > 0
         ? evidencias
         : [{ clase: 'ausencia', documentoId: null, falta: 'Contrato de trabajo leído' }],
-    contratoDelTrabajador: contrato
-      ? Object.fromEntries(contrato.ficha.datos.map((d) => [d.campo, d.valor]))
-      : null,
+    contratoDelTrabajador: contrato,
     borrador: 'carta',
     // Con un impedimento, la carta queda redactada pero no se propone firmarla.
     acciones: revision.conclusion === 'frenar' ? ['resolver_antes'] : ['enviar_a_firma', 'resolver_antes'],
