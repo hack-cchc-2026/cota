@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { BotonDeEnvio } from "@/app/_ui/BotonDeEnvio";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Archivo } from "@/app/_ui/Archivo";
@@ -305,7 +306,7 @@ export default async function CierreDelContratista({ searchParams }: PageProps<"
                 />
               ))}
               <div className="pt-2">
-                <button className={boton("principal")}>Entregar</button>
+                <BotonDeEnvio className={boton("principal")}>Entregar</BotonDeEnvio>
                 <p className="mt-3 text-13 text-texto-suave">
                   Puedes subirlos de a uno. Si subes una planilla corregida, el agente vuelve a cruzar el mes.
                 </p>

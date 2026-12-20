@@ -51,6 +51,23 @@ test('lo que no se sabe queda dicho y no se da por bueno', () => {
   assert.equal(r.sinDatos.length, 3)
 })
 
+test('una ausencia justificada en curso se mira antes de firmar, sin decir de qué se trata', () => {
+  const enCurso = { desde: '2026-12-14', hasta: '2026-12-23' }
+  const conLicencia = revisarDesvinculacion({ ...BASE, licenciaMedica: null, ausenciaEnCurso: { ...enCurso, impide: true } })
+  assert.equal(conLicencia.conclusion, 'frenar')
+  const otra = revisarDesvinculacion({ ...BASE, licenciaMedica: null, ausenciaEnCurso: { ...enCurso, impide: false } })
+  assert.equal(otra.conclusion, 'con_riesgos')
+  // El texto es el mismo en los dos casos: la constructora también lo lee.
+  assert.equal(conLicencia.impedimentos[0]?.texto, otra.riesgos[0]?.texto)
+  assert.deepEqual(conLicencia.sinDatos, [])
+})
+
+test('los días que el empleador ya justificó no sirven para la causal de inasistencia', () => {
+  const pedir = (causal: string) => revisarDesvinculacion({ ...BASE, causal, diasYaJustificados: [{ desde: '2026-12-14', hasta: '2026-12-15' }] })
+  assert.match(pedir('inasistencia').riesgos.find((x) => x.clave === 'dias_ya_justificados')?.texto ?? '', /lunes 14 al martes 15/)
+  assert.equal(pedir('vencimiento_plazo').riesgos.length, 0)
+})
+
 test('vencimiento del plazo en otra fecha que la del contrato es un riesgo', () => {
   const r = revisarDesvinculacion({ ...BASE, fechaTermino: '2026-12-22' })
   assert.ok(r.riesgos.some((x) => x.clave === 'fecha_distinta_del_contrato'))
@@ -76,4 +93,26 @@ test('el tipo de contrato sale del plazo escrito', () => {
   assert.equal(tipoDeContrato('Indefinido', undefined), 'indefinido')
   assert.equal(tipoDeContrato(undefined, '2026-12-31'), 'plazo_fijo')
   assert.equal(tipoDeContrato(undefined, undefined), null)
+})
+
+// Código del Trabajo arts. 161 inc. final y 162 inc. 5. POR CONFIRMAR CON EL ABOGADO.
+test('con licencia médica, necesidades de la empresa frena', () => {
+  const r = revisarDesvinculacion({ ...BASE, causal: 'necesidades_empresa', tipo: 'indefinido', licenciaMedica: true })
+  assert.equal(r.conclusion, 'frenar')
+  assert.ok(r.impedimentos.some((i) => i.clave === 'licencia_medica'))
+})
+
+test('con licencia médica, el vencimiento del plazo no frena: queda como riesgo', () => {
+  const r = revisarDesvinculacion({ ...BASE, licenciaMedica: true })
+  assert.notEqual(r.conclusion, 'frenar')
+  assert.ok(r.riesgos.some((i) => i.clave === 'licencia_medica'))
+})
+
+test('el mutuo acuerdo no se frena por cotizaciones pendientes', () => {
+  const r = revisarDesvinculacion({
+    ...BASE,
+    causal: 'mutuo_acuerdo',
+    cotizacionesPendientes: [{ periodo: '2026-11', descripcion: 'sin pagar' }],
+  })
+  assert.ok(!r.impedimentos.some((i) => i.clave === 'cotizaciones_pendientes'))
 })

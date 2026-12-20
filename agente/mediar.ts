@@ -1,11 +1,12 @@
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { z } from 'zod'
 import { db } from '../lib/db'
-import { fechaEnChile, fechaLarga, reunirMarco, sumarDias } from '../lib/reglas'
+import { fechaEnChile, fechaLarga, reunirMarco, sumarDias, ordenarBorrador } from '../lib/reglas'
 import { PropuestaDelCaso, type Evento, type ResultadoDeEvento } from '../lib/tipos'
 import { anotar } from './bucle'
 import { abrirContexto, type Contexto } from './contexto'
 import { marcoLeido } from './lecturas'
+import { instruccionesDeDatos } from './datos-personales'
 import { clienteDelModelo, conReintento, contar, modeloDelAgente } from './modelo'
 
 // El agente media entre la constructora y el contratista dentro de un caso. Una contrapropuesta
@@ -139,7 +140,7 @@ async function preguntar<T extends z.ZodType>(esquema: T, contenido: object): Pr
     contar(await clienteDelModelo().messages.parse({
       model: modeloDelAgente(),
       max_tokens: 8000,
-      system: INSTRUCCIONES,
+      system: `${INSTRUCCIONES}\n\n${instruccionesDeDatos()}`,
       output_config: { effort: 'medium', format: zodOutputFormat(esquema) },
       messages: [{ role: 'user', content: JSON.stringify(contenido) }],
     })),
@@ -174,6 +175,7 @@ async function contrapropuesta(evento: Mediacion, contexto: Contexto, caso: Caso
   const anterior = caso.decision?.documento
   let documentoId: string | null = null
   if (salida.documento && anterior) {
+    salida.documento.texto = ordenarBorrador(salida.documento.texto)
     if (ESPACIO.test(salida.documento.texto)) throw new Error('El documento nuevo quedó con espacios en blanco.')
     const nuevo = await db.documento.create({
       data: {
@@ -261,6 +263,7 @@ async function observacion(evento: Mediacion, contexto: Contexto, caso: CasoConT
   const pendiente = caso.decision?.documento
   let rehecho: { id: string; nombre: string } | null = null
   if (salida.documento && pendiente && propuesta?.documentoId === pendiente.id && !pendiente.enviadoAFirmaEn) {
+    salida.documento.texto = ordenarBorrador(salida.documento.texto)
     if (ESPACIO.test(salida.documento.texto)) throw new Error('El documento nuevo quedó con espacios en blanco.')
     rehecho = await db.documento.create({
       data: {

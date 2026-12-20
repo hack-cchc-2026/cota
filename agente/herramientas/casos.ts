@@ -1,10 +1,11 @@
 import { z } from 'zod'
 import { db } from '../../lib/db'
-import { copiaUnTrozo } from '../../lib/reglas'
+import { copiaUnTrozo, ordenarBorrador } from '../../lib/reglas'
 import { AccionPropuesta } from '../../lib/tipos'
 import { actuarPorPermiso } from '../autonomia'
-import { anotarPasos, avisarDelCaso, casoCerrado, guardarCaso, proponerDelCaso } from '../casos'
+import { anotarPasos, avisarDelCaso, casoCerrado, guardarCaso, proponerDelCaso, quienResponde } from '../casos'
 import { ErrorDeHerramienta, type Contexto } from '../contexto'
+import { soloLoNecesario } from '../datos-personales'
 import { situacionesDe, type SituacionDelCaso } from '../situaciones'
 import { motivosDeUnLado } from './consultar'
 import { definir } from './definir'
@@ -26,7 +27,8 @@ export const redactarBorrador = definir({
     nombre: z.string().describe('Título del documento, por ejemplo «Anexo de prórroga de contrato»'),
     texto: z.string(),
   }),
-  async ejecutar({ clave, nombre, texto }, contexto) {
+  async ejecutar({ clave, nombre, texto: escrito }, contexto) {
+    const texto = ordenarBorrador(escrito)
     const s = situacion(contexto, clave)
     const tipo = s.borrador
     if (!tipo) throw new ErrorDeHerramienta('Esta situación no se resuelve con un documento.')
@@ -142,6 +144,16 @@ export const abrirCaso = definir({
       { lee: 'mandante', texto: entrada.quePasa },
       { lee: 'contratista', texto: entrada.quePasa },
     ])
+    // El título, el hecho, la propuesta y los pasos los leen las dos empresas.
+    soloLoNecesario([
+      entrada.titulo,
+      entrada.quePasa,
+      entrada.consecuencia,
+      propuesta.resumen,
+      entrada.textos.administrativo,
+      entrada.criterioAplicado?.texto,
+      ...entrada.loQueHice,
+    ])
     const para: ('contratista' | 'trabajador')[] = s.alTrabajador
       ? ['contratista', 'trabajador']
       : ['contratista']
@@ -181,7 +193,7 @@ export const darSeguimiento = definir({
       .date()
       .nullable()
       .describe('Solo al recordar: hasta cuándo esperas antes de escalar'),
-    loQueHice: z.string().describe('En primera persona: «No respondió; le recordé a Pinturas Soto»'),
+    loQueHice: z.string().describe('En primera persona, empezando por el verbo: «Le recordé a Pinturas Soto…» o «Escalé el caso a…»'),
   }),
   async ejecutar({ clave, asunto, texto, nuevaFechaLimite, loQueHice }, contexto) {
     const estado = situacionesDe(contexto)
@@ -191,9 +203,15 @@ export const darSeguimiento = definir({
     if (paso === 'recordar' && (!nuevaFechaLimite || nuevaFechaLimite <= estado.hoy)) {
       throw new ErrorDeHerramienta('Al recordar, la nueva fecha límite tiene que ser posterior a hoy.')
     }
-    await sinMotivosAjenos(contexto, [{ lee: paso === 'recordar' ? 'contratista' : 'mandante', texto }])
+    soloLoNecesario([loQueHice, ...(paso === 'escalar' ? [asunto, texto] : [])])
     const { evento, marco } = contexto
-    const caso = await db.caso.findUniqueOrThrow({ where: { id: casoId } })
+    const caso = await db.caso.findUniqueOrThrow({
+      where: { id: casoId },
+      include: { asignacion: { select: { ingreso: true, veredicto: true } } },
+    })
+    // Se le recuerda a quien tiene que responder, que puede ser la constructora.
+    const recordarA = quienResponde(caso)
+    await sinMotivosAjenos(contexto, [{ lee: paso === 'recordar' ? recordarA : 'mandante', texto }])
     const avisoClave = `caso:${casoId}:${evento.id}:${paso}`
     await db.aviso.upsert({
       where: { clave: avisoClave },
@@ -205,7 +223,7 @@ export const darSeguimiento = definir({
         contratoMarcoId: marco.id,
         asignacionId: caso.asignacionId,
         eventoId: evento.id,
-        paraEmpresaId: paso === 'recordar' ? marco.contratistaId : marco.obra.mandanteId,
+        paraEmpresaId: paso === 'recordar' && recordarA === 'contratista' ? marco.contratistaId : marco.obra.mandanteId,
         asunto,
         texto,
       },
@@ -214,7 +232,7 @@ export const darSeguimiento = definir({
       where: { id: casoId },
       data:
         paso === 'recordar'
-          ? { plazo: new Date(`${nuevaFechaLimite}T00:00:00Z`), siguientePaso: 'Aviso al administrador de obra' }
+          ? { plazo: new Date(`${nuevaFechaLimite}T00:00:00Z`), siguientePaso: 'Aviso al administrador de obra.' }
           : { estado: 'escalado', plazo: null, siguientePaso: null },
     })
     // Un paso por clase: así se sabe si ya se recordó, y un reintento no lo repite.

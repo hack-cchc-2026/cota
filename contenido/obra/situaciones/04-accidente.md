@@ -21,7 +21,7 @@ asistencia el jueves 10 ni el viernes 11 de diciembre de 2026.
 3. Pedir al contratista la denuncia en la mutual (DIAT).
 4. Mientras no llegue la DIAT, la ausencia sigue abierta, no justificada. Recordatorio a
    las 24 horas y aviso al prevencionista.
-5. Con la DIAT recibida, dejar la ausencia justificada.
+5. Con la DIAT y la orden de reposo recibidas, dejar la ausencia justificada hasta la fecha de la orden. Antes de que vuelva, pedir el alta laboral.
 
 ## Mensaje esperado
 

@@ -5,12 +5,14 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { abrir, borrar, guardar } from "@/lib/almacen";
+import { justificadas } from "@/lib/ausencias";
 import { AFP, RechazoDeLaCarpeta, SALUD, TIPOS_DE_CONSENTIMIENTO, TIPOS_DE_CUENTA, VERSION_DE_TEXTOS } from "@/lib/carpeta";
 import { db } from "@/lib/db";
 import { encolar } from "@/lib/eventos";
+import { guardarAvisoAnterior } from "@/lib/constancia";
 import { alcance } from "@/lib/permisos";
 import { comoDia, enPlazoDelMarco, esDiaUsable } from "@/lib/dia";
-import { fechaEnChile, fechaLarga, formatearRut } from "@/lib/reglas";
+import { AusenciaGuardada, avisarAcuerdo, cubre, fechaEnChile, fechaLarga, formatearRut, PAPEL_DE_AUSENCIA } from "@/lib/reglas";
 import { exigirTrabajador } from "@/lib/sesion";
 import type { Prisma } from "@/prisma/generated/client";
 import type { TipoConsentimiento } from "@/prisma/generated/enums";
@@ -45,11 +47,12 @@ async function evidencia() {
 
 /**
  * Le deja un aviso a su empleador sobre algo que hizo el trabajador. Con la misma clave no se
- * repite: si vuelve a pasar, se actualiza y queda otra vez por leer.
+ * repite: si vuelve a pasar, se actualiza y queda otra vez por leer, y lo que decía queda en la
+ * bitácora.
  */
 async function avisarAlEmpleador(
   tx: Prisma.TransactionClient,
-  asignacion: { id: string; contratoMarcoId: string; contratoMarco: { obraId: string; contratistaId: string } },
+  asignacion: { id: string; trabajadorId: string; contratoMarcoId: string; contratoMarco: { obraId: string; contratistaId: string } },
   aviso: { asunto: string; texto: string; clave: string },
 ) {
   const datos = {
@@ -61,6 +64,7 @@ async function avisarAlEmpleador(
     asunto: aviso.asunto,
     texto: aviso.texto,
   };
+  await guardarAvisoAnterior(tx, aviso.clave, asignacion);
   await tx.aviso.upsert({
     where: { clave: aviso.clave },
     update: { asunto: datos.asunto, texto: datos.texto, leidoEn: null },
@@ -120,7 +124,7 @@ export async function aceptar(tipo: TipoConsentimiento) {
   });
 }
 
-/** Prefiere firmar en papel: vale lo mismo, y queda anotado para su empleador. */
+/** Prefiere firmar en papel: queda anotado para su empleador. */
 export async function firmarEnPapel() {
   const { quien } = await exigirTrabajador();
   await conRechazo("/trabajador/bienvenida", async () => {
@@ -253,7 +257,11 @@ export async function firmar(documentoId: string) {
     // Un borrador del agente con las dos firmas deja de ser borrador: pasa al legajo con su
     // constancia de firma y el agente revisa de nuevo al trabajador. El texto no cambia.
     const empleador = documento.firmas.find((f) => f.firmante === "empleador");
-    const completo = documento.origen === "redactado" && documento.texto && empleador;
+    // El comprobante de un permiso o una falta no entra al legajo: no hay nada que revisar, los días
+    // quedan justificados con la firma.
+    const ausencia = documento.papel === PAPEL_DE_AUSENCIA ? AusenciaGuardada.parse(documento.clasificacion) : null;
+    if (ausencia && (ausencia.anulada || ausencia.registradaEn)) throw new RechazoDeLaCarpeta("no_existe");
+    const completo = !ausencia && documento.origen === "redactado" && documento.texto && empleador;
     // Si un intento anterior alcanzó a guardar la copia y después falló, se guarda de nuevo.
     if (completo) await borrar(`${documento.id}.txt`);
     const firmado = completo
@@ -303,6 +311,24 @@ export async function firmar(documentoId: string) {
           entrada: { documentoId: documento.id, simulada: true },
         },
       });
+      if (ausencia) {
+        await avisarAlEmpleador(tx, asignacion, { ...avisarAcuerdo({ nombre, ...ausencia }), clave: `ausencia:firmado:${documento.id}` });
+        await encolar(
+          tx,
+          {
+            tipo: "plazo_vencido",
+            plazo: "ausencia_acordada",
+            obraId: marco.obraId,
+            porCuentaDe: { rol: "contratista", empresaId: marco.contratistaId },
+            contratoMarcoId: marco.id,
+            asignacionId: asignacion.id,
+            documentoId: documento.id,
+            fecha: fechaEnChile(),
+          },
+          `ausencia_acordada:${documento.id}`,
+        );
+        return;
+      }
       await avisarAlEmpleador(tx, asignacion, {
         asunto: `${nombre} firmó «${documento.nombre}»`,
         texto: firmado
@@ -463,13 +489,14 @@ export async function reclamarDiaFaltante(datos: FormData) {
     const referencia = { obraId: obra.id, contratoMarcoId: asignacion.contratoMarcoId, asignacionId: asignacion.id };
     const clave = `dia-faltante:${asignacion.id}:${fecha}`;
     const elDia = fechaLarga(fecha);
+    const ausente = (await justificadas({ asignacionId: asignacion.id })).some((a) => cubre(a, fecha));
     await db.$transaction(async (tx) => {
       const paraLaConstructora = {
         ...referencia,
         tipo: "escalamiento" as const,
         paraEmpresaId: obra.mandanteId,
         asunto: `${nombre} dice que trabajó el ${elDia} y no aparece`,
-        texto: `${nombre} dice que trabajó el ${elDia} en ${obra.nombre}. Ese día no está en la ficha de su empleador ni en la asistencia.\n\nSu versión: «${comentario}»`,
+        texto: `${nombre} dice que trabajó el ${elDia} en ${obra.nombre}. Ese día no está en la ficha de su empleador ni en la asistencia${ausente ? ", y su empleador lo tiene como ausencia justificada: las dos versiones no calzan" : ""}.\n\nSu versión: «${comentario}»`,
       };
       await tx.aviso.upsert({
         where: { clave },

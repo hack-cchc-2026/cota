@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { db } from '../../lib/db'
-import { estadoSegun } from '../../lib/reglas'
+import { estadoSegun, ordenarBorrador } from '../../lib/reglas'
 import { buscarAsignacion, ErrorDeHerramienta } from '../contexto'
+import { soloLoNecesario } from '../datos-personales'
 import { evaluar } from '../evaluar'
 import { problemasDe, reunirHallazgos } from '../juicio'
 import { definir } from './definir'
@@ -29,6 +30,8 @@ export const registrarVeredicto = definir({
     const { resultado, fichas, contrato } = await evaluar(contexto, asignacionId)
     const problemas = problemasDe(juicios, resultado, fichas)
     if (problemas.length > 0) throw new ErrorDeHerramienta(problemas.join('\n'))
+
+    soloLoNecesario([razon, ...juicios.filter((j) => j.conclusion !== 'cumple').map((j) => j.descripcion)])
 
     const hallazgos = reunirHallazgos(juicios, resultado)
     const veredicto = estadoSegun(hallazgos)
@@ -117,7 +120,8 @@ export const redactarDocumento = definir({
     texto: z.string(),
     reglas: z.array(z.string()).describe('Las reglas de los hallazgos que arregla'),
   }),
-  async ejecutar({ asignacionId, tipo, nombre, texto, reglas }, contexto) {
+  async ejecutar({ asignacionId, tipo, nombre, texto: escrito, reglas }, contexto) {
+    const texto = ordenarBorrador(escrito)
     await buscarAsignacion(contexto, asignacionId)
     const hallazgos = await db.hallazgo.findMany({
       where: { asignacionId, eventoId: contexto.evento.id, regla: { in: reglas } },

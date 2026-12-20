@@ -17,7 +17,7 @@ import {
 } from './acreditaciones'
 import { cubreFaena, type Faena } from './faenas'
 import { esFecha } from './fechas'
-import { cabeEn, HORAS_SEMANALES_MAXIMAS, horasSemanales, leerHorario } from './jornada'
+import { cabeEn, HORAS_SEMANALES_MAXIMAS, horasSemanales, leerHorario, problemaDeJornada } from './jornada'
 import { buscarPapel, PAPELES_EXIGIDOS, type Papel } from './legajo'
 import { formatearRut } from './rut'
 import { contieneFrase, normalizar } from './texto'
@@ -41,13 +41,20 @@ export const REGLAS_FIJAS = [
 ] as const
 export type ReglaFija = (typeof REGLAS_FIJAS)[number]
 
-// Ingreso mínimo mensual desde el 1 de mayo de 2026 (Ley 21.830, art. 1). El decreto del reajuste
-// de 2027 sale a más tardar el 15 de enero: hay que actualizarlo ese día. Con 30 horas semanales o
-// menos se compara en proporción. Según legal; falta que lo confirme el abogado.
+// Ley 21.830, art. 1: $553.553 desde el 1 de mayo de 2026 (mayores de 18 y hasta 65 años);
+// $412.938 para menores de 18 y mayores de 65 (art. 2). Se reajusta el 1 de enero de 2027, con
+// decreto a más tardar el 15 de enero de 2027: actualizar los dos montos con ese decreto. Jornada
+// de 30 horas o menos: proporcional; más de 30: íntegro. POR CONFIRMAR CON EL ABOGADO.
 export const SUELDO_MINIMO = 553_553
 
 /** Lo que el código no puede resolver y le toca juzgar al modelo. */
-export type Pendiente = { regla: ReglaFija; pregunta: string; evidencias: Cita[] }
+export type Pendiente = {
+  regla: ReglaFija
+  pregunta: string
+  evidencias: Cita[]
+  /** Lo que no calza, dicho por el código: si el modelo no da por cumplida la regla, es su descripción. */
+  problema?: string
+}
 
 export type ResultadoDeReglas = {
   hallazgos: Hallazgo[]
@@ -117,7 +124,14 @@ export function aplicarReglasFijas(entrada: Entrada): ResultadoDeReglas {
     regla: ReglaFija,
     pregunta: string,
     datos: (Encontrado | null | undefined)[],
-  ) => pendientes.push({ regla, pregunta, evidencias: datos.flatMap((d) => d?.cita ?? []) })
+    problema?: string | null,
+  ) =>
+    pendientes.push({
+      regla,
+      pregunta,
+      evidencias: datos.flatMap((d) => d?.cita ?? []),
+      ...(problema && { problema }),
+    })
 
   revisarPapeles()
   if (!contrato) {
@@ -322,7 +336,7 @@ export function aplicarReglasFijas(entrada: Entrada): ResultadoDeReglas {
     } else if (monto < SUELDO_MINIMO) {
       preguntar(
         'sueldo_minimo',
-        `El sueldo escrito es $${monto.toLocaleString('es-CL')}, menos que el mínimo mensual de $${SUELDO_MINIMO.toLocaleString('es-CL')}. ¿Es el sueldo base mensual y la jornada pasa de 30 horas semanales? Si lo es, no apto. Si la jornada es de 30 horas o menos, se compara en proporción y queda observado. Si es por día o a trato, observado.`,
+        `El sueldo escrito es $${monto.toLocaleString('es-CL')}, menos que el mínimo mensual de $${SUELDO_MINIMO.toLocaleString('es-CL')}. ¿Es el sueldo base mensual y la jornada pasa de 30 horas semanales? Si lo es, no apto. Con 30 horas o menos se compara en proporción y queda observado. Si es por día o a trato, observado y se revisa al cierre del mes.`,
         [sueldo, vigente('jornada')],
       )
     }
@@ -340,10 +354,17 @@ export function aplicarReglasFijas(entrada: Entrada): ResultadoDeReglas {
     const horas = horasSemanales(jornada.cita.texto, pactada)
     const cabe = !horario || cabeEn(pactada, leerHorario(horario.cita.texto))
     if (pactada.completo && cabe && horas <= HORAS_SEMANALES_MAXIMAS) return
+    const { fuera, exceso } = problemaDeJornada(jornada.cita.texto, horario?.cita.texto ?? null)
+    const noCalza = [fuera, exceso].filter(Boolean).join(' ')
+    // Si el modelo encuentra la autorización, la da por cumplida y esta frase no se usa.
+    // Una frase por problema: cada una se ve como un punto de la lista.
+    const sinAutorizacion = fuera?.replace(/\.$/, ', sin autorización escrita del administrador de obra.')
+    const problema = [sinAutorizacion, exceso].filter(Boolean).join(' ')
     preguntar(
       'jornada_en_horario',
-      `¿La jornada queda dentro del horario de la obra y no pasa de ${HORAS_SEMANALES_MAXIMAS} horas semanales, sin contar la colación? Si una parte queda fuera, solo cumple con autorización escrita del administrador de obra; si no, observado.`,
+      `¿La jornada queda dentro del horario de la obra y no pasa de ${HORAS_SEMANALES_MAXIMAS} horas semanales, sin contar la colación? Si una parte queda fuera, solo cumple con autorización escrita del administrador de obra; si no, observado.${noCalza ? ` Lo que no calza: ${noCalza}` : ''}`,
       [jornada, horario],
+      problema,
     )
   }
 
@@ -356,7 +377,7 @@ export function aplicarReglasFijas(entrada: Entrada): ResultadoDeReglas {
     observar(
       'edad_minima',
       'no_apto',
-      'No cumple la edad mínima para la faena. No se arregla con un anexo.',
+      'Es menor de 18 años: los trabajos de construcción están prohibidos a menores de 18 (Decreto 1 de 2021). No se arregla con un anexo.',
       [{ clase: 'ausencia', documentoId, falta: 'Edad mínima para la faena' }],
       null,
     )

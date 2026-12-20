@@ -1,17 +1,24 @@
+import { diasJustificados, justificadas } from '../lib/ausencias'
 import { db } from '../lib/db'
 import {
   cruzarMes,
+  diasDeTrabajo,
   fechaEnChile,
   limiteDelMes,
   mesAnterior,
+  mismoNombre,
+  nombreDelMes,
   pesos,
+  sumarDias,
   type HallazgoDelMes,
   type ReglaDelMes,
   type Retencion,
 } from '../lib/reglas'
 import type { Evento as FilaDeEvento } from '../prisma/generated/client'
+import { calendarioOSupuesto } from './calendario'
 import { alcanceDe, type Contexto } from './contexto'
 import { fichaMensual } from './lecturas'
+import { riesgoDelMes } from './riesgo'
 
 const TIPOS_DEL_CIERRE = ['planilla_cotizaciones', 'planilla_pago', 'otro'] as const
 
@@ -101,6 +108,79 @@ async function diasTrabajados({ marco }: Contexto, periodo: string) {
   return [...porPersona.values()]
 }
 
+/** Cuántos días de trabajo del mes tiene justificados cada persona, y si fueron todos. */
+export async function ausentesDelMes(contratoMarcoId: string, periodo: string) {
+  const primero = `${periodo}-01`
+  const ultimo = sumarDias(`${sumarDias(primero, 31).slice(0, 7)}-01`, -1)
+  const ausencias = (await justificadas({ contratoMarcoId })).filter((a) => a.desde <= ultimo && a.hasta >= primero)
+  if (ausencias.length === 0) return []
+  const dias = diasDeTrabajo(primero, ultimo, await calendarioOSupuesto(contratoMarcoId))
+  return [...new Set(ausencias.map((a) => a.asignacionId))].flatMap((asignacionId) => {
+    const suyos = diasJustificados(ausencias, asignacionId, dias).length
+    return suyos > 0 ? [{ asignacionId, todoElMes: suyos === dias.length }] : []
+  })
+}
+
+/** Quienes tienen justificados todos los días del mes en que la obra abrió para su empresa. */
+async function ausentesTodoElMes(contratoMarcoId: string, periodo: string) {
+  const ids = (await ausentesDelMes(contratoMarcoId, periodo)).filter((a) => a.todoElMes).map((a) => a.asignacionId)
+  const asignaciones = await db.asignacion.findMany({ where: { id: { in: ids } }, include: { trabajador: true } })
+  return asignaciones.map(({ id, trabajador }) => ({ asignacionId: id, nombre: trabajador.nombre, rut: trabajador.rut ?? '' }))
+}
+
+/**
+ * Una licencia puede llegar cuando el mes ya se cruzó. Si ahora la persona tiene todo el mes
+ * justificado, la pregunta de por qué estaba cotizada sin marcar queda aclarada. Devuelve los meses en que
+ * se aclaró algo.
+ */
+export async function aclararCotizado(ausencia: { asignacionId: string; contratoMarcoId: string }): Promise<string[]> {
+  const aclarados = new Set<string>()
+  const { asignacionId, contratoMarcoId } = ausencia
+  const abiertos = await db.hallazgo.findMany({
+    where: { contratoMarcoId, cruce: 'practica_pago', regla: 'cotizado_sin_asistencia', estado: 'abierto' },
+    include: { evento: true },
+  })
+  for (const { id, descripcion, evento } of abiertos) {
+    const periodo = periodoDe(evento)
+    if (!periodo) continue
+    const persona = (await ausentesTodoElMes(contratoMarcoId, periodo)).find((p) => p.asignacionId === asignacionId)
+    if (!persona || !mismoNombre(persona.nombre, descripcion.split(' aparece en la planilla')[0]!)) continue
+    await db.hallazgo.update({ where: { id }, data: { estado: 'resuelto', resueltoEn: new Date() } })
+    aclarados.add(periodo)
+  }
+  return [...aclarados]
+}
+
+const SIN_EL_PAPEL = ['falta_f30_1', 'falta_planilla', 'papel_no_corresponde']
+
+/** Los papeles obligatorios del mes que no han llegado o no sirven. null si acaban de llegar y falta revisarlos. */
+export async function papelesPendientes(contratoMarcoId: string, periodo: string): Promise<string[] | null> {
+  const [enCola, papeles, observados] = await Promise.all([
+    db.evento.count({
+      where: {
+        tipo: 'cierre_de_mes_recibido',
+        estado: { in: ['pendiente', 'en_proceso'] },
+        AND: [
+          { datos: { path: ['contratoMarcoId'], equals: contratoMarcoId } },
+          { datos: { path: ['periodo'], equals: periodo } },
+        ],
+      },
+    }),
+    db.documento.count({
+      where: { contratoMarcoId, asignacionId: null, tipo: { in: [...TIPOS_DEL_CIERRE] }, fecha: primerDia(periodo) },
+    }),
+    db.hallazgo.findMany({
+      where: { contratoMarcoId, cruce: 'practica_pago', estado: 'abierto', regla: { in: SIN_EL_PAPEL } },
+      include: { evento: true },
+      orderBy: { creadoEn: 'asc' },
+    }),
+  ])
+  if (enCola > 0) return null
+  const mes = nombreDelMes(periodo)
+  if (papeles === 0) return [`Falta el certificado F30-1 de ${mes}.`, `Falta la planilla de cotizaciones de ${mes}.`]
+  return observados.filter((h) => periodoDe(h.evento) === periodo).map((h) => h.descripcion)
+}
+
 async function evaluarMes(contexto: Contexto, periodo: string) {
   const { marco } = contexto
   const documentos = await db.documento.findMany({
@@ -112,15 +192,17 @@ async function evaluarMes(contexto: Contexto, periodo: string) {
     },
     orderBy: { creadoEn: 'asc' },
   })
-  const [papeles, trabajados] = await Promise.all([
+  const [papeles, trabajados, ausentes] = await Promise.all([
     Promise.all(documentos.map(async (d) => ({ documentoId: d.id, ficha: await fichaMensual(d) }))),
     diasTrabajados(contexto, periodo),
+    ausentesTodoElMes(marco.id, periodo),
   ])
   return cruzarMes({
     periodo,
     contratista: { nombre: marco.contratista.razonSocial, rut: marco.contratista.rut },
     obra: marco.obra.nombre,
     trabajados,
+    ausentes,
     papeles,
   })
 }
@@ -164,6 +246,7 @@ export async function cerrarMes(contexto: Contexto, periodo: string, hoy: string
   const yaAvisada = porPlazo && pendiente !== null && pendiente.eventoId !== evento.id
   if (vencido && retencion && !decidida && !yaAvisada) {
     contexto.retencion = { ...retencion, propuestaId: pendiente?.id ?? null }
+    contexto.riesgo = await riesgoDelMes({ contratoMarcoId: marco.id, periodo, deuda: retencion.monto, hoy })
     contexto.porAvisar.add('mandante')
   }
   return { cierres, hallazgos, vencido, pendiente: pendiente !== null }

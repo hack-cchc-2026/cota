@@ -249,6 +249,8 @@ function resumenDePersona(fila: Fila, trabajador: string | null): string {
       return `Pidió revisar una desvinculación antes de firmar nada${de}.`;
     case "pedir_parte":
       return "Pidió el parte de la mañana.";
+    case "adelantar_un_dia":
+      return "Adelantó un día en los casos abiertos. Demostración: los plazos se simulan.";
     case "pedir_resumen_semanal":
       return "Pidió el resumen de la semana del agente.";
     case "aprobar_caso":
@@ -388,7 +390,7 @@ export function UltimoDelAgente({ hechos, className }: { hechos: Hecho[]; classN
             <Marca className="size-4 self-center text-primario" />
             Lo último que hizo el agente
           </h2>
-          <Link href="/agente" className={`${enlace} text-13`}>
+          <Link href="/agente" className={`${enlace} inline-block py-1.5 text-13`}>
             Ver todo lo que hizo
           </Link>
         </div>

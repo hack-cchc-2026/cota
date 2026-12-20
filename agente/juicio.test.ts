@@ -68,3 +68,23 @@ test('los hallazgos del código entran aunque el modelo no los mencione', () => 
   const reglas = reunirHallazgos([juicio({ conclusion: 'cumple' })], fijas).map((h) => h.regla)
   assert.deepEqual(reglas, ['firmas_presentes'])
 })
+
+test('un hallazgo que empieza por lo que cumple se pide de nuevo', () => {
+  assert.equal(
+    problemas(juicio({ descripcion: 'El plazo cumple con el contrato marco. No dice fecha de término.' })),
+    1,
+  )
+})
+
+test('si el código sabe qué no calza, esa frase es la descripción del hallazgo', () => {
+  const problema = 'El sábado de 9:00 a 13:00 queda fuera del horario de la obra. No hay autorización escrita del administrador de obra.'
+  const conProblema: ResultadoDeReglas = {
+    ...fijas,
+    pendientes: [{ regla: 'fechas_en_plazo', pregunta: '¿Cabe?', evidencias: [], problema }],
+  }
+  const escrita = 'De lunes a viernes la jornada cae dentro del horario. El sábado queda fuera.'
+  assert.equal(problemasDe([juicio({ descripcion: escrita })], conProblema, fichas).length, 0)
+  const [, delModelo] = reunirHallazgos([juicio({ descripcion: escrita })], conProblema)
+  assert.equal(delModelo!.descripcion, problema)
+  assert.equal(reunirHallazgos([juicio({ conclusion: 'cumple' })], conProblema).length, 1)
+})

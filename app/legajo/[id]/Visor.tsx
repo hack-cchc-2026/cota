@@ -1,8 +1,11 @@
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Printer } from "lucide-react";
 import { partir } from "@/app/_ui/citas";
 import { cx } from "@/app/_ui/estilos";
 import { Marcado, type Tono } from "@/app/_ui/Marcado";
+import { SE_IMPRIME } from "@/app/_ui/hoja";
 import { Pildoras, type Pildora } from "@/app/_ui/Pildoras";
+import { porQueNoSeAbre } from "@/lib/permisos/archivos";
+import { sesionActual } from "@/lib/sesion";
 import type { Documento } from "@/prisma/generated/client";
 import { textoDe, type Cita } from "./datos";
 
@@ -34,7 +37,10 @@ export async function Visor({
   observadas?: Observada[];
   titulo?: string;
 }) {
-  const texto = await textoDe(documento);
+  // Algunos papeles traen datos que quien mira no necesita: ve la conclusión, no el archivo.
+  const sesion = await sesionActual();
+  const cerrado = sesion ? porQueNoSeAbre(sesion.quien, documento) : null;
+  const texto = cerrado ? null : await textoDe(documento);
   // Si lo elegido cae dentro de algo observado, se destaca esa marca en vez de poner otra encima.
   const sobre = cita ? observadas.find((observada) => observada.clave === cita.clave || seCruzan(observada.texto, cita.texto)) : null;
   const marcas: { clave: string; texto: string; tono: Tono; regla?: string }[] = [
@@ -49,6 +55,8 @@ export async function Visor({
   const sinMarcar = observadas.filter(({ clave }) => !puestas.includes(clave));
   const tonos = (["mal", "ojo"] as const).filter((tono) => observadas.some((observada) => observada.tono === tono));
   const direccion = `/documentos/${documento.id}`;
+  // Un contrato o un anexo en texto se puede imprimir para firmarlo en papel.
+  const imprimible = texto !== null && (SE_IMPRIME as readonly string[]).includes(documento.tipo);
 
   return (
     <div className="flex flex-col rounded-bloque border border-borde bg-superficie p-3 @xl:p-4 @4xl:max-h-[calc(100dvh-3rem)]">
@@ -56,14 +64,28 @@ export async function Visor({
         <h2 className="text-16 font-medium">
           {titulo} {pestanas.length > 1 && <span className="text-13 font-normal text-texto-tenue tabular-nums">{pestanas.length}</span>}
         </h2>
-        <a
-          href={direccion}
-          target="_blank"
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2 text-13 text-texto-suave hover:text-texto"
-        >
-          <ExternalLink size={16} strokeWidth={1.75} aria-hidden />
-          Abrir aparte
-        </a>
+        <div className="flex shrink-0 items-center gap-1">
+          {imprimible && (
+            <a
+              href={`${direccion}/imprimir?abrir=1`}
+              target="_blank"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full px-2 max-md:h-10 text-13 text-texto-suave hover:text-texto"
+            >
+              <Printer size={16} strokeWidth={1.75} aria-hidden />
+              Imprimir
+            </a>
+          )}
+          {!cerrado && (
+            <a
+              href={direccion}
+              target="_blank"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full px-2 max-md:h-10 text-13 text-texto-suave hover:text-texto"
+            >
+              <ExternalLink size={16} strokeWidth={1.75} aria-hidden />
+              Abrir aparte
+            </a>
+          )}
+        </div>
       </div>
       <div className="mt-1">
         <Pildoras rotulo={titulo} forma="archivo" activa={documento.id} opciones={pestanas} />
@@ -125,6 +147,8 @@ export async function Visor({
               ),
             )}
           </div>
+        ) : cerrado ? (
+          <p className="px-6 py-7 text-15 text-texto-suave">{cerrado}</p>
         ) : documento.mime?.startsWith("image/") ? (
           <img src={direccion} alt={documento.nombre} className="w-full object-contain" />
         ) : documento.mime === "application/pdf" ? (

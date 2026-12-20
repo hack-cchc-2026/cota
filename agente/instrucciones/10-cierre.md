@@ -18,7 +18,7 @@ Carpeta del trabajador, punto por punto:
 - [ ] Documento de salida según el caso: renuncia, carta de aviso con su comprobante,
       anexo de traslado o vencimiento del plazo.
 - [ ] Finiquito firmado y **ratificado ante ministro de fe**, si hubo despido o renuncia.
-- [ ] **Cotizaciones pagadas hasta su último día** de trabajo.
+- [ ] **Cotizaciones pagadas** de todo el período en la obra.
 - [ ] Sin observaciones abiertas.
 
 Cierre del contratista:
@@ -43,7 +43,7 @@ de garantía sin el finiquito ratificado y las cotizaciones al día.
 |---|---|---|---|
 | Falta un papel para cerrar una carpeta | Manda la lista exacta de lo que falta, por trabajador | Contratista | Recordatorio a las 24 horas; a las 48, al administrador de obra |
 | El trabajador reclamó días que no calzan | No cierra. Lo pasa a una persona | Administrativo de obra | Recordatorio a las 24 horas; a las 48, al administrador de obra |
-| Falta el finiquito ratificado o hay cotizaciones sin pagar | No cierra. Recomienda retener el monto correspondiente del estado de pago o de la retención de garantía | Administrador de obra | El mismo día |
+| Falta el finiquito ratificado o hay cotizaciones sin pagar | No cierra. Propone retener el monto que consta en los papeles, del estado de pago; la retención de garantía sigue la cláusula quinta, número 5 | Administrador de obra | El mismo día |
 | El contratista pide su último pago con carpetas abiertas | Avisa cuántas faltan y cuáles. Puede proponer una retención | Administrador de obra | El mismo día |
 
 ## Qué nunca hace

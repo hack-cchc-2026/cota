@@ -3,6 +3,7 @@ import { areaDeTexto, boton, cx, enlace, rotulo } from "./estilos";
 import { conMayuscula, diaCorto } from "./formato";
 import { deMediacion, propuestaEnUnaLinea } from "./mediacion";
 import { enPuntos } from "./parte";
+import type { PasoDelRecorrido } from "./recorrido";
 
 /**
  * Un caso tal como lo muestra la pantalla: algo que el agente encontró y de lo que se hace cargo.
@@ -23,6 +24,9 @@ export type Caso = {
    * lo que respondió una persona se marca para que se lea el ida y vuelta.
    */
   pasos: { cuando: Date; texto: string; dePersona?: boolean }[];
+  /** Las etapas por las que el agente lleva el caso hasta cerrarlo, con la actual marcada. */
+  recorrido?: PasoDelRecorrido[];
+  cerrado?: boolean;
   /** Lo que propone y espera una decisión. Sin propuesta, el caso no le pide nada a quien mira. */
   propuesta: {
     texto: string;
@@ -78,6 +82,27 @@ function DePersona({ texto }: { texto: string }) {
   );
 }
 
+const TRAMO = { hecha: "bg-bien", actual: "bg-primario", pendiente: "bg-borde" } as const;
+
+/** Las etapas del caso en una línea: lo hecho en verde con su fecha, lo actual en azul, lo que falta apagado. */
+export function Recorrido({ recorrido, className }: { recorrido: PasoDelRecorrido[]; className?: string }) {
+  return (
+    <ol aria-label="Recorrido del caso" className={cx("grid grid-cols-4 gap-x-1.5 gap-y-3 @3xl:grid-flow-col @3xl:auto-cols-fr @3xl:grid-cols-none", className)}>
+      {recorrido.map((paso) => (
+        <li key={paso.etapa} aria-current={paso.estado === "actual" ? "step" : undefined} className="min-w-0">
+          <span aria-hidden className={cx("block h-1 rounded-full", TRAMO[paso.estado])} />
+          <span className={cx("mt-1.5 block text-13 leading-tight text-pretty", paso.estado === "pendiente" ? "text-texto-tenue" : "font-medium text-texto")}>
+            {paso.nombre}
+          </span>
+          <span className="block text-13 text-texto-tenue tabular-nums">
+            {paso.cuando ? diaCorto(paso.cuando) : paso.estado === "actual" ? "ahora" : "\u00a0"}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** Un caso cerrado en una fila: qué pasa y qué espera, para abrirlo. */
 export function FilaDeCaso({ caso, href }: { caso: Caso; href: string }) {
   return (
@@ -121,7 +146,7 @@ export function TarjetaDeCaso({
   const huboRespuestas = caso.pasos.some(({ dePersona }) => dePersona);
   const otraParte = caso.propuesta?.otraParte ?? "la otra parte";
   return (
-    <article aria-labelledby={`caso-${caso.id}`} className={cx(TARJETA, BARRA[caso.tono], "@container")}>
+    <article aria-labelledby={`caso-${caso.id}`} className={cx(TARJETA, BARRA[caso.tono], "@container pb-5")}>
       <header className="px-5 pt-4">
         <Sello caso={caso} />
         <h2 id={`caso-${caso.id}`} className="mt-2 text-22 font-medium text-balance">
@@ -141,6 +166,12 @@ export function TarjetaDeCaso({
           </div>
         ) : (
           <p className="mt-1 max-w-[72ch] text-texto-suave">{caso.detalle}</p>
+        )}
+        {caso.recorrido && <Recorrido recorrido={caso.recorrido} className="mt-4" />}
+        {!caso.cerrado && (
+          <p className="mt-3 max-w-[72ch] rounded-fila border border-borde px-3.5 py-2.5 text-15">
+            <span className="font-medium">{caso.propuesta?.decide ? "Si no respondes:" : "Si nadie responde:"}</span> {caso.siNoRespondes}
+          </p>
         )}
       </header>
 
@@ -191,10 +222,10 @@ export function TarjetaDeCaso({
             </div>
           )}
           {primero && (
-            <p className="mt-1 text-15">
+            <p className="mt-2 text-15">
+              Te preparé {caso.documentos.length === 1 ? "este documento" : "estos documentos"} para que quedes en orden:{" "}
               <Link href={verDocumento(primero.id)} scroll={false} className={enlace}>
-                {caso.documentos.length === 1 ? `Leer «${primero.nombre}»` : `Leer los ${caso.documentos.length} documentos`}
-                {caso.propuesta.decide ? " antes de aprobar" : ""}
+                {caso.documentos.length === 1 ? `«${primero.nombre}»` : `ver los ${caso.documentos.length}`}
               </Link>
             </p>
           )}
@@ -254,9 +285,6 @@ export function TarjetaDeCaso({
         </details>
       )}
 
-      <p className="mt-4 border-t border-borde px-5 py-3 text-15 text-texto-suave">
-        <span className="font-medium text-texto">{caso.propuesta?.decide ? "Si no respondes:" : "Lo que sigue:"}</span> {caso.siNoRespondes}
-      </p>
     </article>
   );
 }

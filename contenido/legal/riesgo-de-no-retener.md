@@ -1,7 +1,7 @@
 # Riesgo de no retener
 
 Qué arriesga la constructora si paga el estado de pago completo y el contratista no les paga a sus
-trabajadores. La pantalla es `/riesgo`; la cuenta está en `lib/reglas/riesgo.ts` y es código, sin
+trabajadores. La pantalla es `/riesgo`; la cuenta está en `lib/reglas/no-retener.ts` y es código, sin
 modelo. **Es una estimación para decidir, no una predicción ni una asesoría legal.**
 
 ## La idea en simple

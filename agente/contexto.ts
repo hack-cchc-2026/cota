@@ -2,9 +2,9 @@ import { db } from '../lib/db'
 import { alcance } from '../lib/permisos'
 import type { PendienteDelDia, Retencion } from '../lib/reglas'
 import type { Evento } from '../lib/tipos'
+import { ErrorDeHerramienta } from './error'
 
-/** Un error que el modelo puede corregir: se le devuelve como resultado de la herramienta. */
-export class ErrorDeHerramienta extends Error {}
+export { ErrorDeHerramienta }
 
 /** Lo que puede ver el agente: solo lo de la parte por la que actúa, en la obra del evento. */
 export function alcanceDe({ porCuentaDe, obraId }: Evento) {
@@ -36,6 +36,8 @@ export async function abrirContexto(evento: Evento, contratoMarcoId: string) {
     /** La retención que hay que proponer por un mes que no calza. El cálculo es del código. */
     retencion: null as (Retencion & { propuestaId: string | null }) | null,
     retencionPropuesta: false,
+    /** Lo que arriesga el mandante por ese mes. Lo escribe el código y va solo en su aviso. */
+    riesgo: null as string | null,
     /** Documentos que no se pudieron leer en esta ejecución. */
     ilegibles: new Set<string>(),
   }

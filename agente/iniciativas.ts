@@ -1,8 +1,11 @@
+import { justificadas } from '../lib/ausencias'
 import { db } from '../lib/db'
 import type { EventoNuevo } from '../lib/eventos'
 import {
+  cubre,
   fechaEnChile,
   fechaLarga,
+  hastaCuandoFalta,
   horaEnChile,
   limiteDelMes,
   mesAnterior,
@@ -10,12 +13,14 @@ import {
   novedadesDesde,
   recordarMesDesde,
   siguienteHabil,
+  sumarDias,
   type Novedad,
 } from '../lib/reglas'
 import { enviar, type PlazoVencido } from './avisos'
-import { calendarioDe, hayAsistencia, hayFicha, marcosQueTrabajan, obrasConGente } from './calendario'
+import { calendarioDe, calendarioOSupuesto, hayAsistencia, hayFicha, marcosQueTrabajan, obrasConGente } from './calendario'
 import { alcanceDe, type Contexto } from './contexto'
 import { comoFecha } from './dia'
+import { ausentesDelMes, papelesPendientes } from './mes'
 
 // Lo que el agente hace por su cuenta según agente/instrucciones/14-iniciativas.md, además de lo que
 // ya revisa reloj.ts. Todo se decide y se escribe en código: son avisos con datos contados.
@@ -76,7 +81,10 @@ async function llegaronPapelesDelMes(contratoMarcoId: string, periodo: string): 
   return papeles + enCola > 0
 }
 
-/** Desde el día 5, o el hábil que sigue, a quien tuvo gente el mes anterior y no ha subido nada. */
+/**
+ * Desde el día 5, o el hábil que sigue, a quien tuvo gente el mes anterior y no ha subido nada. Cuenta
+ * también la que no marcó porque estaba con ausencia justificada: sigue siendo su gente.
+ */
 export async function recordatoriosDelMes(ahora: Date, obraId?: string): Promise<Vencido[]> {
   const hoy = fechaEnChile(ahora)
   const periodo = mesAnterior(hoy)
@@ -86,7 +94,8 @@ export async function recordatoriosDelMes(ahora: Date, obraId?: string): Promise
   const vencidos: Vencido[] = []
   for (const { id, obra } of marcos) {
     const marcas = await db.registroDia.count({ where: marcasDe(id, periodo, hoy.slice(0, 7)) })
-    if (marcas === 0 || (await llegaronPapelesDelMes(id, periodo))) continue
+    if (marcas === 0 && (await ausentesDelMes(id, periodo)).length === 0) continue
+    if (await llegaronPapelesDelMes(id, periodo)) continue
     vencidos.push({
       clave: `recordar_mes:${id}:${periodo}`,
       evento: { ...deLaObra(obra, hoy), plazo: 'papeles_del_mes', contratoMarcoId: id },
@@ -95,8 +104,66 @@ export async function recordatoriosDelMes(ahora: Date, obraId?: string): Promise
   return vencidos
 }
 
-export async function recordarPapelesDelMes({ marco }: Contexto, evento: PlazoVencido) {
+// Si el reloj estuvo detenido justo el día 11, todavía alcanza.
+export const DIAS_PARA_CERRAR = 7
+
+/**
+ * Pasó el día 10 y faltan papeles de un mes en que nadie marcó porque su gente estaba ausente. El cierre
+ * del mes no corre, porque no hay días que cruzar: se le avisa a la constructora y no se propone retener.
+ */
+export async function mesesSinPapeles(ahora: Date, obraId?: string): Promise<Vencido[]> {
+  const hoy = fechaEnChile(ahora)
+  const periodo = mesAnterior(hoy)
+  const limite = limiteDelMes(periodo)
+  if (horaDe(ahora) < RECORDAR_MES_A_LAS || siguienteHabil(hoy) !== hoy) return []
+  if (hoy <= limite || hoy > sumarDias(limite, DIAS_PARA_CERRAR)) return []
+  const marcos = await db.contratoMarco.findMany({ where: { obraId }, include: { obra: true } })
+  const vencidos: Vencido[] = []
+  for (const { id, obra } of marcos) {
+    const marcas = await db.registroDia.count({ where: marcasDe(id, periodo, hoy.slice(0, 7)) })
+    if (marcas > 0 || (await ausentesDelMes(id, periodo)).length === 0) continue
+    if (!(await papelesPendientes(id, periodo))?.length) continue
+    vencidos.push({
+      clave: `mes_sin_papeles:${id}:${periodo}`,
+      evento: { ...deLaObra(obra, hoy), plazo: 'papeles_del_mes', contratoMarcoId: id },
+    })
+  }
+  return vencidos
+}
+
+async function avisarMesSinPapeles({ marco }: Contexto, evento: PlazoVencido, periodo: string) {
+  const faltan = await papelesPendientes(marco.id, periodo)
+  // Llegaron mientras tanto.
+  if (!faltan?.length) return
+  const ausentes = await ausentesDelMes(marco.id, periodo)
+  const mes = nombreDelMes(periodo)
+  const gente = ausentes.length === 1 ? '1 persona suya tuvo' : `${ausentes.length} personas suyas tuvieron`
+  await enviar(evento, 'escalamiento', {
+    para: marco.obra.mandanteId,
+    contratoMarcoId: marco.id,
+    asunto: `${marco.contratista.razonSocial} no ha completado los papeles de ${mes}`,
+    texto: [
+      `El plazo venció el ${fechaLarga(limiteDelMes(periodo))} y en ${marco.obra.nombre} queda esto pendiente:`,
+      ...faltan.map((f) => `- ${f}`),
+      '',
+      `Ese mes nadie de ${marco.contratista.razonSocial} marcó asistencia y ${gente} una ausencia justificada, así que no propongo retener nada. Pídale que los suba para cerrar el mes.${
+        ausentes.every((a) => a.todoElMes) ? '' : ' Si alguien sí vino, falta cargar la asistencia de esos días.'
+      }`,
+    ].join('\n'),
+  })
+}
+
+const conMarcas = (personas: number) =>
+  personas === 1
+    ? 'marcó asistencia 1 persona suya: tiene que aparecer con sus días completos'
+    : `marcaron asistencia ${personas} personas suyas: tienen que aparecer todas, con sus días completos`
+const sinMarcas = (ausentes: number) =>
+  `no hay asistencia de su gente y ${ausentes === 1 ? '1 persona tuvo' : `${ausentes} personas tuvieron`} una ausencia justificada: suba los papeles igual, para cerrar el mes`
+
+export async function recordarPapelesDelMes(contexto: Contexto, evento: PlazoVencido) {
   const periodo = mesAnterior(evento.fecha)
+  if (evento.fecha > limiteDelMes(periodo)) return avisarMesSinPapeles(contexto, evento, periodo)
+  const { marco } = contexto
   // Llegaron mientras tanto.
   if (await llegaronPapelesDelMes(marco.id, periodo)) return
   const personas = await db.registroDia.groupBy({
@@ -104,10 +171,7 @@ export async function recordarPapelesDelMes({ marco }: Contexto, evento: PlazoVe
     where: marcasDe(marco.id, periodo, evento.fecha.slice(0, 7)),
   })
   const mes = nombreDelMes(periodo)
-  const gente =
-    personas.length === 1
-      ? 'marcó asistencia 1 persona suya: tiene que aparecer con sus días completos'
-      : `marcaron asistencia ${personas.length} personas suyas: tienen que aparecer todas, con sus días completos`
+  const gente = personas.length === 0 ? sinMarcas((await ausentesDelMes(marco.id, periodo)).length) : conMarcas(personas.length)
   await enviar(evento, 'recordatorio', {
     para: marco.contratistaId,
     contratoMarcoId: marco.id,
@@ -144,18 +208,29 @@ function seccion(titulo: string, lineas: string[]): string[] {
 }
 
 /** «Pinturas Soto: entraron 5 de 6 habilitados. No marcó Mario Rojas.» */
-async function quienesEntraron(marco: { id: string; contratista: { razonSocial: string } }, marcaron: Set<string>) {
+async function quienesEntraron(marco: { id: string; contratista: { razonSocial: string } }, marcaron: Set<string>, fecha: string) {
   const habilitados = await db.asignacion.findMany({
     where: { contratoMarcoId: marco.id, ingreso: 'aprobado' },
     include: { trabajador: true },
     orderBy: { trabajador: { nombre: 'asc' } },
   })
-  const ausentes = habilitados.filter((a) => !marcaron.has(a.id)).map((a) => a.trabajador.nombre)
-  const presentes = habilitados.length - ausentes.length
+  const faltaron = habilitados.filter((a) => !marcaron.has(a.id))
+  // De estas se dice que no venían y hasta cuándo, nunca por qué.
+  const todas = await justificadas({ asignacion: { contratoMarcoId: marco.id } })
+  const avisadas = todas.filter((a) => cubre(a, fecha))
+  const calendario = await calendarioOSupuesto(marco.id)
+  const conAviso = faltaron.flatMap((f) => {
+    const suya = avisadas.find((a) => a.asignacionId === f.id)
+    const suyas = todas.filter((a) => a.asignacionId === f.id)
+    return suya ? [`${f.trabajador.nombre} (hasta el ${fechaLarga(hastaCuandoFalta(suya, suyas, calendario))})`] : []
+  })
+  const ausentes = faltaron.filter((f) => !avisadas.some((a) => a.asignacionId === f.id)).map((a) => a.trabajador.nombre)
+  const presentes = habilitados.length - faltaron.length
   const base = `${marco.contratista.razonSocial}: ${presentes === 1 ? 'entró' : 'entraron'} ${presentes} de ${habilitados.length} ${habilitados.length === 1 ? 'habilitado' : 'habilitados'}.`
-  if (ausentes.length === 0) return base
-  if (ausentes.length > MAXIMO_POR_LISTA) return `${base} No marcaron ${ausentes.length} personas.`
-  return `${base} No ${ausentes.length === 1 ? 'marcó' : 'marcaron'} ${enLinea(ausentes)}.`
+  const justificados = conAviso.length > 0 ? ` Con ausencia justificada: ${enLinea(conAviso.slice(0, MAXIMO_POR_LISTA))}${conAviso.length > MAXIMO_POR_LISTA ? ` y ${conAviso.length - MAXIMO_POR_LISTA} más` : ''}.` : ''
+  if (ausentes.length === 0) return `${base}${justificados}`
+  if (ausentes.length > MAXIMO_POR_LISTA) return `${base} No marcaron ${ausentes.length} personas.${justificados}`
+  return `${base} No ${ausentes.length === 1 ? 'marcó' : 'marcaron'} ${enLinea(ausentes)}.${justificados}`
 }
 
 /** Lo que pasó en la portería: cuántos entraron y quién llegó y no pudo entrar en todo el día. */
@@ -209,7 +284,7 @@ export async function resumirElDia(evento: PlazoVencido) {
   const faltan = asistencia ? [] : [`La asistencia de hoy. ${segunPorteria}`]
   for (const marco of marcos) {
     if (!(await hayFicha(marco.id, fecha))) faltan.push(`La ficha de hoy de ${marco.contratista.razonSocial}.`)
-    if (asistencia) entraron.push(await quienesEntraron(marco, marcaron))
+    if (asistencia) entraron.push(await quienesEntraron(marco, marcaron, fecha))
   }
   const sinHabilitar = registros
     .filter((r) => r.asignacion?.ingreso !== 'aprobado')

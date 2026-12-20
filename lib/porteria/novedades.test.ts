@@ -17,7 +17,8 @@ const portero: Quien = { tipo: "usuario", usuarioId: "portero", rol: "portero", 
 const PRUEBA = "prueba-novedades";
 const ahora = new Date();
 const hace = (minutos: number) => new Date(ahora.getTime() - minutos * 60_000);
-const dia = new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago" }).format(ahora)}T00:00:00Z`);
+// Un día propio: los intentos se cuentan por día, y la base local tiene pruebas a mano de hoy.
+const dia = new Date("2000-01-03T00:00:00Z");
 const comun = { obraId: "torre-b", usuarioId: "portero", fecha: dia, via: "escrito", respuesta: "Prueba", pregunta: "Prueba" };
 const sergio = { asignacionId: "asignacion-10", contratistaId: "soto", nombre: "Sergio Valdés Orellana", rut: "11111111-1" };
 

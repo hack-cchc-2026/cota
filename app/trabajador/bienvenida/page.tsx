@@ -1,3 +1,4 @@
+import { BotonDeEnvio } from "@/app/_ui/BotonDeEnvio";
 import Link from "next/link";
 import { boton, enlace } from "@/app/_ui/estilos";
 import { momentoCorto } from "@/app/_ui/formato";
@@ -17,7 +18,7 @@ export default async function Bienvenida({ searchParams }: PageProps<"/trabajado
 
   return (
     <Marco sesion={sesion}>
-      <Link href="/trabajador" className={enlace}>
+      <Link href="/trabajador" className={`${enlace} inline-block py-2.5`}>
         Volver a mi carpeta
       </Link>
       <h1 className="mt-4 text-28 font-medium">Antes de empezar</h1>
@@ -46,7 +47,7 @@ export default async function Bienvenida({ searchParams }: PageProps<"/trabajado
             ) : (
               <div className="mt-4 flex flex-wrap gap-3">
                 <form action={aceptar.bind(null, tipo)}>
-                  <button className={boton("principal")}>{rotuloDeAceptar}</button>
+                  <BotonDeEnvio className={boton("principal")}>{rotuloDeAceptar}</BotonDeEnvio>
                 </form>
                 {tipo === "firma_electronica" && !enPapel && (
                   <form action={firmarEnPapel}>

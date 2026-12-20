@@ -68,7 +68,7 @@ export async function casosDe(quien: Quien, filtro: { cerrados?: boolean; asigna
           ? []
           : caso.pasos
               .filter((paso) => paso.soloPara === null || paso.soloPara === (quien.rol === "contratista" ? "contratista" : "mandante"))
-              .map((paso) => ({ en: paso.creadoEn, texto: paso.texto, actor: paso.actor })),
+              .map((paso) => ({ en: paso.creadoEn, texto: paso.texto, actor: paso.actor, clave: paso.clave })),
       abiertoEn: caso.abiertoEn,
       actualizadoEn: caso.actualizadoEn,
       cerradoEn: caso.cerradoEn,

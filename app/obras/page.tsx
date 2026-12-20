@@ -3,6 +3,8 @@ import { boton, cx, enlace } from "@/app/_ui/estilos";
 import { Marco } from "@/app/_ui/Marco";
 import { Encabezado, Vacio } from "@/app/_ui/Pagina";
 import { Tarjeta } from "@/app/_ui/Tarjeta";
+import { nombreDelMes, pesos } from "@/lib/reglas";
+import { montosEnRiesgo, NOTA_DE_RIESGO } from "@/lib/riesgo";
 import { semaforoDe, type Color } from "@/lib/semaforo";
 import { COLOR, cuantos, Luz, respaldo } from "./Semaforo";
 import { exigirUsuario } from "@/lib/sesion";
@@ -14,7 +16,7 @@ import { exigirUsuario } from "@/lib/sesion";
 export default async function Obras() {
   const sesion = await exigirUsuario("administrador_obra", "administrativo_obra", "contratista");
   const esContratista = sesion.quien.rol === "contratista";
-  const obras = await semaforoDe(sesion.quien);
+  const [obras, riesgos] = await Promise.all([semaforoDe(sesion.quien), montosEnRiesgo(sesion.quien)]);
   const contratistas = obras.flatMap((o) => o.contratistas);
   const en = (color: Color) => contratistas.filter((c) => c.color === color).length;
   const conteo = (["rojo", "amarillo", "verde"] as const)
@@ -79,10 +81,10 @@ export default async function Obras() {
                           </p>
                           <p className="mt-0.5 text-15 text-texto">{c.motivo}</p>
                           {c.motivos.length > 1 && (
-                            <ul className="mt-1 grid gap-0.5 text-13 text-texto-suave">
+                            <ul className="mt-1 grid text-15 text-texto-suave">
                               {c.motivos.slice(1).map((m) => (
                                 <li key={m.frase}>
-                                  <Link href={m.href} className={enlace}>
+                                  <Link href={m.href} className={cx(enlace, "inline-block py-1 max-md:py-2")}>
                                     {m.frase}
                                   </Link>
                                 </li>
@@ -90,6 +92,14 @@ export default async function Obras() {
                             </ul>
                           )}
                           <p className="mt-1 text-13 text-texto-tenue tabular-nums">{respaldo(c)}</p>
+                          {(riesgos[c.contratoMarcoId]?.monto ?? 0) > 0 && (
+                            <p className="mt-1 text-13 text-texto tabular-nums">
+                              Monto en riesgo estimado: <b>{pesos(riesgos[c.contratoMarcoId]!.monto)}</b>, por{" "}
+                              {cuantos(riesgos[c.contratoMarcoId]!.dias, "día sin cotizar", "días sin cotizar")} de{" "}
+                              {cuantos(riesgos[c.contratoMarcoId]!.trabajadores, "trabajador", "trabajadores")} en{" "}
+                              {nombreDelMes(riesgos[c.contratoMarcoId]!.periodo)}. <span className="text-texto-tenue">{NOTA_DE_RIESGO}</span>
+                            </p>
+                          )}
                         </div>
                         {c.motivos[0] && (
                           <Link href={c.motivos[0].href} className={cx(boton(c.color === "rojo" ? "principal" : "secundario", "chico"), "justify-self-start")}>

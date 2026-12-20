@@ -1,3 +1,4 @@
+import { BotonDeEnvio } from "@/app/_ui/BotonDeEnvio";
 import { notFound } from "next/navigation";
 import { areaDeTexto, boton, campo, cx, rotulo } from "@/app/_ui/estilos";
 import { conMayuscula } from "@/app/_ui/formato";
@@ -70,9 +71,9 @@ export default async function CierreDeMes({ searchParams }: PageProps<"/cierre">
                 <textarea name="motivo" rows={2} maxLength={600} className={areaDeTexto} />
               </label>
               <div className="flex flex-wrap gap-3 @2xl:col-span-2">
-                <button formAction={decidirSancion.bind(null, retencion.propuestaId, "aprobada")} className={boton("principal")}>
+                <BotonDeEnvio formAction={decidirSancion.bind(null, retencion.propuestaId, "aprobada")} className={boton("principal")}>
                   Aprobar la retención
-                </button>
+                </BotonDeEnvio>
                 <button formAction={decidirSancion.bind(null, retencion.propuestaId, "rechazada")} className={boton("secundario")}>
                   Rechazar
                 </button>

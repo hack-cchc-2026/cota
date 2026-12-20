@@ -1,3 +1,4 @@
+import { BotonDeEnvio } from "@/app/_ui/BotonDeEnvio";
 import Link from "next/link";
 import { boton, campo, enlace, rotulo } from "@/app/_ui/estilos";
 import { conMayuscula } from "@/app/_ui/formato";
@@ -17,7 +18,7 @@ export default async function MisDias({ searchParams }: PageProps<"/trabajador/d
 
   return (
     <Marco sesion={sesion}>
-      <Link href="/trabajador" className={enlace}>
+      <Link href="/trabajador" className={`${enlace} inline-block py-2.5`}>
         Volver a mi carpeta
       </Link>
       <h1 className="mt-4 text-28 font-medium">Mis días</h1>
@@ -57,10 +58,10 @@ export default async function MisDias({ searchParams }: PageProps<"/trabajador/d
               ) : (
                 <div className="mt-3 space-y-3">
                   <form action={responderDia.bind(null, dia.registroId, "confirmado")}>
-                    <button className={boton("principal")}>Está bien</button>
+                    <BotonDeEnvio className={boton("principal")}>Está bien</BotonDeEnvio>
                   </form>
                   <details>
-                    <summary className="cursor-pointer text-15 text-primario">No calza</summary>
+                    <summary className="cursor-pointer py-2.5 text-15 text-primario">No calza</summary>
                     <form action={responderDia.bind(null, dia.registroId, "no_calza")} className="mt-2 max-w-md space-y-3">
                       <label className={rotulo}>
                         Qué no calza
@@ -78,7 +79,7 @@ export default async function MisDias({ searchParams }: PageProps<"/trabajador/d
 
       {carpeta.contratado && (
         <details className="mt-7 max-w-md border-t border-borde pt-4">
-          <summary className="cursor-pointer text-primario">¿Trabajaste un día que no aparece aquí?</summary>
+          <summary className="cursor-pointer py-2.5 text-primario">¿Trabajaste un día que no aparece aquí?</summary>
           <form action={reclamarDiaFaltante} className="mt-3 space-y-3">
             <label className={rotulo}>
               Qué día
@@ -89,7 +90,7 @@ export default async function MisDias({ searchParams }: PageProps<"/trabajador/d
               <input name="comentario" required minLength={5} maxLength={500} className={campo} />
             </label>
             <button className={boton("secundario")}>Avisar a la constructora</button>
-            <p className="text-13 text-texto-suave">Le llega a la constructora, no a tu empleador. Te queda la constancia en tu carpeta.</p>
+            <p className="text-13 text-texto-suave">Le llega a la constructora, no a tu empleador. Puedes ver tu aviso en tu carpeta.</p>
           </form>
         </details>
       )}

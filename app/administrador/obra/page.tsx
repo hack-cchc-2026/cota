@@ -51,7 +51,7 @@ export default async function CrearObra({ searchParams }: PageProps<"/administra
                   {paso.hecho ? (
                     paso.nombre
                   ) : (
-                    <Link href={paso.href} className={enlace}>
+                    <Link href={paso.href} className={`${enlace} inline-block py-1 max-md:py-2`}>
                       {paso.nombre}
                     </Link>
                   )}

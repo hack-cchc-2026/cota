@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BotonDeEnvio } from "@/app/_ui/BotonDeEnvio";
 import Link from "next/link";
 import { areaDeTexto, boton, cx, enlace, rotulo } from "@/app/_ui/estilos";
 import { conMayuscula, fechaCorta, momentoCorto, nombreDeCampo, valorLegible } from "@/app/_ui/formato";
@@ -112,7 +113,7 @@ export function EstadoDelContrato({ marco, quien, children }: { marco: ReglasDel
         {children}
         {puedeConfirmar ? (
           <form action={confirmarReglas.bind(null, marco.id)}>
-            <button className={boton("principal", "grande")}>Confirmar que están bien leídas</button>
+            <BotonDeEnvio className={boton("principal", "grande")}>Confirmar que están bien leídas</BotonDeEnvio>
           </form>
         ) : (
           quien.rol === "administrador_obra" &&

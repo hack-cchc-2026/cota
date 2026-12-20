@@ -27,7 +27,7 @@ obra y con lo que pasa cada día, y avisa con evidencia.
 
 ## Cuatro momentos del chat
 
-El chat no es para preguntarle cosas al agente: es donde el agente avisa primero. Se
+El chat es primero donde el agente avisa; además responde cuando le preguntan. Se
 muestran sobre los pasos de arriba, sin alargar la demo.
 
 | Momento | Dentro del paso | Qué aparece en el chat |
@@ -50,7 +50,63 @@ la alerta de mensajes nuevos: se toca «Llega en 5 s», se cambia a otra pestañ
 espera; la pestaña de la obra pasa a decir «(3) Mensajes nuevos» con un punto rojo.
 
 Al mostrarla se dice en voz alta que es una maqueta con mensajes simulados; la pantalla
-también lo dice. El CLAUDE.md pone el chat como lo primero que se sacrifica.
+también lo dice. El chat real ya está en la página: la maqueta queda solo como respaldo.
+
+## Recorrido completo en la página desplegada
+
+Lo que se puede mostrar en vivo, en este orden, con los datos inventados de la demo.
+Página: la dirección pública que tiene el equipo. No se escribe en este archivo: el repositorio
+es público y la entrada de demostración no pide contraseña. Se entra en `/entrar`, eligiendo a
+la persona de la lista.
+
+| Quién | Para qué se usa en la demo |
+|---|---|
+| Rodrigo Ibáñez Morales, administrador de obra | Semáforo, monto en riesgo, reporte, hoja del código de fiscalización |
+| Marcela Pizarro Núñez, administrativo de obra | Aprobar ingresos, chat con el contratista |
+| Luis Soto Bravo, contratista de Pinturas Soto | Subir la carpeta de trabajadores, chat |
+| Andrés Molina Rivas, contratista de Enfierradura Maipo | Mostrar que no ve nada de Pinturas Soto |
+
+Conviene tener dos ventanas: una con Rodrigo y otra, privada, con Luis Soto.
+
+| Paso | Qué se hace | Qué se ve | Qué se dice |
+|---|---|---|---|
+| 1 | Rodrigo abre «Todas las obras» | El semáforo: Pinturas Soto en rojo, con «en regla», el porcentaje y el **monto en riesgo estimado** | «Antes de pagar, sé cuánto arriesgo con cada contratista. Es una estimación de cotizaciones impagas, por confirmar con el abogado y Previred.» |
+| 2 | Rodrigo mira el chat, a la derecha | Una pestaña por contratista, con el color del semáforo; primero las rojas | «El chat está siempre abierto. Los avisos del agente son lo principal; las personas conversan encima.» |
+| 3 | Rodrigo toca la pregunta rápida «¿Qué falta para el estado de pago?» | El agente responde en unos segundos: falta el F30-1 y las cotizaciones de noviembre, y una persona tiene días sin cotizar | «Responde con lo que consta de ese contratista. No inventa ni aprueba nada.» |
+| 4 | Luis Soto escribe «Mañana entran 2 trabajadores nuevos» | Una «Sugerencia del agente»: sin contrato revisado ni ingreso aprobado no pueden entrar | «Nadie le preguntó. Habla solo cuando lo escrito toca algo que él revisa.» |
+| 5 | Luis Soto escribe «Buenos días, llegó la pintura» | Nada | «Y cuando no le afecta, calla.» |
+| 6 | Luis Soto toca «+» en el chat | El cuadro que explica cómo subir papeles | «El contratista no carga trabajador por trabajador.» |
+| 7 | Luis Soto elige `contenido/obra/carpeta-ejemplo.zip` | Su mensaje, el del agente («la estoy leyendo») y el enlace «Ver el avance y confirmar» | «El agente lee cada papel y lo asigna a su persona.» |
+| 8 | Luis Soto abre el enlace, agrega a los tres y confirma | Felipe Carvajal apto, Ignacio Salazar observado (falta la entrega de EPP), Bastián Orellana no apto (contrato de otra obra) | «Tres personas, tres resultados, cada uno con su razón. No crea a nadie sin que el contratista confirme.» |
+| 9 | Se vuelve al chat | «Revisión del agente» con el veredicto de cada uno, sin montos. Rodrigo lo ve en la pestaña de Pinturas Soto | «La constructora se entera en el mismo chat.» |
+| 10 | Opcional: subir `Legajo completo en un solo PDF - Felipe Carvajal Mora.pdf` | El agente separa el PDF en cuatro documentos, uno por papel | «Así escanean en la obra: todo junto. El agente lo separa solo.» |
+| 11 | Rodrigo: «Fiscalización» → Torre B → «Código para la DT» | La hoja con el código y el QR | «Esto queda impreso en la oficina de la obra.» |
+| 12 | En una ventana sin sesión: `/fiscalizacion`, con el código de la hoja y el RUT `77.153.294-2` | La carpeta de Pinturas Soto: ficha, buscador, historial y descargas en PDF | «El inspector entra sin llamar a nadie. Solo con el RUT no entra.» |
+| 13 | Se vuelve a la ventana de Rodrigo | En el chat, «Ingreso de fiscalización DT a las HH:MM» | «Es un aviso, no un permiso. Queda registrado qué vio y qué descargó.» |
+| 14 | Rodrigo abre «Reporte del mes» | Una página para imprimir, por obra y contratista | «Y esto es lo que el mandante se lleva a fin de mes.» |
+
+**Datos para tener a mano**
+
+- Código de fiscalización de Edificio Torre B: se lee en la hoja «Código para la DT» justo
+  antes de la demo. No se escribe en este archivo: el repositorio es público y el código abre
+  la carpeta de la obra.
+- RUT de Pinturas Soto: `77.153.294-2`. RUT de Enfierradura Maipo: `77.264.518-K`.
+- Carpeta de ejemplo: `contenido/obra/carpeta-ejemplo.zip` (tres trabajadores, once
+  archivos). Felipe Carvajal Mora `16.482.915-4`, Ignacio Salazar Peña `17.935.624-4`,
+  Bastián Orellana Fuentes `18.274.639-8`.
+- El ingreso de fiscalización se frena con cinco intentos fallidos en quince minutos desde
+  la misma conexión: en la demo se muestra **una sola** falla a propósito.
+
+**Lo que hay que saber antes de mostrarlo**
+
+- El agente responde en el chat solo si el servicio tiene `AGENTE_EN_EL_CHAT=1`.
+- Los veredictos de la carpeta de ejemplo son los esperados. La carpeta no se cargó en la
+  página antes de la demo, para mostrarla en vivo: conviene ensayarla una vez en el servidor
+  local.
+- Cada despliegue tardó entre 10 y 70 minutos durante el sábado. Lo que no esté en la página
+  una hora antes de la demo, no se muestra.
+- En la página quedó un trabajador de prueba, Rodolfo Espinoza Lagos, apto y con el ingreso
+  sin aprobar. Sirve para mostrar el paso 10 sin esperar.
 
 ## Las cinco preguntas del jurado
 

@@ -2,7 +2,7 @@ import { Marco } from "@/app/_ui/Marco";
 import { Encabezado } from "@/app/_ui/Pagina";
 import { db } from "@/lib/db";
 import { alcance } from "@/lib/permisos";
-import { SUPUESTOS } from "@/lib/reglas";
+import { SUPUESTOS } from "@/lib/reglas/no-retener";
 import { exigirUsuario } from "@/lib/sesion";
 import { Escenarios, type Contratista } from "./Escenarios";
 

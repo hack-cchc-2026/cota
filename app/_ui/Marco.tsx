@@ -51,6 +51,7 @@ const DESTINOS: Record<Rol, Destino[]> = {
     { href: "/casos", nombre: "Casos", icono: "casos" },
     { href: "/trabajadores", nombre: "Mi gente", icono: "gente", tambien: ["/legajo"] },
     { href: "/contratista/ficha", nombre: "Ficha del día", icono: "dia" },
+    { href: "/contratista/ausencias", nombre: "Permisos y faltas", icono: "ausencia" },
     { href: "/contratista/cierre", nombre: "Cierre de mes", icono: "mes" },
     { href: "/propuestas", nombre: "Sanciones", icono: "sancion" },
     { href: "/contratista/contratos", nombre: "Mis contratos", icono: "contrato", tambien: ["/contrato-marco"] },
@@ -107,6 +108,12 @@ export async function Marco({
   );
   return (
     <div className="min-h-dvh md:flex">
+      <a
+        href="#contenido"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-primario focus:px-4 focus:py-2.5 focus:text-15 focus:font-medium focus:text-sobre-primario"
+      >
+        Ir al contenido
+      </a>
       {rol !== "portero" && <AvisosDePorteria />}
       <Menu
         destinos={destinos}
@@ -118,11 +125,15 @@ export async function Marco({
       />
       <div className="min-w-0 flex-1 md:py-2 md:pr-2">
         <main
+          id="contenido"
+          tabIndex={-1}
           className={cx(
-            "@container min-h-[calc(100dvh-3.5rem)] md:min-h-[calc(100dvh-1rem)]",
+            "@container outline-none min-h-[calc(100dvh-3.5rem)] md:min-h-[calc(100dvh-1rem)]",
             lienzo
               ? "px-4 py-6 md:px-5 md:py-6"
               : "bg-superficie px-5 py-7 md:rounded-grande md:border md:border-borde md:px-10 md:py-9",
+            // El botón del chat flota abajo en pantallas medianas: se le deja su espacio al final.
+            conChat && "md:max-xl:pb-20",
           )}
         >
           {children}

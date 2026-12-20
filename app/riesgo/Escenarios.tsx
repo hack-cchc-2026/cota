@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import { boton, campo, cx, rotulo } from "@/app/_ui/estilos";
 import { Aviso } from "@/app/_ui/Pagina";
 // Directo del archivo: el índice de reglas trae código que solo corre en el servidor.
-import { aproximado, estimarRiesgo, JUICIOS, SUPUESTOS, type ClaveDeEscenario } from "@/lib/reglas/riesgo";
+import { aproximado, estimarRiesgo, JUICIOS, SUPUESTOS, type ClaveDeEscenario } from "@/lib/reglas/no-retener";
 
 export type Contratista = {
   id: string;

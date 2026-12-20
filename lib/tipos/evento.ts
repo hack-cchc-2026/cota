@@ -89,11 +89,27 @@ export const Evento = z.discriminatedUnion('tipo', [
       'calendario',
       /** Nadie abrió en 15 minutos el aviso de que entró alguien sin habilitar. */
       'urgente_sin_leer',
+      /** El contratista aceptó a un trabajador que todavía no tiene contrato: se redacta. */
+      'contrato_por_redactar',
+      /** El ingreso de alguien lleva un día esperando a su empleador o su firma. */
+      'ingreso_detenido',
+      /** Hay gente con los documentos en regla y sin el ingreso aprobado. */
+      'ingreso_por_aprobar',
+      /** Un permiso, unas vacaciones, una falta o una licencia quedó firmada o registrada. */
+      'ausencia_acordada',
+      /** El comprobante de una ausencia sigue sin enviarse, sin firmarse o sin corregirse. */
+      'ausencia_sin_firma',
+      /** Es el último día de trabajo de una ausencia: se recuerda el regreso. */
+      'ausencia_por_terminar',
+      /** Le tocaba volver hoy y no marcó. */
+      'ausencia_sin_regreso',
+      /** Marcó asistencia un día en que tiene una ausencia registrada. */
+      'ausencia_con_marca',
     ]),
     contratoMarcoId: z.string().nullable(),
     asignacionId: z.string().nullable(),
     fecha,
-    /** Con `sin_asistencia` y `sin_ficha`: a las 9:00 se recuerda y a las 10:00 se escala. */
+    /** Con `sin_asistencia` y `sin_ficha`: a las 9:00 se recuerda y a las 10:00 se escala. Con `ingreso_por_aprobar`: la segunda vez. */
     paso: z.enum(['recordar', 'escalar']).optional(),
     /** Con `contratista_no_responde`: en qué evento se le pidió y qué toca hacer ahora. */
     pedido: z
@@ -101,12 +117,16 @@ export const Evento = z.discriminatedUnion('tipo', [
       .optional(),
     /** Con `urgente_sin_leer`: el aviso que nadie ha abierto. */
     avisoId: z.string().optional(),
+    /** Con los plazos de una ausencia: su comprobante. */
+    documentoId: z.string().optional(),
   }),
   z.object({
     ...comun,
     /** Lo deja el reloj a las 8:00 de cada día de trabajo, o una persona que pide el parte ya. */
     tipo: z.literal('parte_de_la_manana'),
     fecha,
+    /** Lo deja «Adelantar un día» en la demo: solo recuerda y escala, con texto de plantilla y sin el modelo. */
+    soloSeguimiento: z.boolean().optional(),
   }),
   z.object({
     ...comun,
@@ -196,6 +216,18 @@ export const Evento = z.discriminatedUnion('tipo', [
     /** «9:02», hora de Chile. */
     hora: z.string(),
     fecha,
+  }),
+  z.object({
+    ...comun,
+    /**
+     * Alguien escribió en el chat de la obra, en la conversación de un contratista. Corre siempre
+     * por cuenta de ese contratista: lo que el agente diga ahí lo leen las dos partes.
+     */
+    tipo: z.literal('mensaje_del_chat'),
+    contratoMarcoId: z.string(),
+    mensajeId: z.string(),
+    /** Le preguntaron al agente, solo lo lee por si le afecta, o venció el plazo de una solicitud. */
+    motivo: z.enum(['pregunta', 'lectura', 'plazo']),
   }),
 ])
 export type Evento = z.infer<typeof Evento>

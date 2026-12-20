@@ -15,7 +15,7 @@ import { exigirUsuario } from "@/lib/sesion";
 import { Ejemplo } from "./Ejemplo";
 import { TARJETA } from "./estilo";
 import { Soltar } from "./Soltar";
-import { Entendido, Leyendo } from "./Vista";
+import { EnVivo } from "./Vista";
 
 const TODAS = { ...FALLAS, ...FALLAS_DE_CARPETA };
 const FALLO = ["bg-mal", "El agente no pudo ordenarla"] as const;
@@ -59,7 +59,7 @@ export default async function CargarCarpeta({ searchParams }: PageProps<"/contra
             {mensaje}
           </Aviso>
         )}
-        {carpeta.estado === "recibida" ? <Leyendo carpeta={carpeta} /> : <Entendido carpeta={carpeta} quien={sesion.quien} />}
+        <EnVivo carpeta={carpeta} quien={sesion.quien} />
       </Marco>
     );
   }
@@ -87,7 +87,7 @@ export default async function CargarCarpeta({ searchParams }: PageProps<"/contra
       ) : (
         <Soltar
           envio={randomUUID()}
-          formatos={FORMATOS_ACEPTADOS}
+          formatos={`${FORMATOS_ACEPTADOS},.zip`}
           maximo={MAXIMO_POR_CARPETA}
           contratos={contratos.map(({ id, obra, faena }) => ({ id, nombre: faena ? `${obra.nombre}, ${faena.toLowerCase()}` : obra.nombre }))}
         />

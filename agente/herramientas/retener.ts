@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { db } from '../../lib/db'
 import { citar, respaldosPara } from '../../lib/reglas'
 import { ErrorDeHerramienta } from '../contexto'
+import { soloLoNecesario } from '../datos-personales'
 import { explicarCalculo } from '../mes'
 import { respaldosLegales } from '../respaldos'
 import { definir } from './definir'
@@ -16,6 +17,7 @@ export const proponerRetencion = definir({
     if (!retencion) {
       throw new ErrorDeHerramienta('No corresponde proponer una retención en este evento.')
     }
+    soloLoNecesario([fundamento], { hayDeuda: true })
     // El respaldo lo agrega el código: el modelo no cita leyes por su cuenta.
     const citas = respaldosPara(respaldosLegales(), 'mandante', ['retencion']).map((r) => `Respaldo: ${citar(r)}`)
     const datos = {

@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { archivosDe, codigoDePapel, descartar, Rechazo, recibirTodos } from "@/lib/documentos";
+import { archivosDe, codigoDePapel, descartar, Rechazo, rechazarAntecedentes, recibirTodos } from "@/lib/documentos";
 import { claveDeEnvio, encolar, yaLlego } from "@/lib/eventos";
 import { alcance, puede } from "@/lib/permisos";
 import { formatearRut, PAPELES_EXIGIDOS } from "@/lib/reglas";
@@ -68,6 +68,7 @@ async function guardar(
   );
   if (!existente && contratos.length === 0) throw new Rechazo("sin_contrato");
   if (contratos.length + anexos.length + papeles.length === 0) throw new Rechazo("sin_archivos");
+  rechazarAntecedentes([...contratos, ...anexos, ...papeles.map(({ archivo }) => archivo)]);
 
   const subidos = await recibirTodos([
     ...contratos.map((archivo) => ({ archivo, destino: { tipo: "contrato_trabajo" as const, nombre: "Contrato de trabajo" } })),

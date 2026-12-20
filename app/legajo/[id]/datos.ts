@@ -2,6 +2,7 @@ import { z } from "zod";
 import { abrir } from "@/lib/almacen";
 import { db } from "@/lib/db";
 import type { Alcance } from "@/lib/permisos";
+import { PAPEL_DE_AUSENCIA } from "@/lib/reglas";
 import { Evidencia } from "@/lib/tipos";
 import type { Documento } from "@/prisma/generated/client";
 
@@ -24,7 +25,8 @@ export async function cargarLegajo(ver: Alcance, id: string) {
     include: {
       trabajador: true,
       contratoMarco: { include: { obra: true, contratista: true } },
-      documentos: { where: ver.documentos, orderBy: { creadoEn: "asc" } },
+      // Los permisos y faltas tienen su propia pantalla: aquí se verían como un borrador del legajo.
+      documentos: { where: { AND: [ver.documentos, { OR: [{ papel: null }, { papel: { not: PAPEL_DE_AUSENCIA } }] }] }, orderBy: { creadoEn: "asc" } },
       hallazgos: { where: { AND: [ver.hallazgos, { estado: "abierto" }] }, orderBy: { creadoEn: "asc" } },
       correcciones: { where: ver.correcciones, orderBy: { creadaEn: "desc" }, include: { usuario: true } },
       propuestas: {

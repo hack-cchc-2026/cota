@@ -68,7 +68,9 @@ export const REGLAS: Regla[] = [
     destino: "cierre",
     motivo: ({ retenciones, montoRetenido }) =>
       retenciones > 0 ? `Tiene ${plural(retenciones, "retención vigente", "retenciones vigentes")} por ${pesos(montoRetenido)}.` : null,
-    fundamento: "Hay plata retenida porque algo del mes no calzó: sigue sin regularizarse.",
+    consejo: "Paga lo retenido a los trabajadores o a la AFP, con comprobante.",
+    fundamento:
+      "Quien retiene está obligado a pagar con lo retenido al trabajador o a la institución previsional (Código del Trabajo art. 183-C inc. 3). Retener y guardar la plata no protege a la constructora.",
     porConfirmar: true,
   },
   {
@@ -79,7 +81,8 @@ export const REGLAS: Regla[] = [
         ? `No entregó ${enLista(cierre.faltan)} del mes, y el plazo ya venció.`
         : null,
     consejo: "No pagues el estado de pago hasta que lo entregue.",
-    fundamento: "Sin F30-1 ni cotizaciones al día, la constructora responde por las deudas laborales y previsionales del contratista.",
+    fundamento:
+      "El contratista no acreditó a tiempo el cumplimiento. El contrato marco permite no tramitar el pago sin el F30-1 (cláusula quinta n.º 2), y la ley permite retener (art. 183-C inc. 3; Decreto 319 art. 23). Si paga sin retener, responde por todo junto con el contratista (art. 183-B); si retiene y paga a los trabajadores, solo si él no paga (art. 183-D).",
     porConfirmar: true,
   },
   {
@@ -89,7 +92,9 @@ export const REGLAS: Regla[] = [
       cierre.diasSinCotizar > 0
         ? `${plural(cierre.diasSinCotizar, "trabajador tiene", "trabajadores tienen")} días trabajados sin cotizar.`
         : null,
-    fundamento: "Días trabajados y no cotizados: deuda previsional por la que responde la constructora.",
+    consejo: "Retén lo que se debe y págalo a la AFP.",
+    fundamento:
+      "Días trabajados sin cotizar: deuda previsional por la que responde la constructora (art. 183-B). Habilita retener solo ese monto (art. 183-C inc. 3).",
     porConfirmar: true,
   },
   {
@@ -97,7 +102,8 @@ export const REGLAS: Regla[] = [
     destino: "vencimientos",
     motivo: ({ vencidos }) =>
       vencidos > 0 ? `${plural(vencidos, "contrato o papel vencido", "contratos o papeles vencidos")} de gente que puede entrar.` : null,
-    fundamento: "Trabajar con el contrato o el examen vencido deja a la constructora expuesta ante un accidente o una demanda.",
+    fundamento:
+      "Si alguien sigue trabajando con el contrato a plazo vencido, el contrato pasa a ser indefinido (art. 159 n.º 4). Con un examen o permiso vencido, la constructora falla en su deber directo de proteger a todos los trabajadores de la obra (art. 183-E).",
     porConfirmar: true,
   },
   {

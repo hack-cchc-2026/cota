@@ -1,3 +1,4 @@
+import { diasJustificados, justificadas } from '../lib/ausencias'
 import { db } from '../lib/db'
 import {
   contratoVigente,
@@ -10,6 +11,7 @@ import {
 import { FichaTrabajador, type AccionPropuesta, type Evidencia } from '../lib/tipos'
 import type { Contexto } from './contexto'
 import { comoFecha, hojasDelDia } from './dia'
+import { tipoDeContrato } from '../lib/reglas/desvinculacion'
 import { marcoLeido } from './lecturas'
 
 // Lo que el código encontró para el parte, y lo que el agente va haciendo con cada situación en
@@ -33,13 +35,25 @@ export type SituacionDelCaso = (Situacion | Desvinculacion) & {
   acciones: AccionPropuesta[]
   /** Si al trabajador se le puede escribir sobre esto. */
   alTrabajador: boolean
+  /** Dónde lo resuelve el contratista, para decírselo en el mensaje. */
+  dondeSeResuelve?: string
 }
 
-const QUE_SE_HACE: Record<Situacion['tipo'], Pick<SituacionDelCaso, 'borrador' | 'acciones' | 'alTrabajador'>> = {
+const QUE_SE_HACE: Record<Situacion['tipo'], Pick<SituacionDelCaso, 'borrador' | 'acciones' | 'alTrabajador' | 'dondeSeResuelve'>> = {
   contrato_por_vencer: { borrador: 'anexo', acciones: ['enviar_a_firma'], alTrabajador: true },
   termino_de_contrato: { borrador: 'carta', acciones: ['enviar_a_firma'], alTrabajador: true },
   papel_por_vencer: { borrador: null, acciones: ['pedir_documento'], alTrabajador: true },
-  ausencias_repetidas: { borrador: null, acciones: ['pedir_documento', 'no_hacer_nada'], alTrabajador: false },
+  ausencias_repetidas: { borrador: null, acciones: ['pedir_documento', 'no_hacer_nada'], alTrabajador: false,
+    dondeSeResuelve:
+      'El contratista registra el permiso, la falta o la licencia en «Permisos y faltas» y ahí se redacta el comprobante para que lo firmen los dos. De una licencia basta el folio y las fechas.',
+  },
+}
+
+/** Contrato por vencer que no admite prórroga por anexo: no hay borrador ni se escribe al trabajador. */
+const SIN_PRORROGA: Pick<SituacionDelCaso, 'borrador' | 'acciones' | 'alTrabajador'> = {
+  borrador: null,
+  acciones: ['resolver_antes', 'no_hacer_nada'],
+  alTrabajador: false,
 }
 
 export type Seguimiento = {
@@ -154,6 +168,10 @@ export async function prepararSituaciones(contexto: Contexto, hoy: string) {
     const vigente = contratoVigente(leidos)
     const fin = vigente.dato('fecha_termino')
     if (vigente.datos) datosDe.set(a.id, vigente.datos)
+    // Cada anexo que trae fecha de término ya prorrogó el contrato una vez.
+    const prorrogasPrevias = a.documentos.filter(
+      (d) => d.tipo === 'anexo' && FichaTrabajador.safeParse(d.lectura).data?.datos.some((x) => x.campo === 'fecha_termino'),
+    ).length
     for (const { documentoId, ficha } of leidos) {
       const acredita = ficha.acredita
       if (acredita?.hasta && !vistos.has(acredita.tipo)) {
@@ -167,6 +185,7 @@ export async function prepararSituaciones(contexto: Contexto, hoy: string) {
         })
       }
     }
+    const original = datosDe.get(a.id)
     return {
       asignacionId: a.id,
       nombre: a.trabajador.nombre,
@@ -178,17 +197,23 @@ export async function prepararSituaciones(contexto: Contexto, hoy: string) {
       },
       papeles,
       diasMarcados: a.registrosDia.map((r) => comoTexto(r.fecha)),
+      prorrogasPrevias,
+      inicio: original?.fecha_inicio ?? null,
+      porObra: tipoDeContrato(original?.plazo, original?.fecha_termino) === 'obra_faena',
     }
   })
 
   // Se mira desde la última vez que vino quien lleva más tiempo sin venir: con una ventana fija, una
   // ausencia larga dejaría de verse y el caso se cerraría como si hubiera vuelto.
   const desde = trabajadores.flatMap((t) => t.diasMarcados).sort()[0]
+  const dias = desde ? await diasConAsistencia(marco, desde, hoy) : []
+  // Un permiso, unas vacaciones o una licencia ya informados no son una ausencia que preguntar.
+  const avisadas = await justificadas({ asignacion: { contratoMarcoId: marco.id } })
   const encontradas = situacionesDelParte({
     hoy,
     marco: { termino },
-    trabajadores,
-    diasConAsistencia: desde ? await diasConAsistencia(marco, desde, hoy) : [],
+    trabajadores: trabajadores.map((t) => ({ ...t, diasJustificados: diasJustificados(avisadas, t.asignacionId, dias) })),
+    diasConAsistencia: dias,
   })
   const situaciones = new Map<string, SituacionDelCaso>()
   for (const s of encontradas) {
@@ -202,9 +227,12 @@ export async function prepararSituaciones(contexto: Contexto, hoy: string) {
               falta: `Marca de asistencia del ${dia}`,
             }))
           : [cita(s.contrato), ...(s.faenaHasta ? [cita(s.faenaHasta)] : [])]
+    // Con un límite legal (art. 159 n.º 4 y 5) no se redacta prórroga: el contratista decide con
+    // el abogado. POR CONFIRMAR CON EL ABOGADO.
+    const sinProrroga = s.tipo === 'contrato_por_vencer' && s.limiteLegal !== null
     situaciones.set(s.clave, {
       ...s,
-      ...QUE_SE_HACE[s.tipo],
+      ...(sinProrroga ? SIN_PRORROGA : QUE_SE_HACE[s.tipo]),
       evidencias,
       contratoDelTrabajador: datosDe.get(s.asignacionId) ?? null,
     })

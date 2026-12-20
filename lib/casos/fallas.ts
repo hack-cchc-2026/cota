@@ -11,6 +11,7 @@ export const FALLAS_DE_CASO = {
   fecha_de_termino: "Escribe la fecha en que terminaría el contrato. No puede ser un día que ya pasó.",
   faltan_hechos: "Cuenta qué pasó, con al menos una frase.",
   revision_en_curso: "Ya estoy revisando esa desvinculación. Tarda un par de minutos.",
+  no_se_puede_adelantar: "Solo el administrador de obra puede adelantar un día, en una obra a su cargo.",
   faltan_espacios: "El borrador tiene espacios por llenar. Complétalo en el legajo antes de aprobar.",
 } as const;
 export type FallaDeCaso = keyof typeof FALLAS_DE_CASO;

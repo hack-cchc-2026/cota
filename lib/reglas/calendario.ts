@@ -103,9 +103,9 @@ export function sumarDias(fecha: string, dias: number): string {
   return new Date(Date.parse(`${fecha}T00:00:00Z`) + dias * 86_400_000).toISOString().slice(0, 10)
 }
 
-const ANTES_DE_VENCER = [7, 30]
+const ANTES_DE_VENCER = [1, 7, 15, 30]
 
-/** Cuál de los avisos de un vencimiento toca hoy: 30, 7, 0 si ya venció, o null si falta mucho. */
+/** Cuál de los avisos de un vencimiento toca hoy: 30, 15, 7 o 1 día antes, 0 si ya venció, o null si falta mucho. */
 export function avisoDeVencimiento(hasta: string, hoy: string): number | null {
   if (hasta < hoy) return 0
   return ANTES_DE_VENCER.find((dias) => hasta <= sumarDias(hoy, dias)) ?? null

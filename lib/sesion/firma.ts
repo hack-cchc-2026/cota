@@ -59,3 +59,30 @@ export function mismaClave(esperada: string, recibida: string): boolean {
 export function codigoDeEnlace(trabajadorId: string): string {
   return hmac("enlace", trabajadorId).slice(0, 24);
 }
+
+/**
+ * El código con que un fiscalizador entra a ver una obra. Sale del secreto y de la última vez
+ * que se renovó: no se guarda, y renovarlo deja sin efecto el anterior. Va en grupos de cuatro
+ * para poder dictarlo o copiarlo de un papel.
+ */
+export function codigoDeFiscalizacion(obraId: string, renovadoEn: Date): string {
+  const letras = createHmac("sha256", secreto()).update(`fiscalizacion:${obraId}:${renovadoEn.toISOString()}`).digest("hex").toUpperCase();
+  return [letras.slice(0, 4), letras.slice(4, 8), letras.slice(8, 12)].join("-");
+}
+
+/** El pase de quien ya entró a fiscalizar: los datos con su firma, para una cookie propia. */
+export function firmarPase(datos: object): string {
+  const cuerpo = Buffer.from(JSON.stringify(datos)).toString("base64url");
+  return `${cuerpo}.${hmac("pase-de-fiscalizacion", cuerpo)}`;
+}
+
+/** Devuelve los datos del pase si la firma es nuestra; si no, null. */
+export function verificarPase(valor: string): unknown {
+  const [cuerpo, firma, ...resto] = valor.split(".");
+  if (!cuerpo || !firma || resto.length > 0 || !mismaClave(hmac("pase-de-fiscalizacion", cuerpo), firma)) return null;
+  try {
+    return JSON.parse(Buffer.from(cuerpo, "base64url").toString("utf8"));
+  } catch {
+    return null;
+  }
+}

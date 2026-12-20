@@ -1,121 +1,125 @@
-// Cuánto arriesga la constructora si paga el estado de pago completo y el contratista no les paga a
-// sus trabajadores. Es una ESTIMACIÓN para decidir, no una predicción: la cuenta es código, el
-// modelo no interviene. El detalle y lo que falta confirmar: contenido/legal/riesgo-de-no-retener.md.
-// Normas verificadas en LeyChile el 2026-12-19.
+import { pesos } from './mes'
 
-export type DatosDelRiesgo = {
-  /** La deuda de hoy, según los papeles. */
-  sueldosImpagos: number
-  cotizacionesImpagas: number
-  /** Lo que la constructora todavía le debe pagar al contratista. null si no se sabe: se supone que alcanza. */
-  porPagar: number | null
-  /** Cuántas personas demandan. */
-  personas: number
-  /** Sueldo bruto mensual promedio. */
-  sueldoMensual: number
-  mesesEnLaObra: number
-  /** Desde el término del contrato hasta que se paga todo. */
-  mesesHastaElPago: number
+// Cuánto arriesga el mandante según lo que haga con un estado de pago que no calza. Compara tres
+// caminos con los datos del mes. Es una referencia para decidir, no un cálculo legal: cada supuesto
+// va escrito al lado del monto y los confirma el abogado. Solo se le muestra al mandante.
+
+/** Supuestos de ejemplo. Por confirmar con el abogado. */
+export const SUPUESTOS_DE_RIESGO = {
+  /** Cuántos meses de sueldo se podrían cobrar mientras dura un juicio. */
+  mesesDeJuicio: 6,
+  /** Meses de sueldo por no avisar el término con anticipación. */
+  mesesDeAviso: 1,
+  /** Meses de sueldo por año trabajado, y hasta cuántos años se cuentan. */
+  mesesPorAno: 1,
+  topeDeAnos: 11,
+}
+export type SupuestosDeRiesgo = typeof SUPUESTOS_DE_RIESGO
+
+/** Un trabajador con días sin cotizar en el mes. */
+export type Afectado = {
+  nombre: string
+  /** Sueldo mensual de su contrato. null si no se conoce. */
+  sueldo: number | null
+  /** Su primer día en la obra, AAAA-MM-DD. null si no se conoce. */
+  desde: string | null
 }
 
-/**
- * Lo que muestran los juicios laborales de verdad. Dos estudios sobre datos del Poder Judicial; las
- * páginas y los límites están en contenido/legal/riesgo-de-no-retener.md. No distinguen subcontratación.
- */
-export const JUICIOS = {
-  /** Causas ordinarias resueltas entre 2023 y 2025, en días corridos desde la demanda. */
-  diasHastaElAcuerdo: 169,
-  diasHastaLaSentencia: 329,
-  /** % de las sentencias del procedimiento ordinario que tardó más de un año. */
-  sentenciasDeMasDeUnAno: 32.5,
-  /** Despido injustificado, 2015 a 2025: % de las causas que termina en acuerdo y % de sentencias que acoge. */
-  terminaEnAcuerdo: 57,
-  ganaElTrabajador: 70,
-  /** % de las sentencias que condena en costas, y la mediana cuando paga el demandado. */
-  condenaEnCostas: 33,
-  costasDelDemandado: 450_000,
-} as const
+export type ClaveDeEscenario = 'retener_y_pagar' | 'retener_sin_pagar' | 'pagar_igual'
+export type Escenario = {
+  clave: ClaveDeEscenario
+  titulo: string
+  /** Lo que queda sin cubrir si los trabajadores demandan. null si falta un dato para calcularlo. */
+  sinCubrir: number | null
+  explicacion: string
+}
+export type Riesgo = {
+  /** Lo que se debe hoy por el mes. null si los papeles no traen montos. */
+  deuda: number | null
+  /** Lo que se sumaría con un juicio, además de la deuda. null si no se conoce ningún sueldo. */
+  juicio: { monto: number; conceptos: { concepto: string; monto: number }[] } | null
+  escenarios: Escenario[]
+  supuestos: string[]
+}
 
-/** Lo que ni la ley ni los estudios fijan. No son datos de la obra: en pantalla se dicen como estimados. */
-export const SUPUESTOS = {
-  mesesEnLaObra: 12,
-  sueldoMensual: 750_000,
-  /** Reajuste e interés juntos, en % al año. La tasa legal cambia todos los meses. */
-  tasaAnual: 8,
-  defensa: 2_500_000,
-} as const
-
-export type ClaveDeEscenario = 'retener' | 'deuda' | 'demanda' | 'nulidad'
-export type ParteDelRiesgo = { concepto: string; monto: number; fuente: string }
-export type Escenario = { clave: ClaveDeEscenario; monto: number; partes: ParteDelRiesgo[] }
-
-/** Años de servicio que se indemnizan: desde un año, cada año y la fracción superior a seis meses, hasta once. */
-export function anosIndemnizables(meses: number): number {
+/** Años que se cuentan entre dos fechas: los completos, y uno más si sobran más de seis meses. */
+export function anosDeServicio(desde: string, hasta: string): number {
+  const [a1, m1, d1] = desde.split('-').map(Number) as [number, number, number]
+  const [a2, m2, d2] = hasta.split('-').map(Number) as [number, number, number]
+  const meses = (a2 - a1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0)
   if (meses < 12) return 0
-  return Math.min(11, Math.floor(meses / 12) + (meses % 12 > 6 ? 1 : 0))
+  const sobran = meses % 12
+  return Math.floor(meses / 12) + (sobran > 6 || (sobran === 6 && d2 !== d1) ? 1 : 0)
+}
+
+const enMeses = (n: number) => (n === 1 ? '1 mes' : `${n} meses`)
+
+export function compararEscenarios(
+  { deuda, afectados, hoy }: { deuda: number | null; afectados: Afectado[]; hoy: string },
+  supuestos: SupuestosDeRiesgo = SUPUESTOS_DE_RIESGO,
+): Riesgo {
+  const conSueldo = afectados.flatMap((a) => (a.sueldo ? [{ ...a, sueldo: a.sueldo }] : []))
+  const sinSueldo = afectados.filter((a) => !a.sueldo)
+  const sumar = (meses: (a: (typeof conSueldo)[number]) => number) =>
+    Math.round(conSueldo.reduce((total, a) => total + a.sueldo * meses(a), 0))
+  const anos = (desde: string | null) => (desde ? Math.min(anosDeServicio(desde, hoy), supuestos.topeDeAnos) : 0)
+
+  const conceptos = [
+    { concepto: `Sueldos durante un juicio de ${enMeses(supuestos.mesesDeJuicio)}`, monto: sumar(() => supuestos.mesesDeJuicio) },
+    { concepto: 'Mes de aviso', monto: sumar(() => supuestos.mesesDeAviso) },
+    { concepto: 'Años de servicio', monto: sumar((a) => anos(a.desde) * supuestos.mesesPorAno) },
+  ].filter((c) => c.monto > 0)
+  const juicio = conSueldo.length > 0 ? { monto: conceptos.reduce((total, c) => total + c.monto, 0), conceptos } : null
+
+  const demanda =
+    conSueldo.length === 1
+      ? 'si demandara el trabajador con días sin cotizar, y ganara'
+      : `si demandaran los ${conSueldo.length} trabajadores con días sin cotizar, y todos ganaran`
+  return {
+    deuda,
+    juicio,
+    escenarios: [
+      {
+        clave: 'retener_y_pagar',
+        titulo: 'Retener y pagar lo adeudado',
+        sinCubrir: deuda === null ? null : 0,
+        explicacion: `La deuda${deuda === null ? '' : ` de ${pesos(deuda)}`} se paga con lo retenido. No descarta otros reclamos.`,
+      },
+      {
+        clave: 'retener_sin_pagar',
+        titulo: 'Retener y no pagar',
+        sinCubrir: juicio && juicio.monto,
+        explicacion: 'Lo retenido cubre la deuda, pero nadie la ha pagado todavía y puede haber una demanda.',
+      },
+      {
+        clave: 'pagar_igual',
+        titulo: 'Pagar el estado de pago sin retener',
+        sinCubrir: deuda === null || !juicio ? null : deuda + juicio.monto,
+        explicacion: 'La plata ya salió y la deuda sigue abierta: no queda nada retenido para cubrirla.',
+      },
+    ],
+    supuestos: [
+      ...(juicio ? [`Se calcula como ${demanda}.`] : []),
+      ...(sinSueldo.length > 0
+        ? [`No entra en la cuenta, porque no conozco su sueldo: ${sinSueldo.map((a) => a.nombre).join(', ')}.`]
+        : []),
+      ...(juicio ? [`Los ${enMeses(supuestos.mesesDeJuicio)} de juicio son un ejemplo, no un plazo conocido.`] : []),
+      'No incluye reajustes, intereses, recargos, multas ni abogados.',
+      'Qué se puede cobrar y cuánto responde la constructora está por confirmar con el abogado.',
+    ],
+  }
 }
 
 /**
- * Los escenarios, de menos a más caro. Cada uno incluye el anterior, salvo «retener», que es la
- * alternativa. Sin deuda no hay escenarios: tampoco hay título para retener. Sin cotizaciones
- * impagas no hay despido nulo.
+ * La comparación en texto, para el aviso al mandante. null si no hay ningún monto que mostrar.
+ * No trae el desglose del juicio: con un solo afectado, se leería su sueldo en el mensaje.
  */
-export function estimarRiesgo(d: DatosDelRiesgo): Escenario[] {
-  const deuda = d.sueldosImpagos + d.cotizacionesImpagas
-  if (deuda <= 0) return []
-  const sinCubrir = d.porPagar === null ? 0 : Math.max(0, deuda - d.porPagar)
-  const unMes = d.personas * d.sueldoMensual
-  const anos = unMes * anosIndemnizables(d.mesesEnLaObra)
-
-  const laDeuda: ParteDelRiesgo[] = [
-    { concepto: 'La deuda de hoy', monto: deuda, fuente: 'Código del Trabajo art. 183-B' },
-    {
-      concepto: 'Reajustes e intereses',
-      monto: Math.round((deuda * SUPUESTOS.tasaAnual * d.mesesHastaElPago) / 1200),
-      fuente: 'Código del Trabajo art. 63 y Ley 17.322 art. 22; tasa estimada',
-    },
-  ]
-  const laDemanda: ParteDelRiesgo[] = [
-    ...laDeuda,
-    { concepto: 'Un mes de aviso por persona', monto: unMes, fuente: 'Código del Trabajo art. 162' },
-    { concepto: 'Años de servicio', monto: anos, fuente: 'Código del Trabajo art. 163' },
-    { concepto: 'Recargo de 50 %', monto: Math.round(anos / 2), fuente: 'Código del Trabajo arts. 168 y 171' },
-    { concepto: 'Costas del trabajador', monto: JUICIOS.costasDelDemandado, fuente: 'Mediana de las condenas en costas, Observatorio Judicial 2026' },
-    { concepto: 'Defensa en el juicio', monto: SUPUESTOS.defensa, fuente: 'Monto estimado' },
-  ]
-  const laNulidad: ParteDelRiesgo[] = [
-    ...laDemanda,
-    {
-      concepto: 'Sueldos hasta que se paguen las cotizaciones',
-      monto: unMes * d.mesesHastaElPago,
-      fuente: 'Código del Trabajo art. 162 incisos 5 a 7; Corte Suprema, roles 38.399-2024 y 45.107-2026',
-    },
-  ]
-
-  const escenario = (clave: ClaveDeEscenario, partes: ParteDelRiesgo[]): Escenario => ({
-    clave,
-    monto: partes.reduce((total, { monto }) => total + monto, 0),
-    partes: partes.filter(({ monto }) => monto > 0),
-  })
-  const escenarios = [
-    escenario('retener', [
-      { concepto: 'Lo que el estado de pago no alcanza a cubrir', monto: sinCubrir, fuente: 'Código del Trabajo art. 183-C' },
-    ]),
-    escenario('deuda', laDeuda),
-  ]
-  if (d.personas > 0) {
-    escenarios.push(escenario('demanda', laDemanda))
-    if (d.cotizacionesImpagas > 0) escenarios.push(escenario('nulidad', laNulidad))
-  }
-  return escenarios
-}
-
-const conPuntos = (entero: number | string) => String(entero).replace(/\B(?=(\d{3})+$)/g, '.')
-
-/** Una estimación no se dice al peso: «$42,5 millones», «$1 millón», «$830.000». */
-export function aproximado(monto: number): string {
-  const millones = Math.round(monto / 100_000) / 10
-  if (millones < 1) return `$${conPuntos(Math.round(monto / 1000) * 1000)}`
-  const [entero, decimal] = String(millones).split('.')
-  return `$${conPuntos(entero!)}${decimal ? `,${decimal}` : ''} ${millones === 1 ? 'millón' : 'millones'}`
+export function explicarRiesgo({ juicio, escenarios, supuestos }: Riesgo): string | null {
+  if (!juicio) return null
+  return [
+    'Si esto termina en una demanda, podría quedar sin cubrir (estimación):',
+    ...escenarios.map((e) => `- ${e.titulo}: ${e.sinCubrir === null ? 'sin monto, faltan datos' : pesos(e.sinCubrir)}.`),
+    '',
+    supuestos.join(' '),
+  ].join('\n')
 }

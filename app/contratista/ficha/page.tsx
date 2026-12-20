@@ -7,9 +7,10 @@ import { conMayuscula, cuantos, fechaCorta, momentoCorto, rutConPuntos } from "@
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado, Vacio } from "@/app/_ui/Pagina";
 import { Tarjeta } from "@/app/_ui/Tarjeta";
+import { justificadas } from "@/lib/ausencias";
 import { diaPedido, fichaDelDia, mensajeDeFalla, type PersonaDelDia } from "@/lib/dia";
 import { alcance } from "@/lib/permisos";
-import { fechaEnChile, fechaLarga, horaEnChile } from "@/lib/reglas";
+import { cubre, fechaEnChile, fechaLarga, horaEnChile } from "@/lib/reglas";
 import { exigirUsuario } from "@/lib/sesion";
 import { cerrarFicha, corregirFicha } from "./acciones";
 import { Declarar, Marcar, type ParaMarcar } from "./Marcar";
@@ -24,12 +25,14 @@ const PASOS = [
   ["El agente las cruza", "Te avisa de quien marcó entrada sin estar en tu ficha, o al revés."],
 ] as const;
 
-const paraMarcar = (personas: PersonaDelDia[]): ParaMarcar[] =>
+/** A quien tiene ese día justificado se le puede declarar igual, si vino, pero no entra en «Marcar a todos». */
+const paraMarcar = (personas: PersonaDelDia[], ausentes: ReadonlyMap<string, string>): ParaMarcar[] =>
   personas.map((persona) => ({
     id: persona.asignacionId ?? "",
     nombre: persona.nombre,
     detalle: persona.rut ? rutConPuntos(persona.rut) : "Falta cargar su contrato para poder declararlo",
     bloqueado: !persona.rut,
+    ausencia: ausentes.get(persona.asignacionId ?? "") ?? null,
   }));
 
 export default async function FichaDelDia({ searchParams }: PageProps<"/contratista/ficha">) {
@@ -37,7 +40,8 @@ export default async function FichaDelDia({ searchParams }: PageProps<"/contrati
   const { contrato, fecha: pedida, falla } = await searchParams;
   const fecha = diaPedido(pedida);
   const contratoMarcoId = typeof contrato === "string" && contrato ? contrato : undefined;
-  const ficha = await fichaDelDia(alcance(sesion.quien), fecha, contratoMarcoId);
+  const ver = alcance(sesion.quien);
+  const ficha = await fichaDelDia(ver, fecha, contratoMarcoId);
   if (!ficha && contratoMarcoId) notFound();
 
   if (!ficha) {
@@ -52,6 +56,11 @@ export default async function FichaDelDia({ searchParams }: PageProps<"/contrati
   }
 
   const { marco, personas, sinCargar, resumen } = ficha;
+  const ausentes = new Map(
+    (await justificadas({ AND: [ver.documentos, { asignacion: { contratoMarcoId: marco.id } }] }))
+      .filter((a) => cubre(a, fecha))
+      .map((a) => [a.asignacionId, `Ausencia justificada hasta el ${fechaLarga(a.hasta)}`]),
+  );
   // Cerrar sin nadie no es un error: se pregunta antes, con su propio botón.
   const confirmarSinNadie = falla === "sin_nadie" && !ficha.cerrada;
   const mensaje = confirmarSinNadie ? null : mensajeDeFalla(falla);
@@ -151,13 +160,13 @@ export default async function FichaDelDia({ searchParams }: PageProps<"/contrati
             <div className="px-5 pb-5">
               <p className="max-w-[72ch] text-15 text-texto-suave">
                 Una ficha cerrada no se vuelve a abrir, pero se puede corregir: deja marcados a quienes de verdad vinieron y
-                escribe por qué. La corrección queda registrada y el agente vuelve a cruzar el día.
+                escribe por qué. Se anota quién la hizo, cuándo y por qué, y el agente vuelve a cruzar el día.
               </p>
               <form action={corregirFicha} className="@container mt-4 space-y-5">
                 <input type="hidden" name="contratoMarcoId" value={marco.id} />
                 <input type="hidden" name="fecha" value={fecha} />
                 <Marcar
-                  personas={paraMarcar(personas)}
+                  personas={paraMarcar(personas, ausentes)}
                   yaMarcados={personas.flatMap((p) => (p.enFicha && p.asignacionId ? [p.asignacionId] : []))}
                 />
                 <label className={rotulo}>
@@ -227,8 +236,8 @@ export default async function FichaDelDia({ searchParams }: PageProps<"/contrati
             <Declarar
               formulario="ficha"
               dia={fechaLarga(fecha)}
-              habilitados={paraMarcar(habilitados)}
-              sinIngreso={paraMarcar(sinIngreso)}
+              habilitados={paraMarcar(habilitados, ausentes)}
+              sinIngreso={paraMarcar(sinIngreso, ausentes)}
               esHoy={ficha.esHoy}
             />
           </form>

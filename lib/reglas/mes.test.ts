@@ -37,12 +37,13 @@ const papel = (clase: FichaMensual['clase'], cambios: Partial<FichaMensual> = {}
   },
 })
 
-function cruzar(papeles: MesACruzar['papeles'], trabajados = [JORGE, CARLOS, HERNAN]) {
+function cruzar(papeles: MesACruzar['papeles'], trabajados = [JORGE, CARLOS, HERNAN], ausentes?: MesACruzar['ausentes']) {
   const { hallazgos, cierres, retencion } = cruzarMes({
     periodo: '2026-11',
     contratista: { nombre: 'Pinturas Soto Limitada', rut: '77.153.294-2' },
     obra: 'Edificio Torre B',
     trabajados,
+    ausentes,
     papeles,
   })
   return { reglas: hallazgos.map((h) => `${h.regla}:${h.asignacionId ?? ''}`), hallazgos, cierres, retencion }
@@ -56,6 +57,16 @@ test('un mes cuadrado no tiene hallazgos ni retención', () => {
   assert.deepEqual(reglas, [])
   assert.equal(retencion, null)
   assert.deepEqual(cierres.map((c) => c.diasCotizados), [21, 16, 11])
+})
+
+test('si toda su gente estaba ausente y falta la planilla, se pide la planilla y no la asistencia', () => {
+  assert.deepEqual(cruzar([papel('f30_1')], [], [CARLOS]).reglas, ['falta_planilla:'])
+  assert.deepEqual(cruzar([papel('f30_1')], []).reglas, ['falta_planilla:', 'sin_asistencia:'])
+  // Nadie trabajó: no hay pago de ese mes que retener.
+  assert.equal(cruzar([papel('f30_1')], [], [CARLOS]).retencion, null)
+  assert.notEqual(cruzar([papel('f30_1')], []).retencion, null)
+  // Si la planilla trae a alguien más, ahí sí falta saber si vino.
+  assert.deepEqual(cruzar([papel('f30_1'), planilla([fila(CARLOS, 16), fila(JORGE, 21)])], [], [CARLOS]).reglas, ['sin_asistencia:'])
 })
 
 test('situación 02: uno con menos días y otro que no aparece', () => {
@@ -193,6 +204,19 @@ test('si el F30-1 nombra a la gente, tiene que nombrarla a toda', () => {
 
 test('sin asistencia no hay con qué comparar', () => {
   assert.deepEqual(cruzar([papel('f30_1'), planilla(TODOS)], []).reglas, ['sin_asistencia:'])
+})
+
+test('quien tuvo todo el mes justificado puede estar cotizado sin marcar', () => {
+  const papeles = [papel('f30_1'), planilla(TODOS)]
+  assert.deepEqual(cruzar(papeles, [JORGE, CARLOS]).reglas, ['cotizado_sin_asistencia:'])
+  assert.deepEqual(cruzar(papeles, [JORGE, CARLOS], [HERNAN]).reglas, [])
+  // Estar justificado no tapa a otra persona, ni los días que alguien sí trabajó.
+  assert.deepEqual(cruzar(papeles, [JORGE], [HERNAN]).reglas, ['cotizado_sin_asistencia:'])
+  assert.deepEqual(cruzar([papel('f30_1'), planilla([fila(JORGE, 5), fila(HERNAN, 30)])], [JORGE], [HERNAN]).reglas, [
+    'dias_sin_cotizar:jorge',
+  ])
+  // Si faltó toda su gente con justificación, tampoco falta la hoja de asistencia.
+  assert.deepEqual(cruzar([papel('f30_1'), planilla([fila(HERNAN, 30)])], [], [HERNAN]).reglas, [])
 })
 
 test('mes que se cierra y su límite, también en el cambio de año', () => {

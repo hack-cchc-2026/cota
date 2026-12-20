@@ -26,7 +26,10 @@ import {
 import { fichaDeAsistencia } from './lecturas'
 import { afectados, recibirMarco } from './marco'
 import { cerrarMes, explicarCalculo, pedidosAnteriores, recibirPapeles } from './mes'
+import { atenderAusencia } from './ausencias'
 import { ordenarCarpeta } from './carpeta'
+import { conversarEnElChat } from './chat'
+import { proponerSuspensiones } from './suspension'
 import { proponerLiberacion } from './liberar'
 import { mediar } from './mediar'
 import { responderConsulta } from './consulta'
@@ -38,6 +41,7 @@ import { seguirIngresoImpedido } from './porteria'
 import { resumenSemanal } from './semana'
 import { reunirPedido } from './plazos'
 import { avisarCalendario, insistirUrgente, recordarPapelesDelMes, resumirElDia } from './iniciativas'
+import { avisarIngresoDetenido, avisarPorAprobar, redactarContrato } from './ingreso'
 import { avisarVencimientos, pedirAsistencia, pedirFicha } from './reloj'
 import { faltoElModelo, medirConsumo, type Consumo } from './modelo'
 import { terminarCierreSinModelo } from './cierre-sin-modelo'
@@ -103,7 +107,7 @@ async function atender(evento: Evento): Promise<Salida> {
       return revisarMes(contexto, evento.periodo)
     }
     case 'plazo_vencido': {
-      const { plazo, contratoMarcoId, asignacionId, pedido, paso, avisoId } = evento
+      const { plazo, contratoMarcoId, asignacionId, pedido, paso, avisoId, documentoId } = evento
       if (plazo === 'cierre_del_dia') {
         await resumirElDia(evento)
         return { estado: 'terminado', vueltas: 0 }
@@ -114,6 +118,22 @@ async function atender(evento: Evento): Promise<Salida> {
       }
       if (plazo === 'urgente_sin_leer' && avisoId) {
         await insistirUrgente(evento, avisoId)
+        return { estado: 'terminado', vueltas: 0 }
+      }
+      if (plazo === 'ingreso_por_aprobar') {
+        await avisarPorAprobar(evento)
+        return { estado: 'terminado', vueltas: 0 }
+      }
+      if (contratoMarcoId && asignacionId && plazo === 'contrato_por_redactar') {
+        await redactarContrato(await abrirContexto(evento, contratoMarcoId), asignacionId)
+        return { estado: 'terminado', vueltas: 0 }
+      }
+      if (contratoMarcoId && asignacionId && plazo === 'ingreso_detenido') {
+        await avisarIngresoDetenido(await abrirContexto(evento, contratoMarcoId), asignacionId)
+        return { estado: 'terminado', vueltas: 0 }
+      }
+      if (contratoMarcoId && documentoId && plazo.startsWith('ausencia_')) {
+        await atenderAusencia(await abrirContexto(evento, contratoMarcoId), documentoId)
         return { estado: 'terminado', vueltas: 0 }
       }
       if (contratoMarcoId && plazo === 'papeles_del_mes') {
@@ -160,6 +180,8 @@ async function atender(evento: Evento): Promise<Salida> {
       return responderMensaje(evento)
     case 'intento_de_ingreso':
       return seguirIngresoImpedido(evento)
+    case 'mensaje_del_chat':
+      return conversarEnElChat(evento)
   }
 }
 
@@ -325,6 +347,8 @@ async function cruzarMarco(
   const contexto = await abrirContexto(evento, contratoMarcoId)
   const { hayFicha, nuevos, pendientes } = await cruzarYGuardar(contexto, evento.fecha)
   await anotar(contexto, 'cruzar_dia', { fecha: evento.fecha }, { nuevos, pendientes })
+  // Quien trabajó sin estar habilitado: el código abre el caso y propone suspender su ingreso.
+  await proponerSuspensiones(contexto, evento.fecha, nuevos)
   // Un día cuadrado no molesta a nadie: ni siquiera hace falta el modelo.
   if (nuevos.length === 0 && pendientes.length === 0) return { estado: 'terminado', vueltas: 0 }
 
@@ -461,7 +485,11 @@ async function avisarMesCuadrado(
 ) {
   const clave = `${evento.id}:mes-cuadrado`
   const gente = personas === 1 ? 'La persona que marcó' : `Las ${personas} personas que marcaron`
-  const texto = `${marco.contratista.razonSocial} entregó el F30-1 y las planillas de ${mes} de ${marco.obra.nombre}. ${gente} asistencia ${personas === 1 ? 'aparece' : 'aparecen'} con sus días cotizados.`
+  const detalle =
+    personas === 0
+      ? 'Nadie marcó asistencia ese mes: las personas que aparecen en la planilla tenían una ausencia justificada.'
+      : `${gente} asistencia ${personas === 1 ? 'aparece' : 'aparecen'} con sus días cotizados.`
+  const texto = `${marco.contratista.razonSocial} entregó el F30-1 y las planillas de ${mes} de ${marco.obra.nombre}. ${detalle}`
   await db.aviso.upsert({
     where: { clave },
     update: {},

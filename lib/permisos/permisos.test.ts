@@ -153,6 +153,36 @@ test("la constructora no ve la solicitud ni los datos de previsión, salud y ban
   assert.equal(await db.datosContratacion.count({ where: alcance(soto).datosContratacion }), 1);
 });
 
+test("el comprobante de una ausencia es entre el trabajador y su empleador", async () => {
+  const datos = { clase: "licencia", desde: "2026-12-14", hasta: "2026-12-15", folio: "1", motivo: "", detalle: "", conGoce: null, dias: 2, ojo: [] };
+  const ausencia = { obraId: "torre-b", contratoMarcoId: "marco-pintura", asignacionId: "asignacion-01", tipo: "otro" as const, papel: "ausencia", origen: "redactado" as const, nombre: "Prueba", texto: "Prueba" };
+  const id = (que: string) => `${PRUEBA}-ausencia-${que}`;
+  await db.documento.createMany({
+    data: [
+      { ...ausencia, id: id("sin-enviar"), clasificacion: datos },
+      { ...ausencia, id: id("enviada"), clasificacion: datos, enviadoAFirmaEn: new Date() },
+      { ...ausencia, id: id("registrada"), clasificacion: { ...datos, registradaEn: "2026-12-14T12:00:00Z" } },
+    ],
+  });
+  await db.aviso.create({ data: { id: id("aviso"), clave: `ausencia:${PRUEBA}`, tipo: "aviso", obraId: "torre-b", contratoMarcoId: "marco-pintura", paraEmpresaId: "soto", asunto: "Prueba", texto: "Prueba" } });
+  try {
+    const los = async (quien: Quien) => ids(await db.documento.findMany({ where: { AND: [{ id: { startsWith: id("") } }, alcance(quien).documentos] } }));
+    const avisos = (quien: Quien) => db.aviso.count({ where: { AND: [{ id: id("aviso") }, alcance(quien).avisos] } });
+    for (const quien of [administrador, administrativo, maipo]) {
+      assert.deepEqual(await los(quien), []);
+      assert.equal(await avisos(quien), 0);
+    }
+    assert.equal((await los(soto)).length, 3);
+    assert.equal(await avisos(soto), 1);
+    assert.deepEqual(await los(carlos), [id("enviada"), id("registrada")]);
+    assert.equal(puede(soto, "registrar_ausencia"), true);
+    assert.equal(puede(administrador, "registrar_ausencia"), false);
+  } finally {
+    await db.aviso.deleteMany({ where: { id: id("aviso") } });
+    await db.documento.deleteMany({ where: { id: { startsWith: id("") } } });
+  }
+});
+
 test("alguien de la constructora que no está puesto en la obra no la ve", async () => {
   const ver = alcance({ ...administrador, usuarioId: "otro-administrador" });
   assert.equal(await db.obra.count({ where: ver.obras }), 0);

@@ -5,22 +5,24 @@ import type { TipoConsentimiento } from "@/prisma/generated/enums";
  * los definitivos los escribe el área legal en contenido/legal/, y al cambiarlos cambia la
  * versión, que queda guardada con cada aceptación.
  */
-export const VERSION_DE_TEXTOS = "provisorio-2026-12-19";
+export const VERSION_DE_TEXTOS = "provisorio-2026-12-19-legal";
 
 export const CONSENTIMIENTOS: Record<TipoConsentimiento, { titulo: string; parrafos: string[]; aceptar: string }> = {
   firma_electronica: {
     titulo: "Firmar desde el teléfono",
     parrafos: [
-      "Puedes firmar tu contrato y tus documentos desde aquí, sin papel. Si aceptas, cada documento que firmes queda guardado con la fecha y la hora, y recibes una copia en tu carpeta y en tu correo.",
-      "No es obligatorio. Si prefieres firmar en papel, díselo a tu empleador: vale lo mismo y no cambia nada de tu trabajo.",
+      "Puedes firmar tu contrato y tus documentos de ingreso desde tu teléfono. Es una firma electrónica simple: se anota la fecha y la hora, y te llega una copia a tu carpeta y a tu correo personal (no uno de la empresa).",
+      "No es obligatorio. Si prefieres firmar en papel, avísale a tu empleador. Puedes cambiar de idea antes de firmar cada documento.",
+      "En esta demostración la firma es simulada.",
     ],
     aceptar: "Acepto firmar desde el teléfono",
   },
   privacidad: {
     titulo: "Tus datos",
     parrafos: [
-      "Para tu ingreso a la obra se guardan tu nombre, tu RUT, tu teléfono, tu correo y los documentos de tu contrato. Los ve tu empleador. La constructora ve solo los documentos laborales que necesita para comprobar que tu contrato está en regla.",
-      "Otros contratistas no ven nada tuyo. Puedes pedir que se corrija un dato equivocado.",
+      "Para tu ingreso a la obra se guardan tu nombre, tu RUT, tu teléfono, tu correo y los documentos de tu contrato. Los ve tu empleador. La constructora puede ver los documentos de tu contrato y de tus cotizaciones.",
+      "Un programa lee tus documentos y propone un resultado. Lo opera un proveedor externo, que puede estar fuera de Chile. Si puedes entrar a la obra lo decide una persona.",
+      "Se anota la fecha, la hora y desde qué dirección y navegador entras. Otros contratistas no ven tus datos.",
     ],
     aceptar: "Entiendo cómo se usan mis datos",
   },

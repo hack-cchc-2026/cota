@@ -4,10 +4,13 @@ import { enviarBorradorAFirma, tieneEspacios } from "@/lib/borradores";
 import { db } from "@/lib/db";
 import { encolar } from "@/lib/eventos";
 import { alcance, puede, type Quien } from "@/lib/permisos";
+import { fechaEnChile, sumarDias } from "@/lib/reglas";
 import { PropuestaDelCaso } from "@/lib/tipos/caso";
+import type { Prisma } from "@/prisma/generated/client";
 import type { FallaDeCaso } from "./fallas";
 
 const MOTIVO_MINIMO = 10;
+const DIAS_PARA_FIRMAR = 2;
 
 export class RechazoDeCaso extends Error {
   constructor(public falla: FallaDeCaso) {
@@ -24,7 +27,7 @@ async function porDecidir(quien: Usuario, casoId: string) {
   if (!puede(quien, "decidir_caso")) throw new RechazoDeCaso("no_existe");
   const caso = await db.caso.findFirst({
     where: { AND: [{ id: casoId }, alcance(quien).casos] },
-    include: { asignacion: { include: { contratoMarco: true } } },
+    include: { asignacion: { include: { contratoMarco: { include: { contratista: true, obra: true } }, trabajador: { select: { nombre: true } } } } },
   });
   if (!caso) throw new RechazoDeCaso("no_existe");
   const propuesta = PropuestaDelCaso.safeParse(caso.propuesta);
@@ -57,9 +60,25 @@ export async function aprobarPropuesta(quien: Usuario, nombre: string, casoId: s
     const ahora = new Date();
     await db.$transaction(async (tx) => {
       // Solo decide el primero: de dos envíos a la vez, el segundo ya no lo encuentra esperando.
+      // Enviar a firma no resuelve el caso: queda esperando la firma del trabajador, y el agente lo
+      // cierra cuando la comprueba. Si no llega, recuerda y escala como con cualquier plazo.
       const { count } = await tx.caso.updateMany({
         where: { id: caso.id, estado: "esperando_aprobacion" },
-        data: { estado: "cerrado", cerradoEn: ahora, cierre: `Aprobado por ${nombre}.` },
+        data: propuesta.accion === "suspender_ingreso"
+          ? {
+              estado: "esperando_respuesta",
+              plazo: null,
+              siguientePaso: `Que ${caso.asignacion?.contratoMarco.contratista.razonSocial ?? "el contratista"} lo regularice; cuando lo compruebe, propongo levantarla.`,
+            }
+          : propuesta.accion === "levantar_suspension"
+          ? { estado: "cerrado", cerradoEn: ahora, cierre: `Suspensión levantada por ${nombre}.`, plazo: null, siguientePaso: null }
+          : documento
+          ? {
+              estado: "esperando_respuesta",
+              plazo: new Date(`${sumarDias(fechaEnChile(ahora), DIAS_PARA_FIRMAR)}T00:00:00Z`),
+              siguientePaso: `Firma de ${caso.asignacion?.trabajador.nombre ?? "el trabajador"}; si no firma, recordatorio al contratista.`,
+            }
+          : { estado: "cerrado", cerradoEn: ahora, cierre: `Aprobado por ${nombre}.` },
       });
       if (count === 0) throw new RechazoDeCaso("ya_decidido");
       if (documento?.texto && caso.asignacion) {
@@ -82,10 +101,13 @@ export async function aprobarPropuesta(quien: Usuario, nombre: string, casoId: s
           actor: "persona",
           usuarioId: quien.usuarioId,
           texto: documento
-            ? `${nombre} aprobó la propuesta: «${documento.nombre}» salió a firma. Firma simulada.`
+            ? `${nombre} aprobó la propuesta: «${documento.nombre}» salió a firma. Firma simulada. El caso sigue abierto hasta que lo firme el trabajador.`
             : `${nombre} aprobó la propuesta: ${propuesta.resumen}`,
         },
       });
+      if (propuesta.accion === "suspender_ingreso" || propuesta.accion === "levantar_suspension") {
+        await aplicarSuspension(tx, caso, propuesta.accion, ahora);
+      }
       await tx.bitacora.create({
         data: {
           obraId: caso.obraId,
@@ -226,4 +248,71 @@ export async function observarCaso(quien: Usuario, nombre: string, casoId: strin
       },
     });
   });
+}
+
+type CasoConMarco = Awaited<ReturnType<typeof porDecidir>>["caso"];
+
+/**
+ * Lo que pasa al aprobar una suspensión del ingreso o su levantamiento. La portería lee la
+ * propuesta: aprobada y sin levantar, no deja pasar. Se avisa al contratista y a la constructora.
+ */
+async function aplicarSuspension(
+  tx: Prisma.TransactionClient,
+  caso: CasoConMarco,
+  accion: "suspender_ingreso" | "levantar_suspension",
+  ahora: Date,
+) {
+  const marco = caso.asignacion?.contratoMarco;
+  if (!caso.propuestaId || !caso.asignacion || !marco) throw new RechazoDeCaso("no_existe");
+  const nombre = caso.asignacion.trabajador.nombre;
+  const contratista = marco.contratista.razonSocial;
+  const suspende = accion === "suspender_ingreso";
+  if (!suspende) {
+    const { count } = await tx.propuesta.updateMany({
+      where: { id: caso.propuestaId, tipo: "suspension", estado: "aprobada", liberadaEn: null },
+      data: { liberadaEn: ahora },
+    });
+    if (count === 0) throw new RechazoDeCaso("ya_decidido");
+  }
+  await tx.pasoCaso.create({
+    data: {
+      casoId: caso.id,
+      actor: "agente",
+      texto: suspende
+        ? `Suspendí el ingreso de ${nombre}: la portería ya no lo deja pasar. Avisé a ${contratista} y a la administración de la obra.`
+        : `Levanté la suspensión del ingreso de ${nombre}: la portería ya lo deja pasar. Cierro el caso.`,
+    },
+  });
+  const asunto = suspende ? `${nombre} ya no puede entrar a la obra` : `${nombre} ya puede entrar a la obra`;
+  const avisos = [
+    {
+      para: marco.contratistaId,
+      texto: suspende
+        ? `Se suspendió el ingreso de ${nombre} a ${marco.obra.nombre}: trabajó sin estar habilitado. La portería no lo dejará pasar hasta que lo regularice. Cuando lo haga, propongo levantar la suspensión.`
+        : `Se levantó la suspensión de ${nombre}: ya puede volver a entrar a ${marco.obra.nombre}.`,
+    },
+    {
+      para: marco.obra.mandanteId,
+      texto: suspende
+        ? `Quedó suspendido el ingreso de ${nombre}, de ${contratista}. La portería ya no lo deja pasar. Le aviso cuando se regularice.`
+        : `Quedó levantada la suspensión de ${nombre}, de ${contratista}. La portería ya lo deja pasar.`,
+    },
+  ];
+  for (const [i, { para, texto }] of avisos.entries()) {
+    const clave = `${accion}:${caso.id}:${i}`;
+    await tx.aviso.upsert({
+      where: { clave },
+      update: {},
+      create: {
+        clave,
+        tipo: "aviso",
+        obraId: caso.obraId,
+        contratoMarcoId: marco.id,
+        asignacionId: caso.asignacion.id,
+        paraEmpresaId: para,
+        asunto,
+        texto,
+      },
+    });
+  }
 }

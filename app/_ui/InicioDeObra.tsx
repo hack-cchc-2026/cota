@@ -7,7 +7,7 @@ import { alcance } from "@/lib/permisos";
 import { cuentaDelSemaforo, semaforoDe } from "@/lib/semaforo";
 import type { SesionDeUsuario } from "@/lib/sesion";
 import { cargarActividad, UltimoDelAgente } from "./Actividad";
-import { Barra } from "./Barra";
+import { BarraConLeyenda } from "./Barra";
 import { boton, cx, enlace } from "./estilos";
 import { cuantos, hoyEnChile } from "./formato";
 import { cargarGente, contarPor, Contratos } from "./Gente";
@@ -16,6 +16,7 @@ import { EnRiesgo } from "./EnRiesgo";
 import { Encabezado, Vacio } from "./Pagina";
 import { alertasDe } from "./Tablero";
 import { Indicador, Tarjeta } from "./Tarjeta";
+import { CuentaDeCasos } from "./CuentaDeCasos";
 
 /**
  * El inicio de las dos personas de la constructora. Primero la vista general de sus contratistas:
@@ -69,14 +70,16 @@ export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
         </div>
       ) : (
         <>
-          <div className="mt-6 grid gap-4 @2xl:grid-cols-2 @6xl:grid-cols-4">
+          <CuentaDeCasos quien={sesion.quien} className="mt-6" />
+
+          <div className="mt-4 grid gap-4 @lg:grid-cols-2 @6xl:grid-cols-4">
             <Indicador
               rotulo="Pueden entrar hoy"
               icono={UserCheck}
               valor={String(cuenta("en_obra"))}
               sufijo={`de ${cuantos(gente.length, "trabajador", "trabajadores")}`}
             >
-              <Barra cuenta={cuenta} className="h-2" />
+              <BarraConLeyenda cuenta={cuenta} />
             </Indicador>
             <Indicador
               rotulo="Ingresos por aprobar"
@@ -88,13 +91,13 @@ export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
                 "Nadie espera una aprobación."
               ) : aprueba ? (
                 <>
-                  Tienen todo en regla.{" "}
+                  Tienen sus documentos revisados y sin observaciones.{" "}
                   <Link href="/trabajadores?ver=por_aprobar" className={enlace}>
                     Revisar y aprobar
                   </Link>
                 </>
               ) : (
-                "Tienen todo en regla. Los aprueba el administrativo de obra."
+                "Tienen sus documentos revisados y sin observaciones. Los aprueba el administrativo de obra."
               )}
             </Indicador>
             <Indicador
@@ -137,7 +140,7 @@ export async function InicioDeObra({ sesion }: { sesion: SesionDeUsuario }) {
             cuenta={contratos.length}
             detalle={`${cuentaDelSemaforo(semaforo).frase} Primero lo que hay que resolver.`}
             accion={
-              <Link href="/obras" className="inline-flex h-8 shrink-0 items-center rounded-full px-2 text-13 text-texto-suave hover:text-texto">
+              <Link href="/obras" className="inline-flex h-8 shrink-0 items-center max-md:h-10 rounded-full px-2 text-13 text-texto-suave hover:text-texto">
                 Ver todas las obras
               </Link>
             }

@@ -10,6 +10,8 @@ export type EstadoEnLaObra = {
   terminoMarco: string | null;
   /** Reglas de los hallazgos abiertos de su asignación, para decir el motivo en general. */
   reglasAbiertas: string[];
+  /** Una suspensión del ingreso aprobada y no levantada, con su porqué dicho en corto, si lo hay. */
+  suspension?: { porque: string | null } | null;
 };
 
 export type Motivo =
@@ -22,9 +24,10 @@ export type Motivo =
   | "papeles_en_revision"
   | "falta_aprobar_ingreso"
   | "ingreso_rechazado"
-  | "contrato_marco_no_vigente";
+  | "contrato_marco_no_vigente"
+  | "ingreso_suspendido";
 
-export type Decision = { entra: true } | { entra: false; motivo: Motivo };
+export type Decision = { entra: true } | { entra: false; motivo: Motivo; porque?: string };
 
 /** Lo que oye el portero: general, sin datos personales ni detalle del contrato. */
 export const MOTIVO: Record<Motivo, string> = {
@@ -38,6 +41,7 @@ export const MOTIVO: Record<Motivo, string> = {
   falta_aprobar_ingreso: "falta que la constructora apruebe su ingreso",
   ingreso_rechazado: "su ingreso fue rechazado",
   contrato_marco_no_vigente: "el contrato de su empresa con la obra no está vigente hoy",
+  ingreso_suspendido: "su ingreso está suspendido",
 };
 
 // De las reglas de cruce al motivo general. La primera que aparezca en este orden es la que se dice.
@@ -49,6 +53,10 @@ const POR_REGLA: [RegExp, Motivo][] = [
 ];
 
 export function decidirEntrada(estado: EstadoEnLaObra, dia: string): Decision {
+  // Una suspensión aprobada manda sobre todo lo demás, aunque los papeles estén en regla.
+  if (estado.suspension) {
+    return { entra: false, motivo: "ingreso_suspendido", ...(estado.suspension.porque ? { porque: estado.suspension.porque } : {}) };
+  }
   if (estado.ingreso === "rechazado") return { entra: false, motivo: "ingreso_rechazado" };
   const vigente =
     (!estado.inicioMarco || dia >= estado.inicioMarco) && (!estado.terminoMarco || dia <= estado.terminoMarco);

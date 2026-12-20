@@ -1,6 +1,9 @@
 import { z } from 'zod'
 import { db } from '../../lib/db'
 import { buscarAsignacion, ErrorDeHerramienta, type Contexto } from '../contexto'
+import { soloLoNecesario } from '../datos-personales'
+import { pareceAntecedentes } from '../../lib/reglas'
+import { ANTECEDENTES } from '../resguardo'
 import { definir } from './definir'
 
 type Aviso = {
@@ -28,11 +31,39 @@ function revisarAviso({ para, texto }: Aviso, { evento, porAvisar }: Contexto) {
   }
 }
 
+/**
+ * El certificado de antecedentes se menciona solo si llegó uno en este envío: decirle a un
+ * contratista que no lo suba cuando nadie lo mandó confunde.
+ */
+async function sinAntecedentesInventados({ texto }: Aviso, { evento, marco }: Contexto) {
+  // El F30 se llama «certificado de antecedentes laborales» y es otra cosa.
+  if (!/antecedentes(?! laborales)/i.test(texto)) return
+  const desde = new Date(new Date(evento.creadoEn).getTime() - 60 * 60 * 1000)
+  const recientes = await db.documento.findMany({
+    where: { contratoMarcoId: marco.id, origen: 'subido', creadoEn: { gte: desde } },
+    select: { nombre: true, lectura: true },
+  })
+  const llego = recientes.some(
+    (d) => pareceAntecedentes(d.nombre) || (d.lectura as { titulo?: string } | null)?.titulo === ANTECEDENTES.titulo,
+  )
+  if (!llego) {
+    throw new ErrorDeHerramienta(
+      'En este envío no llegó ningún certificado de antecedentes. Escribe el mensaje de nuevo sin mencionarlo.',
+    )
+  }
+}
+
 async function avisar(pedido: Aviso, contexto: Contexto) {
   const { evento, marco } = contexto
   revisarAviso(pedido, contexto)
+  await sinAntecedentesInventados(pedido, contexto)
+  if (pedido.para === 'mandante') {
+    soloLoNecesario([pedido.asunto, pedido.texto], { hayDeuda: contexto.retencion !== null })
+  }
   // A veces el modelo deja el trabajador vacío en vez de null.
   const { para, ...aviso } = { ...pedido, asignacionId: pedido.asignacionId || null }
+  // Los montos del riesgo los agrega el código: el modelo no los calcula ni los reescribe.
+  if (para === 'mandante' && !aviso.asignacionId && contexto.riesgo) aviso.texto = `${aviso.texto.trim()}\n\n${contexto.riesgo}`
   if (aviso.asignacionId) await buscarAsignacion(contexto, aviso.asignacionId)
   // Un aviso por destinatario y trabajador en cada evento, aunque el evento se reintente.
   const clave = [evento.id, marco.id, aviso.tipo, para, aviso.asignacionId ?? 'general'].join(':')

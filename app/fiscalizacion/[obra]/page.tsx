@@ -81,6 +81,9 @@ export default async function CarpetaDeFiscalizacionPage({ params, searchParams 
             Mes siguiente
           </Link>
         )}
+        <Link href={`/fiscalizacion/${carpeta.obra.id}/codigo`} className={boton("secundario", "chico")}>
+          Código para la DT
+        </Link>
         <Imprimir />
       </div>
 

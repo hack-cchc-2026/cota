@@ -1,22 +1,28 @@
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { z } from 'zod'
+import { ausenciasDe } from '../lib/ausencias'
 import { casoDe } from '../lib/casos'
 import { db } from '../lib/db'
-import { alcance, type Quien } from '../lib/permisos'
+import { alcance, puede, type Quien } from '../lib/permisos'
 import {
   contratoVigente,
   fechaEnChile,
   fechaLarga,
   fuenteDe,
+  nombreDelMes,
   loQueDice,
   PAPELES_EXIGIDOS,
   respaldosPara,
   reunirMarco,
+  type EstadoDeAusencia,
 } from '../lib/reglas'
 import { Evidencia, FichaTrabajador, type EstadoCaso, type Evento, type ResultadoDeEvento } from '../lib/tipos'
 import { marcoLeido } from './lecturas'
+import { periodoDe } from './mes'
+import { hechosPara, instruccionesDeDatos } from './datos-personales'
 import { clienteDelModelo, conReintento, contar, modeloDelAgente } from './modelo'
 import { respaldosLegales } from './respaldos'
+import { riesgoDelMes } from './riesgo'
 
 // Una pregunta acotada, no una conversación. El código junta los hechos que quien pregunta puede
 // ver, numerados; el modelo responde solo con ellos y dice de cuáles salió. Nada de lo que no está
@@ -114,6 +120,13 @@ const EN_QUE_ESTA: Record<EstadoCaso, string> = {
   cerrado: 'ya está resuelto.',
 }
 
+const EN_QUE_ESTA_SU_AUSENCIA: Record<EstadoDeAusencia, string> = {
+  por_enviar: 'tu empleador todavía no te lo envía.',
+  por_firmar: 'falta que lo leas y lo firmes en «Firmar».',
+  objetada: 'dijiste que no estás de acuerdo; tu empleador tiene que corregirlo contigo.',
+  lista: 'quedó registrado y esos días están justificados.',
+}
+
 /** Lo propio de un trabajador: sus contratos, sus días y lo que se cotizó. Nada de otros. */
 async function hechosDelTrabajador(quien: Extract<Quien, { tipo: 'trabajador' }>): Promise<Hecho[]> {
   const ver = alcance(quien)
@@ -151,11 +164,36 @@ async function hechosDelTrabajador(quien: Extract<Quien, { tipo: 'trabajador' }>
     })
     hechos.push({ fuente: 'Tus días', texto: `Tienes ${marcados} días con asistencia registrada en ${obra.nombre}.` })
   }
+  for (const a of await ausenciasDe(ver.documentos)) {
+    hechos.push({ fuente: 'Tus permisos y ausencias', texto: `${a.documento}: ${EN_QUE_ESTA_SU_AUSENCIA[a.estado]}` })
+  }
   const casos = await db.caso.findMany({
     where: { AND: [ver.casos, { textoTrabajador: { not: null }, estado: { not: 'cerrado' } }] },
   })
   for (const c of casos) {
     hechos.push({ fuente: 'Lo que te escribí', texto: `${c.textoTrabajador} En qué está: ${EN_QUE_ESTA[c.estado]}` })
+  }
+  return hechos
+}
+
+/** Lo que arriesga la constructora por los meses con una retención sin cerrar. Solo para quien la decide. */
+export async function hechosDelRiesgo(quien: Extract<Quien, { tipo: 'usuario' }>, obraId: string): Promise<Hecho[]> {
+  if (!puede(quien, 'decidir_sancion')) return []
+  const retenciones = await db.propuesta.findMany({
+    where: {
+      AND: [
+        alcance(quien).propuestas,
+        { obraId, tipo: 'retencion', OR: [{ estado: 'pendiente' }, { estado: 'aprobada', liberadaEn: null }] },
+      ],
+    },
+    include: { evento: true, contratoMarco: { include: { contratista: true } } },
+  })
+  const hechos: Hecho[] = []
+  for (const { contratoMarco, evento, monto } of retenciones) {
+    const periodo = periodoDe(evento)
+    if (!contratoMarco || !periodo) continue
+    const texto = await riesgoDelMes({ contratoMarcoId: contratoMarco.id, periodo, deuda: monto, hoy: fechaEnChile() })
+    if (texto) hechos.push({ fuente: `Riesgo de ${nombreDelMes(periodo)} con ${contratoMarco.contratista.razonSocial}`, texto })
   }
   return hechos
 }
@@ -201,16 +239,16 @@ export async function hechosDeLaObra(quien: Extract<Quien, { tipo: 'usuario' }>,
 export async function responderConsulta(evento: Consulta): Promise<Salida> {
   const { quien, nombre } = await quienPregunta(evento)
   const hechos = evento.casoId
-    ? await hechosDelCaso(quien, evento.casoId)
+    ? hechosPara(quien, await hechosDelCaso(quien, evento.casoId))
     : quien.tipo === 'trabajador'
       ? await hechosDelTrabajador(quien)
-      : await hechosDeLaObra(quien, evento.obraId)
+      : [...(await hechosDeLaObra(quien, evento.obraId)), ...(await hechosDelRiesgo(quien, evento.obraId))]
 
   const respuesta = await conReintento(async () =>
     contar(await clienteDelModelo().messages.parse({
       model: modeloDelAgente(),
       max_tokens: 8000,
-      system: INSTRUCCIONES,
+      system: `${INSTRUCCIONES}\n\n${instruccionesDeDatos(quien)}`,
       output_config: { effort: 'medium', format: zodOutputFormat(Respuesta) },
       messages: [
         {

@@ -25,6 +25,35 @@ export type TrabajadorDelParte = {
   papeles: (FechaCitada & { papel: string })[]
   /** Días en que vino, AAAA-MM-DD. Basta el último: la racha de ausencias parte después de él. */
   diasMarcados: string[]
+  /** Días con permiso, vacaciones, licencia o falta justificada: no cuentan como ausencia. */
+  diasJustificados?: string[]
+  /** Cuántos anexos ya prorrogaron el contrato. */
+  prorrogasPrevias?: number
+  /** Fecha de inicio del contrato original, AAAA-MM-DD. */
+  inicio?: string | null
+  /** Si el contrato es por obra o faena (no a plazo fijo). */
+  porObra?: boolean
+}
+
+/**
+ * Por qué no se propone un anexo de prórroga, aunque la faena siga. Código del Trabajo art. 159
+ * n.º 4: el plazo fijo no puede exceder de un año; la segunda renovación lo transforma en
+ * indefinido, igual que seguir trabajando después del vencimiento con conocimiento del empleador.
+ * Un contrato por obra o faena termina con la conclusión de la obra (art. 159 n.º 5), no por fecha.
+ * POR CONFIRMAR CON EL ABOGADO: el tope de dos años para profesionales y técnicos no se revisa aquí.
+ * Ver contenido/legal/revisiones/2026-12-19-desvinculacion-y-prorroga.md.
+ */
+export type LimiteDeProrroga = 'segunda_renovacion' | 'pasa_de_un_ano' | 'contrato_por_obra'
+
+export function limiteDeProrroga(t: TrabajadorDelParte, prorrogarHasta: string): LimiteDeProrroga | null {
+  if (t.porObra) return 'contrato_por_obra'
+  if ((t.prorrogasPrevias ?? 0) >= 1) return 'segunda_renovacion'
+  // Un año desde el inicio: hasta la víspera del mismo día del año siguiente.
+  if (t.inicio && /^\d{4}-\d{2}-\d{2}$/.test(t.inicio)) {
+    const unAno = sumarDias(`${Number(t.inicio.slice(0, 4)) + 1}${t.inicio.slice(4)}`, -1)
+    if (prorrogarHasta > unAno) return 'pasa_de_un_ano'
+  }
+  return null
 }
 
 export type MarcoDelParte = {
@@ -43,6 +72,8 @@ export type Situacion =
       contrato: FechaCitada
       /** Hasta cuándo sigue la faena. Con prórroga, es la fecha que propone el anexo. */
       faenaHasta: FechaCitada | null
+      /** Si no corresponde proponer prórroga aunque la faena siga, por qué. */
+      limiteLegal: LimiteDeProrroga | null
     }
   | {
       tipo: 'papel_por_vencer'
@@ -106,6 +137,7 @@ export function situacionesDelParte({
         faltan: diasEntre(hoy, contrato.fecha),
         contrato,
         faenaHasta: marco.termino,
+        limiteLegal: sigue && marco.termino ? limiteDeProrroga(t, marco.termino.fecha) : null,
       })
     }
     for (const papel of t.papeles) {
@@ -123,7 +155,7 @@ export function situacionesDelParte({
     }
     // Después de su último día de contrato nadie lo espera: no es una ausencia.
     const faltas = ausenciasSeguidas(diasConAsistencia, t.diasMarcados, hoy).filter(
-      (dia) => !contrato || dia <= contrato.fecha,
+      (dia) => (!contrato || dia <= contrato.fecha) && !t.diasJustificados?.includes(dia),
     )
     if (faltas.length >= AUSENCIAS_QUE_PREOCUPAN) {
       const ultimo = [...t.diasMarcados].sort().at(-1) ?? null

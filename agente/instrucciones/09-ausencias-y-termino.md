@@ -21,7 +21,7 @@ mandante que hay una ausencia abierta.
 | Motivo | Respaldo que pide | Qué pasa |
 |---|---|---|
 | **Licencia médica** | Folio de la licencia y fechas de inicio y término | Ausencia justificada hasta la fecha de término |
-| **Accidente del trabajo o de trayecto** | Denuncia en la mutual (DIAT) | Avisa al prevencionista y al mandante el mismo día |
+| **Accidente del trabajo o de trayecto** | Denuncia en la mutual (DIAT), orden de reposo si la hay, y alta laboral al regreso | Avisa al prevencionista y al mandante el mismo día |
 | **Permiso o vacaciones** | Comprobante firmado, con sus fechas | Ausencia justificada |
 | **Renuncia** | Carta de renuncia | Pasa al cierre (`10-cierre.md`) |
 | **Despido** | Carta con copia a la Dirección del Trabajo, cotizaciones al día y finiquito ratificado (ver «Cuando llega un aviso de despido») | Pasa al cierre (`10-cierre.md`) |
@@ -31,7 +31,9 @@ mandante que hay una ausencia abierta.
 
 - **Licencia médica:** anota el folio y las fechas, y deja la ausencia justificada hasta el
   día de término. Ese día queda agendado: si el trabajador no vuelve, pregunta de nuevo.
-- **Accidente:** con la DIAT recibida, deja la ausencia justificada. El aviso al
+- **Accidente:** con la DIAT recibida, deja registrado el accidente. Si hay orden de reposo,
+  deja la ausencia justificada hasta la fecha de la orden y, antes de que vuelva, pide el alta
+  laboral. La DIAT sola prueba la denuncia, no el reposo. El aviso al
   prevencionista y al mandante sale el mismo día en que el contratista lo informa, sin
   esperar el papel.
 - **Permiso o vacaciones:** con el comprobante firmado, deja la ausencia justificada
@@ -55,12 +57,17 @@ este orden:
 
 1. **La carta de aviso con copia a la Dirección del Trabajo**, enviada dentro del plazo
    que corresponde a la causal.
-2. **Las cotizaciones del trabajador pagadas hasta su último día.** Si no están pagadas,
-   el despido puede no producir efecto.
+2. **El estado de pago de las cotizaciones del trabajador.** Para despedir por los arts.
+   159 n.º 4, 5 y 6, 160 y 161, la ley exige tener pagadas las cotizaciones hasta el último día
+   del mes anterior al del despido; si no, el despido no pone término al contrato (art. 162
+   inc. 5). No rige para renuncia ni mutuo acuerdo. El agente revisa además todos los meses
+   del trabajador en la obra, porque el mandante puede responder por ellos.
 3. **El finiquito firmado y ratificado ante ministro de fe**, cuando esté.
 
-Si falta alguno, el agente **recomienda al administrador de obra retener** el monto
-correspondiente del estado de pago o de la retención de garantía. Decide el administrador.
+Si falta alguno, el agente **avisa al administrador de obra** y, si hay una deuda con el
+trabajador o con su institución previsional, **propone una retención** por ese monto del estado
+de pago. Lo retenido se destina a pagar al acreedor. Decide el administrador, con el abogado si
+hay dudas.
 
 Si el aviso llega **sin respaldo de la causal** (por ejemplo, necesidades de la empresa o
 una falta grave sin ningún documento que la acompañe), el agente **no opina sobre la
@@ -75,9 +82,9 @@ deriva al abogado a través del administrador de obra.
 | Dice el motivo, pero no manda el respaldo | Se lo recuerda. La ausencia sigue abierta, no justificada | Contratista | Recordatorio a las 24 horas; a las 48, al administrador de obra |
 | El respaldo no calza (otro nombre o RUT, fechas que no cubren los días) | Muestra la diferencia y pide el correcto | Contratista | Recordatorio a las 24 horas; a las 48, al administrador de obra |
 | Vence la licencia o el permiso y el trabajador no vuelve | Pregunta de nuevo el motivo, desde el principio | Contratista | El día siguiente al vencimiento |
-| Hubo accidente y no llega la DIAT | Lo recuerda y avisa al prevencionista | Contratista y prevencionista | [POR CONFIRMAR CON EL ABOGADO] |
-| Hay despido y no llega el comprobante de la carta | Lo recuerda. A las 48 horas recomienda retener | Contratista; después administrador de obra | Recordatorio a las 24 horas; a las 48, al administrador de obra |
-| Hay despido y las cotizaciones no están pagadas hasta el último día | Lista los meses o días sin pagar. Recomienda retener ese monto | Contratista y administrador de obra | El mismo día |
+| Hubo accidente y no llega la DIAT | Lo recuerda y avisa al prevencionista | Contratista y prevencionista | Recordatorio a las 24 horas: el reglamento da 24 horas desde que el empleador supo del accidente (DS 101, art. 71 b) y la ley dice "inmediatamente" (Ley 16.744, art. 76). [POR CONFIRMAR CON EL ABOGADO] cuál se muestra |
+| Hay despido y no llega el comprobante de la carta | Lo recuerda. A las 48 horas avisa al administrador de obra y recomienda derivar al abogado. No propone retención por esto: la retención del art. 183-C solo cubre remuneraciones, cotizaciones e indemnizaciones | Contratista; después administrador de obra | Recordatorio a las 24 horas; a las 48, al administrador de obra |
+| Hay despido y faltan cotizaciones por pagar | Lista los meses o días sin pagar y propone retener el monto que consta en el documento | Contratista y administrador de obra | El mismo día |
 | Hay despido y no llega el finiquito ratificado | Lo recuerda. La carpeta no se cierra y recomienda no liberar la retención | Contratista; después administrador de obra | [POR CONFIRMAR CON EL ABOGADO] |
 | El aviso de despido llega sin respaldo de la causal | No opina. Lo marca como riesgo para el mandante y lo deriva al abogado | Administrador de obra | El mismo día |
 | El trabajador vuelve después de informada la renuncia o el despido | Avisa de inmediato: está entrando alguien no habilitado | Administrador de obra y contratista | El mismo día |
@@ -94,8 +101,8 @@ deriva al abogado a través del administrador de obra.
 - No redacta la carta de despido.
 - No retiene nada: recomienda, y decide el administrador de obra.
 - No califica un accidente (si es del trabajo o no): eso lo ve la mutual.
-- No le muestra al mandante el detalle médico del trabajador: solo «licencia, del día
-  tanto al día tanto».
+- No le muestra al mandante el detalle médico del trabajador: solo «ausencia
+  justificada, del día tanto al día tanto», sin decir que es una licencia.
 - No le escribe al trabajador ausente. Siempre le pregunta al contratista.
 
 ## Ejemplo de mensaje por WhatsApp
@@ -114,8 +121,8 @@ Si responde 1:
 Cuando el contratista avisa un despido:
 
 > Recibimos su aviso de término de Nelson Aravena. Para cerrar su carpeta en Torre B
-> necesitamos: comprobante de la carta con copia a la DT, cotizaciones pagadas hasta su
-> último día y, cuando esté, el finiquito ratificado.
+> necesitamos: comprobante de la carta con copia a la DT, la constancia de pago de sus
+> cotizaciones y, cuando esté, el finiquito ratificado.
 
 Cuando vence la licencia y no vuelve:
 
@@ -127,16 +134,16 @@ Cuando vence la licencia y no vuelve:
 Sobre el despido en subcontratación (todo este bloque es criterio de obra, sin confirmar):
 
 - Que el contratista es el único empleador y que la intervención del mandante en un
-  despido puede hacer que se lo considere empleador directo (artículos 183-A y 507 del
-  Código del Trabajo).
+  despido puede hacer que se lo considere empleador directo (art. 183-A inc. 2 del Código
+  del Trabajo: si no se cumplen sus requisitos, el empleador es el dueño de la obra).
 - Que el mandante responde por las indemnizaciones del tiempo que el trabajador estuvo en
   su obra (artículo 183-B).
 - El alcance de los derechos de información y de retención (artículos 183-C y 183-D):
   qué se puede retener, cuánto y de dónde (estado de pago o retención de garantía).
 - Si la cláusula del contrato marco que obliga al contratista a informar antes de
   desvincular puede leerse como una intervención del mandante.
-- Que el despido puede no producir efecto si las cotizaciones no están pagadas hasta el
-  último día.
+- El efecto del despido sin las cotizaciones pagadas hasta el último día del mes anterior
+  al del despido (art. 162 inc. 5, verificado); no rige para renuncia ni mutuo acuerdo.
 - Ante quién se ratifica el finiquito y en qué plazo debe estar.
 - Qué significa «derivar al abogado» sin que el mandante opine sobre la causal.
 
@@ -145,8 +152,6 @@ Sobre el despido en subcontratación (todo este bloque es criterio de obra, sin 
 - Qué comprobante de la carta sirve: carta firmada, correo certificado, constancia del
   trámite en la Dirección del Trabajo.
 - Qué requisitos debe cumplir la carta de renuncia para ser válida (firma, ratificación).
-- Si el mandante puede ver el folio y las fechas de una licencia médica, o solo que la
-  ausencia está justificada.
 - Plazo para presentar la licencia médica y qué pasa si llega tarde.
 - Plazo para hacer la DIAT, quién la hace y qué obligación tiene el mandante cuando el
   accidentado es de un contratista.

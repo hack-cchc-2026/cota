@@ -4,13 +4,16 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { db } from '../lib/db'
 import { correrAsistencia } from './asistencia'
+import { correrAusencias } from './ausencias'
 import { correrCierre } from './cierre'
 import { cargarCasos, cargarPropuestos, type Caso } from './casos'
 import { correrMarcoYReloj } from './marco'
 import { borrarObra, montarObra, procesar, subir, subirContratoMarco, type Obra } from './obra'
 import { correrCarpeta } from './carpeta'
+import { correrCiclo } from './ciclo'
 import { correrConsulta } from './consulta'
 import { correrDesvinculacion } from './desvinculacion'
+import { correrIngreso } from './ingreso'
 import { correrIniciativas } from './iniciativas'
 import { correrLiberar } from './liberar'
 import { correrMediar } from './mediar'
@@ -138,6 +141,8 @@ async function main() {
               ? await correrConsulta(almacen)
               : pedidos[0] === 'desvinculacion'
               ? await correrDesvinculacion(almacen)
+              : pedidos[0] === 'ciclo'
+              ? await correrCiclo(almacen)
               : pedidos[0] === 'carpeta'
               ? await correrCarpeta(almacen)
               : pedidos[0] === 'liberar'
@@ -146,6 +151,10 @@ async function main() {
               ? await correrMediar(almacen)
               : pedidos[0] === 'mensaje'
               ? await correrMensaje(almacen)
+              : pedidos[0] === 'ingreso'
+              ? await correrIngreso(almacen)
+              : pedidos[0] === 'ausencias'
+              ? await correrAusencias(almacen)
               : pedidos[0] === 'iniciativas'
               ? await correrIniciativas(almacen)
               : pedidos[0] === 'parte'

@@ -23,7 +23,7 @@ export function Encabezado({
       {volver && (
         <Link
           href={volver.href}
-          className="-ml-1 mb-3 inline-flex h-8 items-center gap-1 rounded-full pr-2 text-13 text-texto-suave hover:text-texto"
+          className="-ml-1 mb-3 inline-flex h-8 items-center gap-1 rounded-full pr-2 text-13 max-md:h-11 max-md:text-15 text-texto-suave hover:text-texto"
         >
           <ChevronLeft size={16} strokeWidth={1.75} aria-hidden />
           {volver.nombre}

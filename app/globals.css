@@ -140,3 +140,27 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* La hoja impresa de un contrato: los márgenes los pone la página, y el fondo va en blanco. */
+@media print {
+  @page {
+    size: A4;
+    margin: 2cm 2.2cm;
+  }
+  body {
+    background: #fff;
+  }
+}
+
+/* Lo que llega mientras el agente trabaja (un trabajador, un archivo leído, un veredicto) entra
+   con un movimiento corto, para que se note qué cambió. Solo pasa cuando llega algo de verdad. */
+@theme {
+  --animate-llega: llega 450ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+  @keyframes llega {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}

@@ -14,12 +14,14 @@ import {
   type PasoDePlazo,
   type ResultadoDeReglas,
 } from '../lib/reglas'
+import { ausenciasPorMover } from './ausencias'
 import { enviar, type PlazoVencido } from './avisos'
 import { hayAsistencia, hayFicha, marcosQueTrabajan, obrasConGente } from './calendario'
 import { alcanceDe, type Contexto } from './contexto'
 import { comoFecha } from './dia'
 import { evaluar, revisarLegajo } from './evaluar'
-import { avisosDeCalendario, cierresDelDia, recordatoriosDelMes, urgentesPorInsistir } from './iniciativas'
+import { avisosDeCalendario, cierresDelDia, DIAS_PARA_CERRAR, mesesSinPapeles, recordatoriosDelMes, urgentesPorInsistir } from './iniciativas'
+import { ingresosPorMover } from './ingreso'
 import { marcoLeido } from './lecturas'
 import { plazosSinRespuesta } from './plazos'
 import { sonAntecedentes } from './resguardo'
@@ -40,9 +42,12 @@ export async function plazosVencidos(ahora = new Date(), obraId?: string): Promi
     partesDeLaManana(ahora, obraId),
     resumenesSemanales(ahora, obraId),
     recordatoriosDelMes(ahora, obraId),
+    mesesSinPapeles(ahora, obraId),
     cierresDelDia(ahora, obraId),
     avisosDeCalendario(ahora, obraId),
     urgentesPorInsistir(ahora, obraId),
+    ingresosPorMover(ahora, obraId),
+    ausenciasPorMover(ahora, obraId),
   ])
   const todos = listas.flat()
   const yaEstan = await db.evento.findMany({
@@ -108,7 +113,7 @@ async function delDia(ahora: Date, obraId?: string): Promise<Vencido[]> {
   return vencidos
 }
 
-/** El examen de altura o el permiso de quien ya trabaja en la obra: 30 días antes, 7 y al vencer. */
+/** El examen de altura o el permiso de quien ya trabaja en la obra: 30, 15, 7 y 1 día antes, y al vencer. */
 async function papelesPorVencer(ahora: Date, obraId?: string): Promise<Vencido[]> {
   const hoy = fechaEnChile(ahora)
   const asignaciones = await db.asignacion.findMany({
@@ -150,10 +155,7 @@ async function papelesPorVencer(ahora: Date, obraId?: string): Promise<Vencido[]
   return vencidos
 }
 
-// Si el reloj estuvo detenido justo el día 11, todavía alcanza.
-const DIAS_PARA_CERRAR = 7
-
-/** Al terminar el día 10 se cierra el mes anterior de quien tuvo gente trabajando. */
+/** Al terminar el día 10 se cierra el mes anterior de quien tuvo gente trabajando. Si nadie marcó, ver mesesSinPapeles. */
 async function cierresDeMes(ahora: Date, obraId?: string): Promise<Vencido[]> {
   const hoy = fechaEnChile(ahora)
   const periodo = mesAnterior(hoy)

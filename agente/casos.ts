@@ -14,6 +14,9 @@ import type { Contexto } from './contexto'
 // Un caso se guarda por su clave: el mismo problema visto otra mañana actualiza el caso que ya
 // existe y le suma un paso, no abre otro.
 
+/** Un paso del caso. Con `soloPara`, lo lee solo ese lado. */
+export type PasoNuevo = string | { texto: string; soloPara: 'mandante' | 'contratista' }
+
 export type CasoNuevo = {
   clave: string
   tipo: TipoCaso
@@ -27,13 +30,13 @@ export type CasoNuevo = {
   evidencias: Evidencia[]
   criterioAplicado: CriterioAplicado | null
   /** Lo que hizo el agente en esta ejecución, en primera persona. */
-  pasos: string[]
+  pasos: PasoNuevo[]
 }
 
 export function estadoInicial(caso: Pick<CasoNuevo, 'propuesta'>): EstadoCaso {
   if (!caso.propuesta || caso.propuesta.accion === 'no_hacer_nada') return 'abierto'
   const { accion } = caso.propuesta
-  return ['enviar_a_firma', 'confirmar_acuerdo', 'aceptar_contrapropuesta'].includes(accion) ? 'esperando_aprobacion' : 'esperando_respuesta'
+  return ['enviar_a_firma', 'confirmar_acuerdo', 'aceptar_contrapropuesta', 'suspender_ingreso', 'levantar_suspension'].includes(accion) ? 'esperando_aprobacion' : 'esperando_respuesta'
 }
 
 /** Guarda o actualiza el caso y sus pasos. Un evento reintentado no repite pasos. */
@@ -70,13 +73,14 @@ export async function guardarCaso(contexto: Contexto, caso: CasoNuevo) {
   return guardado
 }
 
-export async function anotarPasos(contexto: Contexto, casoId: string, pasos: string[]) {
-  for (const [i, texto] of pasos.entries()) {
+export async function anotarPasos(contexto: Contexto, casoId: string, pasos: PasoNuevo[]) {
+  for (const [i, paso] of pasos.entries()) {
+    const { texto, soloPara } = typeof paso === 'string' ? { texto: paso, soloPara: null } : paso
     const clave = `${contexto.evento.id}:${casoId}:${i}`
     await db.pasoCaso.upsert({
       where: { clave },
       update: {},
-      create: { casoId, texto, clave, eventoId: contexto.evento.id },
+      create: { casoId, texto, soloPara, clave, eventoId: contexto.evento.id },
     })
   }
 }
@@ -169,4 +173,23 @@ export async function avisarDelCaso(
     avisados.push(trabajador.nombre.split(' ')[0] ?? trabajador.nombre)
   }
   return avisados
+}
+
+/**
+ * A quién se le recuerda un caso que espera: a la constructora si la propuesta es suya o si lo que
+ * falta es aprobar un ingreso; si no, al contratista.
+ */
+export function quienResponde(caso: {
+  estado: string
+  tipo: string
+  propuesta: unknown
+  siguientePaso: string | null
+  asignacion?: { ingreso: string; veredicto: string | null } | null
+}): 'mandante' | 'contratista' {
+  const decide = (caso.propuesta as { decide?: string } | null)?.decide
+  if (caso.estado === 'esperando_aprobacion' && decide === 'mandante') return 'mandante'
+  // Papeles en regla y el ingreso sin aprobar: lo que falta es de la constructora.
+  if (caso.asignacion?.ingreso === 'pendiente' && caso.asignacion.veredicto === 'apto') return 'mandante'
+  if (caso.tipo === 'ingreso_impedido' && caso.siguientePaso?.startsWith('Recordatorio al administrativo')) return 'mandante'
+  return 'contratista'
 }

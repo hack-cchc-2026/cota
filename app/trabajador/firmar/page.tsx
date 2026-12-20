@@ -1,3 +1,4 @@
+import { BotonDeEnvio } from "@/app/_ui/BotonDeEnvio";
 import Link from "next/link";
 import { areaDeTexto, boton, enlace, rotulo } from "@/app/_ui/estilos";
 import { momentoCorto } from "@/app/_ui/formato";
@@ -17,7 +18,7 @@ export default async function Firmar({ searchParams }: PageProps<"/trabajador/fi
 
   return (
     <Marco sesion={sesion}>
-      <Link href="/trabajador" className={enlace}>
+      <Link href="/trabajador" className={`${enlace} inline-block py-2.5`}>
         Volver a mi carpeta
       </Link>
       <h1 className="mt-4 text-28 font-medium">Firmar</h1>
@@ -56,12 +57,12 @@ export default async function Firmar({ searchParams }: PageProps<"/trabajador/fi
                 </Link>
                 {carpeta.aceptado.firma_electronica && (
                   <form action={firmar.bind(null, papel.documentoId)}>
-                    <button className={boton("principal")}>Firmar</button>
+                    <BotonDeEnvio className={boton("principal")}>Firmar</BotonDeEnvio>
                   </form>
                 )}
               </div>
               <details className="mt-3">
-                <summary className={`cursor-pointer ${enlace}`}>No estoy de acuerdo con este documento</summary>
+                <summary className={`cursor-pointer py-2.5 ${enlace}`}>No estoy de acuerdo con este documento</summary>
                 <form action={objetarDocumento.bind(null, papel.documentoId)} className="mt-2">
                   <label className={rotulo}>
                     Cuéntale a tu empleador qué no está bien

@@ -1,47 +1,56 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { anosIndemnizables, aproximado, estimarRiesgo, type DatosDelRiesgo } from './riesgo'
+import { anosDeServicio, compararEscenarios, explicarRiesgo, type Afectado } from './index'
 
-const BASE: DatosDelRiesgo = {
-  sueldosImpagos: 4_900_000,
-  cotizacionesImpagas: 3_200_000,
-  porPagar: 18_000_000,
-  personas: 4,
-  sueldoMensual: 750_000,
-  mesesEnLaObra: 14,
-  mesesHastaElPago: 8,
-}
-const montos = (d: Partial<DatosDelRiesgo> = {}): Record<string, number> =>
-  Object.fromEntries(estimarRiesgo({ ...BASE, ...d }).map(({ clave, monto }) => [clave, monto]))
+const CARLOS: Afectado = { nombre: 'Carlos Fuentes', sueldo: 600_000, desde: '2026-10-01' }
+const HERNAN: Afectado = { nombre: 'Hernán Poblete', sueldo: 700_000, desde: '2024-10-01' }
+const hoy = '2026-12-10'
+const montos = (r: ReturnType<typeof compararEscenarios>) => r.escenarios.map((e) => e.sinCubrir)
 
-test('los cuatro escenarios, con la cuenta hecha a mano', () => {
-  assert.deepEqual(montos(), { retener: 0, deuda: 8_532_000, demanda: 18_982_000, nulidad: 42_982_000 })
+test('los tres caminos: pagar lo adeudado, solo retener y pagar igual', () => {
+  const riesgo = compararEscenarios({ deuda: 119_000, afectados: [CARLOS], hoy })
+  // 6 meses de juicio y 1 de aviso; con menos de un año no hay años de servicio.
+  assert.equal(riesgo.juicio?.monto, 7 * 600_000)
+  assert.deepEqual(montos(riesgo), [0, 4_200_000, 4_319_000])
 })
 
-test('sin deuda no hay escenarios', () => {
-  assert.deepEqual(estimarRiesgo({ ...BASE, sueldosImpagos: 0, cotizacionesImpagas: 0 }), [])
+test('los años de servicio suman solo a quien los tiene', () => {
+  const { juicio } = compararEscenarios({ deuda: 0, afectados: [CARLOS, HERNAN], hoy })
+  assert.deepEqual(juicio?.conceptos.map((c) => c.monto), [7_800_000, 1_300_000, 1_400_000])
 })
 
-test('si solo se deben sueldos, no hay despido nulo', () => {
-  assert.deepEqual(Object.keys(montos({ cotizacionesImpagas: 0 })), ['retener', 'deuda', 'demanda'])
+test('una fracción de más de seis meses cuenta como un año, desde el primer año', () => {
+  assert.equal(anosDeServicio('2026-01-10', '2026-12-10'), 0)
+  assert.equal(anosDeServicio('2025-12-10', '2026-12-10'), 1)
+  assert.equal(anosDeServicio('2025-12-11', '2026-12-10'), 0)
+  assert.equal(anosDeServicio('2025-06-10', '2026-12-10'), 1)
+  assert.equal(anosDeServicio('2025-06-09', '2026-12-10'), 2)
 })
 
-test('si nadie demanda queda solo la deuda', () => {
-  assert.deepEqual(Object.keys(montos({ personas: 0 })), ['retener', 'deuda'])
+test('hay un tope de años', () => {
+  const { juicio } = compararEscenarios({ deuda: 0, afectados: [{ ...CARLOS, desde: '2000-01-01' }], hoy })
+  assert.equal(juicio?.conceptos.at(-1)?.monto, 11 * 600_000)
 })
 
-test('lo que el estado de pago no alcanza a cubrir se dice en la alternativa de retener', () => {
-  assert.equal(montos({ porPagar: 5_000_000 }).retener, 3_100_000)
-  assert.equal(montos({ porPagar: null }).retener, 0)
+test('sin un sueldo no se inventa: se dice a quién no incluye', () => {
+  const riesgo = compararEscenarios({ deuda: 50_000, afectados: [CARLOS, { ...HERNAN, sueldo: null }], hoy })
+  assert.equal(riesgo.juicio?.monto, 4_200_000)
+  assert.match(riesgo.supuestos.join(' '), /no conozco su sueldo: Hernán Poblete/)
+
+  const ninguno = compararEscenarios({ deuda: 50_000, afectados: [{ ...CARLOS, sueldo: null }], hoy })
+  assert.deepEqual(montos(ninguno), [0, null, null])
+  assert.equal(explicarRiesgo(ninguno), null)
 })
 
-test('años de servicio: desde un año, la fracción sobre seis meses suma uno y el tope es once', () => {
-  assert.deepEqual([11, 12, 18, 19, 24, 200].map(anosIndemnizables), [0, 1, 1, 2, 2, 11])
+test('sin el monto de la deuda, solo se calcula lo que no depende de ella', () => {
+  assert.deepEqual(montos(compararEscenarios({ deuda: null, afectados: [CARLOS], hoy })), [null, 4_200_000, null])
 })
 
-test('las cifras se dicen redondeadas', () => {
-  assert.deepEqual(
-    [0, 830_400, 1_000_000, 8_100_000, 42_532_000, 1_234_000_000].map(aproximado),
-    ['$0', '$830.000', '$1 millón', '$8,1 millones', '$42,5 millones', '$1.234 millones'],
-  )
+test('el texto muestra los montos y dice que es una estimación por confirmar', () => {
+  const texto = explicarRiesgo(compararEscenarios({ deuda: 119_000, afectados: [CARLOS], hoy }))!
+  assert.match(texto, /Pagar el estado de pago sin retener: \$4\.319\.000/)
+  assert.match(texto, /estimación/)
+  assert.match(texto, /por confirmar con el abogado/)
+  // Con un solo afectado, el mes de aviso es su sueldo.
+  assert.doesNotMatch(texto, /600\.000/)
 })
