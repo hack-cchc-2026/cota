@@ -7,17 +7,8 @@ import { Encabezado, Vacio } from "@/app/_ui/Pagina";
 import { Estado } from "@/app/_ui/Veredicto";
 import { alcance } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
-import { DIAS_DE_AVISO, vencimientos, type ClaseDeVencimiento, type Vencimiento } from "@/lib/vencimientos";
-
-const CLASE: Record<ClaseDeVencimiento, string> = {
-  contrato_marco: "Contrato marco",
-  contrato_trabajo: "Contrato de trabajo",
-  examen_altura: "Examen de altura",
-  permiso_trabajo: "Permiso de trabajo",
-};
-
-const cuando = ({ dias }: Vencimiento) =>
-  dias < 0 ? `Venció hace ${cuantos(-dias, "día", "días")}` : dias === 0 ? "Vence hoy" : `Vence en ${cuantos(dias, "día", "días")}`;
+import { DIAS_DE_AVISO, vencimientos, type Vencimiento } from "@/lib/vencimientos";
+import { CLASE, cuandoVence } from "./texto";
 
 function Lista({ titulo, filas, punto, plegada = false }: { titulo: string; filas: Vencimiento[]; punto: string; plegada?: boolean }) {
   if (filas.length === 0) return null;
@@ -47,7 +38,7 @@ function Lista({ titulo, filas, punto, plegada = false }: { titulo: string; fila
               </p>
             </div>
             <div className={cx("text-15", "sm:text-right")}>
-              <Estado punto={punto}>{cuando(fila)}</Estado>
+              <Estado punto={punto}>{cuandoVence(fila)}</Estado>
               <p className="text-13 text-texto-tenue">{fechaCorta(new Date(`${fila.fecha}T00:00:00Z`))}</p>
             </div>
           </li>

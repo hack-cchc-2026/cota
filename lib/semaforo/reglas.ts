@@ -44,7 +44,21 @@ export const DIAS_POR_VENCER = 7;
 /** Adónde lleva cada motivo: lo que hay que abrir para resolverlo. */
 export type Destino = "cierre" | "vencimientos" | "casos" | "trabajadores";
 
+/** El nombre fijo de cada motivo, para que una pantalla sepa qué detalle mostrarle. */
+export type ClaveDeMotivo =
+  | "retenciones"
+  | "papeles_vencidos_del_mes"
+  | "dias_sin_cotizar"
+  | "vencidos"
+  | "casos_escalados"
+  | "papeles_del_mes"
+  | "por_vencer"
+  | "no_en_regla"
+  | "sin_revisar"
+  | "casos_esperando";
+
 export type Regla = {
+  clave: ClaveDeMotivo;
   color: Exclude<Color, "verde">;
   destino: Destino;
   /** La regla aplica si devuelve una frase; si no aplica, null. */
@@ -64,6 +78,7 @@ const enLista = (cosas: string[]) =>
 /** En orden de gravedad: el primer motivo rojo, o si no el primer amarillo, es el que se muestra. */
 export const REGLAS: Regla[] = [
   {
+    clave: "retenciones",
     color: "rojo",
     destino: "cierre",
     motivo: ({ retenciones, montoRetenido }) =>
@@ -74,6 +89,7 @@ export const REGLAS: Regla[] = [
     porConfirmar: true,
   },
   {
+    clave: "papeles_vencidos_del_mes",
     color: "rojo",
     destino: "cierre",
     motivo: ({ cierre }) =>
@@ -86,6 +102,7 @@ export const REGLAS: Regla[] = [
     porConfirmar: true,
   },
   {
+    clave: "dias_sin_cotizar",
     color: "rojo",
     destino: "cierre",
     motivo: ({ cierre }) =>
@@ -98,6 +115,7 @@ export const REGLAS: Regla[] = [
     porConfirmar: true,
   },
   {
+    clave: "vencidos",
     color: "rojo",
     destino: "vencimientos",
     motivo: ({ vencidos }) =>
@@ -107,6 +125,7 @@ export const REGLAS: Regla[] = [
     porConfirmar: true,
   },
   {
+    clave: "casos_escalados",
     color: "rojo",
     destino: "casos",
     motivo: ({ casosEscalados }) =>
@@ -115,6 +134,7 @@ export const REGLAS: Regla[] = [
     porConfirmar: true,
   },
   {
+    clave: "papeles_del_mes",
     color: "amarillo",
     destino: "cierre",
     motivo: ({ cierre }) =>
@@ -125,6 +145,7 @@ export const REGLAS: Regla[] = [
     porConfirmar: true,
   },
   {
+    clave: "por_vencer",
     color: "amarillo",
     destino: "vencimientos",
     motivo: ({ porVencer }) =>
@@ -133,6 +154,7 @@ export const REGLAS: Regla[] = [
     porConfirmar: true,
   },
   {
+    clave: "no_en_regla",
     color: "amarillo",
     destino: "trabajadores",
     motivo: ({ noAptos, observados }) =>
@@ -143,6 +165,7 @@ export const REGLAS: Regla[] = [
     porConfirmar: true,
   },
   {
+    clave: "sin_revisar",
     color: "amarillo",
     destino: "trabajadores",
     motivo: ({ sinRevisar }) =>
@@ -151,6 +174,7 @@ export const REGLAS: Regla[] = [
     porConfirmar: true,
   },
   {
+    clave: "casos_esperando",
     color: "amarillo",
     destino: "casos",
     motivo: ({ casosEsperando }) =>

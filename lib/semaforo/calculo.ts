@@ -1,6 +1,6 @@
-import { REGLAS, type Color, type Destino, type Medidas, type Regla } from "./reglas";
+import { REGLAS, type ClaveDeMotivo, type Color, type Destino, type Medidas, type Regla } from "./reglas";
 
-export type Motivo = { color: Exclude<Color, "verde">; frase: string; destino: Destino };
+export type Motivo = { clave: ClaveDeMotivo; color: Exclude<Color, "verde">; frase: string; destino: Destino };
 
 export type Luz = {
   color: Color;
@@ -21,6 +21,7 @@ export function luzDe(medidas: Medidas, lado: "mandante" | "contratista" = "mand
     .map((regla) => ({ regla, frase: regla.motivo(medidas) }))
     .filter((r): r is { regla: Regla; frase: string } => r.frase !== null)
     .map(({ regla, frase }) => ({
+      clave: regla.clave,
       color: regla.color,
       frase: lado === "mandante" && regla.consejo ? `${frase} ${regla.consejo}` : frase,
       destino: regla.destino,

@@ -34,4 +34,18 @@ export function Luz({ color }: { color: Color }) {
   );
 }
 
+export const orden = (color: Color) => ({ rojo: 2, amarillo: 1, verde: 0 })[color];
+
+/** Las reglas del color, plegadas: se muestran como criterio de la plataforma, no como conclusión legal. */
+export function ComoSeCalcula() {
+  return (
+    <details className="mt-6 max-w-[72ch] text-13 text-texto-suave">
+      <summary className="flex min-h-10 cursor-pointer items-center hover:text-texto">Cómo se calcula el color</summary>
+      El color lo calcula la plataforma con reglas fijas, sin el agente: rojo si hay plata retenida, papeles del cierre
+      vencidos, días sin cotizar, contratos vencidos de gente que trabaja o casos escalados; amarillo si algo vence en 7
+      días, falta revisar o corregir papeles, o un caso espera respuesta. Las reglas están por confirmar con el abogado.
+    </details>
+  );
+}
+
 export type { ObraConSemaforo };
