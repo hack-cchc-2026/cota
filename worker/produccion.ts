@@ -9,6 +9,7 @@ import { cargarPortero } from "@/prisma/porteria";
 import { completarAromos } from "@/prisma/aromos";
 import { completarCasos } from "@/prisma/casos";
 import { completarHorario } from "@/prisma/horario";
+import { completarPrecio } from "@/prisma/precio";
 import { cargarNoviembre } from "@/prisma/noviembre";
 import { recuperarTrasReinicio } from "./cola";
 
@@ -36,6 +37,7 @@ async function cargarSiEstaVacia() {
     if (await completarAnexo(db)) console.log("Se agrega el anexo de traslado de la demo.");
     if (await completarCierre(db)) console.log("Queda en la cola el plazo vencido del cierre de noviembre.");
     if (await completarHorario(db)) console.log("Se agrega el horario de la obra al contrato marco.");
+    if (await completarPrecio(db)) console.log("Se agrega el precio al contrato marco.");
     if (await completarNomina(db)) console.log("Se agrega la nómina de la carpeta de la demo.");
     if (await cargarPortero(db)) console.log("Se agrega el portero de la obra.");
     if (await completarAromos(db)) console.log("Se agrega la segunda obra, Condominio Los Aromos.");

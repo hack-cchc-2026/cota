@@ -13,6 +13,7 @@ import { cargarPortero } from "./porteria";
 import { cargarAromos } from "./aromos";
 import { cargarCotizacionesPendientes, cargarPorVencer } from "./casos";
 import { HORARIO_DE_LA_OBRA } from "./horario";
+import { PRECIO_DEL_CONTRATO } from "./precio";
 import { cargarNoviembre } from "./noviembre";
 import {
   Estado,
@@ -244,6 +245,7 @@ function leerMarco(texto: string): FichaContratoMarco {
       dato("fecha_inicio", "2026-11-02", plazo),
       dato("fecha_termino", "2027-04-30", plazo),
       dato(HORARIO_DE_LA_OBRA.campo, HORARIO_DE_LA_OBRA.valor, HORARIO_DE_LA_OBRA.texto),
+      dato(PRECIO_DEL_CONTRATO.campo, PRECIO_DEL_CONTRATO.valor, PRECIO_DEL_CONTRATO.texto),
       dato("condiciones_pago", "estados de pago mensuales", "El precio se paga por estados de pago mensuales"),
     ],
     condiciones: [
