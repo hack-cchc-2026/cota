@@ -23,6 +23,22 @@ test("el contrato ya empezó o empieza hoy: urgente", () => {
   assert.match(urgenciaDe(HOY, HOY).texto, /empieza hoy/);
 });
 
+test("la forma corta para la fila y en qué grupo queda", () => {
+  assert.deepEqual(
+    ["2026-12-21", "2026-12-24", "2027-01-05", "2026-08-03", null].map((inicio) => {
+      const { plazo, corto } = urgenciaDe(inicio, HOY);
+      return [plazo, corto];
+    }),
+    [
+      ["urgente", "urgente, entra el lunes 21"],
+      ["semana", "entra el jueves 24"],
+      ["despues", "entra el 5 de enero"],
+      ["urgente", "urgente, ya empezó"],
+      ["despues", "sin fecha de inicio"],
+    ],
+  );
+});
+
 test("sin fecha de inicio no se inventa una urgencia", () => {
   assert.equal(urgenciaDe(null, HOY).urgente, false);
   assert.equal(urgenciaDe("cuando termine la obra", HOY).urgente, false);

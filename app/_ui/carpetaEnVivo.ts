@@ -38,3 +38,26 @@ export function resumenDeCarpeta(c: Cuenta): string {
   ].filter((parte): parte is string => Boolean(parte));
   return `${personas}: ${y(partes)}.`;
 }
+
+/** Dónde queda cada trabajador cuando ya están todos revisados. */
+export type Grupo = "urgente" | "semana" | "despues" | "pueden";
+
+export const GRUPOS: Record<Grupo, [uno: string, varios: string]> = {
+  urgente: ["urgente", "urgentes"],
+  semana: ["entra esta semana", "entran esta semana"],
+  despues: ["puede esperar unos días", "pueden esperar unos días"],
+  pueden: ["puede entrar", "pueden entrar"],
+};
+
+/**
+ * Las filas en grupos. Mientras alguien sigue en lectura o revisión van en el orden en que el agente
+ * las encontró, para que no salten de lugar; cuando todos tienen veredicto se ordenan una sola vez:
+ * lo urgente primero y al final los que pueden entrar.
+ */
+export function agrupar<T extends { grupo: Grupo | null }>(filas: T[]): { grupo: Grupo | null; filas: T[] }[] {
+  if (filas.length === 0) return [];
+  if (filas.some(({ grupo }) => grupo === null)) return [{ grupo: null, filas }];
+  return (Object.keys(GRUPOS) as Grupo[])
+    .map((grupo) => ({ grupo, filas: filas.filter((fila) => fila.grupo === grupo) }))
+    .filter(({ filas }) => filas.length > 0);
+}

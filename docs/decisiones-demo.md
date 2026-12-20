@@ -98,3 +98,9 @@ para no detener el trabajo. Cada una dice qué se eligió y por qué, para poder
   se valida igual que al agregarlos de a uno. Queda el botón para agregar solo a una persona.
 - **Lo que se mueve en pantalla sale de lo guardado.** La página se pide de nuevo cada dos
   segundos mientras el agente lee o revisa; no hay avance simulado.
+- **Una fila por trabajador, ordenada una sola vez al final.** Con 30 personas, una tarjeta por
+  cada una alargaba la página. Cada fila dice en una línea qué falta y cuánto apura, y se abre
+  para ver los archivos y el arreglo. Mientras alguien sigue en lectura o revisión, las filas
+  quedan en el orden en que aparecieron; cuando todos tienen veredicto se agrupan: urgentes,
+  entran esta semana (en cuatro a siete días, por confirmar con obra), pueden esperar unos
+  días, pueden entrar. Con cinco personas o menos se abre sola la primera con algo por arreglar.
