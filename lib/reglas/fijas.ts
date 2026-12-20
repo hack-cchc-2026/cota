@@ -357,9 +357,9 @@ export function aplicarReglasFijas(entrada: Entrada): ResultadoDeReglas {
     const { fuera, exceso } = problemaDeJornada(jornada.cita.texto, horario?.cita.texto ?? null)
     const noCalza = [fuera, exceso].filter(Boolean).join(' ')
     // Si el modelo encuentra la autorización, la da por cumplida y esta frase no se usa.
-    const problema = [fuera, fuera && 'No hay autorización escrita del administrador de obra.', exceso]
-      .filter(Boolean)
-      .join(' ')
+    // Una frase por problema: cada una se ve como un punto de la lista.
+    const sinAutorizacion = fuera?.replace(/\.$/, ', sin autorización escrita del administrador de obra.')
+    const problema = [sinAutorizacion, exceso].filter(Boolean).join(' ')
     preguntar(
       'jornada_en_horario',
       `¿La jornada queda dentro del horario de la obra y no pasa de ${HORAS_SEMANALES_MAXIMAS} horas semanales, sin contar la colación? Si una parte queda fuera, solo cumple con autorización escrita del administrador de obra; si no, observado.${noCalza ? ` Lo que no calza: ${noCalza}` : ''}`,
