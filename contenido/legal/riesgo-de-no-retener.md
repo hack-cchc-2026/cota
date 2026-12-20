@@ -13,7 +13,9 @@ modelo. **Es una estimación para decidir, no una predicción ni una asesoría l
    No le agrega costo, mientras alcance.
 3. Si no retiene, puede pagar dos veces: primero al contratista y después a los trabajadores.
 
-Se dice "riesgo que evita", no "ahorro": puede que la demanda nunca llegue.
+La pantalla muestra tres cifras: lo que se arriesga, lo que hay que pagar si se retiene y lo que se
+ahorra, siempre con "hasta" y como estimación, porque puede que la demanda nunca llegue. **El ahorro
+existe solo si además se pagan los sueldos y las cotizaciones:** retener y no pagar no evita nada.
 
 ## Los escenarios
 
@@ -79,6 +81,20 @@ regla, no cuánto se paga en promedio.
 
 Límites: ninguno de los dos separa la subcontratación ni informa cuánta plata se condena a pagar.
 Por eso los montos se calculan con la ley y los datos de la obra, no con un promedio de juicios.
+
+## Cómo se deciden las costas
+
+Normas leídas en LeyChile el 2026-12-20.
+
+| Pregunta | Qué pasa | Norma |
+|---|---|---|
+| ¿La empresa perdió todo? | Paga las costas | CPC 144, que se aplica por CT 432 |
+| ¿Tenía motivo plausible para litigar? | El tribunal puede eximirla, con expresión de motivos | CPC 144; CT 459 número 7 |
+| ¿Ganó en parte? | Lo habitual es que cada parte pague las suyas | Se desprende de CPC 144 |
+
+El juez siempre tiene que pronunciarse sobre las costas (CT 445). Dos juicios muestran que alcanzan a la
+empresa principal: en el rol 6.669-2024 fueron $1.000.000 entre ambas demandadas, y en el rol
+4.283-2023, $300.000 de un total de $1.000.000. Los casos están en `fuentes-de-retencion.json`.
 
 ## Lo que es estimado
 

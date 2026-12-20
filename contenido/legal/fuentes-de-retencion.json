@@ -1,5 +1,5 @@
 {
-  "_nota": "Fuentes del análisis de retención (/riesgo), por criterio. La forma está en lib/fuentes/tipos.ts. \"cita\" son palabras exactas; \"dice\" es la explicación en simple. \"leido\" dice cómo se leyó: texto_vigente (LeyChile), fallo_completo, resumen_oficial (Poder Judicial) o prensa. \"confirmada\" solo la cambia el abogado. Nunca van nombres de las partes.",
+  "_nota": "Fuentes del análisis de retención (/riesgo), por criterio. La forma está en lib/fuentes/tipos.ts. \"cita\" son palabras exactas; \"dice\" es la explicación en simple. \"leido\" dice cómo se leyó: texto_vigente (LeyChile), fallo_completo, resumen_oficial (Poder Judicial) o prensa. \"calculo\" dice qué parte del monto sale de esa norma. \"casos\" son juicios parecidos ya leídos, con su criterio sobre las costas. \"confirmada\" solo la cambia el abogado. Nunca van nombres de las partes.",
   "fuentes": [
     {
       "clave": "ct_183c_acreditar",
@@ -18,7 +18,8 @@
         "idNorma": 207436,
         "articulo": "183-C"
       },
-      "confirmada": false
+      "confirmada": false,
+      "calculo": []
     },
     {
       "clave": "ds319_23_titulo",
@@ -38,7 +39,8 @@
         "idNorma": 257655,
         "articulo": "23"
       },
-      "confirmada": false
+      "confirmada": false,
+      "calculo": []
     },
     {
       "clave": "ds319_7_todos",
@@ -58,7 +60,8 @@
         "idNorma": 257655,
         "articulo": "7"
       },
-      "confirmada": false
+      "confirmada": false,
+      "calculo": []
     },
     {
       "clave": "ct_183c_monto",
@@ -78,7 +81,8 @@
         "idNorma": 207436,
         "articulo": "183-C"
       },
-      "confirmada": false
+      "confirmada": false,
+      "calculo": []
     },
     {
       "clave": "ds319_23_conceptos",
@@ -97,7 +101,8 @@
         "idNorma": 257655,
         "articulo": "23"
       },
-      "confirmada": false
+      "confirmada": false,
+      "calculo": []
     },
     {
       "clave": "ct_183b_que",
@@ -116,7 +121,10 @@
         "idNorma": 207436,
         "articulo": "183-B"
       },
-      "confirmada": false
+      "confirmada": false,
+      "calculo": [
+        "deuda"
+      ]
     },
     {
       "clave": "ct_183b_tiempo",
@@ -135,7 +143,8 @@
         "idNorma": 207436,
         "articulo": "183-B"
       },
-      "confirmada": false
+      "confirmada": false,
+      "calculo": []
     },
     {
       "clave": "ct_183c_subrogacion",
@@ -154,7 +163,8 @@
         "idNorma": 207436,
         "articulo": "183-C"
       },
-      "confirmada": false
+      "confirmada": false,
+      "calculo": []
     },
     {
       "clave": "ct_183c_pagar",
@@ -173,7 +183,8 @@
         "idNorma": 207436,
         "articulo": "183-C"
       },
-      "confirmada": false
+      "confirmada": false,
+      "calculo": []
     },
     {
       "clave": "ct_183d",
@@ -192,7 +203,8 @@
         "idNorma": 207436,
         "articulo": "183-D"
       },
-      "confirmada": false
+      "confirmada": false,
+      "calculo": []
     },
     {
       "clave": "ct_162_despido",
@@ -211,7 +223,8 @@
         "idNorma": 207436,
         "articulo": "162"
       },
-      "confirmada": false
+      "confirmada": false,
+      "calculo": []
     },
     {
       "clave": "cs_66585_2022",
@@ -228,7 +241,8 @@
         "monto"
       ],
       "leychile": null,
-      "confirmada": false
+      "confirmada": false,
+      "calculo": []
     },
     {
       "clave": "cs_53995_2024",
@@ -244,7 +258,8 @@
         "destino"
       ],
       "leychile": null,
-      "confirmada": false
+      "confirmada": false,
+      "calculo": []
     },
     {
       "clave": "cs_3293_2022",
@@ -260,7 +275,8 @@
         "destino"
       ],
       "leychile": null,
-      "confirmada": false
+      "confirmada": false,
+      "calculo": []
     },
     {
       "clave": "cs_38399_2024",
@@ -276,7 +292,8 @@
         "destino"
       ],
       "leychile": null,
-      "confirmada": false
+      "confirmada": false,
+      "calculo": []
     },
     {
       "clave": "cs_45107_2026",
@@ -292,7 +309,8 @@
         "destino"
       ],
       "leychile": null,
-      "confirmada": false
+      "confirmada": false,
+      "calculo": []
     },
     {
       "clave": "ca_stgo_2489_2025",
@@ -308,21 +326,310 @@
         "obra"
       ],
       "leychile": null,
+      "confirmada": false,
+      "calculo": []
+    },
+    {
+      "clave": "calc_63",
+      "clase": "ley",
+      "nombre": "Código del Trabajo, art. 63",
+      "fecha": null,
+      "cita": "se pagarán reajustadas en el mismo porcentaje en que haya variado el Indice de Precios al Consumidor [...] devengarán el máximo interés permitido para operaciones reajustables",
+      "dice": "Lo que se paga tarde sube con el IPC y además lleva el interés máximo.",
+      "leido": "texto_vigente",
+      "revisadaEl": "2026-12-20",
+      "enlace": "https://www.bcn.cl/leychile/navegar?idNorma=207436",
+      "criterios": [],
+      "calculo": [
+        "reajustes"
+      ],
+      "leychile": {
+        "idNorma": 207436,
+        "articulo": "63"
+      },
+      "confirmada": false
+    },
+    {
+      "clave": "calc_17322",
+      "clase": "ley",
+      "nombre": "Ley 17.322, art. 22",
+      "fecha": null,
+      "cita": "Por cada día de atraso la deuda reajustada devengará un interés penal equivalente a la tasa de interés corriente para operaciones reajustables en moneda nacional a que se refiere el artículo 6° de la Ley N° 18.010, aumentado en un cincuenta por ciento",
+      "dice": "Las cotizaciones atrasadas pagan un interés más alto que el normal, por cada día.",
+      "leido": "texto_vigente",
+      "revisadaEl": "2026-12-20",
+      "enlace": "https://www.bcn.cl/leychile/navegar?idNorma=28919",
+      "criterios": [],
+      "calculo": [
+        "reajustes"
+      ],
+      "leychile": {
+        "idNorma": 28919,
+        "articulo": "22"
+      },
+      "confirmada": false
+    },
+    {
+      "clave": "calc_162_aviso",
+      "clase": "ley",
+      "nombre": "Código del Trabajo, art. 162, inciso 4",
+      "fecha": null,
+      "cita": "una indemnización en dinero efectivo sustitutiva del aviso previo, equivalente a la última remuneración mensual devengada",
+      "dice": "Si no se avisa con treinta días, se paga un mes de sueldo.",
+      "leido": "texto_vigente",
+      "revisadaEl": "2026-12-20",
+      "enlace": "https://www.bcn.cl/leychile/navegar?idNorma=207436",
+      "criterios": [],
+      "calculo": [
+        "aviso"
+      ],
+      "leychile": {
+        "idNorma": 207436,
+        "articulo": "162"
+      },
+      "confirmada": false
+    },
+    {
+      "clave": "calc_163",
+      "clase": "ley",
+      "nombre": "Código del Trabajo, art. 163, inciso 2",
+      "fecha": null,
+      "cita": "treinta días de la última remuneración mensual devengada por cada año de servicio y fracción superior a seis meses [...] un límite máximo de trescientos treinta días de remuneración",
+      "dice": "Un mes de sueldo por año trabajado, con tope de once.",
+      "leido": "texto_vigente",
+      "revisadaEl": "2026-12-20",
+      "enlace": "https://www.bcn.cl/leychile/navegar?idNorma=207436",
+      "criterios": [],
+      "calculo": [
+        "anos"
+      ],
+      "leychile": {
+        "idNorma": 207436,
+        "articulo": "163"
+      },
+      "confirmada": false
+    },
+    {
+      "clave": "calc_168",
+      "clase": "ley",
+      "nombre": "Código del Trabajo, art. 168, letra b",
+      "fecha": null,
+      "cita": "En un cincuenta por ciento, si se hubiere dado término por aplicación injustificada de las causales del artículo 159 o no se hubiere invocado ninguna causa legal para dicho término",
+      "dice": "Si se despide sin una causa legal, los años de servicio suben 50 %.",
+      "leido": "texto_vigente",
+      "revisadaEl": "2026-12-20",
+      "enlace": "https://www.bcn.cl/leychile/navegar?idNorma=207436",
+      "criterios": [],
+      "calculo": [
+        "recargo"
+      ],
+      "leychile": {
+        "idNorma": 207436,
+        "articulo": "168"
+      },
+      "confirmada": false
+    },
+    {
+      "clave": "calc_171",
+      "clase": "ley",
+      "nombre": "Código del Trabajo, art. 171",
+      "fecha": null,
+      "cita": "aumentada en un cincuenta por ciento en el caso de la causal del número 7",
+      "dice": "Si el trabajador se va porque no le pagan (autodespido), el recargo es el mismo: 50 %.",
+      "leido": "texto_vigente",
+      "revisadaEl": "2026-12-20",
+      "enlace": "https://www.bcn.cl/leychile/navegar?idNorma=207436",
+      "criterios": [],
+      "calculo": [
+        "recargo"
+      ],
+      "leychile": {
+        "idNorma": 207436,
+        "articulo": "171"
+      },
+      "confirmada": false
+    },
+    {
+      "clave": "calc_162_nulidad",
+      "clase": "ley",
+      "nombre": "Código del Trabajo, art. 162, inciso 7",
+      "fecha": null,
+      "cita": "el empleador deberá pagar al trabajador las remuneraciones y demás prestaciones consignadas en el contrato de trabajo durante el período comprendido entre la fecha del despido y la fecha de envío o entrega de la referida comunicación al trabajador",
+      "dice": "Con cotizaciones impagas, los sueldos siguen corriendo hasta que se paguen y se le avise al trabajador.",
+      "leido": "texto_vigente",
+      "revisadaEl": "2026-12-20",
+      "enlace": "https://www.bcn.cl/leychile/navegar?idNorma=207436",
+      "criterios": [],
+      "calculo": [
+        "sueldos_corren"
+      ],
+      "leychile": {
+        "idNorma": 207436,
+        "articulo": "162"
+      },
+      "confirmada": false
+    },
+    {
+      "clave": "costas_144",
+      "clase": "ley",
+      "nombre": "Código de Procedimiento Civil, art. 144",
+      "fecha": null,
+      "cita": "La parte que sea vencida totalmente en un juicio o en un incidente, será condenada al pago de las costas. Podrá con todo el tribunal eximirla de ellas, cuando aparezca que ha tenido motivos plausibles para litigar",
+      "dice": "El que pierde todo paga las costas. El tribunal puede perdonarlas si había una buena razón para discutir.",
+      "leido": "texto_vigente",
+      "revisadaEl": "2026-12-20",
+      "enlace": "https://www.bcn.cl/leychile/navegar?idNorma=22740",
+      "criterios": [],
+      "calculo": [
+        "costas"
+      ],
+      "leychile": {
+        "idNorma": 22740,
+        "articulo": "144"
+      },
+      "confirmada": false
+    },
+    {
+      "clave": "costas_432",
+      "clase": "ley",
+      "nombre": "Código del Trabajo, art. 432",
+      "fecha": null,
+      "cita": "serán aplicables supletoriamente las normas contenidas en los Libros I y II del Código de Procedimiento Civil",
+      "dice": "Por esto la regla de las costas civiles también se usa en los juicios laborales.",
+      "leido": "texto_vigente",
+      "revisadaEl": "2026-12-20",
+      "enlace": "https://www.bcn.cl/leychile/navegar?idNorma=207436",
+      "criterios": [],
+      "calculo": [
+        "costas"
+      ],
+      "leychile": {
+        "idNorma": 207436,
+        "articulo": "432"
+      },
+      "confirmada": false
+    },
+    {
+      "clave": "costas_445",
+      "clase": "ley",
+      "nombre": "Código del Trabajo, art. 445",
+      "fecha": null,
+      "cita": "el juez deberá pronunciarse sobre el pago de las costas del procedimiento, tasando las procesales y regulando las personales, según proceda",
+      "dice": "El juez siempre tiene que decir quién paga las costas y cuánto.",
+      "leido": "texto_vigente",
+      "revisadaEl": "2026-12-20",
+      "enlace": "https://www.bcn.cl/leychile/navegar?idNorma=207436",
+      "criterios": [],
+      "calculo": [
+        "costas"
+      ],
+      "leychile": {
+        "idNorma": 207436,
+        "articulo": "445"
+      },
+      "confirmada": false
+    },
+    {
+      "clave": "costas_459",
+      "clase": "ley",
+      "nombre": "Código del Trabajo, art. 459, número 7",
+      "fecha": null,
+      "cita": "los motivos que tuviere el tribunal para absolver de su pago a la parte vencida",
+      "dice": "Si perdona las costas a quien perdió, tiene que explicar por qué.",
+      "leido": "texto_vigente",
+      "revisadaEl": "2026-12-20",
+      "enlace": "https://www.bcn.cl/leychile/navegar?idNorma=207436",
+      "criterios": [],
+      "calculo": [
+        "costas"
+      ],
+      "leychile": {
+        "idNorma": 207436,
+        "articulo": "459"
+      },
       "confirmada": false
     }
   ],
   "consultas": [
     {
       "criterio": "acreditacion",
-      "texto": "subcontratación derecho de información certificados empresa principal artículo 183-C"
+      "texto": "subcontratación derecho de información certificado"
     },
     {
       "criterio": "obra",
-      "texto": "subcontratación límite temporal responsabilidad empresa principal artículo 183-B"
+      "texto": "subcontratación límite temporal 183-B"
     },
     {
       "criterio": "destino",
-      "texto": "subcontratación derecho de retención no pagó al trabajador responsabilidad solidaria artículo 183-D"
+      "texto": "subcontratación derecho de retención 183-D"
+    }
+  ],
+  "casos": [
+    {
+      "rol": "6.669-2024",
+      "tribunal": "1° Juzgado de Letras del Trabajo de Santiago",
+      "fecha": null,
+      "que": "La contratista quebró y debía sueldos y cotizaciones. La empresa principal solo mostró que pidió los certificados de un mes, y respondió en forma solidaria: $11.419.657 más las cotizaciones. Lo informó el Poder Judicial el 18 de febrero de 2026.",
+      "costas": "hubo_condena",
+      "motivos": [
+        "perdio_todo"
+      ],
+      "criterio": "resultando totalmente vencidas las demandadas se la condena en costas, regulándose las personales en la suma de $1.000.000",
+      "enlace": "https://www.pjud.cl/prensa-y-comunicaciones/noticias-del-poder-judicial/141976",
+      "temas": [
+        "cotizaciones",
+        "sueldos"
+      ],
+      "leido": "resumen_oficial"
+    },
+    {
+      "rol": "4.283-2023",
+      "tribunal": "2° Juzgado de Letras del Trabajo de Santiago",
+      "fecha": null,
+      "que": "Las cotizaciones se pagaron cuatro meses después del despido y quedaban sueldos impagos. La empresa principal respondió en forma solidaria y además pagó $300.000 de las costas. Lo informó el Poder Judicial el 25 de abril de 2025.",
+      "costas": "hubo_condena",
+      "motivos": [
+        "perdio_todo",
+        "sin_motivo_plausible"
+      ],
+      "criterio": "han resultado totalmente vencidas [...] estimando que no tuvieron motivos plausibles para litigar, por lo tanto serán condenadas en costas, las que se regulan en la suma de $1.000.000",
+      "enlace": "https://www.pjud.cl/prensa-y-comunicaciones/noticias-del-poder-judicial/124848",
+      "temas": [
+        "cotizaciones",
+        "sueldos"
+      ],
+      "leido": "resumen_oficial"
+    },
+    {
+      "rol": "3.279-2025",
+      "tribunal": "1° Juzgado de Letras del Trabajo de Santiago",
+      "fecha": null,
+      "que": "El trabajador se autodespidió porque le debían sueldos y cotizaciones. La empresa principal respondió en forma solidaria, pero como nadie perdió todo, cada parte pagó lo suyo. Noticia del 20 de septiembre de 2026.",
+      "costas": "sin_condena",
+      "motivos": [
+        "gano_en_parte"
+      ],
+      "criterio": null,
+      "enlace": "https://www.diarioconstitucional.cl/2026/09/20/tribunal-acoge-autodespido-por-falta-de-pago-de-remuneraciones-y-cotizaciones-previsionales/",
+      "temas": [
+        "cotizaciones",
+        "sueldos"
+      ],
+      "leido": "prensa"
+    },
+    {
+      "rol": "38.399-2024",
+      "tribunal": "Corte Suprema, sentencia de reemplazo",
+      "fecha": "2025-12-26",
+      "que": "El despido fue nulo por cotizaciones impagas y alcanzó al mandante de la obra en forma subsidiaria, porque había ejercido sus derechos de información y retención. La demanda se acogió en parte.",
+      "costas": "sin_condena",
+      "motivos": [],
+      "criterio": "Que cada parte pagará sus costas.",
+      "enlace": "https://zytk3mcoaiv9yvqy.public.blob.vercel-storage.com/cl-uploads/wp-content/uploads/2025/12/de-reemplazo-14-iIVt1b0cU7jDEesmKVuT1QxEwIVLqB.pdf",
+      "temas": [
+        "cotizaciones"
+      ],
+      "leido": "fallo_completo"
     }
   ]
 }

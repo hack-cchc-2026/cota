@@ -1,28 +1,19 @@
 "use client";
 
-import { Check, ChevronDown, ExternalLink, Minus, X } from "lucide-react";
+import { Check, ChevronDown, Minus, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { cx, enlace } from "@/app/_ui/estilos";
-import { fechaCorta } from "@/app/_ui/formato";
+import { cx } from "@/app/_ui/estilos";
 import type { FuenteRevisada, RevisionDeFuentes, SentenciaNueva } from "@/lib/fuentes/tipos";
 // Directo del archivo: el índice de reglas trae código que solo corre en el servidor.
 import { analizarRetencion, type Criterio, type HechosDelMes } from "@/lib/reglas/analisis-de-retencion";
-import { Plata } from "./Plata";
+import { dia, Enlace, Referencia } from "./piezas";
+import { conPuntos, Plata } from "./Plata";
 
 const ESTADO = {
   cumple: { icono: Check, color: "bg-bien-suave text-bien", nombre: "Se cumple" },
   no_cumple: { icono: X, color: "bg-mal-suave text-mal", nombre: "No se cumple" },
   por_revisar: { icono: Minus, color: "bg-ojo-suave text-ojo", nombre: "Por revisar" },
 } as const;
-
-const LEIDO: Record<FuenteRevisada["leido"], string> = {
-  texto_vigente: "Texto vigente en LeyChile",
-  fallo_completo: "Fallo leído completo",
-  resumen_oficial: "Extracto del Poder Judicial",
-  prensa: "Extracto en prensa jurídica",
-};
-
-const dia = (fecha: string) => fechaCorta(new Date(`${fecha}T00:00:00Z`));
 
 /**
  * Si se puede retener, en siete criterios. A la vista van el resultado y un dato por criterio; la
@@ -35,6 +26,8 @@ export function Analisis({
   porPagar,
   cambiarPorPagar,
   accion,
+  deuda,
+  plata,
 }: {
   nombre: string;
   hechos: HechosDelMes;
@@ -42,6 +35,10 @@ export function Analisis({
   porPagar: number | null;
   cambiarPorPagar: (valor: number | null) => void;
   accion: ReactNode;
+  /** Lo que se debe, separado por a quién hay que pagárselo. */
+  deuda: { sueldos: number; cotizaciones: number };
+  /** Lo que se arriesga y lo que se ahorra. */
+  plata: ReactNode;
 }) {
   const [infraccionDeLaDT, setInfraccion] = useState(false);
   const analisis = analizarRetencion(hechos, { porPagar, infraccionDeLaDT });
@@ -56,6 +53,8 @@ export function Analisis({
         </h2>
         <p className="mt-2 max-w-[68ch] text-16 text-texto-suave">{analisis.que}</p>
       </div>
+      {plata && <div className="mt-5 grid gap-4">{plata}</div>}
+      {CON_PAGO.has(analisis.decision) && <HayQuePagar deuda={deuda} retenido={hechos.aprobada} />}
       {accion && <div className="mt-5">{accion}</div>}
 
       <div className="mt-7 flex flex-wrap items-baseline justify-between gap-x-6">
@@ -110,7 +109,7 @@ export function Analisis({
 }
 
 function comoSeReviso({ leyes, sentencias, fuentes }: RevisionDeFuentes): string {
-  const ultima = fuentes.reduce((mayor, { revisadaEl }) => (revisadaEl > mayor ? revisadaEl : mayor), "");
+  const ultima = fuentes.filter(({ criterios }) => criterios.length > 0).reduce((mayor, { revisadaEl }) => (revisadaEl > mayor ? revisadaEl : mayor), "");
   const parte = (que: string, estado: RevisionDeFuentes["leyes"]) =>
     estado === "al_dia"
       ? `${que}: revisión automática de hoy.`
@@ -210,27 +209,45 @@ function Bloque({ titulo, children }: { titulo: string; children: ReactNode }) {
   );
 }
 
-function Enlace({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <a href={href} target="_blank" rel="noreferrer" className={cx(enlace, "font-medium")}>
-      {children}
-      <ExternalLink size={14} strokeWidth={1.75} aria-hidden className="ml-1 inline align-[-2px]" />
-      <span className="sr-only"> (se abre en otra pestaña)</span>
-    </a>
-  );
-}
+const CON_PAGO = new Set(["retener", "pagar_lo_retenido", "pagar_por_subrogacion", "suspender_pago_por_contrato", "revisar_con_abogado"]);
 
-function Referencia({ fuente }: { fuente: FuenteRevisada }) {
+/** Retener obliga a pagar: a quién, qué y con qué se demuestra. Va a la vista, no dentro de un criterio. */
+function HayQuePagar({ deuda, retenido }: { deuda: { sueldos: number; cotizaciones: number }; retenido: boolean }) {
+  const filas = [
+    {
+      que: "Sueldos que falten",
+      monto: deuda.sueldos,
+      quien: "A cada trabajador, por lo que le deben.",
+      como: "Guarda el recibo firmado o la transferencia.",
+    },
+    {
+      que: "Cotizaciones que falten",
+      monto: deuda.cotizaciones,
+      quien: "A la AFP, la salud, el seguro de cesantía y la mutual de cada trabajador.",
+      como: "Guarda la planilla pagada.",
+    },
+  ];
   return (
-    <div className="max-w-[76ch] rounded-fila bg-hundido px-4 py-3">
-      <Enlace href={fuente.enlace}>{fuente.nombre}</Enlace>
-      <p className="mt-1">{fuente.dice}</p>
-      {fuente.cita && <blockquote className="mt-2 border-l-2 border-borde-fuerte pl-3 text-15 text-texto-suave">&quot;{fuente.cita}&quot;</blockquote>}
-      <p className="mt-2 text-13 text-texto-suave">
-        {fuente.fecha && `Del ${dia(fuente.fecha)}. `}
-        {LEIDO[fuente.leido]}
-        {fuente.revision === "al_dia" ? ", comprobado hoy." : `, revisado el ${dia(fuente.revisadaEl)}.`}
-        {fuente.revision === "cambio" && <span className="font-medium text-mal"> El texto vigente ya no dice esto: hay que volver a leerlo.</span>}
+    <div className="mt-5 rounded-fila border border-borde-fuerte p-4 @3xl:p-5">
+      <h3 className="text-16 font-medium">{retenido ? "Ya retuviste: ahora hay que pagar" : "Si retienes, tienes que pagar con esa plata"}</h3>
+      <p className="mt-1 max-w-[72ch] text-texto-suave">
+        La retención no es para la constructora. La ley obliga a usarla para pagar los sueldos y las cotizaciones que debe el contratista.
+      </p>
+      <ul className="mt-3 grid gap-x-8 gap-y-3 @3xl:grid-cols-2">
+        {filas.map(({ que, monto, quien, como }) => (
+          <li key={que} className="border-t border-borde pt-3">
+            <p className="flex flex-wrap justify-between gap-x-4 font-medium">
+              {que}
+              <span className="tabular-nums">{monto > 0 ? conPuntos(monto) : "Sin monto en los papeles"}</span>
+            </p>
+            <p className="mt-0.5 text-15">{quien}</p>
+            <p className="text-15 text-texto-suave">{como}</p>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 max-w-[76ch] text-15 text-texto-suave">
+        {deuda.sueldos === 0 && deuda.cotizaciones > 0 && "El certificado no separa la deuda: confirma con la planilla si una parte son sueldos. "}
+        Si retienes y no pagas, pierdes la ventaja de haber retenido: respondes junto con el contratista, y no después de él.
       </p>
     </div>
   );
