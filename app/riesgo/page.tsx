@@ -1,38 +1,15 @@
 import { Marco } from "@/app/_ui/Marco";
-import { Encabezado } from "@/app/_ui/Pagina";
+import Link from "next/link";
+import { Encabezado, Vacio } from "@/app/_ui/Pagina";
+import { boton } from "@/app/_ui/estilos";
 import { db } from "@/lib/db";
 import { fuentesDeRetencion, revisionDeFuentes } from "@/lib/fuentes";
 import { alcance } from "@/lib/permisos";
 import { estadoDePagoEstimado, fechaEnChile, mesAnterior, REGLAS_DEL_MES, type ReglaDelMes } from "@/lib/reglas";
 import type { HechosDelMes } from "@/lib/reglas/analisis-de-retencion";
-import { SUPUESTOS, sueldoPromedio } from "@/lib/reglas/no-retener";
+import { sueldoPromedio } from "@/lib/reglas/no-retener";
 import { exigirUsuario } from "@/lib/sesion";
 import { Escenarios, type Contratista } from "./Escenarios";
-
-// Para mirar la pantalla cuando ningún contratista debe nada. Se dice que es un ejemplo.
-const EJEMPLO: Contratista = {
-  id: "ejemplo",
-  nombre: "Ejemplo",
-  obra: "datos inventados",
-  deuda: 8_100_000,
-  decidida: false,
-  trabajadores: 8,
-  sueldoMensual: SUPUESTOS.sueldoMensual,
-  sueldoSupuesto: true,
-  estadoDePago: null,
-  hechos: {
-    hoy: "2026-12-19",
-    periodo: "2026-11",
-    hallazgos: [
-      { regla: "declara_deuda", descripcion: "El F30-1 de noviembre declara cotizaciones impagas." },
-      { regla: "sin_cotizar", descripcion: "Dos personas trabajaron en noviembre y no aparecen en la planilla de cotizaciones." },
-    ],
-    monto: 8_100_000,
-    montoEnUnPapel: true,
-    contratoPideElCertificado: true,
-    aprobada: false,
-  },
-};
 
 /** El mes de un evento del cierre. Al vencer el plazo, el evento trae la fecha y no el mes. */
 function periodoDe(evento: { datos: unknown } | null): string | null {
@@ -115,20 +92,27 @@ export default async function Riesgo({ searchParams }: PageProps<"/riesgo">) {
     })
     .sort((a, b) => b.deuda - a.deuda);
 
-  const contratistas = conRetencion.length > 0 ? conRetencion : [EJEMPLO];
-  const inicial = contratistas.find(({ id }) => id === contrato)?.id ?? contratistas[0]!.id;
+  const inicial = conRetencion.find(({ id }) => id === contrato)?.id ?? conRetencion[0]?.id;
 
   return (
     <Marco sesion={sesion} lienzo>
       <Encabezado
         titulo="Análisis de retención"
         estado={
-          conRetencion.length > 0
+          inicial
             ? "Si se puede retener, cuánto se arriesga si no se hace y qué han dicho los tribunales."
-            : "Hoy no hay nada que retener. Esto es un ejemplo con datos inventados."
+            : "Todavía no hay una retención que analizar."
         }
       />
-      <Escenarios revision={revision} casos={fuentesDeRetencion().casos} contratistas={contratistas} inicial={inicial} esEjemplo={conRetencion.length === 0} />
+      {inicial ? (
+        <Escenarios revision={revision} casos={fuentesDeRetencion().casos} contratistas={conRetencion} inicial={inicial} />
+      ) : (
+        <div className="mt-6 max-w-3xl">
+          <Vacio accion={<Link href="/cierre" className={boton("secundario")}>Ir al cierre de mes</Link>}>
+            El análisis aparece cuando el agente propone una retención en el cierre de mes de un contratista.
+          </Vacio>
+        </div>
+      )}
     </Marco>
   );
 }

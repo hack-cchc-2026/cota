@@ -62,13 +62,11 @@ const DEMORA = [
 export function Escenarios({
   contratistas,
   inicial,
-  esEjemplo,
   revision,
   casos,
 }: {
   contratistas: Contratista[];
   inicial: string;
-  esEjemplo: boolean;
   revision: RevisionDeFuentes;
   /** Juicios ya leídos, con su criterio sobre las costas. */
   casos: CasoGuardado[];
@@ -88,12 +86,12 @@ export function Escenarios({
         </div>
       )}
       {/* Con otro contratista se parte de sus datos, no de lo que se cambió para el anterior. */}
-      <Vista key={contratista.id} contratista={contratista} esEjemplo={esEjemplo} revision={revision} casos={casos} />
+      <Vista key={contratista.id} contratista={contratista} revision={revision} casos={casos} />
     </>
   );
 }
 
-function Vista({ contratista: c, esEjemplo, revision, casos }: { contratista: Contratista; esEjemplo: boolean; revision: RevisionDeFuentes; casos: CasoGuardado[] }) {
+function Vista({ contratista: c, revision, casos }: { contratista: Contratista; revision: RevisionDeFuentes; casos: CasoGuardado[] }) {
   const [trabajadores, setTrabajadores] = useState(c.trabajadores);
   const [cotizaciones, setCotizaciones] = useState(c.deuda);
   const [sueldos, setSueldos] = useState(0);
@@ -183,11 +181,9 @@ function Vista({ contratista: c, esEjemplo, revision, casos }: { contratista: Co
         cambiarPorPagar={setPorPagar}
         origenPorPagar={ayudaPorPagar}
         accion={
-          !esEjemplo && (
-            <Link href="/propuestas" className={boton("principal")}>
-              {c.decidida ? "Ver la retención" : "Decidir la retención"}
-            </Link>
-          )
+          <Link href="/propuestas" className={boton("principal")}>
+            {c.decidida ? "Ver la retención" : "Decidir la retención"}
+          </Link>
         }
       />
       {!peor || !retener || !activo ? (
