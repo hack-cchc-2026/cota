@@ -3,7 +3,6 @@ import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { db } from "@/lib/db";
 import { completarAmonestacion } from "@/prisma/amonestacion";
 import { completarAnexo } from "@/prisma/anexo";
-import { completarCierre } from "@/prisma/cierre";
 import { completarNomina } from "@/prisma/carpeta";
 import { cargarPortero } from "@/prisma/porteria";
 import { completarAromos } from "@/prisma/aromos";
@@ -35,7 +34,8 @@ async function cargarSiEstaVacia() {
     await completarNoviembre();
     if (await completarAmonestacion(db)) console.log("Se agrega la amonestación de ejemplo.");
     if (await completarAnexo(db)) console.log("Se agrega el anexo de traslado de la demo.");
-    if (await completarCierre(db)) console.log("Queda en la cola el plazo vencido del cierre de noviembre.");
+    // El cierre de noviembre de Pinturas Soto no se deja en la cola al arrancar: en la demo la
+    // planilla la sube el contratista en vivo, y así el agente cierra el mes frente al jurado.
     if (await completarHorario(db)) console.log("Se agrega el horario de la obra al contrato marco.");
     if (await completarPrecio(db)) console.log("Se agrega el precio al contrato marco.");
     if (await completarNomina(db)) console.log("Se agrega la nómina de la carpeta de la demo.");
