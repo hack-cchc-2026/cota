@@ -3,7 +3,7 @@ import { partir } from "@/app/_ui/citas";
 import { cx } from "@/app/_ui/estilos";
 import { Marcado, type Tono } from "@/app/_ui/Marcado";
 import { SE_IMPRIME } from "@/app/_ui/hoja";
-import { Pildoras, type Pildora } from "@/app/_ui/Pildoras";
+import { MenuDeArchivos, type Pildora } from "@/app/_ui/Pildoras";
 import { porQueNoSeAbre } from "@/lib/permisos/archivos";
 import { sesionActual } from "@/lib/sesion";
 import type { Documento } from "@/prisma/generated/client";
@@ -59,7 +59,7 @@ export async function Visor({
   const imprimible = texto !== null && (SE_IMPRIME as readonly string[]).includes(documento.tipo);
 
   return (
-    <div className="flex flex-col rounded-bloque border border-borde bg-superficie p-3 @xl:p-4 @4xl:max-h-[calc(100dvh-3rem)]">
+    <div className="flex flex-col rounded-bloque border border-borde bg-superficie p-3 @xl:p-4 @2xl:max-h-[calc(100dvh-3rem)]">
       <div className="flex items-center justify-between gap-4 px-1">
         <h2 className="text-16 font-medium">
           {titulo} {pestanas.length > 1 && <span className="text-13 font-normal text-texto-tenue tabular-nums">{pestanas.length}</span>}
@@ -88,7 +88,7 @@ export async function Visor({
         </div>
       </div>
       <div className="mt-1">
-        <Pildoras rotulo={titulo} forma="archivo" activa={documento.id} opciones={pestanas} />
+        <MenuDeArchivos rotulo={titulo} activa={documento.id} opciones={pestanas} />
       </div>
 
       {documento.origen === "redactado" && (
@@ -128,7 +128,7 @@ export async function Visor({
       )}
 
       <div className="mt-2 flex min-h-0 flex-1 flex-col rounded-fila bg-hundido p-2 @xl:p-3">
-      <div data-hoja className="min-h-0 flex-1 overflow-y-auto rounded-chico border border-borde bg-papel @max-4xl:max-h-[70dvh]">
+      <div data-hoja className="min-h-0 flex-1 overflow-y-auto rounded-chico border border-borde bg-papel @max-2xl:max-h-[70dvh]">
         {texto !== null ? (
           <div className="mx-auto max-w-[44rem] px-6 py-7 font-papel text-16 leading-[1.7] whitespace-pre-wrap text-texto @xl:px-10 @xl:py-9">
             {trozos.map(({ texto: trozo, marca }, indice) =>

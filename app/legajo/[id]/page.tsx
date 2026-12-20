@@ -224,9 +224,9 @@ export default async function LegajoDelTrabajador({ params, searchParams }: Page
       )}
 
       <div
-        className="mt-6 grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]"
+        className="mt-6 grid gap-4 @2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] @6xl:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]"
       >
-        <div className={cx("min-w-0 @4xl:sticky @4xl:top-6 @4xl:self-start", esContratista && "@max-4xl:order-2")}>
+        <div className={cx("min-w-0 @2xl:sticky @2xl:top-6 @2xl:self-start", esContratista && "@max-2xl:order-2")}>
           {elegido ? (
             <Visor
               documento={elegido}

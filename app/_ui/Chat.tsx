@@ -35,7 +35,10 @@ const RIESGO: Record<Color, number> = { rojo: 0, amarillo: 1, verde: 2 };
 const nombreCorto = (razonSocial: string) => razonSocial.replace(/,?\s+(limitada|ltda\.?|spa|s\.a\.|e\.?i\.?r\.?l\.?)$/i, "");
 const ANCHO = "(min-width: 80rem)";
 // El ancho del panel en pantalla grande: se cambia arrastrando el borde y queda guardado.
-const ANCHO_CHAT = { normal: 400, min: 320, max: 760, clave: "chat:ancho" } as const;
+const ANCHO_CHAT = { normal: 400, min: 280, max: 760, clave: "chat:ancho" } as const;
+// En el legajo y en el cierre el contenido va en dos columnas: ahí el chat parte angosto y guarda
+// su propio ancho, para no achicarlo en el resto de la plataforma.
+const ANGOSTO = { normal: 300, clave: "chat:ancho:angosto", rutas: /^\/(legajo|cierre)(\/|$)/ } as const;
 const ajustarAncho = (px: number) => Math.round(Math.min(ANCHO_CHAT.max, Math.max(ANCHO_CHAT.min, px)));
 const TODAS = "todas";
 const LARGO_MAXIMO = 1000;
@@ -204,16 +207,18 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
   // En el teléfono el teclado tapa la parte de abajo de la pantalla: el panel se ajusta a lo que
   // queda a la vista, para que el campo de escribir quede siempre sobre el teclado.
   const panel = useRef<HTMLElement>(null);
+  const angosto = ANGOSTO.rutas.test(ruta);
+  const delAncho = angosto ? ANGOSTO : ANCHO_CHAT;
   const [ancho, setAncho] = useState<number>(ANCHO_CHAT.normal);
   const arrastre = useRef<{ x: number; ancho: number } | null>(null);
   useEffect(() => {
-    const guardado = Number(localStorage.getItem(ANCHO_CHAT.clave));
-    if (guardado) setAncho(ajustarAncho(guardado));
-  }, []);
+    const guardado = Number(localStorage.getItem(delAncho.clave));
+    setAncho(ajustarAncho(guardado || delAncho.normal));
+  }, [delAncho]);
   const guardarAncho = (px: number) => {
     const nuevo = ajustarAncho(px);
     setAncho(nuevo);
-    localStorage.setItem(ANCHO_CHAT.clave, String(nuevo));
+    localStorage.setItem(delAncho.clave, String(nuevo));
   };
   useEffect(() => {
     const vista = window.visualViewport;
@@ -338,7 +343,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
             arrastre.current = null;
           }}
           onPointerCancel={() => (arrastre.current = null)}
-          onDoubleClick={() => guardarAncho(ANCHO_CHAT.normal)}
+          onDoubleClick={() => guardarAncho(delAncho.normal)}
           onKeyDown={(e) => {
             if (e.key === "ArrowLeft") guardarAncho(ancho + 40);
             else if (e.key === "ArrowRight") guardarAncho(ancho - 40);
