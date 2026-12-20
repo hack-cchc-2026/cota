@@ -1,11 +1,20 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { FichaMensual, FilaMensual } from '../tipos'
+import type { Porcentajes } from '../riesgo/calculo'
 import { cruzarMes, limiteDelMes, mesAnterior, nombreDelMes, sinMontos, type MesACruzar } from './index'
 
-const JORGE = { asignacionId: 'jorge', nombre: 'Jorge Muñoz Sepúlveda', rut: '11.238.745-5', dias: 21 }
-const CARLOS = { asignacionId: 'carlos', nombre: 'Carlos Fuentes Araya', rut: '15.326.748-0', dias: 16 }
-const HERNAN = { asignacionId: 'hernan', nombre: 'Hernán Poblete Garrido', rut: '13.765.482-2', dias: 11 }
+const JORGE = { asignacionId: 'jorge', nombre: 'Jorge Muñoz Sepúlveda', rut: '11.238.745-5', dias: 21, sueldo: 900_000 }
+const CARLOS = { asignacionId: 'carlos', nombre: 'Carlos Fuentes Araya', rut: '15.326.748-0', dias: 16, sueldo: 900_000 }
+const HERNAN = { asignacionId: 'hernan', nombre: 'Hernán Poblete Garrido', rut: '13.765.482-2', dias: 11, sueldo: 900_000 }
+
+// Una tasa redonda para que la cuenta se lea: 30.000 al día × 20 % = 6.000 por día sin cotizar.
+const PORCENTAJES: Porcentajes = {
+  nota: '',
+  diasDelMes: 30,
+  descuentosAlTrabajador: [{ nombre: 'AFP', porcentaje: 10, porConfirmar: true }],
+  cargoDelEmpleador: [{ nombre: 'Seguro', porcentaje: 10, porConfirmar: true }],
+}
 
 const fila = (
   { nombre, rut }: { nombre: string; rut: string },
@@ -37,7 +46,7 @@ const papel = (clase: FichaMensual['clase'], cambios: Partial<FichaMensual> = {}
   },
 })
 
-function cruzar(papeles: MesACruzar['papeles'], trabajados = [JORGE, CARLOS, HERNAN], ausentes?: MesACruzar['ausentes']) {
+function cruzar(papeles: MesACruzar['papeles'], trabajados: MesACruzar['trabajados'] = [JORGE, CARLOS, HERNAN], ausentes?: MesACruzar['ausentes']) {
   const { hallazgos, cierres, retencion } = cruzarMes({
     periodo: '2026-11',
     contratista: { nombre: 'Pinturas Soto Limitada', rut: '77.153.294-2' },
@@ -45,6 +54,7 @@ function cruzar(papeles: MesACruzar['papeles'], trabajados = [JORGE, CARLOS, HER
     trabajados,
     ausentes,
     papeles,
+    porcentajes: PORCENTAJES,
   })
   return { reglas: hallazgos.map((h) => `${h.regla}:${h.asignacionId ?? ''}`), hallazgos, cierres, retencion }
 }
@@ -76,25 +86,25 @@ test('situación 02: uno con menos días y otro que no aparece', () => {
   ])
   assert.deepEqual(reglas, ['dias_sin_cotizar:carlos', 'sin_cotizar:hernan'])
   assert.match(hallazgos[0]!.descripcion, /16 días .* 10 cotizados/)
-  assert.equal(retencion?.monto, (6 + 11) * 9000)
-  assert.deepEqual(retencion?.detalle.map((d) => d.estimado), [false, true])
+  // La misma cuenta del monto en riesgo de la obra: sueldo ÷ 30 × días sin cotizar × porcentajes.
+  assert.equal(retencion?.monto, (6 + 11) * 6000)
+  assert.deepEqual(retencion?.detalle.map((d) => d.dias), [6, 11])
 })
 
-test('si la planilla no trae montos, la retención va sin monto', () => {
-  const sinMonto = { monto: '' }
-  const { retencion } = cruzar([
-    papel('f30_1'),
-    planilla([fila(JORGE, 21, sinMonto), fila(CARLOS, 10, sinMonto)]),
-  ])
-  assert.equal(retencion?.monto, null)
-  assert.deepEqual(retencion?.detalle.map((d) => d.dias), [6, 11])
+test('quien no tiene sueldo en el contrato no entra en la estimación', () => {
+  const sinSueldo = { ...HERNAN, sueldo: null }
+  const { retencion } = cruzar([papel('f30_1'), planilla([fila(JORGE, 21), fila(CARLOS, 10)])], [JORGE, CARLOS, sinSueldo])
+  assert.equal(retencion?.monto, 6 * 6000)
+  assert.deepEqual(retencion?.detalle.map((d) => d.conSueldo), [true, false])
+  const { retencion: nadie } = cruzar([papel('f30_1'), planilla([fila(JORGE, 21)])], [JORGE, sinSueldo])
+  assert.equal(nadie?.monto, null)
 })
 
 test('sin papeles no se acusa a nadie de no estar cotizado', () => {
   const { reglas, cierres, retencion } = cruzar([])
   assert.deepEqual(reglas, ['falta_f30_1:', 'falta_planilla:'])
   assert.equal(cierres[0]!.diasCotizados, null)
-  assert.deepEqual(retencion, { monto: null, detalle: [], deudas: [] })
+  assert.deepEqual(retencion, { monto: null, detalle: [], estimado: null, deudas: [] })
 })
 
 test('un papel de otro mes, otra empresa u otra obra no sirve, hasta que llega el bueno', () => {
@@ -171,6 +181,7 @@ test('una deuda declarada lleva a proponer retener, aunque los días calcen', ()
   assert.deepEqual(retencion, {
     monto: 1_250_000,
     detalle: [],
+    estimado: null,
     deudas: [{ monto: 1_250_000, texto: DEUDA.texto }],
   })
 })
@@ -179,7 +190,7 @@ test('la deuda declarada y los días sin cotizar no se suman: vale la mayor', ()
   const faltanDias = planilla([fila(JORGE, 21), fila(CARLOS, 10), fila(HERNAN, 11)])
   assert.equal(cruzar([conDeuda(DEUDA), faltanDias]).retencion?.monto, 1_250_000)
   const chica = { ...DEUDA, monto: '20000' }
-  assert.equal(cruzar([conDeuda(chica), faltanDias]).retencion?.monto, 6 * 9000)
+  assert.equal(cruzar([conDeuda(chica), faltanDias]).retencion?.monto, 6 * 6000)
 })
 
 test('si la deuda no dice cuánto es, la retención va sin monto', () => {

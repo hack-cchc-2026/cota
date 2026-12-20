@@ -1,3 +1,4 @@
+import { estimarMontoEnRiesgo, type Porcentajes } from '../riesgo/calculo'
 import type { Cita, Evidencia, FichaMensual, FilaMensual, Hallazgo } from '../tipos'
 import { siguienteHabil } from './calendario'
 import { formatearRut } from './rut'
@@ -32,6 +33,8 @@ export type Trabajado = {
   nombre: string
   rut: string
   dias: number
+  /** Sueldo mensual del contrato de trabajo. Solo sirve para estimar la retención. */
+  sueldo?: number | null
 }
 
 export type MesACruzar = {
@@ -43,6 +46,11 @@ export type MesACruzar = {
   /** Quienes no vinieron en todo el mes y lo tienen justificado: que estén cotizados no extraña. */
   ausentes?: Persona[]
   papeles: { documentoId: string; ficha: FichaMensual }[]
+  /**
+   * Los porcentajes de contenido/obra/monto-en-riesgo.json, los mismos del monto en riesgo de la
+   * obra. Sin ellos no se estima el monto de los días sin cotizar.
+   */
+  porcentajes?: Porcentajes
 }
 
 export type HallazgoDelMes = Hallazgo & { regla: ReglaDelMes; asignacionId: string | null }
@@ -54,7 +62,10 @@ export type CierreDeTrabajador = Trabajado & {
 export type Retencion = {
   /** null si los papeles no traen montos con qué calcularlo. */
   monto: number | null
-  detalle: { nombre: string; dias: number; valorDiario: number | null; estimado: boolean }[]
+  /** Quienes tienen días sin cotizar, y si su contrato trae el sueldo con qué estimarlos. */
+  detalle: { nombre: string; dias: number; conSueldo: boolean }[]
+  /** La estimación de los días sin cotizar, con la misma cuenta del monto en riesgo. */
+  estimado: { monto: number; porcentajes: Porcentajes } | null
   /** Lo que el propio F30-1 declara pendiente. `monto` es null si no dice cuánto. */
   deudas: { monto: number | null; texto: string }[]
 }
@@ -218,7 +229,7 @@ export function cruzarMes(mes: MesACruzar): {
     )
   }
 
-  const cierres = mes.trabajados.map((persona): CierreDeTrabajador & { valorDiario: number | null } => {
+  const cierres = mes.trabajados.map((persona): CierreDeTrabajador => {
     const { asignacionId, nombre, dias } = persona
     const cotizado = laMayor(cotizadas, persona)
     const pagado = laMayor(pagadas, persona)
@@ -264,13 +275,11 @@ export function cruzarMes(mes: MesACruzar): {
         asignacionId,
       )
     }
-    const monto = cotizado && numero(cotizado.monto)
     return {
       ...persona,
       diasCotizados: planilla && !cotizado && !quizasEsta ? 0 : diasCotizados,
       diasPagados,
       montoPagado: pagado && numero(pagado.monto),
-      valorDiario: monto && diasCotizados ? monto / diasCotizados : null,
     }
   })
 
@@ -291,7 +300,7 @@ export function cruzarMes(mes: MesACruzar): {
   }
 
   return {
-    cierres: cierres.map(({ valorDiario: _, ...cierre }) => cierre),
+    cierres: cierres.map(({ sueldo: _, ...cierre }) => cierre),
     hallazgos,
     retencion: calcularRetencion(),
   }
@@ -309,40 +318,38 @@ export function cruzarMes(mes: MesACruzar): {
   }
 
   /**
-   * Lo que cubriría cotizar los días que faltan, al valor diario de la misma planilla. Para quien
-   * no aparece se usa el promedio de los demás: es una estimación y así se dice. Si además el F30-1
+   * Lo que cubriría cotizar los días que faltan, con la misma cuenta del monto en riesgo de la obra
+   * (lib/riesgo/calculo.ts): el sueldo del contrato dividido en los días del mes, por los días sin
+   * cotizar, por los porcentajes de cotización. Es una estimación y así se dice. Si además el F30-1
    * declara una deuda, no se suman: puede ser por esos mismos días. Se propone la mayor de las dos.
    */
   function calcularRetencion(): Retencion | null {
-    const conMonto = cierres.filter((c) => c.valorDiario !== null)
-    const diasConMonto = conMonto.reduce((total, c) => total + c.diasCotizados!, 0)
-    const promedio =
-      diasConMonto > 0
-        ? conMonto.reduce((total, c) => total + c.valorDiario! * c.diasCotizados!, 0) / diasConMonto
-        : null
-    const detalle = cierres
-      .filter((c) => c.diasCotizados !== null && c.diasCotizados < c.dias)
-      .map((c) => {
-        const valor = c.valorDiario ?? promedio
-        return {
-          nombre: c.nombre,
-          dias: c.dias - c.diasCotizados!,
-          valorDiario: valor && Math.round(valor),
-          estimado: c.valorDiario === null,
-        }
-      })
+    const conDeuda = cierres.filter((c) => c.diasCotizados !== null && c.diasCotizados < c.dias)
+    const detalle = conDeuda.map((c) => ({
+      nombre: c.nombre,
+      dias: c.dias - c.diasCotizados!,
+      conSueldo: Boolean(c.sueldo),
+    }))
     // Si nadie tenía que venir no hay trabajo de ese mes que pagar: faltar un papel no da para retener.
     const incompletos = !nadieTeniaQueVenir && hallazgos.some((h) => IMPIDEN_EL_PAGO.has(h.regla))
     const declaradas = deudas.map(({ valor, texto }) => ({ monto: valor, texto }))
     if (detalle.length === 0 && declaradas.length === 0) {
-      return incompletos ? { monto: null, detalle, deudas: declaradas } : null
+      return incompletos ? { monto: null, detalle, estimado: null, deudas: declaradas } : null
     }
-    const montos = [...detalle.map((d) => d.valorDiario), ...declaradas.map((d) => d.monto)]
-    const porDias = detalle.reduce((total, d) => total + d.dias * (d.valorDiario ?? 0), 0)
+    const calculo =
+      mes.porcentajes && detalle.some((d) => d.conSueldo)
+        ? estimarMontoEnRiesgo(
+            conDeuda.map((c) => ({ sueldo: c.sueldo ?? null, diasTrabajados: c.dias, diasCotizados: c.diasCotizados })),
+            mes.porcentajes,
+          )
+        : null
+    const estimado = calculo && mes.porcentajes ? { monto: calculo.monto, porcentajes: mes.porcentajes } : null
+    const sinMonto = (detalle.length > 0 && !estimado) || declaradas.some((d) => d.monto === null)
     const porDeuda = declaradas.reduce((total, d) => total + (d.monto ?? 0), 0)
     return {
-      monto: montos.includes(null) ? null : Math.max(porDias, porDeuda),
+      monto: sinMonto ? null : Math.max(estimado?.monto ?? 0, porDeuda),
       detalle,
+      estimado,
       deudas: declaradas,
     }
   }

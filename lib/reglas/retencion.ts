@@ -1,3 +1,5 @@
+import { normalizar } from './texto'
+
 // Cuándo retener del estado de pago del contratista. Todo esto es código: el modelo no decide si
 // corresponde retener ni cuánto; solo lo cuenta. La regla viene de contenido/legal/retencion.md,
 // verificada en LeyChile el 2026-12-19 (Código del Trabajo arts. 183-B, 183-C y 183-D; Decreto 319
@@ -141,6 +143,9 @@ const F = {
     certeza: 'reglamento',
   },
 } satisfies Record<string, Fundamento>
+
+/** Por qué se puede retener, para citarlo en la propuesta. La regla sigue por confirmar con el abogado. */
+export const TITULO_DE_LA_RETENCION = F.titulo
 
 const ORDEN: Certeza[] = ['ley', 'reglamento', 'contrato', 'jurisprudencia', 'criterio']
 const masDebil = (fs: Fundamento[]): Certeza =>
@@ -338,3 +343,26 @@ export function decidirRetencion(e: EntradaDeRetencion): ResultadoDeRetencion {
 }
 
 const pesos = (monto: number) => `$${String(Math.round(monto)).replace(/\B(?=(\d{3})+$)/g, '.')}`
+
+/**
+ * La cláusula del contrato marco que permite retener del estado de pago, para citarla en la
+ * propuesta. Se busca entre lo que leyó el lector: si no está, la propuesta se sostiene en la ley.
+ */
+export function clausulaDeRetencion(
+  reglas: {
+    datos: { campo: string; texto: string; pagina: number }[]
+    condiciones: { texto: string; pagina: number }[]
+  } | null,
+): { texto: string; pagina: number } | null {
+  if (!reglas) return null
+  // Primero lo que el lector anotó como regla de retenciones; después, cualquier cláusula que la nombre.
+  const todas = [...reglas.datos.filter((d) => d.campo === 'retenciones'), ...reglas.condiciones, ...reglas.datos]
+  const esDeRetencion = (texto: string) => {
+    const t = normalizar(texto)
+    return /\bRETEN(ER|CION)\b/.test(t) && /ESTADO DE PAGO/.test(t) && !/GARANTIA DE CORRECTA EJECUCION/.test(t)
+  }
+  const encontrada =
+    todas.find((c) => esDeRetencion(c.texto) && /COTIZ/.test(normalizar(c.texto))) ??
+    todas.find((c) => esDeRetencion(c.texto))
+  return encontrada ? { texto: encontrada.texto, pagina: encontrada.pagina } : null
+}
