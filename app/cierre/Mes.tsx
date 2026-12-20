@@ -210,7 +210,8 @@ function EstadoDelPago({
             ))}
           </ul>
           {!principal && <p className="mt-3 text-15 text-texto-suave">{estado.retiene}</p>}
-          {analisis && (
+          {/* Sin una retención de este mes, el análisis mostraría un ejemplo que no es de esta obra. */}
+          {analisis && retenciones.some(({ estado }) => estado === "pendiente" || estado === "aprobada") && (
             <Link href={analisis} className={cx(enlace, "mt-3 inline-block text-15")}>
               Ver el análisis de retención
             </Link>
