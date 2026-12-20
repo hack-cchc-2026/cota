@@ -8,14 +8,17 @@ import {
   mesAnterior,
   mismoNombre,
   nombreDelMes,
+  pesos,
   sumarDias,
   type HallazgoDelMes,
   type ReglaDelMes,
+  type Retencion,
 } from '../lib/reglas'
 import type { Evento as FilaDeEvento } from '../prisma/generated/client'
 import { calendarioOSupuesto } from './calendario'
 import { alcanceDe, type Contexto } from './contexto'
 import { fichaMensual } from './lecturas'
+import { porcentajesDeRiesgo } from '../lib/riesgo'
 import { riesgoDelMes } from './riesgo'
 
 const TIPOS_DEL_CIERRE = ['planilla_cotizaciones', 'planilla_pago', 'otro'] as const
@@ -92,15 +95,17 @@ async function diasTrabajados({ marco }: Contexto, periodo: string) {
       ],
     },
     orderBy: { nombre: 'asc' },
+    include: { asignacion: { select: { sueldo: true } } },
   })
   const porPersona = new Map<
     string,
-    { asignacionId: string | null; nombre: string; rut: string; dias: number }
+    { asignacionId: string | null; nombre: string; rut: string; dias: number; sueldo: number | null }
   >()
-  for (const { asignacionId, nombre, rut } of registros) {
-    const persona = porPersona.get(rut) ?? { asignacionId, nombre, rut, dias: 0 }
+  for (const { asignacionId, nombre, rut, asignacion } of registros) {
+    const persona = porPersona.get(rut) ?? { asignacionId, nombre, rut, dias: 0, sueldo: null }
     persona.dias++
     persona.asignacionId ??= asignacionId
+    persona.sueldo ??= asignacion?.sueldo ?? null
     porPersona.set(rut, persona)
   }
   return [...porPersona.values()]
@@ -202,6 +207,7 @@ async function evaluarMes(contexto: Contexto, periodo: string) {
     trabajados,
     ausentes,
     papeles,
+    porcentajes: porcentajesDeRiesgo(),
   })
 }
 
@@ -258,9 +264,9 @@ async function guardar({ evento, marco }: Contexto, periodo: string, hallazgos: 
   const abiertos = (
     await db.hallazgo.findMany({
       where: { contratoMarcoId: marco.id, cruce: 'practica_pago', estado: 'abierto' },
-      include: { evento: true },
+      include: { evento: true, cierreMes: { select: { periodo: true } } },
     })
-  ).filter((h) => periodoDe(h.evento) === periodo)
+  ).filter((h) => (h.evento ? periodoDe(h.evento) : h.cierreMes?.periodo) === periodo)
 
   const clave = (h: { regla: string; descripcion: string }) => `${h.regla}:${h.descripcion}`
   const actuales = new Set(hallazgos.map(clave))
@@ -320,4 +326,52 @@ export async function pedidosAnteriores({ evento, marco }: Contexto, periodo: st
       ? [{ fecha: fechaEnChile(a.evento.creadoEn), texto: a.texto }]
       : [],
   )
+}
+
+const porciento = (n: number) => `${n.toLocaleString('es-CL', { maximumFractionDigits: 2 })} %`
+
+/**
+ * El cálculo lo escribe el código, para que nunca lo haga el modelo. La estimación de los días sin
+ * cotizar es la misma cuenta del monto en riesgo de la obra (lib/riesgo/calculo.ts), así que las dos
+ * pantallas no se contradicen. El sueldo de cada persona no se escribe: solo de dónde sale.
+ */
+export function explicarCalculo({ monto, detalle, estimado, deudas }: Retencion): string {
+  if (detalle.length === 0 && deudas.length === 0) {
+    return 'Sin monto: faltan los papeles con qué calcularlo.'
+  }
+  const personas = detalle.map(({ nombre, dias, conSueldo }) =>
+    `${nombre}: ${dias} ${dias === 1 ? 'día trabajado' : 'días trabajados'} sin cotizar${
+      conSueldo ? '.' : '. Su contrato no trae el sueldo, así que no entra en la estimación.'
+    }`,
+  )
+  const cuenta: string[] = []
+  if (estimado) {
+    const { porcentajes } = estimado
+    const todos = [...porcentajes.descuentosAlTrabajador, ...porcentajes.cargoDelEmpleador]
+    const tasa = todos.reduce((total, p) => total + p.porcentaje, 0)
+    cuenta.push(
+      `Base de cada día: el sueldo de su contrato de trabajo dividido en ${porcentajes.diasDelMes} días.`,
+      `Cotizaciones que faltan, ${porciento(tasa)} de esa base: ${todos.map((p) => `${p.nombre} ${porciento(p.porcentaje)}`).join('; ')}.`,
+      ...(todos.some((p) => p.porConfirmar)
+        ? ['Estos porcentajes están por confirmar con el abogado y con Previred: cambian con la AFP de cada persona, el tipo de contrato y la mutual.']
+        : []),
+      `Estimación de los días sin cotizar: ${pesos(estimado.monto)}. Es la misma cuenta del monto en riesgo de la obra.`,
+    )
+  } else if (detalle.length > 0) {
+    cuenta.push('Sin estimación: ningún contrato de quienes tienen días sin cotizar trae el sueldo.')
+  }
+  const declaradas = deudas.map((d) =>
+    d.monto === null
+      ? 'Deuda o reclamo que declara el F30-1, sin monto escrito'
+      : `Deuda o reclamo que declara el F30-1: ${pesos(d.monto)}`,
+  )
+  const ambas =
+    estimado && declaradas.length > 0
+      ? ['La deuda declarada y los días sin cotizar no se suman, porque pueden ser por lo mismo: se toma la mayor.']
+      : []
+  const total =
+    monto === null
+      ? 'Sin monto: los papeles no traen todos los valores con qué calcularlo.'
+      : `Total: ${pesos(monto)}. Es una referencia para decidir, no lo que se le debe a cada trabajador.`
+  return [...personas, ...cuenta, ...declaradas, ...ambas, total].join('\n')
 }

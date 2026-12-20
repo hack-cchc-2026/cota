@@ -2,7 +2,7 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import { Tooltip } from "@base-ui/react/tooltip";
-import { Bell, Building2, CalendarCheck, CalendarOff, CalendarRange, DoorOpen, FileText, LoaderCircle, FileCheck2, Flag, FolderOpen, LayoutDashboard, ReceiptText, Scale, LogOut, Menu as IconoMenu, MessageSquare, PanelLeftClose, PanelLeftOpen, ScanSearch, UserPlus, Users, X } from "lucide-react";
+import { Bell, Building2, CalendarCheck, CalendarOff, CalendarRange, DoorOpen, FileText, LoaderCircle, FileCheck2, Flag, FolderOpen, LayoutDashboard, ReceiptText, Scale, ShieldAlert, LogOut, Menu as IconoMenu, MessageSquare, PanelLeftClose, PanelLeftOpen, ScanSearch, UserPlus, Users, X } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -10,7 +10,7 @@ import { CHAT } from "./chat-y-menu";
 import { cx } from "./estilos";
 import { Marca } from "./Marca";
 
-const ICONOS = { inicio: LayoutDashboard, casos: FolderOpen, gente: Users, dia: CalendarCheck, ausencia: CalendarOff, mes: ReceiptText, sancion: Scale, agente: ScanSearch, cargar: UserPlus, contrato: FileText, alerta: Bell, semana: CalendarRange, meta: Flag, porteria: DoorOpen, obras: Building2, fiscalizacion: FileCheck2 } as const;
+const ICONOS = { inicio: LayoutDashboard, casos: FolderOpen, gente: Users, dia: CalendarCheck, ausencia: CalendarOff, mes: ReceiptText, sancion: Scale, agente: ScanSearch, cargar: UserPlus, contrato: FileText, alerta: Bell, semana: CalendarRange, meta: Flag, porteria: DoorOpen, obras: Building2, fiscalizacion: FileCheck2, riesgo: ShieldAlert } as const;
 
 /**
  * `tambien`: otras direcciones que cuentan como estar en este destino. `grupo`: el título bajo el

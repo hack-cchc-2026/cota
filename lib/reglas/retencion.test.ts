@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { decidirRetencion, type EntradaDeRetencion } from './retencion'
+import { clausulaDeRetencion, decidirRetencion, type EntradaDeRetencion } from './retencion'
 
 // Código del Trabajo arts. 183-B, 183-C y 183-D; Decreto 319 art. 23. POR CONFIRMAR CON EL ABOGADO.
 const BASE: EntradaDeRetencion = {
@@ -100,4 +100,18 @@ test('multas, calidad o una infracción ajena no sirven para retener', () => {
 test('retener no es guardar la plata: los pasos piden pagar con recibo y comprobante', () => {
   const r = decidirRetencion({ ...BASE, certificado: { estado: 'con_deuda', montoDeuda: 2_500_000 } })
   assert.ok(r.pasos.some((p) => /recibo firmado/.test(p) && /no es guardar/.test(p)))
+})
+
+test('la cláusula del contrato marco que permite retener se encuentra entre las leídas', () => {
+  const sexta = {
+    texto: 'el Mandante puede retener del estado de pago el monto necesario para cubrir esas obligaciones',
+    pagina: 3,
+  }
+  const garantia = { texto: 'De cada estado de pago se retiene un 5 % como garantía de correcta ejecución.', pagina: 3 }
+  assert.deepEqual(
+    clausulaDeRetencion({ datos: [], condiciones: [garantia, { ...sexta, texto: `trabajadores con días trabajados sin cotizar, ${sexta.texto}` }] })?.pagina,
+    3,
+  )
+  assert.equal(clausulaDeRetencion({ datos: [], condiciones: [garantia] }), null)
+  assert.equal(clausulaDeRetencion(null), null)
 })

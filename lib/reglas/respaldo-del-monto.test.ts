@@ -1,100 +1,77 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { Retencion } from './mes'
-import { explicarCalculo, leerCalculo, revisarMonto, sePuedeAplicar, type MontoARevisar } from './respaldo-del-monto'
+import { pesos, type ReglaDelMes } from './mes'
+import { leerCalculo, revisarMonto, sePuedeAplicar, type MontoARevisar } from './respaldo-del-monto'
 
-const DETALLE: Retencion['detalle'] = [
-  { nombre: 'Carlos Fuentes', dias: 6, valorDiario: 7000, estimado: false },
-  { nombre: 'Hernán Poblete', dias: 11, valorDiario: 7000, estimado: true },
-]
-const escrito = (r: Retencion) => `Faltan días.\n\nCálculo:\n${explicarCalculo(r)}`
-const revisar = (cambios: Partial<MontoARevisar> = {}) =>
+// Las mismas líneas que escribe explicarCalculo, en agente/mes.ts.
+const calculo = (total: number | null, ...lineas: string[]) =>
+  [
+    'Faltan días.\n\nCálculo:\nHernán Poblete: 11 días trabajados sin cotizar.',
+    ...lineas,
+    total === null
+      ? 'Sin monto: los papeles no traen todos los valores con qué calcularlo.'
+      : `Total: ${pesos(total)}. Es una referencia para decidir, no lo que se le debe a cada trabajador.`,
+  ].join('\n')
+const ESTIMADO = calculo(80_000, 'Estimación de los días sin cotizar: $80.000. Es la misma cuenta del monto en riesgo de la obra.')
+const deuda = (monto: number | null, total = monto) =>
+  calculo(total, monto === null ? 'Deuda o reclamo que declara el F30-1, sin monto escrito' : `Deuda o reclamo que declara el F30-1: ${pesos(monto)}`)
+const revisar = (fundamento: string, reglas: ReglaDelMes[], cambios: Partial<MontoARevisar> = {}, hoy = '2026-12-19') =>
   revisarMonto({
     tipo: 'retencion',
-    fundamento: escrito({ monto: 119_000, detalle: DETALLE, deudas: [] }),
-    hoy: '2026-12-19',
-    periodo: '2026-11',
-    abiertas: [{ regla: 'falta_en_f30_1', descripcion: 'Hernán no aparece en el F30-1.' }],
+    fundamento,
+    mes: { hoy, periodo: '2026-11', hallazgos: reglas.map((regla) => ({ regla, descripcion: regla })), contratoPideElCertificado: true },
     clausula: { texto: 'retener del estado de pago', pagina: 3 },
-    certificadoConNombres: true,
     avisosPrevios: 0,
     ...cambios,
   })
+const brechas = (r: ReturnType<typeof revisar>) => r.puntos.filter((p) => p.estado === 'brecha').length
 
-test('el cálculo escrito se vuelve a leer igual', () => {
-  const { lineas, propuesto } = leerCalculo(escrito({ monto: 1_250_000, detalle: DETALLE, deudas: [{ monto: 1_250_000, texto: '' }, { monto: null, texto: '' }] }))
-  assert.equal(propuesto, 1_250_000)
-  assert.deepEqual(lineas.map((l) => [l.concepto, l.dias, l.monto, l.respaldada]), [
-    ['Carlos Fuentes', 6, 42_000, true],
-    ['Hernán Poblete', 11, 77_000, false],
-    ['Deuda que declara el F30-1', null, 1_250_000, true],
-    ['Deuda que declara el F30-1', null, null, false],
-  ])
-  assert.deepEqual(leerCalculo('Sin cálculo.'), { lineas: [], propuesto: null })
+test('lee del cálculo escrito el total y lo que declara el certificado', () => {
+  assert.deepEqual(leerCalculo(ESTIMADO), { propuesto: 80_000, declarado: 0 })
+  assert.deepEqual(leerCalculo(deuda(1_250_000)), { propuesto: 1_250_000, declarado: 1_250_000 })
+  assert.deepEqual(leerCalculo(deuda(null)), { propuesto: null, declarado: 0 })
+  assert.deepEqual(leerCalculo('Sin cálculo.'), { propuesto: null, declarado: 0 })
 })
 
-test('una estimación no cuenta para el tope y queda como brecha', () => {
-  const r = revisar()
-  assert.equal(r.estado, 'con_brechas')
-  assert.equal(r.tope, 42_000)
-  assert.ok(r.puntos.some((p) => p.estado === 'brecha' && p.texto.startsWith('Hernán')))
-  assert.equal(sePuedeAplicar(r, 42_000), true)
-  assert.equal(sePuedeAplicar(r, 42_001), false)
+test('una deuda escrita en el certificado se puede retener hasta ese monto', () => {
+  const r = revisar(deuda(350_000), ['declara_deuda'])
+  assert.deepEqual([r.estado, r.tope, brechas(r)], ['respaldado', 350_000, 0])
+  assert.equal(sePuedeAplicar(r, 350_000), true)
+  assert.equal(sePuedeAplicar(r, 350_001), false)
   assert.equal(sePuedeAplicar(r, 0), false)
 })
 
-test('si todo consta en papeles, el monto completo queda respaldado', () => {
-  const r = revisar({ fundamento: escrito({ monto: 42_000, detalle: [DETALLE[0]!], deudas: [] }) })
-  assert.deepEqual([r.estado, r.tope], ['respaldado', 42_000])
+test('lo que pasa de la deuda escrita es una estimación y no se puede retener', () => {
+  const r = revisar(deuda(50_000, 80_000), ['declara_deuda', 'sin_cotizar'])
+  assert.deepEqual([r.estado, r.tope], ['con_brechas', 50_000])
+  assert.match(r.que, /\$80\.000 es una estimación/)
+  assert.equal(sePuedeAplicar(r, 80_000), false)
 })
 
-test('la deuda del certificado y los días no se suman', () => {
-  const fundamento = escrito({ monto: 50_000, detalle: [DETALLE[0]!], deudas: [{ monto: 50_000, texto: '' }] })
-  assert.equal(revisar({ fundamento, abiertas: [{ regla: 'declara_deuda', descripcion: '' }] }).tope, 50_000)
+test('una estimación sola no alcanza, aunque el certificado no haya llegado', () => {
+  const r = revisar(ESTIMADO, ['falta_f30_1', 'sin_cotizar'])
+  assert.deepEqual([r.estado, r.tope], ['sin_respaldo', null])
+  assert.match(r.titulo, /No pagues todavía/)
+  assert.ok(brechas(r) > 0)
+  assert.equal(sePuedeAplicar(r, 80_000), false)
+  assert.equal(sePuedeAplicar(r, 1), false)
 })
 
-test('un valor diario que parece sueldo no se da por cotización', () => {
-  const fundamento = escrito({ monto: 210_000, detalle: [{ ...DETALLE[0]!, valorDiario: 35_000 }], deudas: [] })
-  const r = revisar({ fundamento })
-  assert.equal(r.tope, null)
-  assert.equal(sePuedeAplicar(r, 210_000), false)
-})
-
-test('sin un incumplimiento no hay respaldo', () => {
-  for (const cambios of [
-    { abiertas: [] },
-    { periodo: null },
-    // El certificado sirve y nombra a todos: que la planilla no calce no da título.
-    { abiertas: [{ regla: 'dias_sin_cotizar', descripcion: '' }] },
-    // Todavía no vence el plazo para acreditar.
-    { hoy: '2026-12-05', abiertas: [{ regla: 'falta_f30_1', descripcion: '' }] },
-  ]) {
-    const r = revisar(cambios)
-    assert.equal(r.estado, 'sin_respaldo')
-    assert.equal(sePuedeAplicar(r, 1), false)
-    assert.equal(sePuedeAplicar(r, null), false)
-  }
-})
-
-test('un F30-1 sin deuda y sin nombres no acredita los días que faltan en la planilla', () => {
-  const r = revisar({ certificadoConNombres: false, abiertas: [{ regla: 'sin_cotizar', descripcion: '' }, { regla: 'dias_sin_cotizar', descripcion: '' }] })
-  assert.deepEqual([r.estado, r.tope], ['con_brechas', 42_000])
-})
-
-test('sin papeles con monto hay motivo, pero no cifra', () => {
-  const r = revisar({ fundamento: escrito({ monto: null, detalle: [], deudas: [] }), abiertas: [{ regla: 'falta_f30_1', descripcion: '' }] })
-  assert.deepEqual([r.estado, r.tope], ['con_brechas', null])
-  assert.equal(sePuedeAplicar(r, null), true)
-  assert.equal(sePuedeAplicar(r, 100_000), false)
+test('sin un motivo legal no hay respaldo', () => {
+  // Nada abierto; y un certificado que sirve aunque la planilla no calce.
+  for (const reglas of [[], ['dias_sin_cotizar']] as ReglaDelMes[][]) assert.equal(revisar(ESTIMADO, reglas).tope, null)
+  // Todavía no vence el plazo para acreditar.
+  const antes = revisar(ESTIMADO, ['falta_f30_1'], {}, '2026-12-05')
+  assert.deepEqual([antes.estado, antes.tope], ['sin_respaldo', null])
 })
 
 test('una multa sin días ni UF no se puede aplicar', () => {
-  const r = revisar({ tipo: 'multa', fundamento: 'Entró sin ingreso aprobado.', avisosPrevios: 2 })
+  const r = revisar(ESTIMADO, [], { tipo: 'multa', fundamento: 'Entró sin ingreso aprobado.', avisosPrevios: 2 })
   assert.equal(r.estado, 'sin_respaldo')
   assert.equal(sePuedeAplicar(r, 90_000), false)
 })
 
 test('una amonestación necesita el aviso previo que pide el contrato', () => {
-  assert.equal(revisar({ tipo: 'amonestacion', avisosPrevios: 3 }).estado, 'respaldado')
-  assert.equal(revisar({ tipo: 'amonestacion', avisosPrevios: 0 }).estado, 'con_brechas')
+  assert.equal(revisar(ESTIMADO, [], { tipo: 'amonestacion', avisosPrevios: 3 }).estado, 'respaldado')
+  assert.equal(revisar(ESTIMADO, [], { tipo: 'amonestacion', avisosPrevios: 0 }).estado, 'con_brechas')
 })

@@ -103,4 +103,4 @@ para no detener el trabajo. Cada una dice qué se eligió y por qué, para poder
   para ver los archivos y el arreglo. Mientras alguien sigue en lectura o revisión, las filas
   quedan en el orden en que aparecieron; cuando todos tienen veredicto se agrupan: urgentes,
   entran esta semana (en cuatro a siete días, por confirmar con obra), pueden esperar unos
-  días, pueden entrar. Con cinco personas o menos se abre sola la primera con algo por arreglar.
+  días, pueden entrar. Todas las filas parten cerradas: la abre quien presenta.

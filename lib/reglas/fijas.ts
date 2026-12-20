@@ -17,7 +17,7 @@ import {
 } from './acreditaciones'
 import { cubreFaena, type Faena } from './faenas'
 import { esFecha } from './fechas'
-import { cabeEn, HORAS_SEMANALES_MAXIMAS, horasSemanales, leerHorario } from './jornada'
+import { cabeEn, HORAS_SEMANALES_MAXIMAS, horasSemanales, leerHorario, problemaDeJornada } from './jornada'
 import { buscarPapel, PAPELES_EXIGIDOS, type Papel } from './legajo'
 import { formatearRut } from './rut'
 import { contieneFrase, normalizar } from './texto'
@@ -48,7 +48,13 @@ export type ReglaFija = (typeof REGLAS_FIJAS)[number]
 export const SUELDO_MINIMO = 553_553
 
 /** Lo que el código no puede resolver y le toca juzgar al modelo. */
-export type Pendiente = { regla: ReglaFija; pregunta: string; evidencias: Cita[] }
+export type Pendiente = {
+  regla: ReglaFija
+  pregunta: string
+  evidencias: Cita[]
+  /** Lo que no calza, dicho por el código: si el modelo no da por cumplida la regla, es su descripción. */
+  problema?: string
+}
 
 export type ResultadoDeReglas = {
   hallazgos: Hallazgo[]
@@ -118,7 +124,14 @@ export function aplicarReglasFijas(entrada: Entrada): ResultadoDeReglas {
     regla: ReglaFija,
     pregunta: string,
     datos: (Encontrado | null | undefined)[],
-  ) => pendientes.push({ regla, pregunta, evidencias: datos.flatMap((d) => d?.cita ?? []) })
+    problema?: string | null,
+  ) =>
+    pendientes.push({
+      regla,
+      pregunta,
+      evidencias: datos.flatMap((d) => d?.cita ?? []),
+      ...(problema && { problema }),
+    })
 
   revisarPapeles()
   if (!contrato) {
@@ -341,10 +354,17 @@ export function aplicarReglasFijas(entrada: Entrada): ResultadoDeReglas {
     const horas = horasSemanales(jornada.cita.texto, pactada)
     const cabe = !horario || cabeEn(pactada, leerHorario(horario.cita.texto))
     if (pactada.completo && cabe && horas <= HORAS_SEMANALES_MAXIMAS) return
+    const { fuera, exceso } = problemaDeJornada(jornada.cita.texto, horario?.cita.texto ?? null)
+    const noCalza = [fuera, exceso].filter(Boolean).join(' ')
+    // Si el modelo encuentra la autorización, la da por cumplida y esta frase no se usa.
+    // Una frase por problema: cada una se ve como un punto de la lista.
+    const sinAutorizacion = fuera?.replace(/\.$/, ', sin autorización escrita del administrador de obra.')
+    const problema = [sinAutorizacion, exceso].filter(Boolean).join(' ')
     preguntar(
       'jornada_en_horario',
-      `¿La jornada queda dentro del horario de la obra y no pasa de ${HORAS_SEMANALES_MAXIMAS} horas semanales, sin contar la colación? Si una parte queda fuera, solo cumple con autorización escrita del administrador de obra; si no, observado.`,
+      `¿La jornada queda dentro del horario de la obra y no pasa de ${HORAS_SEMANALES_MAXIMAS} horas semanales, sin contar la colación? Si una parte queda fuera, solo cumple con autorización escrita del administrador de obra; si no, observado.${noCalza ? ` Lo que no calza: ${noCalza}` : ''}`,
       [jornada, horario],
+      problema,
     )
   }
 

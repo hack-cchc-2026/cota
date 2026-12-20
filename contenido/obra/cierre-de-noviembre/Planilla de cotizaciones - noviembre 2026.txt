@@ -1,0 +1,14 @@
+PLANILLA DE COTIZACIONES PREVISIONALES
+Documento inventado para la demo. Las empresas, personas y RUT no existen.
+
+Empleador: Pinturas Soto Limitada
+RUT del empleador: 77.153.294-2
+Período de remuneraciones: noviembre de 2026
+Obra o faena: Edificio Torre B
+
+Trabajador                  RUT            Días trabajados   Remuneración imponible
+Jorge Muñoz Sepúlveda       11.238.745-5   21                $665.000
+Carlos Fuentes Araya        15.326.748-0   16                $384.000
+
+Total de trabajadores declarados: 2
+Fecha de pago: 9 de diciembre de 2026

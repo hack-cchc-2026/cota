@@ -106,7 +106,7 @@ async function guardar(
           monto,
           ...(cambioElMonto ? { montoPropuesto: propuesta.monto } : {}),
           ...(motivo ? { motivo } : {}),
-          ...(revision ? { respaldo: { estado: revision.estado, tope: revision.tope, puntos: revision.puntos } } : {}),
+          ...(revision ? { respaldo: { estado: revision.estado, titulo: revision.titulo, que: revision.que, tope: revision.tope, puntos: revision.puntos } } : {}),
         },
       },
     });

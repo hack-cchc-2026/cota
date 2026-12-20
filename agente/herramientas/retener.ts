@@ -1,8 +1,10 @@
 import { z } from 'zod'
 import { db } from '../../lib/db'
-import { citar, explicarCalculo, respaldosPara } from '../../lib/reglas'
+import { citar, clausulaDeRetencion, respaldosPara, reunirMarco, TITULO_DE_LA_RETENCION } from '../../lib/reglas'
+import { marcoLeido } from '../lecturas'
 import { ErrorDeHerramienta } from '../contexto'
 import { soloLoNecesario } from '../datos-personales'
+import { explicarCalculo } from '../mes'
 import { respaldosLegales } from '../respaldos'
 import { definir } from './definir'
 
@@ -19,9 +21,15 @@ export const proponerRetencion = definir({
     soloLoNecesario([fundamento], { hayDeuda: true })
     // El respaldo lo agrega el código: el modelo no cita leyes por su cuenta.
     const citas = respaldosPara(respaldosLegales(), 'mandante', ['retencion']).map((r) => `Respaldo: ${citar(r)}`)
+    // La cláusula del contrato marco va tal como la leyó el lector, con su página.
+    const clausula = clausulaDeRetencion(reunirMarco(await marcoLeido(marco.id))?.ficha ?? null)
+    const delContrato = clausula
+      ? [`Lo permite el contrato marco (página ${clausula.pagina}): «${clausula.texto}»`]
+      : []
+    const deLaLey = `Lo permite la ley: ${TITULO_DE_LA_RETENCION.texto} (${TITULO_DE_LA_RETENCION.fuente}). Por confirmar con el abogado.`
     const datos = {
       monto: retencion.monto,
-      fundamento: [fundamento.trim(), ...citas, `Cálculo:\n${explicarCalculo(retencion)}`].join('\n\n'),
+      fundamento: [fundamento.trim(), ...delContrato, deLaLey, ...citas, `Cálculo:\n${explicarCalculo(retencion)}`].join('\n\n'),
     }
     const propuesta = retencion.propuestaId
       ? await db.propuesta.update({ where: { id: retencion.propuestaId }, data: datos })

@@ -349,11 +349,6 @@ export async function EnVivo({ carpeta, quien }: { carpeta: CarpetaVista; quien:
 
   const filas = personas.map((persona) => ({ ...persona, grupo: persona.fase === "listo" ? persona.grupo : (null as Grupo | null) }));
   const grupos = agrupar(filas);
-  // Con pocos se abre sola la fila del primero al que le encontré algo; con muchos, todas cerradas
-  // para que la lista se lea de un vistazo.
-  const abierta = personas.length > 5 ? undefined : listos
-    .filter(({ porArreglar }) => porArreglar)
-    .sort((a, b) => (a.asignacion.veredictoEn?.getTime() ?? 0) - (b.asignacion.veredictoEn?.getTime() ?? 0))[0]?.rut;
 
   return (
     <div className="mt-6">
@@ -494,7 +489,7 @@ export async function EnVivo({ carpeta, quien }: { carpeta: CarpetaVista; quien:
                 const listo = persona.fase === "listo" ? persona : null;
                 return (
                   <li key={persona.rut} className={cx(LLEGA, "border-b border-borde last:border-b-0")}>
-                    <details open={persona.rut === abierta} className="group/persona">
+                    <details className="group/persona">
                       <summary className="grid min-h-10 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-5 py-1 hover:bg-hundido @2xl:grid-cols-[minmax(0,14.5rem)_8rem_minmax(0,1fr)_1rem] @3xl:grid-cols-[minmax(0,16rem)_8.5rem_minmax(0,1fr)_1rem] @5xl:grid-cols-[minmax(0,21rem)_9rem_minmax(0,1fr)_1rem] [&::-webkit-details-marker]:hidden">
                         <span className="flex min-w-0 items-center gap-3">
                           <span className="min-w-0 truncate font-medium">{persona.nombre}</span>
@@ -606,7 +601,7 @@ type EnLinea =
 
 /** Lo que pasa con la persona, en una línea: qué falta y cuánto apura, o desde cuándo puede entrar. */
 function EnUnaLinea({ persona, hoy }: { persona: EnLinea; hoy: string }) {
-  if (persona.fase === "leyendo") return <>{cuantos(persona.suyos.length, "archivo suyo", "archivos suyos")} hasta ahora</>;
+  if (persona.fase === "leyendo") return <>{cuantos(persona.suyos.length, "papel leído", "papeles leídos")}</>;
   if (persona.fase === "nuevo") return <>No está en tu lista: agrégalo y reviso su legajo</>;
   if (persona.fase !== "listo") return <>Reviso su legajo</>;
   if (!persona.porArreglar) {

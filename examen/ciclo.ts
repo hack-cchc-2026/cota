@@ -4,7 +4,9 @@ import { adelantarUnDia } from '../agente/adelantar'
 import { abrirContexto } from '../agente/contexto'
 import { proponerSuspensiones } from '../agente/suspension'
 import { suspensionesVigentes } from '../lib/porteria/suspension'
-import { asignar } from './asistencia'
+import { partesDe } from '../app/_ui/retencion'
+import { estimarMontoEnRiesgo, porcentajesDeRiesgo } from '../lib/riesgo'
+import { asignar, HERNAN, JORGE } from './asistencia'
 import { eventoDesdeFila, procesarEvento } from '../agente/procesar'
 import { aprobarPropuesta } from '../lib/casos/decidir'
 import { fechaEnChile, sumarDias } from '../lib/reglas'
@@ -75,6 +77,9 @@ async function correr(obra: Obra, nota: Nota, contratistaId: string) {
   await aprobarPropuesta({ tipo: 'usuario', usuarioId: contratistaId, rol: 'contratista', empresaId: obra.contratista.id }, 'Luis Soto', caso.id)
   let ahora = await estado()
   nota(`al aprobar, el anexo sale a firma y el caso sigue abierto (${ahora.estado})`, ahora.estado === 'esperando_respuesta' && !ahora.cerradoEn)
+  // El plazo de firma cuenta desde el día real de la aprobación; los partes de abajo tienen fechas
+  // fijas, así que se deja como si se hubiera aprobado el 19.
+  await db.caso.update({ where: { id: caso.id }, data: { plazo: new Date('2026-12-21T00:00:00Z') } })
 
   await procesar(obra, 'parte_de_la_manana', { fecha: '2026-12-21' }, 'mandante')
   ahora = await estado()
@@ -196,6 +201,78 @@ async function suspender(obra: Obra, nota: Nota, administradorId: string) {
   nota(`  «${caso.pasos.at(-1)?.texto}»`)
 }
 
+/**
+ * El cierre de noviembre por su camino real: llega la planilla sin una persona, el plazo ya venció y
+ * el agente deja propuesta la retención, pendiente, con su fundamento y su cálculo. Sin el modelo,
+ * la termina el código. El monto tiene que ser el mismo del monto en riesgo de la obra.
+ */
+async function retener(obra: Obra, nota: Nota) {
+  const conDias = [
+    { ...JORGE, dias: 21, sueldo: 950_000 },
+    { ...HERNAN, dias: 11, sueldo: 640_000 },
+  ]
+  for (const { dias, sueldo, ...persona } of conDias) {
+    const { id } = await asignar(obra.marcoId, obra.contratista.id, persona, true)
+    await db.asignacion.update({ where: { id }, data: { sueldo } })
+    const fechas = Array.from({ length: 30 }, (_, i) => new Date(Date.UTC(2026, 10, 30 - i)))
+      .filter((f) => f.getUTCDay() % 6 !== 0)
+      .slice(0, dias)
+    await db.registroDia.createMany({
+      data: fechas.map((fecha) => ({ obraId: obra.id, fecha, ...persona, asignacionId: id, enAsistencia: true })),
+    })
+  }
+  const fila = { ...JORGE, dias: '21', monto: '', ilegibles: [], pagina: 1, texto: `${JORGE.nombre} ${JORGE.rut} 21` }
+  const { id: planilla } = await db.documento.create({
+    data: {
+      obraId: obra.id,
+      contratoMarcoId: obra.marcoId,
+      tipo: 'planilla_cotizaciones',
+      nombre: 'Planilla de cotizaciones - noviembre 2026',
+      leidoEn: new Date(),
+      lectura: {
+        clase: 'planilla_cotizaciones',
+        periodo: '2026-11',
+        empresa: obra.contratista.razonSocial,
+        empresaRut: obra.contratista.rut,
+        obra: '',
+        encabezado: { pagina: 1, texto: 'Noviembre de 2026' },
+        deudas: [],
+        filas: [fila],
+      },
+    },
+  })
+  await procesar(obra, 'cierre_de_mes_recibido', { periodo: '2026-11', documentos: [planilla] }, 'contratista')
+  const propuestas = await db.propuesta.findMany({ where: { contratoMarcoId: obra.marcoId, tipo: 'retencion' } })
+  const [propuesta] = propuestas
+  const cierres = await db.cierreMes.findMany({
+    where: { periodo: '2026-11', asignacion: { contratoMarcoId: obra.marcoId } },
+    include: { asignacion: { select: { sueldo: true } } },
+  })
+  // La cuenta del semáforo de la obra y de /riesgo, sobre lo que dejó guardado el cierre.
+  const enRiesgo = estimarMontoEnRiesgo(
+    cierres.map((c) => ({ sueldo: c.asignacion.sueldo, diasTrabajados: c.diasTrabajados, diasCotizados: c.diasCotizados })),
+    porcentajesDeRiesgo(),
+  ).monto
+  nota(
+    `propone una retención pendiente, a nombre del agente (${propuestas.length} propuesta, ${propuesta?.estado})`,
+    propuestas.length === 1 && propuesta?.estado === 'pendiente' && propuesta.decididaPorId === null,
+  )
+  nota(
+    `el monto es el mismo del monto en riesgo de la obra (${propuesta?.monto} y ${enRiesgo})`,
+    !!propuesta?.monto && propuesta.monto === enRiesgo,
+  )
+  const { razon, calculo } = partesDe(propuesta?.fundamento ?? '')
+  nota(
+    'el porqué nombra lo que no calza y la ley que lo permite',
+    /Hernán Poblete Garrido/.test(razon) && /F30-1/.test(razon) && /183-C|Dictamen/.test(razon),
+  )
+  nota(
+    'el cálculo va línea por línea y dice que los porcentajes están por confirmar',
+    calculo.some((l) => /11 días trabajados sin cotizar/.test(l)) && calculo.some((l) => /por confirmar/.test(l)) && /^Total: \$/.test(calculo.at(-1) ?? ''),
+  )
+  for (const linea of [razon, ...calculo]) nota(`  ${linea.split('\n').join(' / ')}`)
+}
+
 export async function correrCiclo(almacen: string): Promise<boolean> {
   const obra = await montarObra(almacen)
   const lineas: string[] = []
@@ -212,6 +289,7 @@ export async function correrCiclo(almacen: string): Promise<boolean> {
     await correr(obra, nota, usuarios[0].id)
     await adelantar(obra, nota, usuarios[1].id)
     await suspender(obra, nota, usuarios[1].id)
+    await retener(obra, nota)
   } catch (error) {
     todo = false
     nota(`falló: ${(error as Error).message}`, false)

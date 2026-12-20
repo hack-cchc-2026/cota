@@ -1,0 +1,328 @@
+{
+  "_nota": "Fuentes del análisis de retención (/riesgo), por criterio. La forma está en lib/fuentes/tipos.ts. \"cita\" son palabras exactas; \"dice\" es la explicación en simple. \"leido\" dice cómo se leyó: texto_vigente (LeyChile), fallo_completo, resumen_oficial (Poder Judicial) o prensa. \"confirmada\" solo la cambia el abogado. Nunca van nombres de las partes.",
+  "fuentes": [
+    {
+      "clave": "ct_183c_acreditar",
+      "clase": "ley",
+      "nombre": "Código del Trabajo, art. 183-C, incisos 2 y 3",
+      "fecha": null,
+      "cita": "En el caso que el contratista o subcontratista no acredite oportunamente el cumplimiento íntegro de las obligaciones laborales y previsionales en la forma señalada, la empresa principal podrá retener",
+      "dice": "La constructora puede retener cuando el contratista no demuestra, a tiempo y con certificado, que está al día.",
+      "leido": "texto_vigente",
+      "revisadaEl": "2026-12-19",
+      "enlace": "https://www.bcn.cl/leychile/navegar?idNorma=207436",
+      "criterios": [
+        "acreditacion"
+      ],
+      "leychile": {
+        "idNorma": 207436,
+        "articulo": "183-C"
+      },
+      "confirmada": false
+    },
+    {
+      "clave": "ds319_23_titulo",
+      "clase": "reglamento",
+      "nombre": "Decreto 319 de 2006, art. 23",
+      "fecha": null,
+      "cita": "sólo podrá hacerse efectivo cuando el contratista o subcontratista no acredite, oportunamente y en la forma señalada en este Reglamento, el cumplimiento íntegro de las obligaciones laborales y previsionales [...] Esta retención no podrá tener un fundamento o título distinto al indicado.",
+      "dice": "Solo hay dos motivos para retener: que no acredite a tiempo, o que la Dirección del Trabajo haya informado infracciones. Cualquier otro no sirve.",
+      "leido": "texto_vigente",
+      "revisadaEl": "2026-12-19",
+      "enlace": "https://www.bcn.cl/leychile/navegar?idNorma=257655",
+      "criterios": [
+        "acreditacion",
+        "plazo"
+      ],
+      "leychile": {
+        "idNorma": 257655,
+        "articulo": "23"
+      },
+      "confirmada": false
+    },
+    {
+      "clave": "ds319_7_todos",
+      "clase": "reglamento",
+      "nombre": "Decreto 319 de 2006, art. 7",
+      "fecha": null,
+      "cita": "Individualización del total de trabajadores que se desempeñen para la obra o faena",
+      "dice": "El certificado se pide para una obra, un período y todos sus trabajadores. El que no está en la lista no queda acreditado.",
+      "leido": "texto_vigente",
+      "revisadaEl": "2026-12-19",
+      "enlace": "https://www.bcn.cl/leychile/navegar?idNorma=257655",
+      "criterios": [
+        "acreditacion",
+        "obra"
+      ],
+      "leychile": {
+        "idNorma": 257655,
+        "articulo": "7"
+      },
+      "confirmada": false
+    },
+    {
+      "clave": "ct_183c_monto",
+      "clase": "ley",
+      "nombre": "Código del Trabajo, art. 183-C, inciso 3",
+      "fecha": null,
+      "cita": "podrá retener de las obligaciones que tenga a favor de aquél o aquéllos, el monto de que es responsable en conformidad a este Párrafo",
+      "dice": "Se retiene solo lo que se debe, y sale de lo que la constructora todavía le tiene que pagar al contratista.",
+      "leido": "texto_vigente",
+      "revisadaEl": "2026-12-19",
+      "enlace": "https://www.bcn.cl/leychile/navegar?idNorma=207436",
+      "criterios": [
+        "monto",
+        "saldo"
+      ],
+      "leychile": {
+        "idNorma": 207436,
+        "articulo": "183-C"
+      },
+      "confirmada": false
+    },
+    {
+      "clave": "ds319_23_conceptos",
+      "clase": "reglamento",
+      "nombre": "Decreto 319 de 2006, art. 23",
+      "fecha": null,
+      "cita": "sólo se comprenderán las infracciones referidas a pago de remuneraciones y asignaciones en dinero, de las cotizaciones previsionales y de las indemnizaciones legales que correspondan",
+      "dice": "De lo que informa la Dirección del Trabajo, solo cuentan sueldos, cotizaciones e indemnizaciones. Las multas, los atrasos y la calidad del trabajo se cobran por otra vía.",
+      "leido": "texto_vigente",
+      "revisadaEl": "2026-12-19",
+      "enlace": "https://www.bcn.cl/leychile/navegar?idNorma=257655",
+      "criterios": [
+        "concepto"
+      ],
+      "leychile": {
+        "idNorma": 257655,
+        "articulo": "23"
+      },
+      "confirmada": false
+    },
+    {
+      "clave": "ct_183b_que",
+      "clase": "ley",
+      "nombre": "Código del Trabajo, art. 183-B",
+      "fecha": null,
+      "cita": "La empresa principal será solidariamente responsable de las obligaciones laborales y previsionales de dar que afecten a los contratistas en favor de los trabajadores de éstos",
+      "dice": "La constructora responde por los pagos que el contratista les deba a sus trabajadores.",
+      "leido": "texto_vigente",
+      "revisadaEl": "2026-12-19",
+      "enlace": "https://www.bcn.cl/leychile/navegar?idNorma=207436",
+      "criterios": [
+        "concepto"
+      ],
+      "leychile": {
+        "idNorma": 207436,
+        "articulo": "183-B"
+      },
+      "confirmada": false
+    },
+    {
+      "clave": "ct_183b_tiempo",
+      "clase": "ley",
+      "nombre": "Código del Trabajo, art. 183-B",
+      "fecha": null,
+      "cita": "Tal responsabilidad estará limitada al tiempo o período durante el cual el o los trabajadores prestaron servicios en régimen de subcontratación para la empresa principal.",
+      "dice": "Responde por el tiempo que esas personas trabajaron en su obra, no por otras obras ni otros meses.",
+      "leido": "texto_vigente",
+      "revisadaEl": "2026-12-19",
+      "enlace": "https://www.bcn.cl/leychile/navegar?idNorma=207436",
+      "criterios": [
+        "obra"
+      ],
+      "leychile": {
+        "idNorma": 207436,
+        "articulo": "183-B"
+      },
+      "confirmada": false
+    },
+    {
+      "clave": "ct_183c_subrogacion",
+      "clase": "ley",
+      "nombre": "Código del Trabajo, art. 183-C, inciso 4",
+      "fecha": null,
+      "cita": "podrá pagar por subrogación al trabajador o institución previsional acreedora",
+      "dice": "Si ya no queda nada por pagarle al contratista, la constructora puede pagar la deuda y después cobrársela.",
+      "leido": "texto_vigente",
+      "revisadaEl": "2026-12-19",
+      "enlace": "https://www.bcn.cl/leychile/navegar?idNorma=207436",
+      "criterios": [
+        "saldo"
+      ],
+      "leychile": {
+        "idNorma": 207436,
+        "articulo": "183-C"
+      },
+      "confirmada": false
+    },
+    {
+      "clave": "ct_183c_pagar",
+      "clase": "ley",
+      "nombre": "Código del Trabajo, art. 183-C, inciso 3",
+      "fecha": null,
+      "cita": "Si se efectuara dicha retención, quien la haga estará obligado a pagar con ella al trabajador o institución previsional acreedora.",
+      "dice": "Retener no es guardar la plata: hay que pagarla a los trabajadores o a las instituciones previsionales.",
+      "leido": "texto_vigente",
+      "revisadaEl": "2026-12-19",
+      "enlace": "https://www.bcn.cl/leychile/navegar?idNorma=207436",
+      "criterios": [
+        "destino"
+      ],
+      "leychile": {
+        "idNorma": 207436,
+        "articulo": "183-C"
+      },
+      "confirmada": false
+    },
+    {
+      "clave": "ct_183d",
+      "clase": "ley",
+      "nombre": "Código del Trabajo, art. 183-D",
+      "fecha": null,
+      "cita": "Si la empresa principal hiciere efectivo el derecho a ser informada y el derecho de retención [...] subsidiariamente de aquellas obligaciones laborales y previsionales",
+      "dice": "Si se informa y retiene, la constructora responde recién cuando el contratista no paga.",
+      "leido": "texto_vigente",
+      "revisadaEl": "2026-12-19",
+      "enlace": "https://www.bcn.cl/leychile/navegar?idNorma=207436",
+      "criterios": [
+        "destino"
+      ],
+      "leychile": {
+        "idNorma": 207436,
+        "articulo": "183-D"
+      },
+      "confirmada": false
+    },
+    {
+      "clave": "ct_162_despido",
+      "clase": "ley",
+      "nombre": "Código del Trabajo, art. 162, incisos 5 a 7",
+      "fecha": null,
+      "cita": "Si el empleador no hubiere efectuado el integro de dichas cotizaciones previsionales al momento del despido, éste no producirá el efecto de poner término al contrato de trabajo.",
+      "dice": "Si hay despidos con cotizaciones impagas, los sueldos siguen corriendo. Por eso conviene pagarlas pronto.",
+      "leido": "texto_vigente",
+      "revisadaEl": "2026-12-19",
+      "enlace": "https://www.bcn.cl/leychile/navegar?idNorma=207436",
+      "criterios": [
+        "destino"
+      ],
+      "leychile": {
+        "idNorma": 207436,
+        "articulo": "162"
+      },
+      "confirmada": false
+    },
+    {
+      "clave": "cs_66585_2022",
+      "clase": "sentencia",
+      "nombre": "Corte Suprema, rol 66.585-2022",
+      "fecha": null,
+      "cita": "el derecho de retención tiene como condición de existencia, la efectiva e íntegra información, por medios idóneos, de la existencia de una deuda laboral o previsional con los trabajadores contratados",
+      "dice": "Primero informarse, después retener. En ese caso los certificados no cubrían todo el período ni traían la nómina, y la empresa no pudo decir que había ejercido sus derechos. Lo informó el Poder Judicial el 20 de septiembre de 2023.",
+      "leido": "resumen_oficial",
+      "revisadaEl": "2026-12-19",
+      "enlace": "https://www.pjud.cl/prensa-y-comunicaciones/noticias-del-poder-judicial/98788",
+      "criterios": [
+        "acreditacion",
+        "monto"
+      ],
+      "leychile": null,
+      "confirmada": false
+    },
+    {
+      "clave": "cs_53995_2024",
+      "clase": "sentencia",
+      "nombre": "Corte Suprema, rol 53.995-2024",
+      "fecha": "2026-08-17",
+      "cita": "el ejercicio de la retención no puede desvincularse de la obligación de pago con los fondos retenidos al trabajador o a la institución previsional acreedora. Por consiguiente, el incumplimiento de esa obligación agrava la responsabilidad de la empresa mandante, desde subsidiaria a solidaria",
+      "dice": "Quien retiene y no paga pierde la ventaja de haber retenido: responde junto con el contratista, y no después de él. En ese caso se condenó así a un ministerio.",
+      "leido": "prensa",
+      "revisadaEl": "2026-12-19",
+      "enlace": "https://www.portal.ijuridica.cl/2026/08/cuarta-sala-analiza-nulidad-del-despido-en-regimen-de-subcontratacion/",
+      "criterios": [
+        "destino"
+      ],
+      "leychile": null,
+      "confirmada": false
+    },
+    {
+      "clave": "cs_3293_2022",
+      "clase": "sentencia",
+      "nombre": "Corte Suprema, rol 3.293-2022",
+      "fecha": null,
+      "cita": "el ejercicio de la retención no puede desvincularse de la obligación de pago, de manera tal que el incumplimiento de esta necesariamente trae como consecuencia el agravamiento de su responsabilidad, desde una subsidiaria a una solidaria",
+      "dice": "Unificó este criterio: un hospital retuvo, no pagó las cotizaciones y terminó respondiendo en forma solidaria. Lo informó el Poder Judicial el 23 de mayo de 2023.",
+      "leido": "resumen_oficial",
+      "revisadaEl": "2026-12-19",
+      "enlace": "https://www.pjud.cl/prensa-y-comunicaciones/noticias-del-poder-judicial/93012",
+      "criterios": [
+        "destino"
+      ],
+      "leychile": null,
+      "confirmada": false
+    },
+    {
+      "clave": "cs_38399_2024",
+      "clase": "sentencia",
+      "nombre": "Corte Suprema, rol 38.399-2024",
+      "fecha": "2025-12-26",
+      "cita": null,
+      "dice": "Aunque la empresa había ejercido sus derechos de información y retención, el despido nulo la alcanzó, en forma subsidiaria. Retener ayuda, pero lo que corta el problema es que las cotizaciones se paguen.",
+      "leido": "fallo_completo",
+      "revisadaEl": "2026-12-19",
+      "enlace": "https://zytk3mcoaiv9yvqy.public.blob.vercel-storage.com/cl-uploads/wp-content/uploads/2025/12/CS-38399-2024-fVS2F5BoV414jSWhEzL7OeLFA2mXlh.pdf",
+      "criterios": [
+        "destino"
+      ],
+      "leychile": null,
+      "confirmada": false
+    },
+    {
+      "clave": "cs_45107_2026",
+      "clase": "sentencia",
+      "nombre": "Corte Suprema, rol 45.107-2026",
+      "fecha": "2026-11-18",
+      "cita": null,
+      "dice": "Dice que el despido nulo alcanza a la empresa principal y que ese criterio no ha variado desde 2014.",
+      "leido": "fallo_completo",
+      "revisadaEl": "2026-12-19",
+      "enlace": "https://www.diarioconstitucional.cl/documentos/cuerpo/corte-suprema-rol-n45107-2026-unificacion-de-jurisprudencia-anonimizada-383114912-DOtGXibekusU0KpwRlEkQHoCkarI2p.pdf",
+      "criterios": [
+        "destino"
+      ],
+      "leychile": null,
+      "confirmada": false
+    },
+    {
+      "clave": "ca_stgo_2489_2025",
+      "clase": "sentencia",
+      "nombre": "Corte de Apelaciones de Santiago, rol 2.489-2025",
+      "fecha": null,
+      "cita": null,
+      "dice": "La empresa principal no responde por deudas de cuando el trabajador ya no estaba en su obra. En ese caso las cotizaciones del tiempo en la obra estaban pagadas. Noticia del 22 de octubre de 2026.",
+      "leido": "prensa",
+      "revisadaEl": "2026-12-19",
+      "enlace": "https://www.diarioconstitucional.cl/2026/10/22/empresa-principal-no-responde-por-deudas-laborales-generadas-despues-de-terminada-la-subcontratacion/",
+      "criterios": [
+        "obra"
+      ],
+      "leychile": null,
+      "confirmada": false
+    }
+  ],
+  "consultas": [
+    {
+      "criterio": "acreditacion",
+      "texto": "subcontratación derecho de información certificados empresa principal artículo 183-C"
+    },
+    {
+      "criterio": "obra",
+      "texto": "subcontratación límite temporal responsabilidad empresa principal artículo 183-B"
+    },
+    {
+      "criterio": "destino",
+      "texto": "subcontratación derecho de retención no pagó al trabajador responsabilidad solidaria artículo 183-D"
+    }
+  ]
+}

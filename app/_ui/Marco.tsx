@@ -32,7 +32,10 @@ const DE_LA_CONSTRUCTORA: Destino[] = [
 const DESTINOS: Record<Rol, Destino[]> = {
   administrador_obra: [
     { href: "/administrador", nombre: "Inicio", icono: "inicio" },
-    ...DE_LA_CONSTRUCTORA,
+    // El análisis de retención es solo de quien las decide: va junto al cierre.
+    ...DE_LA_CONSTRUCTORA.flatMap((destino) =>
+      destino.href === "/cierre" ? [destino, { href: "/riesgo", nombre: "Análisis de retención", icono: "riesgo", grupo: "Mes" } as const] : [destino],
+    ),
   ],
   administrativo_obra: [
     { href: "/administrativo", nombre: "Inicio", icono: "inicio" },

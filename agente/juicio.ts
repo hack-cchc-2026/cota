@@ -1,4 +1,4 @@
-import { citaExiste, REGLAS_FIJAS, type ResultadoDeReglas } from '../lib/reglas'
+import { citaExiste, empiezaPorLoQueCumple, REGLAS_FIJAS, type ResultadoDeReglas } from '../lib/reglas'
 import type { FichaContratoMarco, FichaTrabajador, Hallazgo } from '../lib/tipos'
 
 export type Fichas = Map<string, FichaTrabajador | FichaContratoMarco>
@@ -31,9 +31,15 @@ export function problemasDe(
   for (const regla of pendientes) {
     if (!juicios.some((j) => j.regla === regla)) problemas.push(`Falta tu juicio sobre ${regla}.`)
   }
-  for (const { regla, conclusion, citas } of juicios) {
+  const dichoPorElCodigo = new Set<string>(fijas.pendientes.filter((p) => p.problema).map((p) => p.regla))
+  for (const { regla, conclusion, descripcion, citas } of juicios) {
     if (RESUELTAS_POR_CODIGO.includes(regla) && !pendientes.has(regla)) {
       problemas.push(`${regla} ya la resolvió el código: quítala de tus juicios.`)
+    }
+    if (conclusion !== 'cumple' && !dichoPorElCodigo.has(regla) && empiezaPorLoQueCumple(descripcion)) {
+      problemas.push(
+        `${regla}: la descripción empieza por lo que cumple. Escríbela de nuevo diciendo solo lo que falta o no calza.`,
+      )
     }
     if (conclusion !== 'cumple' && citas.length === 0) {
       problemas.push(`${regla}: un hallazgo necesita al menos una cita.`)
@@ -49,8 +55,10 @@ export function problemasDe(
 
 /** Los hallazgos del código entran siempre, aunque el modelo no los mencione. */
 export function reunirHallazgos(juicios: Juicio[], fijas: ResultadoDeReglas): Hallazgo[] {
-  const delModelo = juicios.flatMap(({ regla, conclusion, descripcion, citas }): Hallazgo[] => {
+  const delModelo = juicios.flatMap(({ regla, conclusion, descripcion: escrita, citas }): Hallazgo[] => {
     if (conclusion === 'cumple') return []
+    // Si el código sabe decir qué no calza, esa frase es la descripción: el modelo solo juzga.
+    const descripcion = fijas.pendientes.find((p) => p.regla === regla)?.problema ?? escrita
     const evidencias = citas.map((cita) => ({ clase: 'cita' as const, ...cita }))
     return [
       { origen: 'modelo', regla, gravedad: conclusion, descripcion, evidencias, arreglo: null },

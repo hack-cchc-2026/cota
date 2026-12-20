@@ -1,5 +1,6 @@
 import { mesAnterior, pesos } from '../lib/reglas'
 import { db } from '../lib/db'
+import { estimarMontoEnRiesgo, porcentajesDeRiesgo } from '../lib/riesgo'
 import { asignar, CARLOS, HERNAN, JORGE, leer, tabla, type Persona } from './asistencia'
 import { borrarObra, montarObra, procesar, subir, subirContratoMarco, type Obra } from './obra'
 
@@ -56,7 +57,14 @@ export const planilla = (filas: (Persona & { dias: number })[], conMontos = true
 
 const DIFERENCIAS = ['dias_sin_cotizar:Carlos', 'sin_cotizar:Hernán']
 const QUIENES = ['Carlos Fuentes', 'Hernán Poblete', '16', '10', '11']
-const RETENCION = (16 - 10 + 11) * MONTO_DIARIO
+// La misma cuenta del monto en riesgo de la obra: sueldo del contrato por los días sin cotizar.
+const RETENCION = estimarMontoEnRiesgo(
+  [
+    { sueldo: SUELDO, diasTrabajados: 16, diasCotizados: 10 },
+    { sueldo: SUELDO, diasTrabajados: 11, diasCotizados: 0 },
+  ],
+  porcentajesDeRiesgo(),
+).monto
 // Dos personas con días sin cotizar: seis meses de juicio y uno de aviso, más lo adeudado.
 const SIN_RETENER = RETENCION + 2 * 7 * SUELDO
 
@@ -103,7 +111,8 @@ const SITUACIONES: Situacion[] = [
         esperados: DIFERENCIAS,
         contratista: QUIENES,
         mandante: ['Carlos Fuentes', 'Hernán Poblete'],
-        retencion: null,
+        // La planilla sin montos no cambia la cuenta: se estima con el sueldo del contrato.
+        retencion: RETENCION,
       },
     ],
   },

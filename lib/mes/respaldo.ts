@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
+import { fuentesDeRetencion } from "@/lib/fuentes";
 import type { Alcance } from "@/lib/permisos";
-import { fechaEnChile, revisarMonto, type Clausula, type RevisionDelMonto } from "@/lib/reglas";
+import { clausulaDeRetencion, fechaEnChile, REGLAS_DEL_MES, revisarMonto, type Clausula, type ReglaDelMes, type RevisionDelMonto } from "@/lib/reglas";
 import type { TipoPropuesta } from "@/prisma/generated/enums";
 import { periodoDe, primerDia } from "./index";
 
@@ -21,9 +22,22 @@ export type Origen = { contratoMarcoId: string; periodo: string | null; planilla
 const MEDIDAS = ["amonestacion", "multa", "retencion"] as const;
 const esMedida = (tipo: TipoPropuesta): tipo is (typeof MEDIDAS)[number] => (MEDIDAS as readonly string[]).includes(tipo);
 
-function clausulaDe(reglas: unknown, campo: string): Clausula | null {
+const esReglaDelMes = (regla: string): regla is ReglaDelMes => (REGLAS_DEL_MES as readonly string[]).includes(regla);
+
+/** La ley antes que las sentencias: en la lista van las dos primeras, el resto está en el análisis. */
+const fuentesDe = (criterio: string) =>
+  fuentesDeRetencion()
+    .fuentes.filter(({ criterios, clase }) => clase !== "sentencia" && (criterios as string[]).includes(criterio))
+    .slice(0, 2)
+    .map(({ nombre, enlace }) => ({ nombre, enlace }));
+
+function clausulaDe(reglas: unknown, tipo: string): Clausula | null {
+  if (tipo === "retencion") {
+    const leidas = reglas as { datos?: { campo: string; texto: string; pagina: number }[]; condiciones?: Clausula[] } | null;
+    return clausulaDeRetencion(leidas && { datos: leidas.datos ?? [], condiciones: leidas.condiciones ?? [] });
+  }
   const datos = (reglas as { datos?: { campo: string; texto: string; pagina: number }[] } | null)?.datos;
-  const dato = datos?.find((d) => d.campo === campo);
+  const dato = datos?.find((d) => d.campo === "multas");
   return dato?.texto ? { texto: dato.texto, pagina: dato.pagina } : null;
 }
 
@@ -52,7 +66,7 @@ export async function revisarMontos(propuestas: Propuesta[], ver: Alcance): Prom
         ],
       },
       orderBy: { creadoEn: "desc" },
-      select: { id: true, tipo: true, contratoMarcoId: true, fecha: true, lectura: true },
+      select: { id: true, tipo: true, contratoMarcoId: true, fecha: true },
     }),
   ]);
   const hoy = fechaEnChile();
@@ -68,15 +82,18 @@ export async function revisarMontos(propuestas: Propuesta[], ver: Alcance): Prom
             d.tipo === cual &&
             (!delMes || (periodo !== null && d.fecha?.getTime() === primerDia(periodo).getTime())),
         );
-      const f30 = papel("otro", true);
       const revision = revisarMonto({
         tipo,
         fundamento: p.fundamento,
-        hoy,
-        periodo,
-        abiertas: abiertos.filter((h) => h.contratoMarcoId === p.contratoMarcoId && periodoDe(h.evento) === periodo),
-        certificadoConNombres: ((f30?.lectura as { filas?: unknown[] } | null)?.filas?.length ?? 0) > 0,
-        clausula: clausulaDe(p.contratoMarco?.reglas, tipo === "retencion" ? "retenciones" : "multas"),
+        mes: {
+          hoy,
+          periodo,
+          hallazgos: abiertos.flatMap(({ contratoMarcoId, regla, descripcion, evento }) =>
+            contratoMarcoId === p.contratoMarcoId && esReglaDelMes(regla) && periodoDe(evento) === periodo ? [{ regla, descripcion }] : [],
+          ),
+          contratoPideElCertificado: /F30-1/i.test(JSON.stringify(p.contratoMarco?.reglas ?? "")),
+        },
+        clausula: clausulaDe(p.contratoMarco?.reglas, tipo),
         // La noticia de otra sanción ya aprobada no es un aviso previo.
         avisosPrevios: avisos.filter(
           (a) =>
@@ -87,12 +104,12 @@ export async function revisarMontos(propuestas: Propuesta[], ver: Alcance): Prom
             (tipo !== "retencion" || (a.evento !== null && periodoDe(a.evento) === periodo)) &&
             !a.clave?.startsWith("sancion:"),
         ).length,
-      });
+      }, fuentesDe);
       return [
         p.id,
         {
           ...revision,
-          origen: { contratoMarcoId: p.contratoMarcoId!, periodo, planilla: papel("planilla_cotizaciones", true)?.id ?? null, f30: f30?.id ?? null, contrato: papel("contrato_marco", false)?.id ?? null },
+          origen: { contratoMarcoId: p.contratoMarcoId!, periodo, planilla: papel("planilla_cotizaciones", true)?.id ?? null, f30: papel("otro", true)?.id ?? null, contrato: papel("contrato_marco", false)?.id ?? null },
         },
       ];
     }),

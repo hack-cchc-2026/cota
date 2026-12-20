@@ -21,7 +21,7 @@ type Propuesta = Prisma.PropuestaGetPayload<{
 type Contrato = Prisma.ContratoMarcoGetPayload<{ include: { contratista: true; obra: { select: { nombre: true } } } }>;
 type AvisoEnviado = { id: string; paraEmpresaId: string | null; obraId: string | null; asignacionId: string | null; asunto: string; creadoEn: Date };
 
-export type RespaldoAlAprobar = Pick<RevisionDelMonto, "estado" | "tope" | "puntos">;
+export type RespaldoAlAprobar = Pick<RevisionDelMonto, "estado" | "titulo" | "que" | "tope" | "puntos">;
 
 const ESTADO = {
   pendiente: { nombre: "Por decidir", punto: "bg-ojo", sello: "bg-ojo-suave text-texto", barra: "before:bg-ojo" },
@@ -63,7 +63,7 @@ function acumulado(contrato: Contrato, propuestas: Propuesta[], avisos: AvisoEnv
 function Decidir({ p, aQuien, volver, revision }: { p: Propuesta; aQuien: string; volver: string; revision?: RevisionConOrigen }) {
   const { la } = TIPO[p.tipo as Sancion];
   const conMonto = p.tipo !== "amonestacion" && revision?.tope != null;
-  const frenada = p.tipo !== "amonestacion" && !conMonto && (p.monto != null || revision?.estado === "sin_respaldo");
+  const frenada = p.tipo !== "amonestacion" && !conMonto;
   const aprobar = decidirSancion.bind(null, p.id, "aprobada");
   return (
     <div className="space-y-3 border-t border-borde px-5 pt-4">
@@ -169,8 +169,9 @@ export function BandejaDeSanciones({
           .toSorted((a, b) => a.creadoEn.getTime() - b.creadoEn.getTime())
       : [];
     const revision = revisiones.get(p.id);
+    const analisis = decide && p.tipo === "retencion" && p.contratoMarcoId ? `/riesgo?contrato=${p.contratoMarcoId}` : null;
     const alAprobar = respaldos.get(p.id);
-    const { lineas, propuesto } = leerCalculo(p.fundamento);
+    const { propuesto } = leerCalculo(p.fundamento);
     const { sello, nombre, barra } = ESTADO[p.estado];
     return (
       <article
@@ -203,7 +204,7 @@ export function BandejaDeSanciones({
                   </Link>
                 ),
               },
-              { rotulo: "Por qué", valor: <Fundamento texto={p.fundamento.replace(/\n*Respaldo: .*/g, "")} sinCalculo={revision !== undefined || (p.estado === "aprobada" && lineas.length > 0)} /> },
+              { rotulo: "Por qué", valor: <Fundamento texto={p.fundamento.replace(/\n*(Respaldo: |Lo permite ).*/g, "")} sinCalculo={revision !== undefined || p.estado === "aprobada"} /> },
               previos.length > 0 && {
                 rotulo: "Avisos previos",
                 valor: (
@@ -228,10 +229,10 @@ export function BandejaDeSanciones({
             ]}
           />
         </div>
-        {revision && <Calculo revision={revision} propuesto={propuesto} />}
-        {revision && <Respaldo revision={revision} conMonto={p.tipo !== "amonestacion"} contrato={revision.origen.contrato} />}
-        {p.estado === "aprobada" && lineas.length > 0 && <Calculo revision={{ lineas, tope: null, origen: null }} propuesto={propuesto} aprobado={p.monto} />}
-        {alAprobar && <Respaldo revision={alAprobar} conMonto={p.tipo !== "amonestacion"} contrato={null} />}
+        {revision && <Calculo fundamento={p.fundamento} propuesto={propuesto} tope={revision.tope} origen={revision.origen} />}
+        {revision && <Respaldo revision={revision} contrato={revision.origen.contrato} analisis={analisis} />}
+        {p.estado === "aprobada" && <Calculo fundamento={p.fundamento} propuesto={propuesto} tope={null} aprobado={p.monto} origen={null} />}
+        {alAprobar && <Respaldo revision={alAprobar} contrato={null} analisis={analisis} />}
         {p.estado === "pendiente" && decide && <Decidir key={p.id} p={p} aQuien={aQuien} volver={ver(p.id)} revision={revision} />}
       </article>
     );

@@ -54,3 +54,61 @@ export function cabeEn(jornada: Horario, obra: Horario): boolean {
     return abierta !== undefined && desde >= abierta.desde && hasta <= abierta.hasta
   })
 }
+
+const NOMBRES = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
+const hora = (minutos: number) => `${Math.floor(minutos / 60)}:${String(minutos % 60).padStart(2, '0')}`
+
+/** Los tramos de la jornada que quedan fuera del horario de la obra: «el sábado de 9:00 a 13:00». */
+export function tramosFuera(jornada: Horario, obra: Horario): string[] {
+  const fuera: { dia: number; desde: number; hasta: number }[] = []
+  for (const [dia, { desde, hasta }] of [...jornada.dias].sort(([a], [b]) => a - b)) {
+    const abierta = obra.dias.get(dia)
+    if (!abierta) {
+      fuera.push({ dia, desde, hasta })
+      continue
+    }
+    if (desde < abierta.desde) fuera.push({ dia, desde, hasta: Math.min(hasta, abierta.desde) })
+    if (hasta > abierta.hasta) fuera.push({ dia, desde: Math.max(desde, abierta.hasta), hasta })
+  }
+  // Los días seguidos con el mismo tramo se dicen juntos: «de lunes a viernes de 17:30 a 18:00».
+  const grupos: { primero: number; ultimo: number; desde: number; hasta: number }[] = []
+  for (const t of fuera) {
+    const previo = grupos.at(-1)
+    if (previo && previo.ultimo === t.dia - 1 && previo.desde === t.desde && previo.hasta === t.hasta) {
+      previo.ultimo = t.dia
+    } else {
+      grupos.push({ primero: t.dia, ultimo: t.dia, desde: t.desde, hasta: t.hasta })
+    }
+  }
+  return grupos.map(({ primero, ultimo, desde, hasta }) => {
+    const dias =
+      primero === ultimo ? `el ${NOMBRES[primero]}` : `de ${NOMBRES[primero]} a ${NOMBRES[ultimo]}`
+    return `${dias} de ${hora(desde)} a ${hora(hasta)}`
+  })
+}
+
+/**
+ * Lo que no calza en la jornada, dicho por el código para que el hallazgo nombre el problema y no
+ * lo que cumple: el tramo fuera del horario de la obra y las horas de más. Null en cada parte que
+ * calza o que el código no alcanza a leer; entonces la redacta el modelo.
+ */
+export function problemaDeJornada(
+  texto: string,
+  horarioDeLaObra: string | null,
+): { fuera: string | null; exceso: string | null } {
+  const pactada = leerHorario(texto)
+  if (!pactada.completo) return { fuera: null, exceso: null }
+  let fuera: string | null = null
+  const obra = horarioDeLaObra ? leerHorario(horarioDeLaObra) : null
+  const tramos = obra?.completo ? tramosFuera(pactada, obra) : []
+  if (tramos.length > 0) {
+    const lista = tramos.length === 1 ? tramos[0]! : `${tramos.slice(0, -1).join(', ')} y ${tramos.at(-1)}`
+    fuera = `${lista[0]!.toUpperCase()}${lista.slice(1)} ${tramos.length === 1 ? 'queda' : 'quedan'} fuera del horario de la obra.`
+  }
+  const horas = horasSemanales(texto, pactada)
+  const exceso =
+    horas > HORAS_SEMANALES_MAXIMAS
+      ? `La jornada suma ${horas.toLocaleString('es-CL')} horas semanales sin la colación, más que el máximo de ${HORAS_SEMANALES_MAXIMAS}.`
+      : null
+  return { fuera, exceso }
+}

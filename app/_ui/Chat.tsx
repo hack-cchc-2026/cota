@@ -10,6 +10,7 @@ import type { Color } from "@/lib/semaforo";
 import { Dictar } from "./Dictar";
 import { CHAT } from "./chat-y-menu";
 import { boton, cx, enlace } from "./estilos";
+import { Accion, Plegable, ResumenDeCarpeta, RevisionesJuntas } from "./MensajeDelAgente";
 import { TextoConFormato } from "./TextoConFormato";
 import { momentoCorto } from "./formato";
 
@@ -26,6 +27,8 @@ const CLASE: Record<ClaseDeMensaje, string> = {
   veredicto: "Revisión del agente",
 };
 const CADA_MS = 6_000;
+const TANDA_MS = 30 * 60_000;
+type FilaDeLaTanda = { revision: NonNullable<MensajeDelChat["revision"]>; aviso: { asunto: string | null; texto: string } | null };
 const SEMAFORO_CADA_MS = 60_000;
 const PUNTO: Record<Color, string> = { rojo: "bg-mal", amarillo: "bg-ojo", verde: "bg-bien" };
 const RIESGO: Record<Color, number> = { rojo: 0, amarillo: 1, verde: 2 };
@@ -33,7 +36,10 @@ const RIESGO: Record<Color, number> = { rojo: 0, amarillo: 1, verde: 2 };
 const nombreCorto = (razonSocial: string) => razonSocial.replace(/,?\s+(limitada|ltda\.?|spa|s\.a\.|e\.?i\.?r\.?l\.?)$/i, "");
 const ANCHO = "(min-width: 80rem)";
 // El ancho del panel en pantalla grande: se cambia arrastrando el borde y queda guardado.
-const ANCHO_CHAT = { normal: 400, min: 320, max: 760, clave: "chat:ancho" } as const;
+const ANCHO_CHAT = { normal: 400, min: 280, max: 760, clave: "chat:ancho" } as const;
+// En el legajo y en el cierre el contenido va en dos columnas: ahí el chat parte angosto y guarda
+// su propio ancho, para no achicarlo en el resto de la plataforma.
+const ANGOSTO = { normal: 300, clave: "chat:ancho:angosto", rutas: /^\/(legajo|cierre)(\/|$)/ } as const;
 const ajustarAncho = (px: number) => Math.round(Math.min(ANCHO_CHAT.max, Math.max(ANCHO_CHAT.min, px)));
 const TODAS = "todas";
 const LARGO_MAXIMO = 1000;
@@ -96,6 +102,27 @@ export function Chat({
   const actual = unica ?? (conversaciones.some((c) => c.contratoMarcoId === elegida) ? elegida : TODAS);
   const visibles = actual === TODAS ? mensajes : mensajes.filter((m) => m.contratoMarcoId === actual);
   const porId = new Map(mensajes.map((m) => [m.id, m]));
+  // Lo que el agente dice de cada trabajador en una misma tanda (una carpeta de tres) va en una sola
+  // tarjeta, una fila por persona: su veredicto y, plegado, el aviso formal que le mandó.
+  const juntos: { mensaje: MensajeDelChat; filas: FilaDeLaTanda[] }[] = [];
+  for (const mensaje of visibles) {
+    const revision = mensaje.revision && (mensaje.clase === "veredicto" || mensaje.esAviso) ? mensaje.revision : null;
+    if (!revision) {
+      juntos.push({ mensaje, filas: [] });
+      continue;
+    }
+    const aviso = mensaje.esAviso ? { asunto: mensaje.asunto, texto: mensaje.texto } : null;
+    const tanda = juntos.findLast(
+      (j) =>
+        j.filas.length > 0 &&
+        j.mensaje.contratoMarcoId === mensaje.contratoMarcoId &&
+        Date.parse(mensaje.creadoEn) - Date.parse(j.mensaje.creadoEn) < TANDA_MS,
+    );
+    const fila = tanda?.filas.find((f) => f.revision.asignacionId === revision.asignacionId);
+    if (fila) fila.aviso ??= aviso;
+    else if (tanda) tanda.filas.push({ revision, aviso });
+    else juntos.push({ mensaje, filas: [{ revision, aviso }] });
+  }
   const sinVerEn = (clave: string) => sinVer.filter((id) => porId.get(id)?.contratoMarcoId === clave).length;
 
   // Una pestaña por conversación, con el color del semáforo: primero las rojas, después las
@@ -214,16 +241,18 @@ export function Chat({
   // En el teléfono el teclado tapa la parte de abajo de la pantalla: el panel se ajusta a lo que
   // queda a la vista, para que el campo de escribir quede siempre sobre el teclado.
   const panel = useRef<HTMLElement>(null);
+  const angosto = ANGOSTO.rutas.test(ruta);
+  const delAncho = angosto ? ANGOSTO : ANCHO_CHAT;
   const [ancho, setAncho] = useState<number>(ANCHO_CHAT.normal);
   const arrastre = useRef<{ x: number; ancho: number } | null>(null);
   useEffect(() => {
-    const guardado = Number(localStorage.getItem(ANCHO_CHAT.clave));
-    if (guardado) setAncho(ajustarAncho(guardado));
-  }, []);
+    const guardado = Number(localStorage.getItem(delAncho.clave));
+    setAncho(ajustarAncho(guardado || delAncho.normal));
+  }, [delAncho]);
   const guardarAncho = (px: number) => {
     const nuevo = ajustarAncho(px);
     setAncho(nuevo);
-    localStorage.setItem(ANCHO_CHAT.clave, String(nuevo));
+    localStorage.setItem(delAncho.clave, String(nuevo));
   };
   useEffect(() => {
     const vista = window.visualViewport;
@@ -349,7 +378,7 @@ export function Chat({
             arrastre.current = null;
           }}
           onPointerCancel={() => (arrastre.current = null)}
-          onDoubleClick={() => guardarAncho(ANCHO_CHAT.normal)}
+          onDoubleClick={() => guardarAncho(delAncho.normal)}
           onKeyDown={(e) => {
             if (e.key === "ArrowLeft") guardarAncho(ancho + 40);
             else if (e.key === "ArrowRight") guardarAncho(ancho - 40);
@@ -435,17 +464,22 @@ export function Chat({
               <p className="px-1 py-6 text-center text-15 text-texto-suave">Todavía no hay mensajes.</p>
             ) : (
               <ul className="space-y-2.5">
-                {visibles.map((mensaje) => (
+                {juntos.map(({ mensaje, filas }) => (
                   <li
                     key={mensaje.id}
                     className={cx(
                       "rounded-bloque px-3 py-2.5",
                       mensaje.esMio ? "ml-8" : mensaje.autor && "mr-8",
-                      mensaje.clase === "falla"
+                      filas.length > 0
+                        ? "border border-borde bg-superficie"
+                        : mensaje.clase === "falla"
                         ? "bg-mal-suave"
                         : mensaje.clase === "escalamiento" || mensaje.clase === "plazo"
                         ? "bg-ojo-suave"
-                        : mensaje.esMio || (mensaje.esAviso && mensaje.esParaMi)
+                        : mensaje.esAviso
+                          ? // Un aviso formal se distingue de lo conversado: tarjeta blanca con el borde del color de la app.
+                            "border border-borde border-l-[3px] border-l-primario bg-superficie"
+                          : mensaje.esMio
                           ? "bg-primario-suave"
                           : mensaje.autor
                             ? "border border-borde bg-superficie"
@@ -455,7 +489,9 @@ export function Chat({
                     <p className="flex items-center gap-1 text-13 text-texto-tenue">
                       {!mensaje.autor && <ScanSearch size={13} strokeWidth={1.75} aria-hidden className="shrink-0" />}
                       <span>
-                      {mensaje.esAviso
+                      {filas.length > 0
+                        ? "Revisión del agente"
+                        : mensaje.esAviso
                         ? `${CLASE[mensaje.clase]} para ${mensaje.esParaMi ? "tu empresa" : mensaje.para}`
                         : mensaje.autor
                           ? `${mensaje.esMio ? "Tú" : mensaje.autor}${mensaje.empresa && !mensaje.esMio ? `, ${mensaje.empresa}` : ""}`
@@ -463,21 +499,20 @@ export function Chat({
                       , {momentoCorto(new Date(mensaje.creadoEn))}
                       </span>
                     </p>
-                    {mensaje.asunto && <p className="mt-0.5 text-15 font-medium">{mensaje.asunto}</p>}
+                    {mensaje.asunto && filas.length === 0 && <p className="mt-0.5 text-15 font-medium">{mensaje.asunto}</p>}
                     {mensaje.autor ? (
                       <p className="mt-0.5 whitespace-pre-line text-15 text-texto [overflow-wrap:anywhere]">{mensaje.texto}</p>
+                    ) : filas.length > 0 ? (
+                      <RevisionesJuntas filas={filas} alIr={() => setAbierto(false)} />
+                    ) : mensaje.carpeta ? (
+                      <ResumenDeCarpeta carpeta={mensaje.carpeta} alIr={() => setAbierto(false)} />
                     ) : (
-                      // Lo del agente puede traer listas y negritas: se muestra con formato, sin HTML.
-                      <TextoConFormato
-                        texto={mensaje.texto}
-                        className={cx("mt-0.5 text-15", mensaje.esAviso ? "text-texto-suave" : "text-texto")}
-                      />
+                      // Lo del agente puede traer listas y negritas: se muestra con formato, sin HTML. Lo largo se pliega.
+                      <Plegable lineas={4} className="mt-0.5">
+                        <TextoConFormato texto={mensaje.texto} className={cx("text-15", mensaje.esAviso ? "text-texto-suave" : "text-texto")} />
+                      </Plegable>
                     )}
-                    {mensaje.enlace && (
-                      <Link href={mensaje.enlace.href} onClick={() => setAbierto(false)} className={cx(enlace, "mt-1 inline-block text-15")}>
-                        {mensaje.enlace.nombre}
-                      </Link>
-                    )}
+                    {mensaje.enlace && <Accion {...mensaje.enlace} alIr={() => setAbierto(false)} />}
                     {mensaje.clase === "solicitud" &&
                       (mensaje.resuelta ? (
                         <p className="mt-1 text-13 font-medium text-texto-suave">Cumplida</p>
