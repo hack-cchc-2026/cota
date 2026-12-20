@@ -22,6 +22,9 @@ export type EstadoDePago = {
   libera: string | null;
 };
 
+/** «el certificado F30-1», «la planilla de cotizaciones»: el papel con su artículo. */
+export const elPapel = (papel: string) => (papel === "Certificado F30-1" ? "el certificado F30-1" : `la ${papel.toLowerCase()}`);
+
 const enLista = (cosas: string[]) =>
   cosas.length <= 1 ? (cosas[0] ?? "") : `${cosas.slice(0, -1).join(", ")} y ${cosas.at(-1)}`;
 const suma = (montos: (number | null)[]) => montos.reduce<number>((total, monto) => total + (monto ?? 0), 0);
@@ -53,7 +56,7 @@ export function estadoDePago(e: Entrada): EstadoDePago {
   }
 
   const porque = [
-    ...e.faltan.map((papel) => `Falta ${papel === "Certificado F30-1" ? "el certificado F30-1" : `la ${papel.toLowerCase()}`}.`),
+    ...e.faltan.map((papel) => `Falta ${elPapel(papel)}.`),
     ...(e.sinCotizar > 0
       ? [
           e.sinCotizar === 1
@@ -80,7 +83,7 @@ export function estadoDePago(e: Entrada): EstadoDePago {
   }
 
   const queEntregar = [
-    ...e.faltan.map((papel) => (papel === "Certificado F30-1" ? "el certificado F30-1" : `la ${papel.toLowerCase()}`)),
+    ...e.faltan.map(elPapel),
     ...(e.sinCotizar > 0 ? ["las cotizaciones de los días que faltan"] : []),
   ];
   return {

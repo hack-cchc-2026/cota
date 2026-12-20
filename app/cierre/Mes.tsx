@@ -4,128 +4,203 @@ import { cuantos, momentoCorto, rutConPuntos } from "@/app/_ui/formato";
 import { Tarjeta } from "@/app/_ui/Tarjeta";
 import type { CierreDelMes } from "@/lib/mes";
 import { fechaLarga, nombreDelMes, pesos } from "@/lib/reglas";
-import { partesDe } from "@/app/_ui/retencion";
-import { estadoDePago, type EstadoDePago } from "@/app/_ui/estadoDePago";
+import { filasDelCalculo, partesDe, respaldoDe } from "@/app/_ui/retencion";
+import { elPapel, estadoDePago, type EstadoDePago } from "@/app/_ui/estadoDePago";
 
 type Retencion = CierreDelMes["retenciones"][number];
 
 const TARJETA = "relative overflow-hidden rounded-bloque border border-borde bg-superficie before:absolute before:inset-y-0 before:left-0 before:w-[3px]";
-const ESTADO = {
-  pendiente: { nombre: "Espera tu decisión", deOtro: "Por decidir", sello: "bg-ojo-suave text-texto", barra: "before:bg-ojo" },
-  aprobada: { nombre: "Aprobada", deOtro: "Aprobada", sello: "bg-bien-suave text-texto", barra: "before:bg-bien" },
-  rechazada: { nombre: "Rechazada", deOtro: "Rechazada", sello: "bg-hundido text-texto-suave", barra: "before:bg-borde-fuerte" },
-} as const;
 const parte = "text-13 font-medium text-texto-suave";
 
 const dias = (n: number | null) => (n == null ? "Sin dato" : String(n));
 
-const TONO_DEL_PAGO: Record<EstadoDePago["tono"], { barra: string; sello: string; nombre: string }> = {
-  mal: { barra: "before:bg-mal", sello: "bg-mal text-white", nombre: "No se cursa" },
-  bien: { barra: "before:bg-bien", sello: "bg-bien-suave text-texto", nombre: "Se cursa" },
-  espera: { barra: "before:bg-borde-fuerte", sello: "bg-hundido text-texto-suave", nombre: "En revisión" },
+const TONO_DEL_PAGO: Record<EstadoDePago["tono"], { barra: string; sello: string; nombre: string; punto: string }> = {
+  mal: { barra: "before:bg-mal", sello: "bg-mal text-white", nombre: "No se cursa", punto: "bg-mal" },
+  bien: { barra: "before:bg-bien", sello: "bg-bien-suave text-texto", nombre: "Se cursa", punto: "bg-bien" },
+  espera: { barra: "before:bg-borde-fuerte", sello: "bg-hundido text-texto-suave", nombre: "En revisión", punto: "bg-borde-fuerte" },
 };
 
-/** Lo primero que ve la constructora: si puede pagar este mes, por qué no, cuánto se retiene y qué lo libera. */
-function EstadoDelPago({ estado }: { estado: EstadoDePago }) {
-  const tono = TONO_DEL_PAGO[estado.tono];
-  const filas: [string, ReactNode][] = [
-    ["Por qué", estado.porque.length === 1 ? estado.porque[0] : (
-      <ul className="grid gap-0.5">
-        {estado.porque.map((razon) => (
-          <li key={razon}>{razon}</li>
-        ))}
-      </ul>
-    )],
-    ["Cuánto se retiene", estado.retiene],
-    ...(estado.libera ? [["Qué lo libera", estado.libera] as [string, ReactNode]] : []),
-  ];
+/** El monto y la decisión, a mano: lo que se propone retener, quién lo decidió o el formulario para decidirlo. */
+function Monto({ retencion, decidir }: { retencion: Retencion; decidir?: ReactNode }) {
+  const pendiente = retencion.estado === "pendiente";
+  const decide = pendiente && Boolean(decidir);
+  const rotuloDelMonto = pendiente ? "Propongo retener" : retencion.estado === "aprobada" ? "Retenido" : "Retención rechazada";
   return (
-    <section aria-labelledby="estado-de-pago" className={cx(TARJETA, tono.barra, "px-5 py-4")}>
+    <div className={cx("@container rounded-fila px-4 py-3.5", decide ? "bg-primario-suave" : "bg-hundido")}>
+      <p className={cx(parte, decide && "text-primario")}>{rotuloDelMonto}</p>
+      <p className={cx("mt-0.5 text-34 font-medium tabular-nums", retencion.estado === "rechazada" && "text-texto-suave line-through")}>
+        {retencion.monto == null ? "Sin monto" : pesos(retencion.monto)}
+      </p>
+      {pendiente ? (
+        decidir ? (
+          <>
+            <p className="mt-1 text-13 text-texto-suave text-pretty">Yo solo la propongo: no se retiene nada hasta que la apruebes.</p>
+            {decidir}
+          </>
+        ) : (
+          <p className="mt-1 text-15 text-texto-suave">La decide el administrador de obra.</p>
+        )
+      ) : (
+        <p className="mt-1 text-15 text-pretty">
+          {retencion.estado === "aprobada" ? "Aprobada" : "Rechazada"}
+          {retencion.decididaPor ? ` por ${retencion.decididaPor}` : ""}
+          {retencion.decididaEn ? `, ${momentoCorto(retencion.decididaEn)}` : ""}.
+          {retencion.motivoDecision && <span className="block text-texto-suave">Motivo: {retencion.motivoDecision}</span>}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Cómo se llegó al monto, en filas, y el respaldo legal plegado. */
+function Detalle({ retencion }: { retencion: Retencion }) {
+  const { razon, calculo } = partesDe(retencion.fundamento);
+  const { filas, notas } = filasDelCalculo(calculo);
+  const { texto, respaldo, porConfirmar } = respaldoDe(razon);
+  return (
+    <>
+      {filas.length > 0 && (
+        <div className="mt-4">
+          <h3 className={parte}>Cómo calculé el monto</h3>
+          <table className="mt-1 w-full text-left">
+            <tbody>
+              {filas.map((fila, indice) => (
+                <tr
+                  key={`${fila.etiqueta}-${indice}`}
+                  className={cx("border-b border-borde align-baseline", fila.total && "border-b-0 border-t-2 border-t-borde-fuerte")}
+                >
+                  <td className={cx("py-1.5 pr-4", fila.parte && "pl-4 text-texto-suave", fila.total && "font-medium")}>
+                    {fila.etiqueta}
+                    {fila.detalle && <span className="block text-13 text-texto-suave text-pretty">{fila.detalle}</span>}
+                  </td>
+                  <td
+                    className={cx(
+                      "py-1.5 text-right whitespace-nowrap tabular-nums",
+                      fila.parte && "text-texto-suave",
+                      fila.total && "text-19 font-medium",
+                    )}
+                  >
+                    {fila.valor}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {notas.map((nota) => (
+            <p key={nota} className="mt-2 text-13 text-texto-suave text-pretty">
+              {nota}
+            </p>
+          ))}
+        </div>
+      )}
+      {(texto.length > 0 || respaldo.length > 0) && (
+        <details className="group mt-4 border-t border-borde pt-3">
+          <summary className={cx(enlace, "flex min-h-9 cursor-pointer list-none items-center text-15 [&::-webkit-details-marker]:hidden")}>
+            <span className="group-open:hidden">Ver mi razonamiento y el respaldo legal</span>
+            <span className="hidden group-open:inline">Ocultar el razonamiento y el respaldo legal</span>
+          </summary>
+          <div className="mt-2 grid max-w-[72ch] gap-3 text-15 text-pretty">
+            {texto.map((parrafo) => (
+              <p key={parrafo} className="whitespace-pre-line">
+                {parrafo}
+              </p>
+            ))}
+            {respaldo.length > 0 && (
+              <div>
+                <h4 className={parte}>Respaldo legal{porConfirmar ? ", por confirmar con el abogado" : ""}</h4>
+                <ul className="mt-1 grid gap-2">
+                  {respaldo.map(({ texto: cita, enlace: fuente }) => (
+                    <li key={cita} className="flex gap-2.5">
+                      <span aria-hidden className="mt-[0.55em] size-1.5 shrink-0 rounded-full bg-borde-fuerte" />
+                      <span>
+                        {cita}
+                        {fuente && (
+                          <>
+                            {" "}
+                            <a href={fuente} target="_blank" rel="noreferrer" className={enlace}>
+                              Abrir la fuente
+                            </a>
+                          </>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </details>
+      )}
+    </>
+  );
+}
+
+/**
+ * Lo primero que ve la constructora, en un solo bloque que se lee de arriba abajo: si puede pagar
+ * este mes, cuánto se retiene y la decisión, los motivos en una lista, el cálculo en filas, el
+ * respaldo legal plegado y, al final, qué lo libera.
+ */
+function EstadoDelPago({
+  estado,
+  motivos,
+  retenciones,
+  decidir,
+}: {
+  estado: EstadoDePago;
+  motivos: string[];
+  retenciones: Retencion[];
+  decidir?: (retencion: Retencion) => ReactNode;
+}) {
+  const tono = TONO_DEL_PAGO[estado.tono];
+  const [principal, ...otras] = retenciones;
+  const decision = (retencion: Retencion) => (retencion.estado === "pendiente" ? decidir?.(retencion) : undefined);
+  // «Se puede cursar cuando… Ahí vuelvo a cruzar…»: la primera frase es lo que importa; el resto, cómo sigue.
+  const [libera, ...despues] = (estado.libera ?? "").split(/(?<=\.)\s+/);
+  return (
+    <section aria-labelledby="estado-de-pago" className={cx(TARJETA, tono.barra, "@container px-5 py-4")}>
       <span className={cx("inline-flex h-6 items-center rounded-full px-2.5 text-13 font-medium whitespace-nowrap", tono.sello)}>
         {tono.nombre}
       </span>
       <h2 id="estado-de-pago" className="mt-2 text-22 font-medium text-balance">
         {estado.titulo}
       </h2>
-      <dl className="mt-3 grid gap-x-6 gap-y-2.5 border-t border-borde pt-3 @2xl:grid-cols-[10rem_minmax(0,1fr)]">
-        {filas.map(([rotulo, valor]) => (
-          <div key={rotulo} className="contents">
-            <dt className={parte}>{rotulo}</dt>
-            <dd className="-mt-2 text-pretty @2xl:mt-0">{valor}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-}
 
-/**
- * La retención que propone el agente, con la forma de un caso: cuánto, por qué, cómo se calculó
- * y la decisión. `decidir` devuelve el formulario de quien puede decidirla; sin él, se dice
- * quién la decide.
- */
-function TarjetaDeRetencion({ retencion, mes, decidir }: { retencion: Retencion; mes: string; decidir?: ReactNode }) {
-  const { razon, calculo } = partesDe(retencion.fundamento);
-  const estado = ESTADO[retencion.estado];
-  const pendiente = retencion.estado === "pendiente";
-  return (
-    <article aria-labelledby={`retencion-${retencion.propuestaId}`} className={cx(TARJETA, estado.barra, "@container")}>
-      <header className="px-5 pt-4">
-        <span className={cx("inline-flex h-6 items-center rounded-full px-2.5 text-13 font-medium whitespace-nowrap", estado.sello)}>
-          {pendiente && !decidir ? estado.deOtro : estado.nombre}
-        </span>
-        <h2 id={`retencion-${retencion.propuestaId}`} className="mt-2 text-22 font-medium text-balance">
-          {retencion.monto == null
-            ? `${pendiente ? "Propongo" : "Propuse"} una retención del estado de pago de ${mes}, sin monto calculado`
-            : `${pendiente ? "Propongo" : "Propuse"} retener ${pesos(retencion.monto)} del estado de pago de ${mes}`}
-        </h2>
-      </header>
-
-      <div className="grid gap-x-8 gap-y-4 px-5 py-4 @3xl:grid-cols-2">
+      <div className={cx("mt-3 grid items-start gap-x-6 gap-y-4", principal && "@2xl:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]")}>
         <div>
-          <h3 className={parte}>Por qué</h3>
-          <p className="mt-1 max-w-[60ch] whitespace-pre-line">{razon}</p>
+          <h3 className={parte}>{estado.tono === "bien" ? "Por qué" : "Por qué no"}</h3>
+          <ul className="mt-1.5 grid gap-1.5">
+            {motivos.map((motivo) => (
+              <li key={motivo} className="flex gap-2.5 text-pretty">
+                <span aria-hidden className={cx("mt-[0.5em] size-2 shrink-0 rounded-full", tono.punto)} />
+                {motivo}
+              </li>
+            ))}
+          </ul>
+          {!principal && <p className="mt-3 text-15 text-texto-suave">{estado.retiene}</p>}
         </div>
-        {calculo.length > 0 && (
-          <div>
-            <h3 className={parte}>Cómo calculé el monto</h3>
-            <ul className="mt-1">
-              {calculo.map((linea) => (
-                <li key={linea} className="border-b border-borde py-1.5 text-15 tabular-nums last:border-b-0">
-                  {linea}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        {principal && <Monto retencion={principal} decidir={decision(principal)} />}
       </div>
 
-      {pendiente && decidir && (
-        <div className="mx-5 mb-4 rounded-fila bg-primario-suave px-4 py-3.5">
-          <h3 className="text-13 font-medium text-primario">Tú decides</h3>
-          {decidir}
-        </div>
-      )}
+      {principal && <Detalle retencion={principal} />}
 
-      <p className="border-t border-borde px-5 py-3 text-15 text-texto-suave">
-        {pendiente ? (
-          decidir ? (
-            "Yo solo la propongo: no retengo nada por mi cuenta. Si la apruebas, queda registrada con tu nombre."
-          ) : (
-            "La decide el administrador de obra."
-          )
-        ) : (
-          <>
-            <span className="font-medium text-texto">
-              {estado.nombre}
-              {retencion.decididaPor ? ` por ${retencion.decididaPor}` : ""}
-              {retencion.decididaEn ? `, ${momentoCorto(retencion.decididaEn)}` : ""}.
-            </span>
-            {retencion.motivoDecision ? ` Motivo: ${retencion.motivoDecision}` : ""}
-          </>
-        )}
-      </p>
-    </article>
+      {otras.map((retencion) => (
+        <div key={retencion.propuestaId} className="mt-5 border-t border-borde pt-4">
+          <h3 className="font-medium">Otra retención de este mes</h3>
+          <div className="mt-2 max-w-sm">
+            <Monto retencion={retencion} decidir={decision(retencion)} />
+          </div>
+          <Detalle retencion={retencion} />
+        </div>
+      ))}
+
+      {libera && (
+        <p className="mt-4 border-t border-borde pt-3 text-15 text-pretty">
+          <span className="font-medium">Qué lo libera: </span>
+          {libera}
+          {despues.length > 0 && <span className="text-texto-suave"> {despues.join(" ")}</span>}
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -153,18 +228,23 @@ export function Mes({ cierre, decidir }: { cierre: CierreDelMes; decidir?: (rete
     retenciones,
   });
 
+  // Los motivos con nombre y número: qué papel falta, quién tiene días sin cotizar y el plazo.
+  const motivos =
+    estado.tono !== "mal"
+      ? estado.porque
+      : [
+          ...cierre.faltan.map((papel) => `Falta ${elPapel(papel)}.`),
+          ...personas
+            .filter((p) => p.diasCotizados != null && p.diasCotizados < p.diasTrabajados)
+            .map((p) => `${p.nombre}: ${cuantos(p.diasTrabajados, "día trabajado", "días trabajados")}, ${p.diasCotizados} cotizados.`),
+          cierre.vencido
+            ? `El plazo para entregar los papeles venció el ${fechaLarga(cierre.limite)}.`
+            : `El plazo para entregar los papeles vence el ${fechaLarga(cierre.limite)}.`,
+        ];
+
   return (
     <div className="mt-5 grid gap-3">
-      <EstadoDelPago estado={estado} />
-
-      {enOrden.map((retencion) => (
-        <TarjetaDeRetencion
-          key={retencion.propuestaId}
-          retencion={retencion}
-          mes={mes}
-          decidir={retencion.estado === "pendiente" ? decidir?.(retencion) : undefined}
-        />
-      ))}
+      <EstadoDelPago estado={estado} motivos={motivos} retenciones={enOrden} decidir={decidir} />
 
       <Tarjeta
         id="dias"
