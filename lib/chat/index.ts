@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { encolar } from "@/lib/eventos";
 import { alcance, type Quien } from "@/lib/permisos";
+import { carpetaDelAviso, fichasDelChat, type CarpetaEnElChat, type RevisionEnElChat } from "./fichas";
 import { montosEnRiesgo } from "@/lib/riesgo";
 import { semaforoDe, type Color } from "@/lib/semaforo";
 
@@ -46,7 +47,12 @@ export type MensajeDelChat = {
   /** Solo en una solicitud. */
   plazo: string | null;
   resuelta: boolean;
+  /** Lo que el agente dijo de un trabajador, por partes; null si el mensaje no es de uno. */
+  revision: RevisionEnElChat | null;
+  /** Solo en el aviso «Ordené su carpeta»: cada persona con su estado. */
+  carpeta: CarpetaEnElChat | null;
 };
+export type { CarpetaEnElChat, RevisionEnElChat };
 
 /** Las conversaciones que quien mira puede abrir: una por contratista y obra. */
 export async function conversacionesDe(quien: Usuario) {
@@ -131,6 +137,8 @@ export async function chatDe(quien: Usuario) {
         enlace: null,
         plazo: null,
         resuelta: false,
+        revision: null,
+        carpeta: null,
       };
     }),
     ...escritos.map((escrito) => {
@@ -158,6 +166,8 @@ export async function chatDe(quien: Usuario) {
             : null,
         plazo: escrito.plazo?.toISOString() ?? null,
         resuelta: escrito.resueltaEn != null,
+        revision: null,
+        carpeta: null,
       };
     }),
     ...revisados.map((asignacion) => ({
@@ -180,8 +190,21 @@ export async function chatDe(quien: Usuario) {
       enlace: null,
       plazo: null,
       resuelta: false,
+      revision: null,
+      carpeta: null,
     })),
   ].sort((a, b) => a.creadoEn.localeCompare(b.creadoEn));
+  // Las partes de lo que el agente dijo de cada trabajador, para que el chat no sea un muro de texto.
+  const porAsignacion = new Map<string, string>([
+    ...revisados.map((a) => [`veredicto:${a.id}:${a.veredictoEn!.getTime()}`, a.id] as [string, string]),
+    ...avisos.flatMap((a) => (a.asignacionId ? [[a.id, a.asignacionId] as [string, string]] : [])),
+  ]);
+  const porCarpeta = new Map(avisos.flatMap((a) => { const id = carpetaDelAviso(a.clave); return id ? [[a.id, id] as [string, string]] : []; }));
+  const { revisiones, carpetas } = await fichasDelChat(quien, porAsignacion, porCarpeta);
+  for (const m of mensajes) {
+    m.revision = revisiones.get(m.id) ?? null;
+    m.carpeta = carpetas.get(m.id) ?? null;
+  }
   // El agente le avisa el mismo hecho a las dos partes. El contratista ve solo su copia; la
   // constructora vería las dos, así que de cada par se queda con la que es para ella.
   const mias = new Set(mensajes.filter((m) => m.esAviso && m.esParaMi).map(mismoHecho));
