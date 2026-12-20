@@ -9,10 +9,18 @@ import { filasDelCalculo, partesDe, respaldoDe } from "@/app/_ui/retencion";
 import { elPapel, estadoDePago, type EstadoDePago } from "@/app/_ui/estadoDePago";
 
 /**
- * Lo que queda detenido del estado de pago: `hasta` dice qué lo libera («hasta que llegue el
- * certificado F30-1») y `fuente`, de dónde sale la cifra («la cláusula cuarta del contrato marco»).
+ * Lo que queda detenido del estado de pago, estimado por el agente: el monto y una línea que dice
+ * de dónde sale («Estimación: el precio del contrato marco…»).
  */
-export type Detenido = { monto: number; hasta: string; fuente: string };
+export type Detenido = { monto: number; explicacion: string };
+
+/** «hasta que llegue el certificado F30-1», «hasta que lleguen el certificado F30-1 y la planilla…». */
+const hastaQueLleguen = (faltan: string[]) => {
+  if (faltan.length === 0) return "hasta que se regularice";
+  const papeles = faltan.map(elPapel);
+  const lista = papeles.length === 1 ? papeles[0] : `${papeles.slice(0, -1).join(", ")} y ${papeles.at(-1)}`;
+  return `${papeles.length === 1 ? "hasta que llegue" : "hasta que lleguen"} ${lista}`;
+};
 
 type Retencion = CierreDelMes["retenciones"][number];
 
@@ -154,6 +162,7 @@ function EstadoDelPago({
   decidir,
   detenido,
   mes,
+  faltan,
   analisis,
 }: {
   estado: EstadoDePago;
@@ -162,6 +171,7 @@ function EstadoDelPago({
   decidir?: (retencion: Retencion) => ReactNode;
   detenido?: Detenido | null;
   mes: string;
+  faltan: string[];
   analisis?: string;
 }) {
   const tono = TONO_DEL_PAGO[estado.tono];
@@ -177,13 +187,14 @@ function EstadoDelPago({
       <h2 id="estado-de-pago" className="mt-2 text-22 font-medium text-balance">
         {estado.titulo}
       </h2>
-      {detenido && (
+      {/* Solo se detiene algo cuando el pago no se cursa. */}
+      {detenido && estado.tono === "mal" && (
         <div className="mt-2">
           <p className="text-19 text-pretty">
             Se detienen unos <span className="font-medium tabular-nums">{pesos(detenido.monto)}</span> del estado de pago de {mes}{" "}
-            {detenido.hasta}.
+            {hastaQueLleguen(faltan)}.
           </p>
-          <p className="mt-0.5 text-13 text-texto-suave text-pretty">Es una estimación según {detenido.fuente}.</p>
+          <p className="mt-0.5 text-13 text-texto-suave text-pretty">{detenido.explicacion}</p>
         </div>
       )}
 
@@ -290,6 +301,7 @@ export function Mes({
         decidir={decidir}
         detenido={detenido}
         mes={mes}
+        faltan={cierre.faltan}
         analisis={analisis}
       />
 

@@ -9,7 +9,7 @@ import { db } from "@/lib/db";
 import { cierreDelMes, periodoPedido } from "@/lib/mes";
 import { revisarMontos } from "@/lib/mes/respaldo";
 import { alcance, puede } from "@/lib/permisos";
-import { nombreDelMes, pesos } from "@/lib/reglas";
+import { estadoDePagoEstimado, nombreDelMes, pesos } from "@/lib/reglas";
 import { exigirUsuario } from "@/lib/sesion";
 import { Mes } from "./Mes";
 import { Periodo } from "./Periodo";
@@ -63,6 +63,7 @@ export default async function CierreDeMes({ searchParams }: PageProps<"/cierre">
       )}
       <Mes
         cierre={cierre}
+        detenido={estadoDePagoEstimado(cierre.marco.reglas, cierre.periodo)}
         analisis={
           // Solo el administrador de obra puede abrir el análisis de retención.
           sesion.quien.tipo === "usuario" && sesion.quien.rol === "administrador_obra"
