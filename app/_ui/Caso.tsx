@@ -1,9 +1,11 @@
+import { AlertTriangle, Check, Clock, Hourglass, User } from "lucide-react";
 import Link from "next/link";
+import { Campos } from "./CamposDeFicha";
 import { areaDeTexto, boton, cx, enlace, rotulo } from "./estilos";
 import { conMayuscula, diaCorto } from "./formato";
-import { deMediacion, propuestaEnUnaLinea } from "./mediacion";
+import { deMediacion } from "./mediacion";
 import { enPuntos } from "./parte";
-import type { PasoDelRecorrido } from "./recorrido";
+import type { Historia } from "./historia";
 
 /**
  * Un caso tal como lo muestra la pantalla: algo que el agente encontró y de lo que se hace cargo.
@@ -15,6 +17,8 @@ export type Caso = {
   /** Qué pasa, en una frase y en una explicación corta. */
   titulo: string;
   detalle: string;
+  /** De quién es y en qué obra. */
+  lugar: string;
   /** Qué tan grave es: lo que impide un ingreso, lo que vence o falta, lo que ya está resuelto. */
   tono: "mal" | "ojo" | "bien";
   sello: string;
@@ -24,9 +28,10 @@ export type Caso = {
    * lo que respondió una persona se marca para que se lea el ida y vuelta.
    */
   pasos: { cuando: Date; texto: string; dePersona?: boolean }[];
-  /** Las etapas por las que el agente lleva el caso hasta cerrarlo, con la actual marcada. */
-  recorrido?: PasoDelRecorrido[];
-  cerrado?: boolean;
+  /** El caso contado por fecha: lo que pasó, qué espera ahora y qué viene después. */
+  historia: Historia;
+  /** Cómo terminó, si ya está cerrado, y quién aprobó lo que se hizo. */
+  cierre?: { texto: string; aprobo?: string };
   /** Lo que propone y espera una decisión. Sin propuesta, el caso no le pide nada a quien mira. */
   propuesta: {
     texto: string;
@@ -41,7 +46,7 @@ export type Caso = {
   } | null;
   siNoRespondes: string;
   /** Lo que el agente dejó redactado para este caso, listo para leer antes de aprobar. */
-  documentos: { id: string; nombre: string; texto: string | null }[];
+  documentos: { id: string; nombre: string; texto: string | null; /** Quiénes ya lo firmaron. */ firmas: string[] }[];
   /** Una corrección anterior de esta obra que el agente aplicó aquí. */
   reglaAplicada?: string;
 };
@@ -53,7 +58,7 @@ const SELLO = {
   ojo: "bg-ojo-suave text-texto",
   bien: "bg-bien-suave text-texto",
 } as const;
-const parte = "text-13 font-medium text-texto-suave";
+const PUNTO = { mal: "bg-mal", ojo: "bg-ojo", bien: "bg-bien" } as const;
 
 function Sello({ caso }: { caso: Caso }) {
   return (
@@ -82,50 +87,87 @@ function DePersona({ texto }: { texto: string }) {
   );
 }
 
-const TRAMO = { hecha: "bg-bien", actual: "bg-primario", pendiente: "bg-borde" } as const;
+const MARCA = "flex size-6 items-center justify-center rounded-full";
+const AHORA = {
+  tuyo: { color: "bg-primario text-white", Icono: User },
+  espera: { color: "bg-ojo-suave text-texto", Icono: Hourglass },
+  mal: { color: "bg-mal text-white", Icono: AlertTriangle },
+} as const;
 
-/** Las etapas del caso en una línea: lo hecho en verde con su fecha, lo actual en azul, lo que falta apagado. */
-export function Recorrido({ recorrido, className }: { recorrido: PasoDelRecorrido[]; className?: string }) {
+/** La historia del caso de arriba hacia abajo: lo que pasó con su fecha, lo que espera ahora y lo que sigue. */
+function HistoriaDelCaso({ historia: { hechos, ahora, despues } }: { historia: Historia }) {
+  const fila = "relative grid grid-cols-[1.5rem_3.75rem_minmax(0,1fr)] gap-x-2.5 pb-3.5 text-15 last:pb-0";
+  // La línea que une cada marca con la siguiente; la última no la lleva.
+  const linea = "before:absolute before:top-7 before:bottom-1 before:left-3 before:w-px before:bg-borde-fuerte last:before:hidden";
+  const fecha = "leading-6 text-13 text-texto-suave tabular-nums";
+  const marca = ahora && AHORA[ahora.tono];
   return (
-    <ol aria-label="Recorrido del caso" className={cx("grid grid-cols-4 gap-x-1.5 gap-y-3 @3xl:grid-flow-col @3xl:auto-cols-fr @3xl:grid-cols-none", className)}>
-      {recorrido.map((paso) => (
-        <li key={paso.etapa} aria-current={paso.estado === "actual" ? "step" : undefined} className="min-w-0">
-          <span aria-hidden className={cx("block h-1 rounded-full", TRAMO[paso.estado])} />
-          <span className={cx("mt-1.5 block text-13 leading-tight text-pretty", paso.estado === "pendiente" ? "text-texto-tenue" : "font-medium text-texto")}>
-            {paso.nombre}
+    <ol>
+      {hechos.map((hecho, indice) => (
+        <li key={indice} className={cx(fila, linea)}>
+          <span aria-hidden className={cx(MARCA, hecho.dePersona ? "bg-hundido text-texto" : "bg-bien-suave text-texto")}>
+            {hecho.dePersona ? <User size={14} strokeWidth={2} /> : <Check size={14} strokeWidth={2} />}
           </span>
-          <span className="block text-13 text-texto-tenue tabular-nums">
-            {paso.cuando ? diaCorto(paso.cuando) : paso.estado === "actual" ? "ahora" : "\u00a0"}
-          </span>
+          <span className={fecha}>{diaCorto(hecho.cuando)}</span>
+          {hecho.dePersona ? (
+            <DePersona texto={hecho.texto} />
+          ) : (
+            <span>
+              {/* Quién habla se dice una vez, al empezar cada tramo del agente. */}
+              {(indice === 0 || hechos[indice - 1]?.dePersona) && <span className="font-medium">Agente: </span>}
+              {hecho.texto}
+            </span>
+          )}
         </li>
       ))}
+      {ahora && marca && (
+        <li aria-current="step" className={cx(fila, linea)}>
+          <span aria-hidden className={cx(MARCA, marca.color)}>
+            <marca.Icono size={14} strokeWidth={2} />
+          </span>
+          <span className={cx(fecha, "font-medium text-texto")}>Ahora</span>
+          <span className="font-medium">{ahora.texto}</span>
+        </li>
+      )}
+      {despues && (
+        <li className={cx(fila, linea)}>
+          <span aria-hidden className={cx(MARCA, "border border-dashed border-borde-fuerte text-texto-suave")}>
+            <Clock size={14} strokeWidth={2} />
+          </span>
+          <span className={fecha}>{despues.cuando ? diaCorto(despues.cuando) : "Después"}</span>
+          <span className="text-texto-suave">
+            {despues.rotulo}: {despues.texto}
+          </span>
+        </li>
+      )}
     </ol>
   );
 }
 
-/** Un caso cerrado en una fila: qué pasa y qué espera, para abrirlo. */
-export function FilaDeCaso({ caso, href }: { caso: Caso; href: string }) {
+/** Un caso en la lista: qué pasa, de quién es y en qué está. El elegido se ve al lado. */
+export function FilaDeCaso({ caso, href, elegido }: { caso: Pick<Caso, "titulo" | "lugar" | "tono" | "sello">; href: string; elegido: boolean }) {
   return (
-    <Link
-      href={href}
-      scroll={false}
-      className={cx(TARJETA, BARRA[caso.tono], "flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3.5 transition-colors duration-150 hover:bg-realce")}
-    >
-      <span className="min-w-0">
+    <li className="border-t border-borde first:border-t-0">
+      <Link
+        href={href}
+        aria-current={elegido ? "true" : undefined}
+        className={cx("block px-4 py-3 transition-colors duration-150", elegido ? "bg-primario-suave" : "hover:bg-hundido/60")}
+      >
         <span className="block font-medium text-pretty">{caso.titulo}</span>
-        <span className="mt-0.5 block text-15 text-texto-suave">
-          {caso.propuesta ? propuestaEnUnaLinea(caso.propuesta.texto) : (caso.pasos.at(-1)?.texto ?? caso.consecuencia)}
+        <span className="mt-0.5 block text-13 text-texto-suave">{caso.lugar}</span>
+        <span className="mt-1.5 flex items-center gap-2 text-13">
+          <span aria-hidden className={cx("size-2 shrink-0 rounded-full", PUNTO[caso.tono])} />
+          {caso.sello}
         </span>
-      </span>
-      <Sello caso={caso} />
-    </Link>
+      </Link>
+    </li>
   );
 }
 
 /**
- * Un caso abierto, siempre con la misma forma: qué pasa, qué consecuencia tiene, qué hizo ya el
- * agente, qué propone y qué pasa si nadie responde. Sin `decidir`, los botones se muestran
- * apagados: sirve para ver la tarjeta antes de que los casos se guarden.
+ * Un caso entero, siempre con la misma forma: qué pasa, qué consecuencia tiene, su historia por
+ * fecha y qué propone el agente. Si ya se cerró, dice cómo terminó. Sin `decidir`, los botones se
+ * muestran apagados: sirve para ver la tarjeta antes de que los casos se guarden.
  */
 export function TarjetaDeCaso({
   caso,
@@ -143,7 +185,6 @@ export function TarjetaDeCaso({
   const [primero] = caso.documentos;
   const puntos = enPuntos(caso.detalle);
   const mediada = caso.propuesta ? deMediacion(caso.propuesta.texto) : null;
-  const huboRespuestas = caso.pasos.some(({ dePersona }) => dePersona);
   const otraParte = caso.propuesta?.otraParte ?? "la otra parte";
   return (
     <article aria-labelledby={`caso-${caso.id}`} className={cx(TARJETA, BARRA[caso.tono], "@container pb-5")}>
@@ -152,63 +193,58 @@ export function TarjetaDeCaso({
         <h2 id={`caso-${caso.id}`} className="mt-2 text-22 font-medium text-balance">
           {caso.titulo}
         </h2>
-        {puntos ? (
-          <div className="mt-1 max-w-[72ch] text-texto-suave">
-            <p>{puntos.antes}</p>
-            <ol className="mt-2 list-decimal space-y-1.5 pl-5 marker:text-texto-tenue">
-              {puntos.puntos.map((punto) => (
-                <li key={punto} className="pl-1 text-texto">
-                  {punto}
-                </li>
-              ))}
-            </ol>
-            {puntos.despues && <p className="mt-2">{puntos.despues}</p>}
-          </div>
-        ) : (
-          <p className="mt-1 max-w-[72ch] text-texto-suave">{caso.detalle}</p>
-        )}
-        {caso.recorrido && <Recorrido recorrido={caso.recorrido} className="mt-4" />}
-        {!caso.cerrado && (
-          <p className="mt-3 max-w-[72ch] rounded-fila border border-borde px-3.5 py-2.5 text-15">
-            <span className="font-medium">{caso.propuesta?.decide ? "Si no respondes:" : "Si nadie responde:"}</span> {caso.siNoRespondes}
-          </p>
-        )}
+        <p className="mt-0.5 text-15 text-texto-suave">{caso.lugar}</p>
       </header>
 
-      <div className="grid gap-x-8 gap-y-4 px-5 py-4 @3xl:grid-cols-2">
-        <div>
-          <h3 className={parte}>Qué consecuencia tiene</h3>
-          <p className="mt-1 max-w-[60ch]">{caso.consecuencia}</p>
-        </div>
-        <div>
-          <h3 className={parte}>{huboRespuestas ? "Qué ha pasado" : "Qué hice ya"}</h3>
-          <ol className="mt-1">
-            {caso.pasos.map((paso, indice) => (
-              <li key={indice} className="grid grid-cols-[4.25rem_minmax(0,1fr)] gap-x-3 border-b border-borde py-1.5 last:border-b-0">
-                <span className="text-13 leading-6 text-texto-tenue tabular-nums">{diaCorto(paso.cuando)}</span>
-                {paso.dePersona ? <DePersona texto={paso.texto} /> : <span className="text-15">{paso.texto}</span>}
-              </li>
-            ))}
-          </ol>
-        </div>
+      <div className="mt-4 border-t border-borde px-5 py-4">
+        <Campos
+          campos={[
+            caso.cierre && { rotulo: "Cómo terminó", valor: caso.cierre.texto },
+            {
+              rotulo: "Qué pasa",
+              valor: puntos ? (
+                <>
+                  {puntos.antes}
+                  <ol className="my-1.5 list-decimal space-y-1 pl-5 marker:text-texto-tenue">
+                    {puntos.puntos.map((punto) => (
+                      <li key={punto} className="pl-1">
+                        {punto}
+                      </li>
+                    ))}
+                  </ol>
+                  {puntos.despues}
+                </>
+              ) : (
+                caso.detalle
+              ),
+            },
+            { rotulo: "Consecuencia", valor: caso.consecuencia },
+            caso.reglaAplicada !== undefined && { rotulo: "Criterio de la obra", valor: caso.reglaAplicada },
+            primero && {
+              rotulo: caso.documentos.length === 1 ? "Documento" : "Documentos",
+              valor: caso.documentos.map(({ id, nombre }) => (
+                <Link key={id} href={verDocumento(id)} scroll={false} className={cx(enlace, "block w-fit max-md:py-1.5")}>
+                  {nombre}
+                </Link>
+              )),
+            },
+            caso.cierre?.aprobo !== undefined && { rotulo: "Lo aprobó", valor: `${caso.cierre.aprobo}.` },
+          ]}
+        />
       </div>
 
-      {caso.reglaAplicada && (
-        <p className="mx-5 mb-4 flex gap-2.5 rounded-fila border border-borde px-4 py-3 text-15">
-          <span aria-hidden className="mt-[0.45em] size-2 shrink-0 rounded-full bg-primario" />
-          <span className="max-w-[72ch]">
-            <span className="font-medium">Apliqué un criterio de esta obra.</span> {caso.reglaAplicada}
-          </span>
-        </p>
-      )}
+      <section aria-label="Historia del caso" className="border-t border-borde px-5 py-4">
+        <h3 className="mb-3 font-medium">Historia del caso</h3>
+        <HistoriaDelCaso historia={caso.historia} />
+      </section>
 
       {caso.propuesta && (
         <div className="mx-5 rounded-fila bg-primario-suave px-4 py-3.5">
-          <h3 className="text-13 font-medium text-primario">{mediada ? `Lo propone ${mediada.quienPropone}` : "Qué propongo"}</h3>
+          <h3 className="text-13 font-medium text-primario">{mediada ? `Lo propone ${mediada.quienPropone}` : caso.cierre ? "Qué propuso el agente" : "Qué propone el agente"}</h3>
           <p className="mt-1 max-w-[72ch] font-medium">{mediada ? mediada.propuesta : caso.propuesta.texto}</p>
           {mediada && (
             <div className="mt-3 border-t border-primario/15 pt-3">
-              <h3 className="text-13 font-medium text-primario">Mi opinión</h3>
+              <h3 className="text-13 font-medium text-primario">Opinión del agente</h3>
               <p className="mt-1 max-w-[72ch]">{conMayuscula(mediada.opinion)}</p>
               {mediada.citas.length > 0 && (
                 <ul className="mt-2 space-y-1">
@@ -220,14 +256,6 @@ export function TarjetaDeCaso({
                 </ul>
               )}
             </div>
-          )}
-          {primero && (
-            <p className="mt-2 text-15">
-              Te preparé {caso.documentos.length === 1 ? "este documento" : "estos documentos"} para que quedes en orden:{" "}
-              <Link href={verDocumento(primero.id)} scroll={false} className={enlace}>
-                {caso.documentos.length === 1 ? `«${primero.nombre}»` : `ver los ${caso.documentos.length}`}
-              </Link>
-            </p>
           )}
           {!caso.propuesta.decide && caso.propuesta.laDecide && (
             <p className="mt-2 text-15 text-texto-suave">La decide {caso.propuesta.laDecide}.</p>

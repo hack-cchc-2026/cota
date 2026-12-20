@@ -1,13 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Campos, type Campo } from "@/app/_ui/CamposDeFicha";
 import { boton, cx, enlace } from "@/app/_ui/estilos";
 import { conMayuscula, cuantos, diaCorto, juntar, momentoCorto, nombreDeRegla } from "@/app/_ui/formato";
 import type { Persona } from "@/app/_ui/Gente";
 import { PAPELES_EXIGIDOS } from "@/lib/reglas";
 import { Evidencia } from "@/lib/tipos";
 import { z } from "zod";
-
-export type Campo = { rotulo: string; valor: ReactNode };
 
 /** Una parte del detalle con su título y cuántos son: «No pueden entrar 3». */
 export function Grupo({ titulo, cuenta, punto, children }: { titulo: string; cuenta: number; punto: string; children: ReactNode }) {
@@ -20,23 +19,6 @@ export function Grupo({ titulo, cuenta, punto, children }: { titulo: string; cue
       </h3>
       {children}
     </section>
-  );
-}
-
-/** Los datos de una ficha, siempre en el mismo orden: el rótulo a un lado y lo que dice al otro. */
-export function Campos({ campos }: { campos: (Campo | false | null | undefined)[] }) {
-  return (
-    <dl className="grid gap-x-5 gap-y-0.5 text-15 sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:gap-y-1.5">
-      {campos.map(
-        (campo) =>
-          campo && (
-            <div key={campo.rotulo} className="contents">
-              <dt className="text-texto-suave max-sm:mt-1.5 max-sm:text-13">{campo.rotulo}</dt>
-              <dd className="min-w-0 text-pretty whitespace-pre-line">{campo.valor}</dd>
-            </div>
-          ),
-      )}
-    </dl>
   );
 }
 

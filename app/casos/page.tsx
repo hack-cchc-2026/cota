@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { Fragment } from "react";
 import { FilaDeCaso, TarjetaDeCaso } from "@/app/_ui/Caso";
 import { boton, cx, enlace } from "@/app/_ui/estilos";
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado, Vacio } from "@/app/_ui/Pagina";
 import { Pildoras } from "@/app/_ui/Pildoras";
+import { TARJETA } from "@/app/_ui/Tarjeta";
 import { casosDe } from "@/lib/casos";
 import { mensajeDeFalla } from "@/lib/casos/fallas";
 import { db } from "@/lib/db";
@@ -27,31 +27,38 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
       ? db.obra.findMany({ where: alcance(sesion.quien).obras, orderBy: { nombre: "asc" }, select: { id: true, nombre: true } })
       : [],
   ]);
-  const casos = await Promise.all(guardados.map((caso) => aTarjeta(caso, alcance(sesion.quien))));
-  // Un caso que se pidió por su dirección y ya no está abierto es uno que acaba de cerrarse, por
-  // ejemplo al aprobar su propuesta: se dice cómo terminó en vez de hacerlo desaparecer sin más.
-  const pedido = typeof consulta.caso === "string" && !casos.some(({ id }) => id === consulta.caso) ? consulta.caso : null;
-  const recienCerrado = pedido ? (await casosDe(sesion.quien, { cerrados: true, id: pedido }))[0] ?? null : null;
-  const abierto = casos.find(({ id }) => id === consulta.caso) ?? casos.find(({ propuesta }) => propuesta?.decide) ?? casos[0];
+  const ver = (caso: string, doc?: string) => `/casos?caso=${caso}${doc ? `&doc=${doc}` : ""}`;
+  // Para la lista no hace falta leer los documentos redactados: se leen solo los del caso elegido.
+  const casos = await Promise.all(guardados.map((caso) => aTarjeta(caso)));
+  // Un caso que se pide por su dirección puede ser uno que acaba de cerrarse al aprobar su propuesta:
+  // se abre igual, con cómo terminó.
+  const pedido = typeof consulta.caso === "string" ? consulta.caso : null;
+  const elegido =
+    [...guardados, ...cerrados].find(({ id }) => id === pedido) ??
+    (pedido ? (await casosDe(sesion.quien, { cerrados: true, id: pedido }))[0] : undefined);
+  // En el teléfono se ve la lista o el caso, no los dos: sin un caso pedido, la lista.
+  const primero = casos.find(({ propuesta }) => propuesta?.decide) ?? casos[0];
+  const enPantalla = elegido ?? guardados.find(({ id }) => id === primero?.id);
+  const abierto = enPantalla && (await aTarjeta(enPantalla, alcance(sesion.quien)));
   const documento = abierto?.documentos.find(({ id }) => id === consulta.doc) ?? null;
-  const porResponder = casos.filter(({ propuesta }) => propuesta?.decide).length;
+  const tuyos = casos.filter(({ propuesta }) => propuesta?.decide);
+  const escalados = casos.filter((caso) => !tuyos.includes(caso) && caso.sello === "Escalado");
+  const enEspera = casos.filter((caso) => !tuyos.includes(caso) && !escalados.includes(caso));
   const mensaje = mensajeDeFalla(consulta.falla);
   const adelantados = typeof consulta.adelantado === "string" ? Number(consulta.adelantado) : null;
   // Solo para la demostración: el servidor vuelve a exigir administrador de obra.
   const adelanta = sesion.quien.rol === "administrador_obra";
   // El servidor vuelve a comprobar este permiso al recibir la observación.
   const puedeObservar = puede(sesion.quien, "observar_caso");
-  const contratistaDe = new Map(guardados.map(({ id, contratista }) => [id, contratista]));
-  const ver = (caso: string, doc?: string) => `/casos?caso=${caso}${doc ? `&doc=${doc}` : ""}`;
 
-  // En pantallas angostas el documento va justo debajo de su caso, no al final de la lista.
+  // Con un borrador abierto la lista se retira: el caso queda a un lado y el documento al otro.
   const panelDelDocumento =
     documento && abierto ? (
             <aside aria-label="Lo que dejó redactado el agente" className="min-w-0 @4xl:sticky @4xl:top-6 @4xl:self-start">
               <div className="flex flex-col rounded-bloque border border-borde bg-superficie p-3 @xl:p-4 @4xl:max-h-[calc(100dvh-3rem)]">
                 <div className="flex items-center justify-between gap-4 px-1">
                   <h2 className="text-16 font-medium">
-                    Lo que dejé redactado{" "}
+                    Redactado por el agente{" "}
                     {abierto.documentos.length > 1 && (
                       <span className="text-13 font-normal text-texto-tenue tabular-nums">{abierto.documentos.length}</span>
                     )}
@@ -69,10 +76,17 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
                     rotulo="Documentos redactados"
                     forma="archivo"
                     activa={documento.id}
-                    opciones={abierto.documentos.map(({ id, nombre }) => ({ clave: id, href: ver(abierto.id, id), nombre, nota: "Borrador" }))}
+                    opciones={abierto.documentos.map(({ id, nombre, firmas }) => ({
+                      clave: id,
+                      href: ver(abierto.id, id),
+                      nombre,
+                      nota: firmas.length === 0 ? "Borrador" : undefined,
+                    }))}
                   />
                 </div>
-                <p className="mt-2 px-1 text-13 text-texto-suave">Borrador redactado por el agente. Todavía no está firmado.</p>
+                <p className="mt-2 px-1 text-13 text-texto-suave">
+                  {documento.firmas.length === 0 ? "Todavía no está firmado." : `Firmado por ${documento.firmas.join(" y ")}.`}
+                </p>
                 {documento.texto === null && (
                   <p className="mt-2 px-1 text-15">
                     <a href={`/documentos/${documento.id}`} target="_blank" rel="noreferrer" className={enlace}>
@@ -99,8 +113,8 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
         titulo="Casos"
         estado={
           casos.length === 0
-            ? "El agente se hace cargo de cada caso: dice qué hizo y qué propone. Tú decides."
-            : `${casos.length === 1 ? "1 caso abierto" : `${casos.length} casos abiertos`}, ${porResponder === 1 ? "1 espera" : `${porResponder} esperan`} tu respuesta. El agente se hace cargo de cada uno: dice qué hizo y qué propone. Tú decides.`
+            ? "Ningún caso abierto."
+            : `${casos.length === 1 ? "1 caso abierto" : `${casos.length} casos abiertos`}, ${tuyos.length === 0 ? "ninguno espera" : tuyos.length === 1 ? "1 espera" : `${tuyos.length} esperan`} tu respuesta.`
         }
       >
         {obras.map((obra) => (
@@ -112,21 +126,6 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
         ))}
       </Encabezado>
 
-      {adelanta && obras.length > 0 && (
-        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-13 text-texto-suave">
-          <span>
-            <span className="font-medium text-texto">Demostración:</span> simula que pasó un día.
-          </span>
-          {obras.map((obra) => (
-            <form key={obra.id} action={adelantarUnDia.bind(null, obra.id)}>
-              <button type="submit" className={boton("secundario", "chico")}>
-                {obras.length === 1 ? "Adelantar un día" : `Adelantar un día en ${obra.nombre}`}
-              </button>
-            </form>
-          ))}
-        </div>
-      )}
-
       {adelantados !== null && !mensaje && (
         <Aviso tono="bien" className="mt-6">
           <span className="font-medium">Pasó un día.</span>{" "}
@@ -137,11 +136,6 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
         </Aviso>
       )}
 
-      {recienCerrado && !mensaje && (
-        <Aviso tono="bien" className="mt-6">
-          <span className="font-medium">Listo: {recienCerrado.titulo}.</span> {recienCerrado.cierre ?? "El caso quedó cerrado."}
-        </Aviso>
-      )}
       {consulta.desvinculacion === "pedida" && !mensaje && (
         <Aviso tono="bien" className="mt-6">
           Estoy revisando la desvinculación. Tarda un par de minutos: el caso aparece en esta pantalla, con los riesgos que
@@ -162,8 +156,8 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
           {mensaje}
         </Aviso>
       )}
-      {!abierto && (
-        <div className="mt-6">
+      {casos.length === 0 && (
+        <div className={cx("mt-6", elegido && "@max-3xl:hidden")}>
           <Vacio>
             No hay casos abiertos. Cuando el agente vea algo que hay que resolver, como un contrato que vence o alguien que no
             pudo entrar, lo abre aquí con lo que propone.
@@ -171,37 +165,77 @@ export default async function Casos({ searchParams }: PageProps<"/casos">) {
         </div>
       )}
 
-      {abierto && (
-        <div className={cx(mensaje || consulta.parte === "pedido" || consulta.desvinculacion === "pedida" ? "mt-4" : "mt-6", documento && "grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]")}>
-          <div className="grid min-w-0 content-start gap-3">
-            {casos.map((caso) =>
-              caso.id === abierto.id ? (
-                <Fragment key={caso.id}>
-                <TarjetaDeCaso
-                  caso={caso}
-                  verDocumento={(doc) => ver(caso.id, doc)}
-                  decidir={{ aprobar: aprobarCaso.bind(null, caso.id), rechazar: rechazarCaso.bind(null, caso.id) }}
-                  observar={
-                    puedeObservar
-                      ? { enviar: observar.bind(null, caso.id), para: contratistaDe.get(caso.id) ?? "el contratista" }
-                      : undefined
-                  }
-                />
-                {documento && <div className="@4xl:hidden">{panelDelDocumento}</div>}
-                </Fragment>
-              ) : (
-                <FilaDeCaso key={caso.id} caso={caso} href={ver(caso.id)} />
-              ),
-            )}
-          </div>
+      {(casos.length > 0 || cerrados.length > 0) && (
+        <div
+          className={cx(
+            "mt-6 grid items-start gap-4",
+            documento ? "@4xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]" : "@3xl:grid-cols-[18rem_minmax(0,1fr)]",
+          )}
+        >
+          {!documento && (
+            <nav aria-label="Lista de casos" className={cx(TARJETA, "min-w-0 overflow-hidden", elegido && "@max-3xl:hidden")}>
+              {[
+                { titulo: "Te toca a ti", suyos: tuyos },
+                { titulo: "Escalados", suyos: escalados },
+                { titulo: "Esperando a otros", suyos: enEspera },
+              ]
+                .filter(({ suyos }) => suyos.length > 0)
+                .map(({ titulo, suyos }) => (
+                  <section key={titulo} aria-label={titulo}>
+                    <h2 className="flex min-h-11 items-center justify-between gap-2 bg-hundido px-4 text-15 font-medium">
+                      {titulo} <span className="tabular-nums">{suyos.length}</span>
+                    </h2>
+                    <ul>
+                      {suyos.map((caso) => (
+                        <FilaDeCaso key={caso.id} caso={caso} href={ver(caso.id)} elegido={caso.id === abierto?.id} />
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              <CerradosPorElAgente cerrados={cerrados} elegido={elegido?.id} ver={ver} />
+            </nav>
+          )}
 
-          {documento && <div className="hidden @4xl:block">{panelDelDocumento}</div>}
+          {abierto && (
+            <div className={cx("min-w-0", !elegido && "@max-3xl:hidden")}>
+              {elegido && (
+                <Link href="/casos" className={cx(enlace, "mb-2 inline-flex min-h-11 items-center text-15", !documento && "@3xl:hidden")}>
+                  Volver a la lista
+                </Link>
+              )}
+              <TarjetaDeCaso
+                caso={abierto}
+                verDocumento={(doc) => ver(abierto.id, doc)}
+                decidir={{ aprobar: aprobarCaso.bind(null, abierto.id), rechazar: rechazarCaso.bind(null, abierto.id) }}
+                observar={
+                  puedeObservar && !abierto.cierre
+                    ? { enviar: observar.bind(null, abierto.id), para: enPantalla.contratista ?? "el contratista" }
+                    : undefined
+                }
+              />
+            </div>
+          )}
+
+          {panelDelDocumento}
         </div>
       )}
 
-      <CerradosPorElAgente quien={sesion.quien} cerrados={cerrados} />
-
       <LoQueHaceSolo sesion={sesion} consulta={consulta} />
+
+      {adelanta && obras.length > 0 && (
+        <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-13 text-texto-suave">
+          <span>
+            <span className="font-medium text-texto">Demostración:</span> simula que pasó un día.
+          </span>
+          {obras.map((obra) => (
+            <form key={obra.id} action={adelantarUnDia.bind(null, obra.id)}>
+              <button type="submit" className={boton("secundario", "chico")}>
+                {obras.length === 1 ? "Adelantar un día" : `Adelantar un día en ${obra.nombre}`}
+              </button>
+            </form>
+          ))}
+        </div>
+      )}
     </Marco>
   );
 }

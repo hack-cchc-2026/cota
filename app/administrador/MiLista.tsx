@@ -17,6 +17,7 @@ import {
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BarraConLeyenda } from "@/app/_ui/Barra";
+import { Campos } from "@/app/_ui/CamposDeFicha";
 import { boton, cx, enlace } from "@/app/_ui/estilos";
 import { conMayuscula, cuantos, fechaCorta, hoyEnChile, momentoCorto } from "@/app/_ui/formato";
 import { cargarGente, contarPor } from "@/app/_ui/Gente";
@@ -32,7 +33,7 @@ import { periodoPedido } from "@/lib/mes";
 import { alcance } from "@/lib/permisos";
 import { fechaLarga, nombreDelMes, pesos } from "@/lib/reglas";
 import type { SesionDeUsuario } from "@/lib/sesion";
-import { Campos, Detenidos, EnRevision, Ficha, Grupo, PorAprobar, SinPapeles } from "./Detalle";
+import { Detenidos, EnRevision, Ficha, Grupo, PorAprobar, SinPapeles } from "./Detalle";
 
 const TONO = { mal: "text-mal", ojo: "text-ojo", bien: "text-bien", neutro: "text-texto-tenue" } as const;
 

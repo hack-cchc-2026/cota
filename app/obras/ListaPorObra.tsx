@@ -1,5 +1,6 @@
 import { Building2, ChevronDown } from "lucide-react";
 import Link from "next/link";
+import { Campos } from "@/app/_ui/CamposDeFicha";
 import { boton, cx, enlace } from "@/app/_ui/estilos";
 import { conMayuscula, fechaCorta, juntar, nombreDeRegla } from "@/app/_ui/formato";
 import { cargarGente, type Persona } from "@/app/_ui/Gente";
@@ -7,7 +8,6 @@ import { Marco } from "@/app/_ui/Marco";
 import { Encabezado, enumerar, Vacio } from "@/app/_ui/Pagina";
 import { pagosDelMes } from "@/app/_ui/pagosDelMes";
 import { TARJETA } from "@/app/_ui/Tarjeta";
-import { Campos } from "@/app/administrador/Detalle";
 import { CLASE, cuandoVence } from "@/app/vencimientos/texto";
 import { db } from "@/lib/db";
 import { periodoPedido } from "@/lib/mes";
