@@ -3,7 +3,7 @@ import { Encabezado } from "@/app/_ui/Pagina";
 import { db } from "@/lib/db";
 import { fuentesDeRetencion, revisionDeFuentes } from "@/lib/fuentes";
 import { alcance } from "@/lib/permisos";
-import { fechaEnChile, mesAnterior, REGLAS_DEL_MES, type ReglaDelMes } from "@/lib/reglas";
+import { estadoDePagoEstimado, fechaEnChile, mesAnterior, REGLAS_DEL_MES, type ReglaDelMes } from "@/lib/reglas";
 import type { HechosDelMes } from "@/lib/reglas/analisis-de-retencion";
 import { SUPUESTOS, sueldoPromedio } from "@/lib/reglas/no-retener";
 import { exigirUsuario } from "@/lib/sesion";
@@ -19,6 +19,7 @@ const EJEMPLO: Contratista = {
   trabajadores: 8,
   sueldoMensual: SUPUESTOS.sueldoMensual,
   sueldoSupuesto: true,
+  estadoDePago: null,
   hechos: {
     hoy: "2026-12-19",
     periodo: "2026-11",
@@ -108,6 +109,7 @@ export default async function Riesgo({ searchParams }: PageProps<"/riesgo">) {
         trabajadores: asignaciones.length,
         sueldoMensual: sueldo.monto,
         sueldoSupuesto: sueldo.supuesto,
+        estadoDePago: periodo ? estadoDePagoEstimado(reglas, periodo) : null,
         hechos,
       };
     })

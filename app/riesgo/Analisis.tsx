@@ -25,6 +25,7 @@ export function Analisis({
   revision,
   porPagar,
   cambiarPorPagar,
+  origenPorPagar,
   accion,
   deuda,
   plata,
@@ -34,6 +35,8 @@ export function Analisis({
   revision: RevisionDeFuentes;
   porPagar: number | null;
   cambiarPorPagar: (valor: number | null) => void;
+  /** De dónde sale la cifra, si la puso la plataforma. */
+  origenPorPagar?: string;
   accion: ReactNode;
   /** Lo que se debe, separado por a quién hay que pagárselo. */
   deuda: { sueldos: number; cotizaciones: number };
@@ -78,6 +81,7 @@ export function Analisis({
                   nombre="Lo que falta pagarle al contratista"
                   valor={porPagar}
                   cambiar={cambiarPorPagar}
+                  ayuda={origenPorPagar}
                   alVaciar={() => cambiarPorPagar(null)}
                 />
               </div>
