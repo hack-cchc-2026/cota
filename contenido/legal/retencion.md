@@ -112,7 +112,18 @@ La cláusula no reemplaza a la notificación de la DT (art. 183-C inc. final), p
 1. **Plazo de devolución** si el contratista acredita después: la ley no lo fija. El código dice "liberar".
 2. **Pago por subrogación sin retención:** ¿basta para responder solo de forma subsidiaria? El art. 183-D nombra la retención. Revisar con el abogado.
 3. **Usar la retención de garantía** para deudas laborales: depende del contrato (cláusula novena n.º 4).
-4. **La jurisprudencia de "retener sin pagar"** (Rol 3.293-2022) se conoce por prensa: verificar el fallo.
+4. **Retener sin pagar: resuelto.** La Corte Suprema dice que la responsabilidad "se agrava" de subsidiaria a solidaria: rol 3.293-2022 (extracto del Poder Judicial) y rol 53.995-2024, del 17 de agosto de 2026 (extractos en prensa jurídica; de ese fallo solo se leyó completa la sentencia de reemplazo).
+
+## 7 bis. El análisis en pantalla
+
+`/riesgo` responde si se puede retener con siete criterios (`lib/reglas/analisis-de-retencion.ts`).
+Cada uno muestra su estado y un dato; la explicación y las fuentes aparecen al abrirlo. Las fuentes
+están en `fuentes-de-retencion.json`, y `lib/fuentes/README.md` dice cómo conectar las API de ley y
+de sentencias. Lo que encuentre una API se muestra como nuevo y no cambia el resultado.
+
+- **Sin certificado que falle no hay motivo**, aunque la planilla no calce: la pantalla dice "Hoy no
+  se puede retener", incluso si el agente propuso retener.
+- **Una estimación no es un papel**: la pantalla pide el documento con el monto.
 
 ## 8. Retener no es guardar la plata: cómo pagar
 
@@ -124,7 +135,7 @@ Retener es desviar el pago: lo que se le debía al contratista se le paga direct
 - Con 50 trabajadores impagos: si se les paga con lo retenido, las deudas se extinguen y la mayoría de las demandas no parte; lo que falte, la constructora lo responde solo si el contratista no paga (183-D).
 
 **Zonas grises adicionales (revisar con el abogado laboral):**
-5. **Quiebra del contratista:** si el liquidador puede reclamar lo retenido como bien del contratista, y cómo juega el deber del 183-C inc. 3.
+5. **Quiebra del contratista:** si el liquidador puede reclamar lo retenido como bien del contratista, y cómo juega el deber del 183-C inc. 3. La Corte Suprema dijo que entregarle la plata al liquidador no equivale a ejercer la retención (rol 66.585-2022, extracto del Poder Judicial).
 6. **Monto por trabajador incierto:** si conviene pagar por consignación ante el tribunal. No verificado.
 7. **Nulidad del despido:** si pagar las cotizaciones por el contratista corta la deuda que sigue corriendo (art. 162). No verificado.
 

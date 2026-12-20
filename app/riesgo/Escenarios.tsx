@@ -5,7 +5,11 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { boton, campo, cx, rotulo } from "@/app/_ui/estilos";
 import { Aviso } from "@/app/_ui/Pagina";
+import { Analisis } from "./Analisis";
+import { conPuntos, Plata, soloNumero } from "./Plata";
 // Directo del archivo: el índice de reglas trae código que solo corre en el servidor.
+import type { RevisionDeFuentes } from "@/lib/fuentes/tipos";
+import type { HechosDelMes } from "@/lib/reglas/analisis-de-retencion";
 import { aproximado, estimarRiesgo, JUICIOS, SUPUESTOS, type ClaveDeEscenario } from "@/lib/reglas/no-retener";
 
 export type Contratista = {
@@ -18,6 +22,8 @@ export type Contratista = {
   trabajadores: number;
   sueldoMensual: number;
   sueldoSupuesto: boolean;
+  /** Con qué se responde si se puede retener. */
+  hechos: HechosDelMes;
 };
 
 const ESCENARIO: Record<ClaveDeEscenario, { nombre: string; que: string; hacer: string }> = {
@@ -50,10 +56,18 @@ const DEMORA = [
   { valor: 18, nombre: "Se alarga" },
 ];
 
-const soloNumero = (texto: string) => Number(texto.replace(/\D/g, "")) || 0;
-const conPuntos = (n: number) => `$${String(n).replace(/\B(?=(\d{3})+$)/g, ".")}`;
 
-export function Escenarios({ contratistas, inicial, esEjemplo }: { contratistas: Contratista[]; inicial: string; esEjemplo: boolean }) {
+export function Escenarios({
+  contratistas,
+  inicial,
+  esEjemplo,
+  revision,
+}: {
+  contratistas: Contratista[];
+  inicial: string;
+  esEjemplo: boolean;
+  revision: RevisionDeFuentes;
+}) {
   const [id, setId] = useState(inicial);
   const contratista = contratistas.find((c) => c.id === id) ?? contratistas[0]!;
   return (
@@ -69,12 +83,12 @@ export function Escenarios({ contratistas, inicial, esEjemplo }: { contratistas:
         </div>
       )}
       {/* Con otro contratista se parte de sus datos, no de lo que se cambió para el anterior. */}
-      <Vista key={contratista.id} contratista={contratista} esEjemplo={esEjemplo} />
+      <Vista key={contratista.id} contratista={contratista} esEjemplo={esEjemplo} revision={revision} />
     </>
   );
 }
 
-function Vista({ contratista: c, esEjemplo }: { contratista: Contratista; esEjemplo: boolean }) {
+function Vista({ contratista: c, esEjemplo, revision }: { contratista: Contratista; esEjemplo: boolean; revision: RevisionDeFuentes }) {
   const [trabajadores, setTrabajadores] = useState(c.trabajadores);
   const [cotizaciones, setCotizaciones] = useState(c.deuda);
   const [sueldos, setSueldos] = useState(0);
@@ -108,6 +122,20 @@ function Vista({ contratista: c, esEjemplo }: { contratista: Contratista; esEjem
 
   return (
     <div className="mt-6 grid gap-4">
+      <Analisis
+        nombre={`${c.nombre}, ${c.obra}`}
+        hechos={c.hechos}
+        revision={revision}
+        porPagar={porPagar}
+        cambiarPorPagar={setPorPagar}
+        accion={
+          !esEjemplo && (
+            <Link href="/propuestas" className={boton("principal")}>
+              {c.decidida ? "Ver la retención" : "Decidir la retención"}
+            </Link>
+          )
+        }
+      />
       {!peor || !retener || !activo ? (
         <Aviso>
           <p className="font-medium">Todavía no se sabe cuánto debe {c.nombre}.</p>
@@ -116,24 +144,16 @@ function Vista({ contratista: c, esEjemplo }: { contratista: Contratista; esEjem
       ) : (
         <>
           <section aria-labelledby="conclusion" className="rounded-bloque border border-borde bg-superficie p-5 @3xl:p-7">
-            <p className="text-15 text-texto-suave">
-              {c.nombre}, {c.obra}. Estimación.
-            </p>
-            <h2 id="conclusion" className="mt-1 max-w-[28ch] text-28 font-medium text-balance @3xl:text-34">
-              {c.decidida ? "Pagar" : retener.monto > 0 ? "Cubrir" : "Retener y pagar"} {aproximado(deuda)} hoy evita arriesgar hasta {aproximado(peor.monto)}
+            <h2 id="conclusion" className="max-w-[40ch] text-22 font-medium text-balance">
+              Si esos {aproximado(deuda)} quedan sin pagar, arriesgas hasta {aproximado(peor.monto)}
             </h2>
             <p className="mt-3 max-w-[68ch] text-16 text-texto-suave">
               {c.decidida
                 ? "La retención ya está aprobada. El riesgo baja cuando esa plata se les paga a los trabajadores y a las instituciones previsionales."
                 : retener.monto > 0
                   ? `Lo que queda por pagar no alcanza: faltarían ${aproximado(retener.monto)}, que habría que cubrir con la garantía o con un pago directo.`
-                  : "Esa plata sale de lo que le ibas a pagar al contratista, así que retener no le agrega costo a la constructora."}
+                  : "Es una estimación. Pagar esa deuda con lo retenido no le agrega costo a la constructora: sale de lo que le ibas a pagar al contratista."}
             </p>
-            {!esEjemplo && (
-              <Link href="/propuestas" className={cx(boton("principal"), "mt-5")}>
-                {c.decidida ? "Ver la retención" : "Decidir la retención"}
-              </Link>
-            )}
           </section>
 
           <section aria-labelledby="escenarios" className="rounded-bloque border border-borde bg-superficie p-5 @3xl:p-7">
@@ -276,33 +296,6 @@ function Pregunta({ titulo, children }: { titulo: string; children: ReactNode })
       <p className="font-medium">{titulo}</p>
       <div className="mt-2 flex flex-wrap gap-2">{children}</div>
     </div>
-  );
-}
-
-function Plata({
-  nombre,
-  valor,
-  cambiar,
-  ayuda,
-  alVaciar,
-}: {
-  nombre: string;
-  valor: number | null;
-  cambiar: (valor: number) => void;
-  ayuda?: string;
-  alVaciar?: () => void;
-}) {
-  return (
-    <label className={rotulo}>
-      {nombre}
-      <input
-        inputMode="numeric"
-        value={valor === null ? "" : conPuntos(valor)}
-        onChange={(e) => (alVaciar && !/\d/.test(e.target.value) ? alVaciar() : cambiar(Math.min(99_999_999_999, soloNumero(e.target.value))))}
-        className={campo}
-      />
-      {ayuda && <span className="mt-1 block font-normal text-texto-suave">{ayuda}</span>}
-    </label>
   );
 }
 

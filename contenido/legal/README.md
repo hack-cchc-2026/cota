@@ -22,3 +22,4 @@ anotar la respuesta está en `CLAUDE.md` de esta misma carpeta.
 | `datos-personales.json` | Qué datos del trabajador recibe cada puesto de la constructora. El razonamiento, en `datos-personales-del-trabajador.md` |
 | `jornada.json` | Las reglas con que el agente revisa un acuerdo sobre días u horarios |
 | `riesgo-de-no-retener.md` | De dónde sale la estimación de lo que arriesga la constructora si no retiene |
+| `fuentes-de-retencion.json` | La ley y las sentencias que sostienen cada criterio de la pantalla `/riesgo`. `confirmada` solo la cambia el abogado |

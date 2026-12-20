@@ -263,7 +263,7 @@ export default async function Sanciones({ searchParams }: PageProps<"/propuestas
                     </div>
                     {decide && p.tipo === "retencion" && p.contratoMarcoId && (
                       <Link href={`/riesgo?contrato=${p.contratoMarcoId}`} className={cx(enlace, "mt-4 inline-block text-15")}>
-                        Ver qué arriesga la constructora si no retiene
+                        Ver el análisis: si se puede retener y qué se arriesga
                       </Link>
                     )}
                     {decide ? (

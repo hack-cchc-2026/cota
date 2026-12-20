@@ -119,8 +119,8 @@ const F = {
   },
   noPagar: {
     texto:
-      'La Corte Suprema ha resuelto que retener sin pagar al acreedor no permite responder solo de forma subsidiaria.',
-    fuente: 'Corte Suprema, unificación Rol 3.293-2022 (por prensa; verificar el fallo)',
+      'La Corte Suprema ha resuelto que quien retiene y no le paga al acreedor pasa de responder en forma subsidiaria a responder en forma solidaria.',
+    fuente: 'Corte Suprema, roles 3.293-2022 y 53.995-2024',
     certeza: 'jurisprudencia',
   },
   subrogacion: {
