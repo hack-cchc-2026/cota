@@ -1,10 +1,9 @@
-import { Check } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { z } from "zod";
-import { resumenDeCarpeta } from "@/app/_ui/carpetaEnVivo";
+import { agrupar, GRUPOS, resumenDeCarpeta, type Grupo } from "@/app/_ui/carpetaEnVivo";
 import { boton, campo, cx, enlace, rotulo } from "@/app/_ui/estilos";
-import { conMayuscula, fechaCorta, juntar, momentoCorto, resumirFalta, rutConPuntos } from "@/app/_ui/formato";
-import { Iniciales } from "@/app/_ui/Tarjeta";
+import { conMayuscula, cuantos, fechaCorta, juntar, momentoCorto, nombreDeRegla, resumirFalta, rutConPuntos } from "@/app/_ui/formato";
 import { datoLeido, urgenciaDe, type Urgencia } from "@/app/_ui/urgencia";
 import { Estado, Veredicto } from "@/app/_ui/Veredicto";
 import { documentosPedidos } from "@/app/legajo/[id]/Subir";
@@ -20,7 +19,7 @@ import { ResultadoDeCarpeta } from "@/lib/tipos/carpeta";
 import { TipoDocumento } from "@/prisma/generated/enums";
 import { aceptarNuevo, confirmar, mover } from "./acciones";
 import { agregarATodos } from "./agregarATodos";
-import { BARRA, COLOR, TARJETA } from "./estilo";
+import { BARRA, TARJETA } from "./estilo";
 import { Refrescar } from "./Refrescar";
 
 type Archivo = CarpetaVista["documentos"][number];
@@ -201,6 +200,7 @@ export async function EnVivo({ carpeta, quien }: { carpeta: CarpetaVista; quien:
     const porRegla = new Map<string, typeof asignacion.hallazgos>();
     for (const hallazgo of asignacion.hallazgos) porRegla.set(hallazgo.regla, [...(porRegla.get(hallazgo.regla) ?? []), hallazgo]);
     const problemas = [...porRegla.values()].map((grupo) => ({
+      regla: grupo[0]!.regla,
       texto: resumirFalta(juntar(grupo.map(({ descripcion }) => descripcion)), persona.nombre),
       grave: grupo.some(({ gravedad }) => gravedad === "no_apto"),
     }));
@@ -215,6 +215,8 @@ export async function EnVivo({ carpeta, quien }: { carpeta: CarpetaVista; quien:
     const porArreglar = asignacion.veredicto !== "apto" || pendiente;
     const contrato = asignacion.documentos.findLast(({ tipo }) => tipo === "contrato_trabajo");
     const inicio = datoLeido(contrato?.lectura, "fecha_inicio");
+    const urgencia = porArreglar ? urgenciaDe(inicio, hoy) : null;
+    const grupo: Grupo = urgencia?.plazo ?? "pueden";
     return {
       ...persona,
       asignacion,
@@ -227,7 +229,8 @@ export async function EnVivo({ carpeta, quien }: { carpeta: CarpetaVista; quien:
       vencidosSuyos,
       marca,
       inicio,
-      urgencia: porArreglar ? urgenciaDe(inicio, hoy) : null,
+      urgencia,
+      grupo,
       anexo: asignacion.hallazgos.find(({ arregloTipo, arregloDocumentoId }) => arregloTipo === "anexo" && arregloDocumentoId) ?? null,
       pideAnexo: asignacion.hallazgos.some(({ arregloTipo }) => arregloTipo === "anexo"),
       trabajando: trabajando.has(asignacion.id),
@@ -289,11 +292,10 @@ export async function EnVivo({ carpeta, quien }: { carpeta: CarpetaVista; quien:
 
   const fila = ({ archivo, queEs, motivo, cita, vencio }: Leido, marca: "bien" | "ojo" | "mal" | null, sePuedeMover: boolean) => {
     const punto = marca ? (
-      <span aria-hidden className={cx("size-2 shrink-0 rounded-full transition-colors duration-500", { bien: "bg-bien", ojo: "bg-ojo", mal: "bg-mal" }[marca])} />
+      <span aria-hidden className={cx("size-2 shrink-0 rounded-full transition-colors duration-500", PUNTO[marca])} />
     ) : (
       <Check aria-hidden size={14} strokeWidth={2.25} className="shrink-0 text-texto-suave" />
     );
-    // Una línea por archivo, para que las tarjetas quepan en la pantalla; el nombre del archivo queda al abrirlo.
     const nombre = (
       <span title={archivo.nombre} className="min-w-0 flex-1 basis-40 truncate text-15">
         {queEs}
@@ -304,23 +306,25 @@ export async function EnVivo({ carpeta, quien }: { carpeta: CarpetaVista; quien:
     );
     if (!sePuedeMover) {
       return (
-        <li key={archivo.id} className={cx(LLEGA, "flex items-center gap-x-3 border-b border-borde py-1.5 last:border-b-0")}>
+        <li key={archivo.id} className="flex items-center gap-x-3 border-b border-borde py-1.5 last:border-b-0">
           {punto}
           {nombre}
         </li>
       );
     }
     return (
-      <li key={archivo.id} className={cx(LLEGA, "border-b border-borde last:border-b-0")}>
-        <details className="group">
+      <li key={archivo.id} className="border-b border-borde last:border-b-0">
+        <details className="group/archivo">
           <summary className="flex cursor-pointer list-none items-center gap-x-3 py-1.5 [&::-webkit-details-marker]:hidden">
             {punto}
             {nombre}
             <Link href={`/documentos/${archivo.id}`} target="_blank" className="shrink-0 text-13 text-texto-suave hover:text-texto">
               Abrir
             </Link>
-            <span className="shrink-0 text-13 text-texto-suave underline decoration-borde-fuerte underline-offset-3 group-open:hidden">No es suyo</span>
-            <span className="hidden text-13 text-texto-suave group-open:inline">Cerrar</span>
+            <span className="shrink-0 text-13 text-texto-suave underline decoration-borde-fuerte underline-offset-3 group-open/archivo:hidden">
+              No es suyo
+            </span>
+            <span className="hidden text-13 text-texto-suave group-open/archivo:inline">Cerrar</span>
           </summary>
           <p className="mb-1 font-mono text-13 text-texto-suave break-all">{archivo.nombre}</p>
           {motivo && (
@@ -343,16 +347,24 @@ export async function EnVivo({ carpeta, quien }: { carpeta: CarpetaVista; quien:
         ? "Estoy revisando a cada trabajador"
         : "Así quedó cada trabajador";
 
+  const filas = personas.map((persona) => ({ ...persona, grupo: persona.fase === "listo" ? persona.grupo : (null as Grupo | null) }));
+  const grupos = agrupar(filas);
+  // Con pocos se abre sola la fila del primero al que le encontré algo; con muchos, todas cerradas
+  // para que la lista se lea de un vistazo.
+  const abierta = personas.length > 5 ? undefined : listos
+    .filter(({ porArreglar }) => porArreglar)
+    .sort((a, b) => (a.asignacion.veredictoEn?.getTime() ?? 0) - (b.asignacion.veredictoEn?.getTime() ?? 0))[0]?.rut;
+
   return (
     <div className="mt-6">
       {(leyendo || revisando > 0 || listos.some(({ trabajando }) => trabajando)) && <Refrescar cada={2000} />}
-      <section aria-labelledby="carpeta-en-vivo" className={cx(TARJETA, BARRA, "px-5 py-4 before:bg-primario")}>
+      <section aria-labelledby="carpeta-en-vivo" className={cx(TARJETA, BARRA, "px-5 py-3 before:bg-primario")}>
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <div className="min-w-0 flex-1 basis-80">
             <h2 id="carpeta-en-vivo" className="text-15 font-medium text-texto-suave">
               {titulo}
             </h2>
-            <p aria-live="polite" className="mt-1 max-w-[60ch] text-22 font-medium tabular-nums text-pretty">
+            <p aria-live="polite" className="mt-0.5 max-w-[64ch] text-16 font-medium tabular-nums text-pretty">
               {resumen}
             </p>
             {leyendo && (
@@ -378,15 +390,15 @@ export async function EnVivo({ carpeta, quien }: { carpeta: CarpetaVista; quien:
                 )}
               </>
             )}
-            <p className="mt-2 max-w-[72ch] text-13 text-texto-suave text-pretty">
-              {demora
-                ? "Esto está tardando más de lo normal. Puedes salir de esta pantalla: la carpeta queda guardada y la encuentras en «Cargar una carpeta»."
-                : leyendo
-                  ? "Leo cada archivo y veo de quién es. Puedes salir de esta pantalla: sigo trabajando y te aviso en el chat."
-                  : nuevos.length > 0
-                    ? "Yo no creo trabajadores: los agregas tú. Después reviso el legajo de cada uno. El ingreso a la obra lo aprueba la constructora."
-                    : "Si asigné mal un archivo, ábrelo en «No es suyo». El ingreso de cada persona lo aprueba la constructora."}
-            </p>
+            {(leyendo || nuevos.length > 0) && (
+              <p className="mt-1.5 max-w-[72ch] text-13 text-texto-suave text-pretty">
+                {demora
+                  ? "Esto está tardando más de lo normal. Puedes salir de esta pantalla: la carpeta queda guardada y la encuentras en «Cargar una carpeta»."
+                  : leyendo
+                    ? "Leo cada archivo y veo de quién es. Puedes salir de esta pantalla: sigo trabajando y te aviso en el chat."
+                    : "Yo no creo trabajadores: los agregas tú. Después reviso el legajo de cada uno. El ingreso a la obra lo aprueba la constructora."}
+              </p>
+            )}
           </div>
           {!leyendo &&
             (nuevos.length > 0 ? (
@@ -428,101 +440,31 @@ export async function EnVivo({ carpeta, quien }: { carpeta: CarpetaVista; quien:
         </div>
       )}
 
-      <div className="mt-4 grid items-start gap-4 @2xl:grid-cols-2 @6xl:grid-cols-3">
-        {personas.map((persona) => {
-          const listo = persona.fase === "listo" ? persona : null;
-          const barra = listo ? (listo.pendiente ? COLOR.observado : COLOR[listo.veredicto!]) : "before:bg-borde-fuerte";
-          return (
-            <article
-              key={persona.rut}
-              className={cx(TARJETA, BARRA, barra, LLEGA, "@container px-5 py-4 before:transition-colors before:duration-500")}
-            >
-              <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-                <div className="flex min-w-0 items-center gap-3">
-                  <Iniciales nombre={persona.nombre} />
-                  <div className="min-w-0">
-                    <h3 className="font-medium text-pretty">
-                      {persona.asignacion ? (
-                        <Link href={`/legajo/${persona.asignacion.id}`} className="hover:underline">
-                          {persona.nombre}
-                        </Link>
-                      ) : (
-                        persona.nombre
-                      )}
-                    </h3>
-                    {esRut(persona.rut) && <p className="text-13 text-texto-suave tabular-nums">{rutConPuntos(persona.rut)}</p>}
-                  </div>
-                </div>
-                {persona.fase === "leyendo" ? (
-                  <Estado punto="border-[1.5px] border-primario border-r-transparent animate-spin" className="text-15">
-                    Leyendo sus papeles
-                  </Estado>
-                ) : persona.fase === "nuevo" ? (
-                  <Estado punto="border-[1.5px] border-borde-fuerte" className="text-15 text-texto-suave">
-                    No está en tu lista
-                  </Estado>
-                ) : listo?.pendiente ? (
-                  <Estado punto="bg-ojo" className="text-15">
-                    Apto, con algo pendiente
-                  </Estado>
-                ) : (
-                  <Veredicto estado={listo?.veredicto ?? null} enRevision={persona.fase === "revisando"} className="text-15" />
-                )}
-              </div>
-
-              <ul className="mt-3 border-t border-borde">
-                {persona.suyos.map((leido) =>
-                  fila(leido, listo ? (listo.marca.get(leido.archivo.id) ?? "bien") : null, Boolean(persona.asignacion) && !leyendo),
-                )}
-              </ul>
-
-              {persona.fase === "nuevo" && (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                  <p className="text-15 text-texto-suave">Trae sus papeles, pero no está en tu lista de este contrato.</p>
-                  <form action={aceptarNuevo.bind(null, carpeta.id, persona.rut)}>
-                    <button type="submit" className={boton("secundario", "chico")}>
-                      Agregar solo a {persona.nombre.split(" ")[0]}
-                    </button>
-                  </form>
-                </div>
-              )}
-              {persona.fase === "revisando" && (
-                <p className={cx(LLEGA, "mt-3 flex items-center gap-2 text-15 text-texto-suave")}>
-                  <span aria-hidden className={GIRA} />
-                  Reviso su legajo contra el contrato marco de la obra.
-                </p>
-              )}
-              {listo && <Resultado persona={listo} hoy={hoy} />}
-            </article>
-          );
-        })}
-      </div>
-
       {!leyendo && sinDueno.length > 0 && (
-        <section aria-labelledby="sin-dueno" className={cx(TARJETA, "@container mt-8 px-5 pt-4 pb-1")}>
-          <h2 id="sin-dueno" className="text-16 font-medium">
-            No supe de quién {sinDueno.length === 1 ? "es" : "son"}{" "}
-            <span className="text-13 font-normal text-texto-tenue tabular-nums">{sinDueno.length}</span>
+        <section aria-labelledby="sin-dueno" className={cx(TARJETA, BARRA, "@container mt-3 px-5 py-1 before:bg-ojo")}>
+          <h2 id="sin-dueno" className="sr-only">
+            Archivos sin dueño
           </h2>
-          <p className="text-15 text-texto-suave">Dime de quién es cada uno. Si no es de nadie de esta obra, déjalo como está.</p>
-          <ul className="mt-2 border-t border-borde">
+          <ul>
             {sinDueno.map(({ archivo, queEs, motivo, cita }) => {
               const porQue = motivo || resultado?.sinAsignar.find(({ documentoId }) => documentoId === archivo.id)?.motivo || "";
               return (
                 <li key={archivo.id} className="border-b border-borde last:border-b-0">
-                  <details className="group">
-                    <summary className="flex cursor-pointer list-none flex-wrap items-start gap-x-3 gap-y-1 py-3 [&::-webkit-details-marker]:hidden">
-                      <span aria-hidden className="mt-[0.5em] size-2 shrink-0 rounded-full bg-ojo" />
-                      <span className="min-w-0 flex-1 basis-64">
-                        <span className="block font-mono text-13 text-texto-suave">{archivo.nombre}</span>
-                        <span className="block text-15 text-pretty">{porQue || `${queEs}. No trae un nombre que calce con tu gente.`}</span>
+                  <details className="group/suelto">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-x-3 py-1.5 [&::-webkit-details-marker]:hidden">
+                      <Estado punto="bg-ojo" className="text-15">
+                        Sin dueño
+                      </Estado>
+                      <span title={porQue} className="min-w-0 flex-1 truncate text-15 text-texto-suave">
+                        <span className="text-texto">{queEs}</span> · {archivo.nombre}
                       </span>
-                      <Link href={`/documentos/${archivo.id}`} target="_blank" className="text-13 text-texto-suave hover:text-texto">
+                      <Link href={`/documentos/${archivo.id}`} target="_blank" className="shrink-0 text-13 text-texto-suave hover:text-texto">
                         Abrir
                       </Link>
-                      <span className={cx(enlace, "text-13 group-open:hidden")}>Decir de quién es</span>
-                      <span className="hidden text-13 text-texto-suave group-open:inline">Cerrar</span>
+                      <span className={cx(enlace, "shrink-0 text-13 group-open/suelto:hidden")}>Decir de quién es</span>
+                      <span className="hidden shrink-0 text-13 text-texto-suave group-open/suelto:inline">Cerrar</span>
                     </summary>
+                    <p className="mb-2 text-15 text-pretty">{porQue || `${queEs}. No trae un nombre que calce con tu gente.`}</p>
                     {cambiar(archivo, "Asignar", cita?.texto)}
                   </details>
                 </li>
@@ -531,7 +473,171 @@ export async function EnVivo({ carpeta, quien }: { carpeta: CarpetaVista; quien:
           </ul>
         </section>
       )}
+
+      {filas.length > 0 && (
+        <section aria-labelledby="trabajadores" className={cx(TARJETA, "@container mt-3")}>
+          <h2 id="trabajadores" className="sr-only">
+            {cuantos(filas.length, "trabajador", "trabajadores")}
+          </h2>
+          {/* Una sola lista con los títulos de grupo intercalados: al ordenar, las filas se mueven sin volver a armarse. */}
+          <ul>
+            {grupos.flatMap(({ grupo, filas: suyas }) => [
+              ...(grupo
+                ? [
+                    <li key={`grupo-${grupo}`} className="border-b border-borde bg-hundido px-5 py-0.5 text-13 font-medium text-texto-suave first:rounded-t-bloque">
+                      {conMayuscula(GRUPOS[grupo][suyas.length === 1 ? 0 : 1])}{" "}
+                      <span className="font-normal tabular-nums">{suyas.length}</span>
+                    </li>,
+                  ]
+                : []),
+              ...suyas.map((persona) => {
+                const listo = persona.fase === "listo" ? persona : null;
+                return (
+                  <li key={persona.rut} className={cx(LLEGA, "border-b border-borde last:border-b-0")}>
+                    <details open={persona.rut === abierta} className="group/persona">
+                      <summary className="grid min-h-10 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-5 py-1 hover:bg-hundido @2xl:grid-cols-[minmax(0,14.5rem)_8rem_minmax(0,1fr)_1rem] @3xl:grid-cols-[minmax(0,16rem)_8.5rem_minmax(0,1fr)_1rem] @5xl:grid-cols-[minmax(0,21rem)_9rem_minmax(0,1fr)_1rem] [&::-webkit-details-marker]:hidden">
+                        <span className="flex min-w-0 items-center gap-3">
+                          <span className="min-w-0 truncate font-medium">{persona.nombre}</span>
+                          {esRut(persona.rut) && (
+                            <span className="hidden shrink-0 text-13 text-texto-suave tabular-nums @5xl:inline">{rutConPuntos(persona.rut)}</span>
+                          )}
+                          <Papeles suyos={persona.suyos.map(({ archivo }) => listo?.marca.get(archivo.id) ?? (listo ? "bien" : null))} />
+                        </span>
+                        <span className="min-w-0">
+                          {persona.fase === "leyendo" ? (
+                            <Estado punto="border-[1.5px] border-primario border-r-transparent animate-spin" className="text-15">
+                              Leyendo
+                            </Estado>
+                          ) : persona.fase === "nuevo" ? (
+                            <Estado punto="border-[1.5px] border-borde-fuerte" className="text-15 text-texto-suave">
+                              Por agregar
+                            </Estado>
+                          ) : listo?.pendiente ? (
+                            <Estado punto="bg-ojo" className="text-15">
+                              Apto, falta algo
+                            </Estado>
+                          ) : (
+                            <Veredicto estado={listo?.veredicto ?? null} enRevision={persona.fase === "revisando"} className="text-15" />
+                          )}
+                        </span>
+                        <span className="col-span-2 min-w-0 truncate text-15 text-texto-suave @2xl:col-span-1">
+                          <EnUnaLinea persona={persona} hoy={hoy} />
+                        </span>
+                        <ChevronDown
+                          aria-hidden
+                          size={16}
+                          className="hidden text-texto-tenue transition-transform duration-150 group-open/persona:rotate-180 @2xl:block"
+                        />
+                      </summary>
+                      <div className="border-t border-borde bg-fondo px-5 pt-2 pb-4">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                          <p className="text-13 text-texto-suave tabular-nums">
+                            {esRut(persona.rut) ? `RUT ${rutConPuntos(persona.rut)}` : "Sin RUT leído"}
+                          </p>
+                          {persona.asignacion && (
+                            <Link href={`/legajo/${persona.asignacion.id}`} className={cx(enlace, "text-13")}>
+                              Ver su carpeta completa
+                            </Link>
+                          )}
+                        </div>
+                        {listo && <Resultado persona={listo} hoy={hoy} />}
+                        <ul className="mt-3 border-y border-borde">
+                          {persona.suyos.map((leido) =>
+                            fila(leido, listo ? (listo.marca.get(leido.archivo.id) ?? "bien") : null, Boolean(persona.asignacion) && !leyendo),
+                          )}
+                        </ul>
+                        {persona.fase === "nuevo" && (
+                          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                            <p className="text-15 text-texto-suave">Trae sus papeles, pero no está en tu lista de este contrato.</p>
+                            <form action={aceptarNuevo.bind(null, carpeta.id, persona.rut)}>
+                              <button type="submit" className={boton("secundario", "chico")}>
+                                Agregar solo a {persona.nombre.split(" ")[0]}
+                              </button>
+                            </form>
+                          </div>
+                        )}
+                        {persona.fase === "revisando" && (
+                          <p className="mt-3 flex items-center gap-2 text-15 text-texto-suave">
+                            <span aria-hidden className={GIRA} />
+                            Reviso su legajo contra el contrato marco de la obra.
+                          </p>
+                        )}
+                      </div>
+                    </details>
+                  </li>
+                );
+              }),
+            ])}
+          </ul>
+        </section>
+      )}
     </div>
+  );
+}
+
+const PUNTO = { bien: "bg-bien", ojo: "bg-ojo", mal: "bg-mal" } as const;
+
+/** Una marca chica por archivo leído: se suman mientras el agente lee y toman color con el veredicto. */
+function Papeles({ suyos }: { suyos: ("bien" | "ojo" | "mal" | null)[] }) {
+  const mal = suyos.filter((marca) => marca === "mal" || marca === "ojo").length;
+  return (
+    <span
+      className="ml-auto flex shrink-0 items-center gap-1.5"
+      aria-label={`${cuantos(suyos.length, "papel", "papeles")}${mal ? `, ${mal} con algo que corregir` : ""}`}
+    >
+      <span aria-hidden className="flex gap-[3px]">
+        {suyos.slice(0, 6).map((marca, indice) => (
+          <span
+            key={indice}
+            className={cx("h-3 w-1.5 rounded-[2px] transition-colors duration-500", marca ? PUNTO[marca] : "bg-borde-fuerte", LLEGA)}
+          />
+        ))}
+      </span>
+      <span aria-hidden className="text-13 text-texto-suave tabular-nums">
+        {suyos.length}
+      </span>
+    </span>
+  );
+}
+
+type EnLinea =
+  | { fase: "leyendo" | "nuevo" | "revisando"; suyos: unknown[] }
+  | (Listo & { fase: "listo"; suyos: unknown[]; pendiente: boolean });
+
+/** Lo que pasa con la persona, en una línea: qué falta y cuánto apura, o desde cuándo puede entrar. */
+function EnUnaLinea({ persona, hoy }: { persona: EnLinea; hoy: string }) {
+  if (persona.fase === "leyendo") return <>{cuantos(persona.suyos.length, "archivo suyo", "archivos suyos")} hasta ahora</>;
+  if (persona.fase === "nuevo") return <>No está en tu lista: agrégalo y reviso su legajo</>;
+  if (persona.fase !== "listo") return <>Reviso su legajo</>;
+  if (!persona.porArreglar) {
+    const desde = persona.inicio && esFecha(persona.inicio) && persona.inicio > hoy ? ` el ${fechaLarga(persona.inicio).replace(/ de \S+$/, "")}` : "";
+    return <>{persona.asignacion.ingreso === "aprobado" ? `Ingreso aprobado${desde}` : `Puede entrar${desde}`}</>;
+  }
+  const cosas = persona.problemas.length;
+  const queFalta =
+    persona.trabajando && !persona.anexo
+      ? "Estoy redactando el arreglo"
+      : persona.pideAnexo
+        ? "Falta un anexo"
+        : persona.firma
+          ? "Falta una firma"
+          : persona.faltan[0]
+            ? `Falta: ${persona.faltan[0].toLowerCase()}${persona.faltan.length > 1 ? ` y ${persona.faltan.length - 1} más` : ""}`
+            : persona.vencidosSuyos[0]
+              ? `${persona.vencidosSuyos[0].queEs}: vencido`
+              : persona.problemas[0]
+                ? `${nombreDeRegla(persona.problemas[0].regla)}${cosas > 1 ? ` y ${cosas - 1} más` : ""}`
+                : "Hay algo por arreglar";
+  return (
+    <>
+      <span className="text-texto">{queFalta}</span>
+      {persona.urgencia && (
+        <>
+          {" · "}
+          <span className={cx(persona.urgencia.urgente && "font-medium text-mal")}>{persona.urgencia.corto}</span>
+        </>
+      )}
+    </>
   );
 }
 
@@ -540,7 +646,7 @@ type Listo = {
   asignacion: { id: string; veredictoRazon: string | null; ingreso: string };
   veredicto: string | null;
   porArreglar: boolean;
-  problemas: { texto: string; grave: boolean }[];
+  problemas: { regla: string; texto: string; grave: boolean }[];
   faltan: string[];
   vencidosSuyos: { queEs: string; vencio: string | null }[];
   inicio: string | null;
@@ -558,7 +664,7 @@ function Resultado({ persona, hoy }: { persona: Listo; hoy: string }) {
   if (!persona.porArreglar) {
     const desde = persona.inicio && esFecha(persona.inicio) && persona.inicio > hoy ? ` desde el ${fechaLarga(persona.inicio)}` : "";
     return (
-      <div className={cx(LLEGA, "mt-3")}>
+      <div className="mt-3">
         {asignacion.veredictoRazon && <p className="text-15 text-pretty">{asignacion.veredictoRazon}</p>}
         <p className="mt-2 rounded-fila bg-bien-suave px-4 py-2.5 text-15 text-pretty">
           {asignacion.ingreso === "aprobado"
@@ -579,7 +685,7 @@ function Resultado({ persona, hoy }: { persona: Listo; hoy: string }) {
   // Mientras el agente sigue con esta persona, el arreglo viene en camino: no se pide corregir a mano.
   const redactando = persona.trabajando && !persona.anexo;
   return (
-    <div className={cx(LLEGA, "mt-3 rounded-fila px-4 py-3", grave ? "bg-mal-suave" : "bg-ojo-suave")}>
+    <div className={cx("mt-3 rounded-fila px-4 py-3", grave ? "bg-mal-suave" : "bg-ojo-suave")}>
       {urgencia && <p className={cx("text-15 text-pretty", urgencia.urgente && "font-medium")}>{urgencia.texto}</p>}
       <ul className="mt-2 space-y-1.5">
         {persona.problemas.map(({ texto, grave }) => (

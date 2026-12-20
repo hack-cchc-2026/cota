@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { resumenDeCarpeta, type Cuenta } from "./carpetaEnVivo";
+import { agrupar, resumenDeCarpeta, type Cuenta } from "./carpetaEnVivo";
 
 const BASE: Cuenta = { leyendo: false, leidos: 12, archivos: 12, personas: 3, nuevos: 0, revisando: 0, pueden: 0, porArreglar: 0, urgentes: 0 };
 
@@ -26,4 +26,23 @@ test("al final: quién puede entrar y quién tiene algo por arreglar", () => {
     resumenDeCarpeta({ ...BASE, pueden: 1, revisando: 2 }),
     "3 trabajadores: 1 puede entrar y a 2 los estoy revisando.",
   );
+});
+
+test("mientras falta un veredicto, las filas no se mueven; al final, lo urgente primero", () => {
+  const filas = [
+    { nombre: "Rodrigo", grupo: "pueden" as const },
+    { nombre: "Kevin", grupo: "urgente" as const },
+    { nombre: "Marcelo", grupo: null },
+  ];
+  assert.deepEqual(agrupar(filas), [{ grupo: null, filas }]);
+  const listas = filas.map((fila) => ({ ...fila, grupo: fila.grupo ?? ("urgente" as const) }));
+  const grupos = agrupar(listas);
+  assert.deepEqual(
+    grupos.map(({ grupo, filas }) => [grupo, filas.map(({ nombre }) => nombre)]),
+    [
+      ["urgente", ["Kevin", "Marcelo"]],
+      ["pueden", ["Rodrigo"]],
+    ],
+  );
+  assert.deepEqual(agrupar([]), []);
 });
