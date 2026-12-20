@@ -25,6 +25,8 @@ export type Contratista = {
   sueldoSupuesto: boolean;
   /** Con qué se responde si se puede retener. */
   hechos: HechosDelMes;
+  /** El estado de pago del mes, estimado con el precio y el plazo del contrato marco. Null si el contrato no trae el precio. */
+  estadoDePago: { monto: number; explicacion: string } | null;
 };
 
 const ESCENARIO: Record<ClaveDeEscenario, { nombre: string; que: string; hacer: string }> = {
@@ -95,7 +97,7 @@ function Vista({ contratista: c, esEjemplo, revision, casos }: { contratista: Co
   const [trabajadores, setTrabajadores] = useState(c.trabajadores);
   const [cotizaciones, setCotizaciones] = useState(c.deuda);
   const [sueldos, setSueldos] = useState(0);
-  const [porPagar, setPorPagar] = useState<number | null>(null);
+  const [porPagar, setPorPagar] = useState<number | null>(c.estadoDePago?.monto ?? null);
   const [sueldoMensual, setSueldoMensual] = useState(c.sueldoMensual);
   const [mesesEnLaObra, setMesesEnLaObra] = useState<number>(SUPUESTOS.mesesEnLaObra);
   const [quienes, setQuienes] = useState<"una" | "mitad" | "todas">("mitad");
@@ -110,6 +112,8 @@ function Vista({ contratista: c, esEjemplo, revision, casos }: { contratista: Co
   ] as const;
   const { personas } = cuantas.find(({ clave }) => clave === quienes)!;
   const deuda = sueldos + cotizaciones;
+  // La explicación vale mientras la cifra sea la del contrato marco; si alguien la cambia, ya no.
+  const ayudaPorPagar = c.estadoDePago && porPagar === c.estadoDePago.monto ? c.estadoDePago.explicacion : undefined;
   const escenarios = estimarRiesgo({
     sueldosImpagos: sueldos,
     cotizacionesImpagas: cotizaciones,
@@ -177,6 +181,7 @@ function Vista({ contratista: c, esEjemplo, revision, casos }: { contratista: Co
         plata={plata}
         porPagar={porPagar}
         cambiarPorPagar={setPorPagar}
+        origenPorPagar={ayudaPorPagar}
         accion={
           !esEjemplo && (
             <Link href="/propuestas" className={boton("principal")}>
@@ -264,7 +269,7 @@ function Vista({ contratista: c, esEjemplo, revision, casos }: { contratista: Co
         <div className="grid gap-4 @2xl:grid-cols-2 @4xl:grid-cols-3">
           <Plata nombre="Cotizaciones impagas" valor={cotizaciones} cambiar={setCotizaciones} />
           <Plata nombre="Sueldos impagos" valor={sueldos} cambiar={setSueldos} />
-          <Plata nombre="Lo que falta pagarle al contratista" valor={porPagar} cambiar={setPorPagar} ayuda="Vacío: se supone que alcanza" alVaciar={() => setPorPagar(null)} />
+          <Plata nombre="Lo que falta pagarle al contratista" valor={porPagar} cambiar={setPorPagar} ayuda={ayudaPorPagar ?? "Vacío: se supone que alcanza"} alVaciar={() => setPorPagar(null)} />
           <Plata
             nombre="Sueldo bruto promedio"
             valor={sueldoMensual}
