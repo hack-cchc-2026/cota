@@ -28,7 +28,7 @@ type EventoDelMes = { tipo: string; datos: unknown } | null;
 
 // De qué mes trata un evento del cierre. El agente tiene su propia versión en agente/mes.ts;
 // esta existe para que las pantallas no carguen el código del agente.
-function periodoDe(evento: EventoDelMes): string | null {
+export function periodoDe(evento: EventoDelMes): string | null {
   const datos = (evento?.datos ?? {}) as { periodo?: string; fecha?: string; plazo?: string };
   if (evento?.tipo === "cierre_de_mes_recibido") return datos.periodo ?? null;
   if (evento?.tipo === "plazo_vencido" && datos.plazo === "cierre_de_mes" && datos.fecha) {

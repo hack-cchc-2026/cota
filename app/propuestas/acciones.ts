@@ -2,7 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { revisarMontos } from "@/lib/mes/respaldo";
 import { alcance, puede } from "@/lib/permisos";
+import { sePuedeAplicar } from "@/lib/reglas";
 import { exigirUsuario } from "@/lib/sesion";
 import type { TipoPropuesta } from "@/prisma/generated/enums";
 import type { Falla } from "./fallas";
@@ -51,7 +53,7 @@ async function guardar(
     where: {
       AND: [{ id: propuestaId, tipo: { in: SANCIONES }, estado: "pendiente" }, alcance(quien).propuestas],
     },
-    include: { contratoMarco: true },
+    include: { contratoMarco: true, evento: { select: { tipo: true, datos: true } } },
   });
   if (!propuesta) return "no_se_puede";
   const escrito = datos.get("motivo");
@@ -70,7 +72,12 @@ async function guardar(
     monto = pedido;
   }
   const cambioElMonto = monto !== propuesta.monto;
-  if (cambioElMonto && motivo.length < MOTIVO_MINIMO) return "falta_motivo_del_monto";
+  // El respaldo se vuelve a revisar aquí: un papel pudo llegar mientras la pantalla estaba abierta.
+  const revision = esLiberacion ? undefined : (await revisarMontos([propuesta], alcance(quien))).get(propuesta.id);
+  const llevaMonto = propuesta.tipo === "multa" || propuesta.tipo === "retencion";
+  if (decision === "aprobada" && llevaMonto && (!revision || !sePuedeAplicar(revision, monto))) return "sin_respaldo";
+  // Bajar a lo que sí tiene respaldo no pide motivo: ya lo dice la revisión.
+  if (cambioElMonto && monto !== revision?.tope && motivo.length < MOTIVO_MINIMO) return "falta_motivo_del_monto";
 
   // Solo se decide una propuesta que sigue pendiente: si otra persona se adelantó, no se pisa.
   const decididas = await db.$transaction(async (tx) => {
@@ -99,6 +106,7 @@ async function guardar(
           monto,
           ...(cambioElMonto ? { montoPropuesto: propuesta.monto } : {}),
           ...(motivo ? { motivo } : {}),
+          ...(revision ? { respaldo: { estado: revision.estado, tope: revision.tope, puntos: revision.puntos } } : {}),
         },
       },
     });
@@ -114,7 +122,7 @@ async function guardar(
           asunto: esLiberacion
             ? `La constructora liberó la retención del estado de pago${monto ? ` por ${pesos(monto)}` : ""}`
             : `La constructora aprobó ${APROBADA[propuesta.tipo] ?? "una sanción"}${monto ? ` por ${pesos(monto)}` : ""}`,
-          texto: `${propuesta.fundamento}${motivo ? `\n\nLo que escribió quien la aprobó: ${motivo}` : ""}`,
+          texto: `${propuesta.fundamento}${cambioElMonto && monto ? `\n\nSe aprobó por ${pesos(monto)}, no por el total calculado.` : ""}${motivo ? `\n\nLo que escribió quien la aprobó: ${motivo}` : ""}`,
           clave: `sancion:${propuesta.id}`,
         },
       });

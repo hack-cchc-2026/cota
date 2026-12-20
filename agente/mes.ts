@@ -8,11 +8,9 @@ import {
   mesAnterior,
   mismoNombre,
   nombreDelMes,
-  pesos,
   sumarDias,
   type HallazgoDelMes,
   type ReglaDelMes,
-  type Retencion,
 } from '../lib/reglas'
 import type { Evento as FilaDeEvento } from '../prisma/generated/client'
 import { calendarioOSupuesto } from './calendario'
@@ -322,33 +320,4 @@ export async function pedidosAnteriores({ evento, marco }: Contexto, periodo: st
       ? [{ fecha: fechaEnChile(a.evento.creadoEn), texto: a.texto }]
       : [],
   )
-}
-
-/** El cálculo lo escribe el código, para que nunca lo haga el modelo. */
-export function explicarCalculo({ monto, detalle, deudas }: Retencion): string {
-  if (detalle.length === 0 && deudas.length === 0) {
-    return 'Sin monto: faltan los papeles con qué calcularlo.'
-  }
-  const declaradas = deudas.map((d) =>
-    d.monto === null
-      ? 'Deuda o reclamo que declara el F30-1, sin monto escrito'
-      : `Deuda o reclamo que declara el F30-1: ${pesos(d.monto)}`,
-  )
-  const lineas = detalle.map(({ nombre, dias, valorDiario, estimado }) => {
-    const faltan = `${nombre}: ${dias} ${dias === 1 ? 'día' : 'días'} sin cotizar`
-    if (valorDiario === null) return faltan
-    const origen = estimado
-      ? 'promedio diario de la planilla, es una estimación'
-      : 'su propio valor diario en la planilla'
-    return `${faltan} × ${pesos(valorDiario)} (${origen}) = ${pesos(dias * valorDiario)}`
-  })
-  const total =
-    monto === null
-      ? 'Sin monto: los papeles no traen todos los valores con qué calcularlo.'
-      : `Total: ${pesos(monto)}. Es una referencia para decidir, no lo que se le debe a cada trabajador.`
-  const ambas =
-    lineas.length > 0 && declaradas.length > 0
-      ? ['La deuda declarada y los días sin cotizar no se suman, porque pueden ser por lo mismo: se toma la mayor.']
-      : []
-  return [...lineas, ...declaradas, ...ambas, total].join('\n')
 }

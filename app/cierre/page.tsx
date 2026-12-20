@@ -1,14 +1,15 @@
-import { BotonDeEnvio } from "@/app/_ui/BotonDeEnvio";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { areaDeTexto, boton, campo, cx, rotulo } from "@/app/_ui/estilos";
+import { boton, cx } from "@/app/_ui/estilos";
 import { conMayuscula } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado, Vacio } from "@/app/_ui/Pagina";
-import { decidirSancion } from "@/app/propuestas/acciones";
 import { FALLAS } from "@/app/propuestas/fallas";
+import { db } from "@/lib/db";
 import { cierreDelMes, periodoPedido } from "@/lib/mes";
+import { revisarMontos } from "@/lib/mes/respaldo";
 import { alcance, puede } from "@/lib/permisos";
-import { nombreDelMes } from "@/lib/reglas";
+import { nombreDelMes, pesos } from "@/lib/reglas";
 import { exigirUsuario } from "@/lib/sesion";
 import { Mes } from "./Mes";
 import { Periodo } from "./Periodo";
@@ -33,7 +34,13 @@ export default async function CierreDeMes({ searchParams }: PageProps<"/cierre">
   }
 
   const decide = puede(sesion.quien, "decidir_sancion");
-  const volver = `/cierre?${new URLSearchParams({ contrato: cierre.marco.id, periodo })}`;
+  const revisiones = await revisarMontos(
+    await db.propuesta.findMany({
+      where: { AND: [alcance(sesion.quien).propuestas, { contratoMarcoId: cierre.marco.id, tipo: "retencion", estado: "pendiente" }] },
+      include: { contratoMarco: true, evento: { select: { tipo: true, datos: true } } },
+    }),
+    alcance(sesion.quien),
+  );
   const mensaje = typeof falla === "string" && falla in FALLAS ? FALLAS[falla as keyof typeof FALLAS] : null;
 
   return (
@@ -58,27 +65,15 @@ export default async function CierreDeMes({ searchParams }: PageProps<"/cierre">
         cierre={cierre}
         decidir={(retencion) =>
           decide ? (
-            <form className="mt-2 grid max-w-2xl gap-x-4 gap-y-3 @2xl:grid-cols-[12rem_minmax(0,1fr)]">
-              <input type="hidden" name="volver" value={volver} />
-              {retencion.monto != null && (
-                <label className={rotulo}>
-                  Monto a retener, en pesos
-                  <input name="monto" inputMode="numeric" defaultValue={retencion.monto} className={cx(campo, "tabular-nums")} />
-                </label>
-              )}
-              <label className={cx(rotulo, retencion.monto == null && "@2xl:col-span-2")}>
-                Motivo <span className="font-normal text-texto-tenue">(obligatorio para rechazar o para cambiar el monto)</span>
-                <textarea name="motivo" rows={2} maxLength={600} className={areaDeTexto} />
-              </label>
-              <div className="flex flex-wrap gap-3 @2xl:col-span-2">
-                <BotonDeEnvio formAction={decidirSancion.bind(null, retencion.propuestaId, "aprobada")} className={boton("principal")}>
-                  Aprobar la retención
-                </BotonDeEnvio>
-                <button formAction={decidirSancion.bind(null, retencion.propuestaId, "rechazada")} className={boton("secundario")}>
-                  Rechazar
-                </button>
-              </div>
-            </form>
+            // El respaldo legal del monto y la decisión viven en un solo lugar.
+            <p className="mt-1">
+              {revisiones.get(retencion.propuestaId)?.tope != null
+                ? `De ese monto, ${pesos(revisiones.get(retencion.propuestaId)!.tope!)} tienen respaldo. `
+                : "Ese monto no tiene respaldo suficiente todavía. "}
+              <Link href={`/propuestas?sancion=${retencion.propuestaId}`} className={cx(boton("principal", "chico"), "mt-2 flex w-fit")}>
+                Ver el respaldo y decidir
+              </Link>
+            </p>
           ) : undefined
         }
       />

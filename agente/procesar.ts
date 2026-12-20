@@ -1,5 +1,6 @@
 import { db } from '../lib/db'
 import {
+  explicarCalculo,
   fechaEnChile,
   fechaLarga,
   horaEnChile,
@@ -25,7 +26,7 @@ import {
 } from './herramientas'
 import { fichaDeAsistencia } from './lecturas'
 import { afectados, recibirMarco } from './marco'
-import { cerrarMes, explicarCalculo, pedidosAnteriores, recibirPapeles } from './mes'
+import { cerrarMes, pedidosAnteriores, recibirPapeles } from './mes'
 import { atenderAusencia } from './ausencias'
 import { ordenarCarpeta } from './carpeta'
 import { conversarEnElChat } from './chat'
