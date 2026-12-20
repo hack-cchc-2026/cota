@@ -63,6 +63,12 @@ export default async function CierreDeMes({ searchParams }: PageProps<"/cierre">
       )}
       <Mes
         cierre={cierre}
+        analisis={
+          // Solo el administrador de obra puede abrir el análisis de retención.
+          sesion.quien.tipo === "usuario" && sesion.quien.rol === "administrador_obra"
+            ? `/riesgo?${new URLSearchParams({ contrato: cierre.marco.id })}`
+            : undefined
+        }
         decidir={(retencion) =>
           decide ? (
             // El respaldo legal del monto y la decisión viven en un solo lugar.
