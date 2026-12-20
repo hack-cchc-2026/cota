@@ -64,8 +64,9 @@ export function Analisis({
           Se cumplen {cumplidos} de {analisis.criterios.length}
         </p>
       </div>
+      {/* Primero lo que falta resolver; lo que ya se cumple, junto y al final. */}
       <ul className="mt-2 border-b border-borde">
-        {analisis.criterios.map((criterio) => (
+        {analisis.criterios.toSorted((a, b) => Number(a.estado === "cumple") - Number(b.estado === "cumple")).map((criterio) => (
           <Fila
             key={criterio.clave}
             criterio={criterio}

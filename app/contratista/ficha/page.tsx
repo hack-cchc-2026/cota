@@ -6,6 +6,7 @@ import { boton, campo, campoEnLinea, cx, rotulo } from "@/app/_ui/estilos";
 import { conMayuscula, cuantos, fechaCorta, momentoCorto, rutConPuntos } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado, Vacio } from "@/app/_ui/Pagina";
+import { Plegable } from "@/app/_ui/Plegable";
 import { Tarjeta } from "@/app/_ui/Tarjeta";
 import { justificadas } from "@/lib/ausencias";
 import { diaPedido, fichaDelDia, mensajeDeFalla, type PersonaDelDia } from "@/lib/dia";
@@ -225,7 +226,7 @@ export default async function FichaDelDia({ searchParams }: PageProps<"/contrati
             <Tarjeta
               id="faena"
               titulo="En qué trabajaron"
-              detalle="El agente revisa que calce con el contrato de cada uno. Cámbialo solo si ese día trabajaron en algo distinto de la faena del contrato."
+              detalle="Cámbialo solo si ese día hicieron otra faena."
             >
               <label className={cx(rotulo, "max-w-md pb-3")}>
                 Faena del día
@@ -242,7 +243,7 @@ export default async function FichaDelDia({ searchParams }: PageProps<"/contrati
             />
           </form>
 
-          <Tarjeta id="despues" titulo="Qué pasa con la ficha">
+          <Plegable titulo="Qué pasa con la ficha" resumen="El agente la cruza con la asistencia.">
             <ol className="pb-2">
               {PASOS.map(([paso, detalle], indice) => (
                 <li key={paso} className="flex gap-3 border-b border-borde py-3 last:border-b-0">
@@ -256,7 +257,7 @@ export default async function FichaDelDia({ searchParams }: PageProps<"/contrati
                 </li>
               ))}
             </ol>
-          </Tarjeta>
+          </Plegable>
         </div>
       )}
     </Marco>

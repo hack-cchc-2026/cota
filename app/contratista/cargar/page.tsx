@@ -8,6 +8,7 @@ import { boton, campo, cx, enlace, rotulo } from "@/app/_ui/estilos";
 import { conMayuscula, fechaCorta, haceDias, rutConPuntos } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
 import { Aviso, Encabezado, Vacio } from "@/app/_ui/Pagina";
+import { Plegable } from "@/app/_ui/Plegable";
 import { Tarjeta } from "@/app/_ui/Tarjeta";
 import { documentosPedidos, FilasDeDocumentos, FORMATOS } from "@/app/legajo/[id]/Subir";
 import { db } from "@/lib/db";
@@ -255,12 +256,20 @@ export default async function CargarTrabajador({ searchParams }: PageProps<"/con
         </form>
 
         {!asignacion && (
-          <Tarjeta
-            id="invitar"
+          <Plegable
             icono={Link2}
-            titulo="¿Todavía no tienes sus papeles? Invítalo por enlace"
-            detalle="Anota su nombre y se crea un enlace personal: completa sus datos y firma desde su teléfono, sin crear una cuenta. Si no tiene teléfono, abre tú el enlace con él presente."
+            titulo="Invitar por enlace"
+            resumen={
+              invitados.length > 0
+                ? `${invitados.length === 1 ? "1 invitado todavía no responde" : `${invitados.length} invitados todavía no responden`}.`
+                : "Si todavía no tienes sus papeles."
+            }
+            abierto={Boolean(recien)}
           >
+            <p className="pb-3 text-15 text-texto-suave">
+              Con su enlace completa sus datos y firma desde su teléfono, sin crear una cuenta. Si no tiene teléfono, abre tú el
+              enlace con él presente.
+            </p>
             <form action={invitarTrabajador} className="grid items-end gap-x-5 gap-y-4 pt-1 pb-3 @2xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto]">
               <label className={rotulo}>
                 Nombre completo
@@ -313,18 +322,13 @@ export default async function CargarTrabajador({ searchParams }: PageProps<"/con
                 </p>
               </div>
             )}
-          </Tarjeta>
+          </Plegable>
         )}
         </div>
 
         <div className="grid min-w-0 gap-4">
           {marcos.map((contrato) => (
-            <Tarjeta
-              key={contrato.id}
-              id={`revisa-${contrato.id}`}
-              titulo="Lo que el agente va a revisar"
-              detalle="Si el contrato de trabajo no calza con esto, el trabajador queda sin poder entrar."
-            >
+            <Plegable key={contrato.id} titulo="Lo que el agente va a revisar" resumen="Lugar, faena, fechas y firmas.">
               <ul className="pb-2">
                 {(
                   [
@@ -349,10 +353,11 @@ export default async function CargarTrabajador({ searchParams }: PageProps<"/con
                   </li>
                 ))}
               </ul>
-            </Tarjeta>
+              <p className="pb-3 text-15 text-texto-suave">Si el contrato de trabajo no calza con esto, no puede entrar.</p>
+            </Plegable>
           ))}
 
-          <Tarjeta id="despues" titulo="Qué pasa después">
+          <Plegable titulo="Qué pasa después" resumen="El agente revisa y la constructora aprueba.">
             <ol className="pb-2">
               {PASOS.map(([paso, detalle], indice) => (
                 <li key={paso} className="flex gap-3 border-b border-borde py-3 last:border-b-0">
@@ -366,7 +371,7 @@ export default async function CargarTrabajador({ searchParams }: PageProps<"/con
                 </li>
               ))}
             </ol>
-          </Tarjeta>
+          </Plegable>
         </div>
       </div>
     </Marco>

@@ -1,6 +1,6 @@
-import { InicioDeObra } from "@/app/_ui/InicioDeObra";
+import { MiLista } from "@/app/administrador/MiLista";
 import { exigirUsuario } from "@/lib/sesion";
 
 export default async function InicioDeAdministrativo() {
-  return <InicioDeObra sesion={await exigirUsuario("administrativo_obra")} />;
+  return <MiLista sesion={await exigirUsuario("administrativo_obra")} />;
 }

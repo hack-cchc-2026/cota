@@ -75,7 +75,7 @@ async function Preparar({ sesion }: { sesion: SesionDeUsuario }) {
     <Marco sesion={sesion}>
       <Encabezado
         titulo="Preparar para fiscalización"
-        estado="Elige una obra. Sale cada trabajador con su contrato, sus documentos, su asistencia contra lo pagado, sus avisos y sus casos, listo para imprimir."
+        estado="Elige una obra. Sale el registro completo de cada trabajador, listo para imprimir."
       />
       {obras.length === 0 ? (
         <div className="mt-7">

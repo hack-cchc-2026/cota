@@ -237,12 +237,11 @@ export default async function InicioDeContratista() {
 
         <div className="grid min-w-0 gap-4">
           <ParteDeLaManana quien={sesion.quien} />
-          <Tarjeta
-            id="avisos"
+          <Plegable
             titulo="Avisos del agente"
             icono={Mail}
             cuenta={avisos.length}
-            detalle={sinLeer === 0 ? undefined : sinLeer === 1 ? "1 sin leer." : `${sinLeer} sin leer.`}
+            resumen={sinLeer === 0 ? "Todos leídos." : `${sinLeer} sin leer.`}
           >
             {avisos.length === 0 ? (
               <p className="pb-3 text-texto-suave">El agente todavía no te ha escrito.</p>
@@ -260,9 +259,14 @@ export default async function InicioDeContratista() {
                 )}
               </>
             )}
-          </Tarjeta>
+          </Plegable>
 
-          <Tarjeta id="obras" titulo={contratos.length === 1 ? "Mi obra" : "Mis obras"} icono={Building2}>
+          <Plegable
+            titulo={contratos.length === 1 ? "Mi obra" : "Mis obras"}
+            icono={Building2}
+            resumen={`${enumerar([...new Set(contratos.map(({ obra }) => obra.nombre))])}.`}
+            abierto={contratos.some((c) => !c.reglasConfirmadasPorContratistaEn)}
+          >
             <ul>
               {contratos.map((contrato) => {
                 const confirmadas = contrato.reglasConfirmadasPorMandanteEn && contrato.reglasConfirmadasPorContratistaEn;
@@ -298,7 +302,7 @@ export default async function InicioDeContratista() {
                 );
               })}
             </ul>
-          </Tarjeta>
+          </Plegable>
         </div>
       </div>
     </Marco>

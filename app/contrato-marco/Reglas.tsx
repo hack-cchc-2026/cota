@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { BotonDeEnvio } from "@/app/_ui/BotonDeEnvio";
 import Link from "next/link";
@@ -197,8 +198,8 @@ export async function Reglas({
               cuenta={condiciones.length}
               detalle={
                 documento
-                  ? "Si una no se cumple, el trabajador no entra o queda con algo por corregir. Toca una para verla en el contrato."
-                  : "Si una de estas no se cumple, el trabajador no entra o queda con algo por corregir."
+                  ? "Si una no se cumple, no entra. Toca una para verla en el contrato."
+                  : "Si una no se cumple, el trabajador no entra."
               }
             >
               {condiciones.length === 0 ? (
@@ -237,15 +238,22 @@ export async function Reglas({
               )}
             </Tarjeta>
 
-            <section aria-label="Lo que leyó el agente" className={cx(TARJETA, "@container overflow-hidden")}>
-              <header className="px-5 pt-4 pb-3">
+            {/* Abierto mientras falte confirmar: ahí se comprueba que el contrato se leyó bien. */}
+            <details
+              open={!partes.every(({ cuando }) => cuando) || datos.some(({ clave }) => clave === cita?.clave)}
+              className={cx(TARJETA, "group/leido @container overflow-hidden")}
+            >
+              <summary className="flex min-h-14 cursor-pointer list-none items-center gap-4 px-5 py-3 hover:bg-hundido/60 [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0 flex-1">
                 <h3 className="text-16 font-medium">Lo que leyó el agente</h3>
-                <p className="mt-0.5 text-15 text-texto-suave">
+                <span className="mt-0.5 block text-15 text-texto-suave">
                   {documento ? documento.nombre : "Contrato marco"}
                   {documento?.leidoEn ? `, leído el ${momentoCorto(documento.leidoEn)}` : ""}.
                   {documento ? " Toca un dato para verlo marcado en el contrato." : ""}
-                </p>
-              </header>
+                </span>
+                </span>
+                <ChevronDown aria-hidden size={18} strokeWidth={1.75} className="shrink-0 text-texto-tenue transition-transform duration-150 group-open/leido:rotate-180" />
+              </summary>
               <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-y border-borde bg-realce px-5 py-2 font-mono text-[0.75rem] text-texto-suave">
                 <span>ficha.contrato_marco</span>
                 <span>{datos.length} campos</span>
@@ -283,12 +291,12 @@ export async function Reglas({
                   </div>
                 </div>
               ))}
-            </section>
+            </details>
 
             <Tarjeta
               id={`partes-${marco.id}`}
               titulo="Confirmación de las partes"
-              detalle="Cada parte revisa que el agente leyó bien el contrato y lo confirma por su lado. Si se sube otro contrato, se confirma de nuevo."
+              detalle="Cada parte confirma que se leyó bien. Si cambia el contrato, se confirma de nuevo."
             >
               <ul className="pb-1">
                 {partes.map(({ nombre, cuando }) => (

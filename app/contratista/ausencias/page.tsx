@@ -48,7 +48,7 @@ export default async function PermisosYFaltas({ searchParams }: PageProps<"/cont
     <Marco sesion={sesion}>
       <Encabezado
         titulo="Permisos y faltas"
-        estado="Tu trabajador te lo pide en persona y tú lo registras aquí. El agente redacta el comprobante, los dos lo firman y esos días dejan de contar como falta."
+        estado="Regístralo aquí. El agente redacta el comprobante y los dos lo firman."
       />
       {typeof listo === "string" && LISTO[listo] && (
         <Aviso tono="bien" className="mt-6">
@@ -74,7 +74,7 @@ export default async function PermisosYFaltas({ searchParams }: PageProps<"/cont
           </Tarjeta>
         )}
 
-        <Tarjeta id="registrar" titulo="Registrar" icono={CalendarOff} detalle="Antes de redactar reviso las fechas contra los días de trabajo, la asistencia y sus otras ausencias.">
+        <Tarjeta id="registrar" titulo="Registrar" icono={CalendarOff} detalle="Antes de redactar reviso las fechas.">
           {gente.length === 0 ? (
             <Vacio>Todavía no tienes trabajadores cargados.</Vacio>
           ) : (

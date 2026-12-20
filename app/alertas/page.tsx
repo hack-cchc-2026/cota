@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { marcarAvisoLeido, responderDiaFaltante } from "@/app/avisos/acciones";
 import { boton, campo, cx, enlace, rotulo } from "@/app/_ui/estilos";
@@ -14,22 +15,34 @@ function Fila({ aviso, esContratista }: { aviso: AvisoDeMiEmpresa; esContratista
   return (
     <li
       className={cx(
-        "relative grid gap-x-6 gap-y-3 border-b border-borde px-5 py-4 last:border-b-0 @3xl:grid-cols-[minmax(0,1fr)_auto] @3xl:items-start",
+        "relative border-b border-borde last:border-b-0",
         // Lo que el agente no pudo resolver solo va marcado mientras nadie lo lea.
         sinLeer && aviso.tipo === "escalamiento" && "before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-ojo",
       )}
     >
-      <div className="min-w-0">
-        <p className="flex flex-wrap items-center gap-x-2 text-13 text-texto-tenue">
-          {sinLeer && <span aria-hidden className="size-2 shrink-0 rounded-full bg-primario" />}
-          <span>
-            {TIPO[aviso.tipo]}, {momentoCorto(aviso.creadoEn)}
-            {!esContratista && aviso.contratista ? `, sobre ${aviso.contratista}` : ""}
-            {sinLeer && <span className="sr-only"> (sin leer)</span>}
+      <details name="avisos" className="group/aviso">
+        <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3.5 px-5 py-3 hover:bg-hundido/60 [&::-webkit-details-marker]:hidden">
+          <span aria-hidden className={cx("size-2 shrink-0 rounded-full", sinLeer ? "bg-primario" : "border border-borde-fuerte")} />
+          <span className="min-w-0 flex-1">
+            <span className={cx("block text-pretty", sinLeer && "font-medium")}>
+              {aviso.asunto}
+              {sinLeer && <span className="sr-only"> (sin leer)</span>}
+            </span>
+            <span className="block text-13 text-texto-suave">
+              {!esContratista && aviso.contratista ? `${aviso.contratista}, ` : ""}
+              {momentoCorto(aviso.creadoEn)}
+            </span>
           </span>
-        </p>
-        <p className={cx("mt-0.5", sinLeer && "font-medium")}>{aviso.asunto}</p>
-        <p className="mt-1 max-w-[72ch] whitespace-pre-line text-15 text-texto-suave">{aviso.texto}</p>
+          {aviso.tipo !== "aviso" && <span className="shrink-0 text-13 text-texto-suave">{TIPO[aviso.tipo]}</span>}
+          <ChevronDown
+            aria-hidden
+            size={18}
+            strokeWidth={1.75}
+            className="shrink-0 text-texto-tenue transition-transform duration-150 group-open/aviso:rotate-180"
+          />
+        </summary>
+        <div className="px-5 pb-4 pl-[2.625rem]">
+        <p className="max-w-[72ch] whitespace-pre-line text-15 text-texto-suave">{aviso.texto}</p>
         {aviso.leidoEn && <p className="mt-1.5 text-13 text-texto-tenue">Leído el {momentoCorto(aviso.leidoEn)}</p>}
         {aviso.esDiaFaltante && sinLeer && (
           <details className="mt-2">
@@ -45,8 +58,7 @@ function Fila({ aviso, esContratista }: { aviso: AvisoDeMiEmpresa; esContratista
             </form>
           </details>
         )}
-      </div>
-      <div className="flex flex-wrap items-center gap-2 @3xl:justify-end">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         {aviso.asignacionId && (
           <Link href={`/legajo/${aviso.asignacionId}`} className={boton(sinLeer ? "secundario" : "fantasma", "chico")}>
             {esContratista ? "Abrir su carpeta" : "Abrir su legajo"}
@@ -58,6 +70,8 @@ function Fila({ aviso, esContratista }: { aviso: AvisoDeMiEmpresa; esContratista
           </form>
         )}
       </div>
+        </div>
+      </details>
     </li>
   );
 }
@@ -81,11 +95,7 @@ export default async function Alertas() {
               : "Todavía no hay nada que resolver."
             : porLeer.length === 0
               ? "No tienes nada por leer."
-              : `${cuantos(porLeer.length, "por leer", "por leer")}. ${
-                  esContratista
-                    ? "Lo que el agente te pidió corregir o te recordó, y lo que te respondió tu gente."
-                    : "Lo que el agente no pudo resolver solo, y lo que reclamó un contratista o un trabajador."
-                }`
+              : `${cuantos(porLeer.length, "por leer", "por leer")}. Toca uno para verlo completo.`
         }
       />
       {!hay ? (
@@ -97,7 +107,7 @@ export default async function Alertas() {
           </Vacio>
         </div>
       ) : (
-        <div className="mt-6 grid max-w-5xl gap-4">
+        <div className="mt-6 grid max-w-3xl gap-4">
           {porLeer.length > 0 && (
             <section aria-label="Por leer" className={TARJETA}>
               <h2 className="flex items-baseline gap-2 border-b border-borde px-5 py-3 font-medium">

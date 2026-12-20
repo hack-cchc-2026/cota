@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { cargarActividad, type Hecho } from "@/app/_ui/Actividad";
 import { boton, cx, enlace } from "@/app/_ui/estilos";
@@ -7,6 +8,7 @@ import { Cola } from "./Cola";
 import { Marco } from "@/app/_ui/Marco";
 import { Cifras, Encabezado, Vacio } from "@/app/_ui/Pagina";
 import { Pildoras } from "@/app/_ui/Pildoras";
+import { Plegable } from "@/app/_ui/Plegable";
 import { estadoDeLaCola } from "@/lib/eventos";
 import { alcance } from "@/lib/permisos";
 import { exigirUsuario } from "@/lib/sesion";
@@ -72,7 +74,7 @@ export default async function Agente({ searchParams }: PageProps<"/agente">) {
     <Marco sesion={sesion}>
       <Encabezado
         titulo="Agente"
-        estado="Nadie le pregunta nada. Lo despierta un documento que llega, la ficha o la asistencia del día, o un plazo que vence. Aquí queda cada cosa que hizo y lo que decidió cada persona."
+        estado="Todo lo que hizo solo y lo que decidió cada persona."
       >
         <Link href="/criterios" className={boton("secundario")}>
           Criterios de la obra
@@ -86,7 +88,11 @@ export default async function Agente({ searchParams }: PageProps<"/agente">) {
 
       <Cola cola={cola} />
 
-      <dl className="mt-7 grid gap-x-8 gap-y-4 border-y border-borde py-5 @3xl:grid-cols-3">
+      <Plegable titulo="Hasta dónde llega" resumen="Revisa y propone. Nunca aprueba ni firma." className="mt-6">
+        <p className="max-w-[72ch] text-texto-suave">
+          Nadie le pregunta nada. Lo despierta un documento que llega, la ficha o la asistencia del día, o un plazo que vence.
+        </p>
+      <dl className="mt-4 grid gap-x-8 gap-y-4 pb-3 @3xl:grid-cols-3">
         {ALCANCES.map((alcanceDelAgente) => (
           <div key={alcanceDelAgente.titulo}>
             <dt className="flex items-center gap-2 font-medium">
@@ -97,6 +103,7 @@ export default async function Agente({ searchParams }: PageProps<"/agente">) {
           </div>
         ))}
       </dl>
+      </Plegable>
 
       {hechos.length === 0 ? (
         <div className="mt-7">
@@ -137,10 +144,14 @@ export default async function Agente({ searchParams }: PageProps<"/agente">) {
             />
           </div>
 
-          <div className="mt-6 space-y-9">
-            {[...porDia].map(([fecha, delDia]) => (
-              <section key={fecha} aria-label={fecha}>
-                <h2 className="text-16 font-medium">{conMayuscula(fecha)}</h2>
+          <div className="mt-4 space-y-2">
+            {[...porDia].map(([fecha, delDia], indiceDelDia) => (
+              <details key={fecha} open={indiceDelDia === 0} className="group/dia">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-fila hover:bg-realce [&::-webkit-details-marker]:hidden">
+                  <h2 className="text-16 font-medium">{conMayuscula(fecha)}</h2>
+                  <span className="text-15 text-texto-suave">{cuantos(delDia.length, "registro", "registros")}</span>
+                  <ChevronDown aria-hidden size={18} strokeWidth={1.75} className="ml-auto text-texto-tenue transition-transform duration-150 group-open/dia:rotate-180" />
+                </summary>
                 <ol className="mt-2 border-t border-borde">
                   {delDia.map((hecho) => (
                     <li
@@ -192,7 +203,7 @@ export default async function Agente({ searchParams }: PageProps<"/agente">) {
                     </li>
                   ))}
                 </ol>
-              </section>
+              </details>
             ))}
           </div>
         </>

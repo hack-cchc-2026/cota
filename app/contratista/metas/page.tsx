@@ -1,4 +1,4 @@
-import { Flag } from "lucide-react";
+import { ChevronDown, Flag } from "lucide-react";
 import Link from "next/link";
 import { boton, campo, cx, rotulo } from "@/app/_ui/estilos";
 import { conMayuscula } from "@/app/_ui/formato";
@@ -46,7 +46,7 @@ export default async function MetasDelContratista({ searchParams }: PageProps<"/
     <Marco sesion={sesion}>
       <Encabezado
         titulo="Metas"
-        estado="Dices cuántas personas entran y qué día. El agente arma el plan hacia atrás desde esa fecha y persigue lo que falta."
+        estado="Dices cuántos entran y qué día. El agente arma el plan y persigue lo que falta."
       />
       {typeof falla === "string" && FALLAS[falla] && (
         <Aviso tono="mal" className="mt-6">
@@ -88,7 +88,7 @@ export default async function MetasDelContratista({ searchParams }: PageProps<"/
         )}
 
         {contratos.length > 0 && (
-          <Tarjeta id="nueva-meta" titulo="Declarar una meta" icono={Flag} detalle="Si todavía no sabes quiénes van, deja a las personas sin marcar: el plan parte por sus datos.">
+          <Tarjeta id="nueva-meta" titulo="Declarar una meta" icono={Flag} >
             <form action={declararMeta} className="grid gap-5 pt-2 pb-4">
               <div className="grid gap-5 @xl:grid-cols-3">
                 <label className={rotulo}>
@@ -116,11 +116,14 @@ export default async function MetasDelContratista({ searchParams }: PageProps<"/
               </label>
               {contratos.map((contrato) =>
                 contrato.asignaciones.length === 0 ? null : (
-                  <fieldset key={contrato.id}>
-                    <legend className={rotulo}>
-                      Quiénes van{contratos.length > 1 ? ` (${contrato.faena ?? "contrato"} en ${contrato.obra.nombre})` : ""}
-                    </legend>
-                    <div className="mt-2 grid gap-1.5 @xl:grid-cols-2">
+                  <details key={contrato.id} className="group/van">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-primario [&::-webkit-details-marker]:hidden">
+                      Elegir quiénes van{contratos.length > 1 ? ` (${contrato.faena ?? "contrato"} en ${contrato.obra.nombre})` : ""}
+                      <span className="text-13 text-texto-suave">Opcional</span>
+                      <ChevronDown aria-hidden size={18} strokeWidth={1.75} className="text-texto-tenue transition-transform duration-150 group-open/van:rotate-180" />
+                    </summary>
+                    <p className="text-15 text-texto-suave">Si todavía no lo sabes, déjalos sin marcar: el plan parte por sus datos.</p>
+                    <fieldset aria-label="Quiénes van" className="mt-3 grid gap-1.5 @xl:grid-cols-2">
                       {contrato.asignaciones.map((asignacion) => (
                         <label key={asignacion.id} className="flex items-center gap-2.5 text-15">
                           <input type="checkbox" name="asignaciones" value={asignacion.id} className="size-4" />
@@ -128,8 +131,8 @@ export default async function MetasDelContratista({ searchParams }: PageProps<"/
                           {asignacion.ingreso === "aprobado" && <span className="text-13 text-texto-tenue">ya puede entrar</span>}
                         </label>
                       ))}
-                    </div>
-                  </fieldset>
+                    </fieldset>
+                  </details>
                 ),
               )}
               <div>

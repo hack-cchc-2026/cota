@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { cargarActividad, UltimoDelAgente } from "@/app/_ui/Actividad";
 import { BarraConLeyenda } from "@/app/_ui/Barra";
 import { Campos } from "@/app/_ui/CamposDeFicha";
 import { boton, cx, enlace } from "@/app/_ui/estilos";
@@ -26,6 +27,7 @@ import { Encabezado, Vacio } from "@/app/_ui/Pagina";
 import { pagosDelMes } from "@/app/_ui/pagosDelMes";
 import { TARJETA } from "@/app/_ui/Tarjeta";
 import { aTarjeta } from "@/app/casos/tarjeta";
+import { ParteDeLaManana } from "@/app/casos/Parte";
 import { casosDe } from "@/lib/casos";
 import { db } from "@/lib/db";
 import { estadoDelDiaPorContrato } from "@/lib/dia";
@@ -106,14 +108,17 @@ function Seccion({ id, titulo, asuntos, vacio }: { id: string; titulo: string; a
 }
 
 /**
- * El inicio del administrador de obra: cuánta gente entra hoy, lo que le toca decidir y lo que
- * espera de otros. A la vista va cuántos son y de qué se trata; al tocar se abre todo lo que hay detrás.
+ * El inicio de las dos personas de la constructora: cuánta gente entra hoy, lo que le toca a quien
+ * mira y lo que espera de otros. A la vista va cuántos son y de qué se trata; al tocar se abre todo lo
+ * que hay detrás. El administrativo aprueba ingresos y sube la asistencia; las sanciones, la plata y
+ * los contratos marco son del administrador.
  */
 export async function MiLista({ sesion }: { sesion: SesionDeUsuario }) {
   const ver = alcance(sesion.quien);
+  const administra = sesion.quien.rol === "administrador_obra";
   const periodo = periodoPedido(undefined);
   const { contratos, gente, avisos } = await cargarGente(ver);
-  const [dia, sanciones, casos, pagos] = await Promise.all([
+  const [dia, sanciones, casos, pagos, hechos] = await Promise.all([
     estadoDelDiaPorContrato(ver),
     db.propuesta.findMany({
       where: { AND: [ver.propuestas, { estado: "pendiente", tipo: { in: ["amonestacion", "multa", "retencion"] } }] },
@@ -131,6 +136,7 @@ export async function MiLista({ sesion }: { sesion: SesionDeUsuario }) {
     }),
     casosDe(sesion.quien),
     pagosDelMes(ver, contratos, periodo),
+    administra ? [] : cargarActividad(ver, 150),
   ]);
 
   const mes = nombreDelMes(periodo);
@@ -198,7 +204,7 @@ export async function MiLista({ sesion }: { sesion: SesionDeUsuario }) {
                         </span>
                       )),
             },
-            pago.estado.tono !== "espera" && { rotulo: "Retención", valor: pago.estado.retiene },
+            administra && pago.estado.tono !== "espera" && { rotulo: "Retención", valor: pago.estado.retiene },
             pago.estado.tono === "mal" && {
               rotulo: "Para poder pagar",
               valor: `${pago.contratista} tiene que entregar ${[
@@ -215,6 +221,7 @@ export async function MiLista({ sesion }: { sesion: SesionDeUsuario }) {
   };
 
   const fichaDeContrato = (contrato: (typeof contratos)[number], falta: string, ir: ReactNode) => {
+    const yo = administra ? "ti" : "el administrador";
     const { reglasConfirmadasPorMandanteEn: tuya, reglasConfirmadasPorContratistaEn: suya } = contrato;
     const cargados = gente.filter(({ contratoMarcoId }) => contratoMarcoId === contrato.id).length;
     return (
@@ -235,9 +242,9 @@ export async function MiLista({ sesion }: { sesion: SesionDeUsuario }) {
                 tuya && suya
                   ? "Confirmadas por las dos partes."
                   : tuya
-                    ? "Confirmadas por ti. Falta el contratista."
+                    ? `Confirmadas por ${yo}. Falta el contratista.`
                     : suya
-                      ? "Confirmadas por el contratista. Faltas tú."
+                      ? `Confirmadas por el contratista. ${administra ? "Faltas tú" : "Falta el administrador"}.`
                       : contrato.documentos.length > 0
                         ? "Leídas por el agente. Falta que confirmen las dos partes."
                         : "Todavía no hay. Sin ellas el agente no puede revisar a su gente.",
@@ -260,13 +267,15 @@ export async function MiLista({ sesion }: { sesion: SesionDeUsuario }) {
     </Ficha>
   );
 
-  const tuyos: Asunto[] = [
+  const asuntos: (Asunto & { tuyo: boolean })[] = [
     {
       clave: "sanciones",
       icono: Gavel,
       tono: "mal",
       cuantos: sanciones.length,
       nombre: sanciones.length === 1 ? "Sanción por decidir" : "Sanciones por decidir",
+      espera: "Administrador",
+      tuyo: administra,
       detalle: fichas(
         sanciones.map(({ id, tipo, monto, fundamento, creadaEn, contratoMarco, asignacion }) => {
           const [razon, calculo] = fundamento.split(/\n+Cálculo:\s*\n?/);
@@ -275,7 +284,7 @@ export async function MiLista({ sesion }: { sesion: SesionDeUsuario }) {
               key={id}
               titulo={`${SANCION[tipo as keyof typeof SANCION]}${contratoMarco ? ` a ${contratoMarco.contratista.razonSocial}` : ""}`}
               bajo={contratoMarco?.obra.nombre}
-              accion={accion("Decidir", "/propuestas", "principal")}
+              accion={administra ? accion("Decidir", "/propuestas", "principal") : accion("Ver", "/propuestas")}
             >
               <Campos
                 campos={[
@@ -287,11 +296,13 @@ export async function MiLista({ sesion }: { sesion: SesionDeUsuario }) {
                       </Link>
                     ),
                   },
-                  { rotulo: "Por qué", valor: razon?.trim() },
-                  { rotulo: "Monto", valor: monto == null ? "No lleva monto." : `${pesos(monto)}.` },
-                  calculo !== undefined && { rotulo: "Cómo se calculó", valor: calculo.trim() },
+                  // Lo económico lo ve solo quien decide la sanción.
+                  (administra || tipo === "amonestacion") && { rotulo: "Por qué", valor: razon?.trim() },
+                  administra && { rotulo: "Monto", valor: monto == null ? "No lleva monto." : `${pesos(monto)}.` },
+                  administra &&
+                    calculo !== undefined && { rotulo: "Cómo se calculó", valor: calculo.trim() },
                   { rotulo: "La propuso", valor: `El agente, el ${momentoCorto(creadaEn)}.` },
-                  { rotulo: "Si no decides", valor: "No se aplica nada." },
+                  { rotulo: administra ? "Si no decides" : "Si no se decide", valor: "No se aplica nada." },
                 ]}
               />
             </Ficha>
@@ -305,6 +316,7 @@ export async function MiLista({ sesion }: { sesion: SesionDeUsuario }) {
       tono: "mal",
       cuantos: porDecidir.length,
       nombre: porDecidir.length === 1 ? "Caso por decidir" : "Casos por decidir",
+      tuyo: true,
       detalle: fichas(
         porDecidir.map((caso) => (
           <Ficha key={caso.id} titulo={caso.titulo} accion={accion("Decidir", `/casos?caso=${caso.id}`, "principal")}>
@@ -326,6 +338,8 @@ export async function MiLista({ sesion }: { sesion: SesionDeUsuario }) {
       tono: "mal",
       cuantos: detenidos.length,
       nombre: detenidos.length === 1 ? "Pago detenido" : "Pagos detenidos",
+      espera: "Contratista",
+      tuyo: administra,
       detalle: fichas(detenidos.map(fichaDePago)),
     },
     {
@@ -334,6 +348,8 @@ export async function MiLista({ sesion }: { sesion: SesionDeUsuario }) {
       tono: "ojo",
       cuantos: sinDocumento.length,
       nombre: sinDocumento.length === 1 ? "Contrato marco por subir" : "Contratos marco por subir",
+      espera: "Administrador",
+      tuyo: administra,
       detalle: fichas(
         sinDocumento.map((contrato) =>
           fichaDeContrato(
@@ -341,7 +357,7 @@ export async function MiLista({ sesion }: { sesion: SesionDeUsuario }) {
             contrato.reglasConfirmadasPorMandanteEn && contrato.reglasConfirmadasPorContratistaEn
               ? "Subir el documento del contrato marco."
               : "Subir el documento del contrato marco y después confirmar sus reglas.",
-            accion("Subir contrato", `/administrador/contrato-marco/${contrato.id}`),
+            administra ? accion("Subir contrato", `/administrador/contrato-marco/${contrato.id}`) : null,
           ),
         ),
       ),
@@ -352,15 +368,18 @@ export async function MiLista({ sesion }: { sesion: SesionDeUsuario }) {
       tono: "ojo",
       cuantos: sinConfirmar.length,
       nombre: sinConfirmar.length === 1 ? "Contrato marco por confirmar" : "Contratos marco por confirmar",
+      espera: "Administrador",
+      tuyo: administra,
       detalle: fichas(
         sinConfirmar.map((contrato) =>
-          fichaDeContrato(contrato, "Que confirmes las reglas que leyó el agente.", accion("Revisar y confirmar", `/contrato-marco/${contrato.id}`)),
+          fichaDeContrato(
+            contrato,
+            administra ? "Que confirmes las reglas que leyó el agente." : "Que el administrador confirme las reglas que leyó el agente.",
+            accion(administra ? "Revisar y confirmar" : "Ver las reglas", `/contrato-marco/${contrato.id}`),
+          ),
         ),
       ),
     },
-  ];
-
-  const ajenos: Asunto[] = [
     {
       clave: "detenidos",
       icono: UserX,
@@ -368,6 +387,7 @@ export async function MiLista({ sesion }: { sesion: SesionDeUsuario }) {
       cuantos: noEntran.length + lesFalta.length,
       nombre: noEntran.length + lesFalta.length === 1 ? "Trabajador detenido" : "Trabajadores detenidos",
       espera: "Contratista",
+      tuyo: false,
       detalle: (
         <>
           {noEntran.length > 0 && (
@@ -391,6 +411,7 @@ export async function MiLista({ sesion }: { sesion: SesionDeUsuario }) {
       cuantos: sinPapeles.length,
       nombre: "Sin papeles",
       espera: "Contratista",
+      tuyo: false,
       detalle: <SinPapeles gente={sinPapeles} />,
       ir: { nombre: "Abrir Trabajadores", href: "/trabajadores?ver=sin_documentos" },
     },
@@ -401,7 +422,8 @@ export async function MiLista({ sesion }: { sesion: SesionDeUsuario }) {
       cuantos: listos.length,
       nombre: listos.length === 1 ? "Ingreso por aprobar" : "Ingresos por aprobar",
       espera: "Administrativo",
-      detalle: <PorAprobar gente={listos} />,
+      tuyo: !administra,
+      detalle: <PorAprobar gente={listos} decide={!administra} />,
     },
     {
       clave: "asistencia",
@@ -410,6 +432,7 @@ export async function MiLista({ sesion }: { sesion: SesionDeUsuario }) {
       cuantos: sinAsistencia.length,
       nombre: "Sin asistencia de hoy",
       espera: "Administrativo",
+      tuyo: !administra,
       detalle: fichas(sinAsistencia.map((unDia) => fichaDelDia(unDia, "Subir la asistencia de hoy. Sin ella no se cruza quién entró."))),
     },
     {
@@ -419,6 +442,7 @@ export async function MiLista({ sesion }: { sesion: SesionDeUsuario }) {
       cuantos: sinFicha.length,
       nombre: "Sin ficha de hoy",
       espera: "Contratista",
+      tuyo: false,
       detalle: fichas(sinFicha.map((unDia) => fichaDelDia(unDia, "Cerrar la ficha de hoy: quién vino y en qué faena."))),
     },
     {
@@ -428,6 +452,7 @@ export async function MiLista({ sesion }: { sesion: SesionDeUsuario }) {
       cuantos: aTiempo.length,
       nombre: "Sin papeles del mes",
       espera: "Contratista",
+      tuyo: false,
       detalle: fichas(aTiempo.map(fichaDePago)),
     },
     {
@@ -437,6 +462,7 @@ export async function MiLista({ sesion }: { sesion: SesionDeUsuario }) {
       cuantos: confirmaElContratista.length,
       nombre: confirmaElContratista.length === 1 ? "Contrato marco sin confirmar" : "Contratos marco sin confirmar",
       espera: "Contratista",
+      tuyo: false,
       detalle: fichas(
         confirmaElContratista.map((contrato) =>
           fichaDeContrato(contrato, "Que el contratista confirme las reglas.", accion("Ver las reglas", `/contrato-marco/${contrato.id}`)),
@@ -450,6 +476,7 @@ export async function MiLista({ sesion }: { sesion: SesionDeUsuario }) {
       cuantos: leyendo.length,
       nombre: leyendo.length === 1 ? "Trabajador en revisión" : "Trabajadores en revisión",
       espera: "Agente",
+      tuyo: false,
       detalle: <EnRevision gente={leyendo} />,
     },
     {
@@ -459,28 +486,43 @@ export async function MiLista({ sesion }: { sesion: SesionDeUsuario }) {
       cuantos: enRevision.length,
       nombre: enRevision.length === 1 ? "Cierre en revisión" : "Cierres en revisión",
       espera: "Agente",
+      tuyo: false,
       detalle: fichas(enRevision.map(fichaDePago)),
     },
   ];
 
-  const hay = ({ cuantos }: Asunto) => cuantos > 0;
+  // Lo que le toca a quien mira parte por lo que solo esa persona puede destrabar.
+  const primero = administra ? [] : ["por_aprobar", "asistencia"];
+  const hay = asuntos.filter(({ cuantos }) => cuantos > 0);
+  const tuyos = hay
+    .filter(({ tuyo }) => tuyo)
+    .sort((a, b) => Number(primero.includes(b.clave)) - Number(primero.includes(a.clave)))
+    .map((asunto) => ({ ...asunto, espera: undefined }));
+  const ajenos = hay.filter(({ tuyo }) => !tuyo);
   const obras = [...new Set(contratos.map(({ obra }) => obra.nombre))];
 
   return (
     <Marco sesion={sesion} lienzo={contratos.length > 0}>
       <div className="max-w-3xl">
         <Encabezado titulo={obras.length === 1 ? obras[0] : "Tus obras"} estado={`${conMayuscula(hoyEnChile())}.`}>
-          <Link href="/administrador/obra" className={boton("secundario")}>
-            Puesta en marcha
-          </Link>
-          <Link href="/administrador/contratista" className={boton("secundario")}>
-            Agregar contratista
-          </Link>
+          {administra && (
+            <>
+              <Link href="/administrador/obra" className={boton("secundario")}>
+                Puesta en marcha
+              </Link>
+              <Link href="/administrador/contratista" className={boton("secundario")}>
+                Agregar contratista
+              </Link>
+            </>
+          )}
         </Encabezado>
 
         {contratos.length === 0 ? (
           <div className="mt-7">
-            <Vacio>Agrega tu primer contratista. Aquí aparece cuánta gente entra y lo que te toca decidir.</Vacio>
+            <Vacio>
+              {administra ? "Agrega tu primer contratista. " : "Todavía no hay contratistas en tu obra. "}
+              Aquí aparece cuánta gente entra y lo que te toca decidir.
+            </Vacio>
           </div>
         ) : (
           <>
@@ -494,8 +536,14 @@ export async function MiLista({ sesion }: { sesion: SesionDeUsuario }) {
               </div>
             </section>
 
-            <Seccion id="te-toca" titulo="Te toca a ti" asuntos={tuyos.filter(hay)} vacio="Nada por decidir hoy." />
-            <Seccion id="esperando" titulo="Esperando a otros" asuntos={ajenos.filter(hay)} vacio="No esperas a nadie." />
+            <Seccion id="te-toca" titulo="Te toca a ti" asuntos={tuyos} vacio="Nada por decidir hoy." />
+            <Seccion id="esperando" titulo="Esperando a otros" asuntos={ajenos} vacio="No esperas a nadie." />
+            {!administra && (
+              <>
+                <ParteDeLaManana quien={sesion.quien} className="mt-6" />
+                <UltimoDelAgente hechos={hechos} className="mt-4" />
+              </>
+            )}
           </>
         )}
       </div>

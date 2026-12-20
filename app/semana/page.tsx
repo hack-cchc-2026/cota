@@ -2,7 +2,7 @@ import { CalendarRange } from "lucide-react";
 import { boton, cx } from "@/app/_ui/estilos";
 import { cuantos, momentoCorto } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
-import { Aviso, Cifras, Encabezado, Vacio, type Cifra } from "@/app/_ui/Pagina";
+import { Aviso, Cifras, Encabezado, type Cifra } from "@/app/_ui/Pagina";
 import { Tarjeta } from "@/app/_ui/Tarjeta";
 import { db } from "@/lib/db";
 import { alcance, puede } from "@/lib/permisos";
@@ -51,7 +51,7 @@ export default async function LaSemana({ searchParams }: PageProps<"/semana">) {
     <Marco sesion={sesion}>
       <Encabezado
         titulo="La semana del agente"
-        estado={`Cada viernes en la tarde el agente le rinde cuentas de lo que hizo en la semana${esContratista ? " con su gente" : ""}: qué revisó, qué cerró y qué no pudo resolver solo. Los números los cuenta la plataforma; el agente solo los redacta.`}
+        estado={`Sale cada viernes en la tarde: qué revisó${esContratista ? " de su gente" : ""}, qué cerró y qué no pudo resolver solo.`}
       >
         {puedePedir &&
           obras.map((obra) => (
@@ -78,9 +78,10 @@ export default async function LaSemana({ searchParams }: PageProps<"/semana">) {
         {resumenes.map(({ obra, resumen }) => {
           if (!resumen) {
             return (
-              <Vacio key={obra.id}>
-                Todavía no hay un resumen de la semana de {obra.nombre}. Sale solo el viernes en la tarde, y también puede pedirlo ahora.
-              </Vacio>
+              <div key={obra.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-borde pb-4">
+                <h2 className="text-16 font-medium">{obra.nombre}</h2>
+                <p className="text-15 text-texto-suave">Todavía sin resumen</p>
+              </div>
             );
           }
           const numeros = NumerosDeLaSemana.parse(resumen.numeros);

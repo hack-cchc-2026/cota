@@ -178,7 +178,7 @@ export function SinPapeles({ gente }: { gente: Persona[] }) {
 }
 
 /** Quienes tienen todo revisado y solo esperan que el administrativo apruebe. */
-export function PorAprobar({ gente }: { gente: Persona[] }) {
+export function PorAprobar({ gente, decide = false }: { gente: Persona[]; decide?: boolean }) {
   return (
     <ul className="border-t border-borde">
       {gente.map((persona) => (
@@ -193,7 +193,7 @@ export function PorAprobar({ gente }: { gente: Persona[] }) {
               { rotulo: "Resultado", valor: persona.veredictoRazon ?? "Sin observaciones." },
               { rotulo: "Papeles revisados", valor: `${persona.documentos.map(({ nombre }) => nombre).join(", ")}.` },
               persona.veredictoEn && { rotulo: "Revisado", valor: `${momentoCorto(persona.veredictoEn)}.` },
-              { rotulo: "Qué falta", valor: "Que el administrativo de obra apruebe el ingreso." },
+              { rotulo: "Qué falta", valor: decide ? "Que apruebes el ingreso, en su legajo." : "Que el administrativo de obra apruebe el ingreso." },
             ]}
           />
         </Ficha>

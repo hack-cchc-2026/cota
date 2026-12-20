@@ -25,6 +25,29 @@ obra y con lo que pasa cada día, y avisa con evidencia.
 | 4:20 | **Examen.** Los 10 casos y cuántos acierta | — | «No le pedimos que nos crean: estos son los 10 casos y este es el puntaje.» |
 | 4:40 | **Límites.** Lo que el agente nunca hace | — | «No aprueba ingresos, no retiene, no opina de despidos. Lee, cruza, avisa y deja el arreglo hecho.» |
 
+## Los tiempos, ventana por ventana
+
+Cinco ventanas abiertas antes de empezar, cada una con su persona: Rodrigo, Luis Soto, el trabajador en
+una ventana angosta o un teléfono, Segundo en la portería (con el micrófono permitido) y Marcela. La
+carpeta que se sube trae tres personas: Marcelo Espinoza, Kevin Monsalve y una más.
+
+| Min | Dura | Ventana | Qué se hace |
+|---|---|---|---|
+| 0:00 | 35 s | — | Apertura, sin pantalla |
+| 0:35 | 20 s | — | El problema en números, sin pantalla |
+| 0:55 | 15 s | Rodrigo | El inicio: cuántos entran hoy y lo que le toca decidir |
+| 1:10 | 40 s | Luis Soto | Arrastra la carpeta, espera la lista y agrega a los tres a su gente |
+| 1:50 | 25 s | Rodrigo | «Cierre de mes» de Pinturas Soto: falta el F30-1 y Hernán Poblete tiene 11 días sin cotizar. La retención viene propuesta, con su estimación y su respaldo |
+| 2:15 | 45 s | Luis Soto | Abre a Marcelo: su contrato no nombra la obra. Completa las fechas, lo envía a firma y copia el enlace |
+| 3:00 | 25 s | Marcelo | Abre el enlace, acepta firmar y firma |
+| 3:25 | 25 s | Marcela | «Ingreso por aprobar», abre el legajo y aprueba |
+| 3:50 | 25 s | Segundo | Pregunta por Marcelo, que pasa, y por Kevin, que no |
+| 4:15 | 45 s | — | Cierre |
+
+Si falta tiempo, lo primero que se quita es el bloque de 1:50. Si la lectura de la carpeta demora o
+falla, se sigue con Mario Rojas, que ya tiene todo cargado: el recorrido de abajo cuenta la misma
+historia sin esperar ninguna lectura.
+
 ## El recorrido de una sola historia
 
 Mario Rojas Catalán llega a Torre B con un contrato de otra obra. Se sigue su caso de principio a fin.

@@ -2,7 +2,7 @@ import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { CONSECUENCIA, esConsecuencia, ORDEN, type Consecuencia } from "@/app/_ui/consecuencia";
 import { boton, cx } from "@/app/_ui/estilos";
-import { conMayuscula, cuantos, haceDias, juntar, momentoCorto, nombreDeRegla, resumirFalta } from "@/app/_ui/formato";
+import { conMayuscula, cuantos, haceDias, juntar, momentoCorto, nombreDeRegla } from "@/app/_ui/formato";
 import { contarPor, type Persona } from "@/app/_ui/Gente";
 import { Pildoras } from "@/app/_ui/Pildoras";
 import { Iniciales, Pildora } from "@/app/_ui/Tarjeta";
@@ -30,14 +30,11 @@ const EN_PAZ: Record<Rol, Consecuencia[]> = {
   portero: [],
 };
 
-/** Una falta por regla: su nombre y lo que falla en una frase. */
-function faltasDe({ hallazgos, trabajador }: Persona) {
+/** Una falta por regla: su nombre a la vista y lo que falla al tocarla. */
+function faltasDe({ hallazgos }: Persona) {
   const porRegla = new Map<string, string[]>();
   for (const { regla, descripcion } of hallazgos) porRegla.set(regla, [...(porRegla.get(regla) ?? []), descripcion]);
-  return [...porRegla].map(([regla, descripciones]) => {
-    const completa = juntar(descripciones);
-    return { regla, completa, corta: resumirFalta(completa, trabajador.nombre) };
-  });
+  return [...porRegla].map(([regla, descripciones]) => ({ regla, completa: juntar(descripciones) }));
 }
 
 /** Desde cuándo está detenido: el veredicto o el primer aviso que se tenga, lo más antiguo. */
@@ -131,9 +128,14 @@ function Fila({ persona, rol }: { persona: Persona; rol: Rol }) {
         {faltas.length > 0 ? (
           <ul className="space-y-2.5">
             {faltas.slice(0, TOPE_DE_FALTAS).map((falta) => (
-              <li key={falta.regla} title={falta.completa}>
-                <span className="block font-medium">{nombreDeRegla(falta.regla)}</span>
-                <span className="line-clamp-2 text-texto-suave">{falta.corta}</span>
+              <li key={falta.regla}>
+                <details className="group/falta">
+                  <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 font-medium hover:text-primario max-md:min-h-11 [&::-webkit-details-marker]:hidden">
+                    {nombreDeRegla(falta.regla)}
+                    <ChevronDown aria-hidden size={16} strokeWidth={1.75} className="shrink-0 text-texto-tenue transition-transform duration-150 group-open/falta:rotate-180" />
+                  </summary>
+                  <p className="mt-1 max-w-[60ch] text-texto-suave">{falta.completa}</p>
+                </details>
               </li>
             ))}
             {faltas.length > TOPE_DE_FALTAS && (
@@ -146,8 +148,8 @@ function Fila({ persona, rol }: { persona: Persona; rol: Rol }) {
           <p className="line-clamp-2 text-texto-suave">{detenido ? persona.veredictoRazon : situacion(persona)}</p>
         )}
         {!esContratista && detenido && (
-          <p className="mt-2 text-13 text-texto-tenue">
-            {aviso ? `Le toca al contratista. El agente le avisó el ${momentoCorto(aviso.creadoEn)}.` : "Le toca corregirlo al contratista."}
+          <p className="mt-0.5 text-13 text-texto-tenue">
+            {aviso ? `Avisado el ${momentoCorto(aviso.creadoEn)}.` : "Le toca al contratista."}
           </p>
         )}
       </div>
