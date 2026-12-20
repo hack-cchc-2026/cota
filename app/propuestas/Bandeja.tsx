@@ -10,6 +10,7 @@ import { TARJETA } from "@/app/_ui/Tarjeta";
 import type { Prisma } from "@/prisma/generated/client";
 import type { RevisionConOrigen } from "@/lib/mes/respaldo";
 import { leerCalculo, pesos, type RevisionDelMonto } from "@/lib/reglas";
+import { aproximado, type EnJuego } from "@/lib/reglas/no-retener";
 import { Aplicar } from "./Aplicar";
 import { decidirSancion } from "./acciones";
 import { Calculo, Respaldo } from "./Respaldo";
@@ -105,6 +106,35 @@ function Decidir({ p, aQuien, volver, revision }: { p: Propuesta; aQuien: string
   );
 }
 
+/** Las tres cifras de una retención y lo que obliga a hacer. El detalle está en /riesgo. */
+function LoQueEstaEnJuego({ cuenta, analisis, aprobada }: { cuenta: EnJuego; analisis: string; aprobada: boolean }) {
+  const filas = [
+    { nombre: "Si no retienes, arriesgas hasta", monto: cuenta.arriesga, color: "text-mal" },
+    { nombre: "Si retienes y pagas, pones de tu bolsillo (si alcanza lo que le debes)", monto: cuenta.sinCubrir, color: "" },
+    { nombre: "Te ahorras hasta", monto: cuenta.ahorra, color: "text-bien" },
+  ];
+  return (
+    <section aria-label="La plata que está en juego" className="border-t border-borde px-5 py-4">
+      <h3 className="text-13 font-medium text-texto-suave">La plata que está en juego (estimación)</h3>
+      <dl className="mt-1">
+        {filas.map(({ nombre, monto, color }) => (
+          <div key={nombre} className="flex justify-between gap-4 border-b border-borde py-2">
+            <dt>{nombre}</dt>
+            <dd className={cx("shrink-0 font-medium tabular-nums", color)}>{aproximado(monto)}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 max-w-[72ch]">
+        <span className="font-medium">{aprobada ? "Ahora hay que pagar." : "Si retienes, tienes que pagar."}</span> Esa plata es para los sueldos y las
+        cotizaciones que debe el contratista: a cada trabajador y a sus instituciones previsionales, con comprobante.
+      </p>
+      <Link href={analisis} className={cx(enlace, "mt-1 inline-flex min-h-9 items-center text-15")}>
+        Ver el cálculo y los juicios parecidos
+      </Link>
+    </section>
+  );
+}
+
 /** Las sanciones para la constructora: la lista a un lado y, al otro, la elegida con todo lo que hace falta para decidirla. */
 export function BandejaDeSanciones({
   propuestas,
@@ -112,6 +142,7 @@ export function BandejaDeSanciones({
   avisos,
   revisiones,
   respaldos,
+  enJuego,
   pedida,
   decide,
   mensaje,
@@ -123,6 +154,8 @@ export function BandejaDeSanciones({
   revisiones: Map<string, RevisionConOrigen>;
   /** Lo que respaldaba a cada una cuando se aprobó. */
   respaldos: Map<string, RespaldoAlAprobar>;
+  /** Cuánto se arriesga y cuánto se ahorra con cada retención. Solo para quien decide. */
+  enJuego: Map<string, EnJuego>;
   pedida: string | null;
   decide: boolean;
   mensaje: string | null;
@@ -229,6 +262,7 @@ export function BandejaDeSanciones({
             ]}
           />
         </div>
+        {analisis && enJuego.has(p.id) && <LoQueEstaEnJuego cuenta={enJuego.get(p.id)!} analisis={analisis} aprobada={p.estado === "aprobada"} />}
         {revision && <Calculo fundamento={p.fundamento} propuesto={propuesto} tope={revision.tope} origen={revision.origen} />}
         {revision && <Respaldo revision={revision} contrato={revision.origen.contrato} analisis={analisis} />}
         {p.estado === "aprobada" && <Calculo fundamento={p.fundamento} propuesto={propuesto} tope={null} aprobado={p.monto} origen={null} />}

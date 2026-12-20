@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { anosIndemnizables, aproximado, estimarRiesgo, type DatosDelRiesgo } from './no-retener'
+import { anosIndemnizables, aproximado, estimarRiesgo, loQueEstaEnJuego, sueldoPromedio, type DatosDelRiesgo } from './no-retener'
 
 const BASE: DatosDelRiesgo = {
   sueldosImpagos: 4_900_000,
@@ -44,4 +44,26 @@ test('las cifras se dicen redondeadas', () => {
     [0, 830_400, 1_000_000, 8_100_000, 42_532_000, 1_234_000_000].map(aproximado),
     ['$0', '$830.000', '$1 millón', '$8,1 millones', '$42,5 millones', '$1.234 millones'],
   )
+})
+
+test('el ahorro es lo que se arriesga menos lo que habría que poner al retener', () => {
+  const ahorros = (d: Partial<DatosDelRiesgo> = {}) => estimarRiesgo({ ...BASE, ...d }).map(({ ahorro }) => ahorro)
+  assert.deepEqual(ahorros(), [0, 8_532_000, 18_982_000, 42_982_000])
+  assert.deepEqual(ahorros({ porPagar: 5_000_000 }), [0, 5_432_000, 15_882_000, 39_882_000])
+})
+
+test('lo que está en juego parte con la mitad de la gente y un juicio con sentencia', () => {
+  const [peor] = estimarRiesgo({ ...BASE, sueldosImpagos: 0, porPagar: null, personas: 4, mesesEnLaObra: 12, mesesHastaElPago: 11 }).slice(-1)
+  assert.deepEqual(loQueEstaEnJuego({ deuda: 3_200_000, trabajadores: 8, sueldoMensual: 750_000 }), {
+    deuda: 3_200_000,
+    arriesga: peor!.monto,
+    ahorra: peor!.monto,
+    sinCubrir: 0,
+  })
+  assert.equal(loQueEstaEnJuego({ deuda: 0, trabajadores: 8, sueldoMensual: 750_000 }), null)
+})
+
+test('el sueldo es el promedio de los conocidos o uno supuesto', () => {
+  assert.deepEqual(sueldoPromedio([600_000, null, 800_000]), { monto: 700_000, supuesto: false })
+  assert.equal(sueldoPromedio([null]).supuesto, true)
 })

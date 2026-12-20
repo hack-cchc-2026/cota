@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { revisarMontos } from "@/lib/mes/respaldo";
 import { alcance, puede } from "@/lib/permisos";
 import { nombreDelMes, pesos } from "@/lib/reglas";
+import { loQueEstaEnJuego, sueldoPromedio, type EnJuego } from "@/lib/reglas/no-retener";
 import { exigirUsuario } from "@/lib/sesion";
 import { BandejaDeSanciones, type RespaldoAlAprobar } from "./Bandeja";
 import { FALLAS, type Falla } from "./fallas";
@@ -58,10 +59,23 @@ export default async function Sanciones({ searchParams }: PageProps<"/propuestas
   ]);
 
   if (rol !== "contratista") {
-    const [revisiones, alAprobar] = await Promise.all([
+    const decide = puede(sesion.quien, "decidir_sancion");
+    const retenciones = propuestas.filter((p) => decide && p.tipo === "retencion" && p.estado !== "rechazada" && p.monto && p.contratoMarcoId);
+    const [revisiones, alAprobar, asignaciones] = await Promise.all([
       revisarMontos(propuestas.filter(({ estado }) => estado === "pendiente"), ver),
       db.bitacora.findMany({ where: { AND: [ver.bitacora, { accion: "aprobar_sancion" }] }, select: { entrada: true } }),
+      // Solo quienes ya entraron a trabajar, igual que en /riesgo, para que las cifras sean las mismas.
+      db.asignacion.findMany({
+        where: { AND: [ver.asignaciones, { ingreso: "aprobado", contratoMarcoId: { in: retenciones.map((p) => p.contratoMarcoId!) } }] },
+        select: { contratoMarcoId: true, sueldo: true },
+      }),
     ]);
+    const enJuego = new Map<string, EnJuego>();
+    for (const { id, monto, contratoMarcoId } of retenciones) {
+      const suyas = asignaciones.filter((a) => a.contratoMarcoId === contratoMarcoId);
+      const cuenta = loQueEstaEnJuego({ deuda: monto!, trabajadores: suyas.length, sueldoMensual: sueldoPromedio(suyas.map(({ sueldo }) => sueldo)).monto });
+      if (cuenta) enJuego.set(id, cuenta);
+    }
     // De lo ya aprobado vale lo que se revisó ese día, no lo que dirían hoy los papeles.
     const respaldos = new Map<string, RespaldoAlAprobar>();
     for (const { entrada } of alAprobar) {
@@ -77,7 +91,8 @@ export default async function Sanciones({ searchParams }: PageProps<"/propuestas
           revisiones={revisiones}
           respaldos={respaldos}
           pedida={typeof sancion === "string" ? sancion : null}
-          decide={puede(sesion.quien, "decidir_sancion")}
+          enJuego={enJuego}
+          decide={decide}
           mensaje={mensaje}
         />
       </Marco>

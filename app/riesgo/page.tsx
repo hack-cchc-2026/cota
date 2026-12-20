@@ -1,11 +1,11 @@
 import { Marco } from "@/app/_ui/Marco";
 import { Encabezado } from "@/app/_ui/Pagina";
 import { db } from "@/lib/db";
-import { revisionDeFuentes } from "@/lib/fuentes";
+import { fuentesDeRetencion, revisionDeFuentes } from "@/lib/fuentes";
 import { alcance } from "@/lib/permisos";
 import { fechaEnChile, mesAnterior, REGLAS_DEL_MES, type ReglaDelMes } from "@/lib/reglas";
 import type { HechosDelMes } from "@/lib/reglas/analisis-de-retencion";
-import { SUPUESTOS } from "@/lib/reglas/no-retener";
+import { SUPUESTOS, sueldoPromedio } from "@/lib/reglas/no-retener";
 import { exigirUsuario } from "@/lib/sesion";
 import { Escenarios, type Contratista } from "./Escenarios";
 
@@ -98,7 +98,7 @@ export default async function Riesgo({ searchParams }: PageProps<"/riesgo">) {
         contratoPideElCertificado: /F30-1/i.test(JSON.stringify(reglas ?? "")),
         aprobada: propuesta.estado === "aprobada",
       };
-      const sueldos = asignaciones.flatMap(({ sueldo }) => (sueldo ? [sueldo] : []));
+      const sueldo = sueldoPromedio(asignaciones.map(({ sueldo }) => sueldo));
       return {
         id,
         nombre: contratista.razonSocial,
@@ -106,8 +106,8 @@ export default async function Riesgo({ searchParams }: PageProps<"/riesgo">) {
         deuda: propuestas.reduce((total, { monto }) => total + (monto ?? 0), 0),
         decidida: propuestas.every(({ estado }) => estado === "aprobada"),
         trabajadores: asignaciones.length,
-        sueldoMensual: sueldos.length > 0 ? Math.round(sueldos.reduce((a, b) => a + b, 0) / sueldos.length) : SUPUESTOS.sueldoMensual,
-        sueldoSupuesto: sueldos.length === 0,
+        sueldoMensual: sueldo.monto,
+        sueldoSupuesto: sueldo.supuesto,
         hechos,
       };
     })
@@ -122,11 +122,11 @@ export default async function Riesgo({ searchParams }: PageProps<"/riesgo">) {
         titulo="Análisis de retención"
         estado={
           conRetencion.length > 0
-            ? "Si se puede retener, por qué y qué arriesga la constructora si no lo hace."
+            ? "Si se puede retener, cuánto se arriesga si no se hace y qué han dicho los tribunales."
             : "Hoy no hay nada que retener. Esto es un ejemplo con datos inventados."
         }
       />
-      <Escenarios revision={revision} contratistas={contratistas} inicial={inicial} esEjemplo={conRetencion.length === 0} />
+      <Escenarios revision={revision} casos={fuentesDeRetencion().casos} contratistas={contratistas} inicial={inicial} esEjemplo={conRetencion.length === 0} />
     </Marco>
   );
 }
