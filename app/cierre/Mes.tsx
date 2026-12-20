@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { cx, enlace } from "@/app/_ui/estilos";
 import { cuantos, momentoCorto, rutConPuntos } from "@/app/_ui/formato";
@@ -6,6 +7,12 @@ import type { CierreDelMes } from "@/lib/mes";
 import { fechaLarga, nombreDelMes, pesos } from "@/lib/reglas";
 import { filasDelCalculo, partesDe, respaldoDe } from "@/app/_ui/retencion";
 import { elPapel, estadoDePago, type EstadoDePago } from "@/app/_ui/estadoDePago";
+
+/**
+ * Lo que queda detenido del estado de pago: `hasta` dice qué lo libera («hasta que llegue el
+ * certificado F30-1») y `fuente`, de dónde sale la cifra («la cláusula cuarta del contrato marco»).
+ */
+export type Detenido = { monto: number; hasta: string; fuente: string };
 
 type Retencion = CierreDelMes["retenciones"][number];
 
@@ -145,11 +152,17 @@ function EstadoDelPago({
   motivos,
   retenciones,
   decidir,
+  detenido,
+  mes,
+  analisis,
 }: {
   estado: EstadoDePago;
   motivos: string[];
   retenciones: Retencion[];
   decidir?: (retencion: Retencion) => ReactNode;
+  detenido?: Detenido | null;
+  mes: string;
+  analisis?: string;
 }) {
   const tono = TONO_DEL_PAGO[estado.tono];
   const [principal, ...otras] = retenciones;
@@ -164,6 +177,15 @@ function EstadoDelPago({
       <h2 id="estado-de-pago" className="mt-2 text-22 font-medium text-balance">
         {estado.titulo}
       </h2>
+      {detenido && (
+        <div className="mt-2">
+          <p className="text-19 text-pretty">
+            Se detienen unos <span className="font-medium tabular-nums">{pesos(detenido.monto)}</span> del estado de pago de {mes}{" "}
+            {detenido.hasta}.
+          </p>
+          <p className="mt-0.5 text-13 text-texto-suave text-pretty">Es una estimación según {detenido.fuente}.</p>
+        </div>
+      )}
 
       <div className={cx("mt-3 grid items-start gap-x-6 gap-y-4", principal && "@2xl:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]")}>
         <div>
@@ -177,6 +199,11 @@ function EstadoDelPago({
             ))}
           </ul>
           {!principal && <p className="mt-3 text-15 text-texto-suave">{estado.retiene}</p>}
+          {analisis && (
+            <Link href={analisis} className={cx(enlace, "mt-3 inline-block text-15")}>
+              Ver el análisis de retención
+            </Link>
+          )}
         </div>
         {principal && <Monto retencion={principal} decidir={decision(principal)} />}
       </div>
@@ -209,7 +236,19 @@ function EstadoDelPago({
  * después los días de cada trabajador, lo que no calza y los papeles. `decidir` recibe cada
  * retención pendiente y devuelve el formulario de quien puede decidirla.
  */
-export function Mes({ cierre, decidir }: { cierre: CierreDelMes; decidir?: (retencion: Retencion) => ReactNode }) {
+export function Mes({
+  cierre,
+  decidir,
+  detenido,
+  analisis,
+}: {
+  cierre: CierreDelMes;
+  decidir?: (retencion: Retencion) => ReactNode;
+  /** Cuánto del estado de pago queda detenido; lo calcula el agente, aquí solo se muestra. */
+  detenido?: Detenido | null;
+  /** El enlace al análisis de retención, solo para quien puede abrirlo. */
+  analisis?: string;
+}) {
   const { personas, observaciones, papeles, retenciones } = cierre;
   const mes = nombreDelMes(cierre.periodo);
   const noCalzan = personas.filter((p) => p.diasCotizados == null || p.diasCotizados < p.diasTrabajados).length;
@@ -244,7 +283,15 @@ export function Mes({ cierre, decidir }: { cierre: CierreDelMes; decidir?: (rete
 
   return (
     <div className="mt-5 grid gap-3">
-      <EstadoDelPago estado={estado} motivos={motivos} retenciones={enOrden} decidir={decidir} />
+      <EstadoDelPago
+        estado={estado}
+        motivos={motivos}
+        retenciones={enOrden}
+        decidir={decidir}
+        detenido={detenido}
+        mes={mes}
+        analisis={analisis}
+      />
 
       <Tarjeta
         id="dias"
