@@ -69,7 +69,9 @@ export default async function CierreDeMes({ searchParams }: PageProps<"/cierre">
             <p className="mt-1">
               {revisiones.get(retencion.propuestaId)?.tope != null
                 ? `De ese monto, ${pesos(revisiones.get(retencion.propuestaId)!.tope!)} tienen respaldo. `
-                : "Ese monto no tiene respaldo suficiente todavía. "}
+                : revisiones.get(retencion.propuestaId)?.limite != null
+                  ? "Es una estimación: la puedes aprobar, pero ningún papel muestra ese monto todavía. "
+                  : "Ese monto no tiene respaldo suficiente todavía. "}
               <Link href={`/propuestas?sancion=${retencion.propuestaId}`} className={cx(boton("principal", "chico"), "mt-2 flex w-fit")}>
                 Ver el respaldo y decidir
               </Link>

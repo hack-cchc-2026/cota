@@ -36,8 +36,7 @@ export default async function CargarCarpeta({ searchParams }: PageProps<"/contra
       <Marco sesion={sesion} lienzo>
         <Encabezado volver={volver} titulo="Carpeta de ejemplo" estado="Lo que hace el agente con una carpeta, sobre archivos inventados." />
         <Aviso className="mt-6">
-          Ejemplo: estas personas y estos archivos son inventados, y lo que cambies aquí no se guarda. Sirve para ver cómo
-          trabaja el agente antes de cargar una carpeta tuya.
+          Lectura simulada, con personas y archivos inventados. Lo que cambies aquí no se guarda.
         </Aviso>
         <Ejemplo />
       </Marco>

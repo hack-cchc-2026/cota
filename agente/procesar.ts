@@ -24,6 +24,7 @@ import {
   HERRAMIENTAS_DEL_PLAZO,
 } from './herramientas'
 import { fichaDeAsistencia } from './lecturas'
+import { cerrarConAnexoFirmado } from './anexo-firmado'
 import { afectados, recibirMarco } from './marco'
 import { cerrarMes, explicarCalculo, pedidosAnteriores, recibirPapeles } from './mes'
 import { atenderAusencia } from './ausencias'
@@ -218,6 +219,9 @@ async function revisarDocumentos(evento: EventoDe<'documentos_recibidos'>): Prom
   if (asignaciones.length !== ids.length) {
     throw new Error('El evento trae trabajadores que no son de este contrato marco.')
   }
+  if (ids.length === 1 && (await cerrarConAnexoFirmado(contexto, ids[0]!, evento.documentos.map((d) => d.documentoId)))) {
+    return { estado: 'terminado', vueltas: 0 }
+  }
 
   return dictaminar(contexto, ids, {
     evento: 'Llegaron documentos de trabajadores',
@@ -398,6 +402,12 @@ async function revisarMes(contexto: Contexto, periodo: string): Promise<Salida> 
   }
   if (contexto.porAvisar.size === 0) return { estado: 'terminado', vueltas: 0 }
 
+  // Al vencer el plazo los papeles ya están leídos y el cruce es aritmética: no queda nada que juzgar.
+  if (evento.tipo === 'plazo_vencido') {
+    await terminarCierreSinModelo(contexto, { mes, plazo: limiteDelMes(periodo), vencido, hallazgos })
+    return { estado: 'terminado', vueltas: 0 }
+  }
+
   const { retencion } = contexto
   let salida: Salida
   try {
@@ -406,10 +416,7 @@ async function revisarMes(contexto: Contexto, periodo: string): Promise<Salida> 
     herramientas: HERRAMIENTAS_DEL_MES,
     sistema: sistema(),
     pedido: JSON.stringify({
-      evento:
-        evento.tipo === 'plazo_vencido'
-          ? 'Venció el plazo para entregar los papeles del mes'
-          : 'Llegaron papeles del cierre de mes',
+      evento: 'Llegaron papeles del cierre de mes',
       mes,
       hoy,
       plazoDelContratista: limiteDelMes(periodo),

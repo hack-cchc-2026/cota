@@ -102,6 +102,10 @@ export function ParaCorregir({
   };
 
   const ficha = elegido ? fichaDe(elegido) : null;
+  const anexoFirmado = documentos.some((d) => {
+    const firmas = d.tipo === "anexo" ? fichaDe(d)?.firmas.filter((f) => f.presente).map((f) => f.quien) : null;
+    return firmas?.includes("empleador") && firmas.includes("trabajador");
+  });
   // Un dato leído que aparece en la cita de un problema es justo el que no calza.
   const citadas = hallazgos.flatMap(({ evidencias }) => evidencias.filter((evidencia) => evidencia.clase === "cita"));
   const noCalza = (texto: string) =>
@@ -144,6 +148,9 @@ export function ParaCorregir({
           </h2>
           {problemas.length === 0 && (
             <>
+              {asignacion.veredicto === "apto" && !enRevision && anexoFirmado && (
+                <p className="mt-2 font-medium">El anexo ya está firmado por los dos.</p>
+              )}
               <p className="mt-1 text-texto-suave">{(detenida ? REVISION_DETENIDA : CONSECUENCIA[consecuencia]).sigue("contratista", false)}</p>
               {detenido && asignacion.veredictoRazon && <p className="mt-2">{asignacion.veredictoRazon}</p>}
               {asignacion.ingreso !== "pendiente" && (
@@ -221,6 +228,9 @@ export function ParaCorregir({
                     <div className="mt-3.5 rounded-fila bg-primario-suave p-4">
                       <p className="text-13 font-medium text-primario">Cómo se corrige</p>
                       <p className="mt-1 font-medium">{problema.solucion}</p>
+                      {hayBorrador && !enviado && !porCompletar && (
+                        <p className="mt-1 text-15 text-texto-suave">Ya te escribí el {que}. Léelo y envíalo a firma.</p>
+                      )}
                       <div className="mt-3 flex flex-wrap gap-2">
                         {hayBorrador && !enviado && !viendoBorrador && (
                           <Link href={`${carpeta}?doc=${problema.borradorId}`} scroll={false} className={boton("principal")}>

@@ -46,7 +46,7 @@ export default async function Bienvenida({ searchParams }: PageProps<"/trabajado
               <p className="mt-3 text-15 text-texto-suave">Aceptado {momentoCorto(cuando)}.</p>
             ) : (
               <div className="mt-4 flex flex-wrap gap-3">
-                <form action={aceptar.bind(null, tipo)}>
+                <form action={aceptar.bind(null, tipo, "bienvenida")}>
                   <BotonDeEnvio className={boton("principal")}>{rotuloDeAceptar}</BotonDeEnvio>
                 </form>
                 {tipo === "firma_electronica" && !enPapel && (

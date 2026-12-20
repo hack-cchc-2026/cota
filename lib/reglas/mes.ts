@@ -1,6 +1,7 @@
 import { estimarMontoEnRiesgo, type Porcentajes } from '../riesgo/calculo'
 import type { Cita, Evidencia, FichaMensual, FilaMensual, Hallazgo } from '../tipos'
 import { siguienteHabil } from './calendario'
+import { esFecha } from './fechas'
 import { formatearRut } from './rut'
 import { contieneFrase, normalizar } from './texto'
 
@@ -392,4 +393,13 @@ function esLaFila(fila: FilaMensual, { nombre, rut }: Persona): boolean {
 function laMayor(filas: Fila[], persona: Trabajado): Fila | null {
   const suyas = filas.filter((f) => !f.ilegibles.includes('dias') && esLaFila(f, persona))
   return suyas.sort((a, b) => (numero(b.dias) ?? -1) - (numero(a.dias) ?? -1))[0] ?? null
+}
+
+/** «21 de diciembre de 2026» como AAAA-MM-DD, o null si no es una fecha que exista. */
+export function fechaEscrita(texto: string): string | null {
+  const [, dia, mes, ano] = /^(\d{1,2}) de ([a-z]+) de (\d{4})$/i.exec(texto.trim()) ?? []
+  const numero = MESES.indexOf((mes ?? '').toLowerCase()) + 1
+  if (!dia || numero === 0) return null
+  const fecha = `${ano}-${String(numero).padStart(2, '0')}-${dia.padStart(2, '0')}`
+  return esFecha(fecha) ? fecha : null
 }
