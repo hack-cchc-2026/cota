@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { resumenDeFiscalizacion } from "@/lib/fiscalizacion";
@@ -145,24 +146,37 @@ export async function EnRiesgo({
     },
   ];
 
+  // Solo está a la vista lo que pide algo; lo que está bien se cuenta y se abre si se quiere ver.
+  const bien = filas.filter(({ punto }) => punto === "bg-bien");
+  const enRiesgo = filas.filter(({ punto }) => punto !== "bg-bien");
+  const fila = (una: Fila) => (
+    <li key={una.clave} className="flex flex-wrap items-start gap-x-3 gap-y-2 border-b border-borde py-3 last:border-b-0">
+      <span aria-hidden className={cx("mt-[0.5em] size-2 shrink-0 rounded-full", una.punto)} />
+      <div className="min-w-0 flex-1 basis-56">
+        <p className="font-medium text-pretty">{una.titulo}</p>
+        <p className="mt-0.5 text-13 text-texto-suave text-pretty">{una.detalle}</p>
+      </div>
+      {una.accion && (
+        <Link href={una.accion.href} className={cx(boton(una.accion.principal ? "principal" : "secundario", "chico"), "ml-5")}>
+          {una.accion.nombre}
+        </Link>
+      )}
+    </li>
+  );
+
   return (
     <Tarjeta id="en-riesgo" titulo="Lo que está en riesgo" className={className}>
-      <ul className="grid gap-x-10 @4xl:grid-cols-2">
-        {filas.map((fila) => (
-          <li key={fila.clave} className="flex flex-wrap items-start gap-x-3 gap-y-2 border-b border-borde py-3 @4xl:[&:nth-last-child(-n+2)]:border-b-0 last:border-b-0">
-            <span aria-hidden className={cx("mt-[0.5em] size-2 shrink-0 rounded-full", fila.punto)} />
-            <div className="min-w-0 flex-1 basis-56">
-              <p className="font-medium text-pretty">{fila.titulo}</p>
-              <p className="mt-0.5 text-13 text-texto-suave text-pretty">{fila.detalle}</p>
-            </div>
-            {fila.accion && (
-              <Link href={fila.accion.href} className={cx(boton(fila.accion.principal ? "principal" : "secundario", "chico"), "ml-5")}>
-                {fila.accion.nombre}
-              </Link>
-            )}
-          </li>
-        ))}
-      </ul>
+      {enRiesgo.length === 0 ? <p className="pb-2 text-texto-suave">Nada está en riesgo hoy.</p> : <ul>{enRiesgo.map(fila)}</ul>}
+      {bien.length > 0 && (
+        <details className="group/bien border-t border-borde">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-15 text-texto-suave hover:text-texto [&::-webkit-details-marker]:hidden">
+            <span aria-hidden className="size-2 shrink-0 rounded-full bg-bien" />
+            <span className="ml-1">{bien.length === 1 ? "1 punto está bien" : `${bien.length} puntos están bien`}</span>
+            <ChevronDown aria-hidden size={16} strokeWidth={1.75} className="transition-transform duration-150 group-open/bien:rotate-180" />
+          </summary>
+          <ul className="border-t border-borde">{bien.map(fila)}</ul>
+        </details>
+      )}
     </Tarjeta>
   );
 }

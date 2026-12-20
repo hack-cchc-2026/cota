@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { cx, enlace } from "@/app/_ui/estilos";
 import { conMayuscula, cuantos, fechaCorta } from "@/app/_ui/formato";
@@ -18,13 +19,14 @@ const CLASE: Record<ClaseDeVencimiento, string> = {
 const cuando = ({ dias }: Vencimiento) =>
   dias < 0 ? `Venció hace ${cuantos(-dias, "día", "días")}` : dias === 0 ? "Vence hoy" : `Vence en ${cuantos(dias, "día", "días")}`;
 
-function Lista({ titulo, filas, punto }: { titulo: string; filas: Vencimiento[]; punto: string }) {
+function Lista({ titulo, filas, punto, plegada = false }: { titulo: string; filas: Vencimiento[]; punto: string; plegada?: boolean }) {
   if (filas.length === 0) return null;
-  return (
-    <section className="mt-7 max-w-3xl">
-      <h2 className="text-16 font-medium">
-        {titulo} ({filas.length})
-      </h2>
+  const encabezado = (
+    <h2 className="text-16 font-medium">
+      {titulo} ({filas.length})
+    </h2>
+  );
+  const lista = (
       <ul className="mt-2 border-t border-borde">
         {filas.map((fila) => (
           <li key={`${fila.clase}-${fila.clave}`} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-borde py-3">
@@ -51,6 +53,19 @@ function Lista({ titulo, filas, punto }: { titulo: string; filas: Vencimiento[];
           </li>
         ))}
       </ul>
+  );
+  return plegada ? (
+    <details className="group mt-7 max-w-3xl">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 border-y border-borde group-open:border-b-0 [&::-webkit-details-marker]:hidden">
+        {encabezado}
+        <ChevronDown aria-hidden size={18} strokeWidth={1.75} className="ml-auto text-texto-tenue transition-transform duration-150 group-open:rotate-180" />
+      </summary>
+      {lista}
+    </details>
+  ) : (
+    <section className="mt-7 max-w-3xl">
+      {encabezado}
+      {lista}
     </section>
   );
 }
@@ -83,7 +98,7 @@ export default async function Vencimientos() {
         <>
           <Lista titulo="Ya vencieron" filas={vencidos} punto="bg-mal" />
           <Lista titulo={`Vencen en los próximos ${DIAS_DE_AVISO} días`} filas={pronto} punto="bg-ojo" />
-          <Lista titulo="Más adelante" filas={despues} punto="bg-borde-fuerte" />
+          <Lista titulo="Más adelante" filas={despues} punto="bg-borde-fuerte" plegada={vencidos.length + pronto.length > 0} />
           <p className="mt-6 max-w-3xl text-13 text-texto-tenue">
             Las fechas salen de lo que el agente leyó en cada documento. Un contrato sin fecha de término no aparece.
           </p>

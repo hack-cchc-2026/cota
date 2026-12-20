@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { CONSECUENCIA, esConsecuencia, ORDEN, type Consecuencia } from "@/app/_ui/consecuencia";
 import { boton, cx } from "@/app/_ui/estilos";
@@ -19,6 +20,15 @@ const MARCA: Partial<Record<Consecuencia, string>> = {
 };
 // Para quien aprueba ingresos, lo que espera su decisión también va marcado.
 const POR_DECIDIR = "before:bg-primario";
+
+// Lo que no espera nada de quien mira va plegado al final, con su cuenta: los que ya entran y, para
+// la constructora, los que el contratista todavía no carga.
+const EN_PAZ: Record<Rol, Consecuencia[]> = {
+  administrador_obra: ["sin_documentos", "en_obra"],
+  administrativo_obra: ["sin_documentos", "en_obra"],
+  contratista: ["en_obra"],
+  portero: [],
+};
 
 /** Una falta por regla: su nombre y lo que falla en una frase. */
 function faltasDe({ hallazgos, trabajador }: Persona) {
@@ -165,6 +175,10 @@ export function Lista({ gente, rol, ver }: { gente: Persona[]; rol: Rol; ver: un
   const visibles = gente
     .filter((persona) => activa === "todos" || persona.consecuencia === activa)
     .sort((a, b) => orden(a) - orden(b) || detenidoDesde(a) - detenidoDesde(b) || 0);
+  // Con un filtro puesto, o si no hay nada más que mostrar, la lista va entera.
+  const enPaz = conGente.filter((consecuencia) => EN_PAZ[rol].includes(consecuencia));
+  const plegadas = activa === "todos" && enPaz.length < conGente.length ? enPaz : [];
+  const aLaVista = visibles.filter(({ consecuencia }) => !plegadas.includes(consecuencia));
 
   return (
     <>
@@ -191,10 +205,28 @@ export function Lista({ gente, rol, ver }: { gente: Persona[]; rol: Rol; ver: un
           <span>Qué falta</span>
         </div>
         <ul>
-          {visibles.map((persona) => (
+          {aLaVista.map((persona) => (
             <Fila key={persona.id} persona={persona} rol={rol} />
           ))}
         </ul>
+        {plegadas.map((consecuencia) => (
+          <details key={consecuencia} className="group/grupo border-t border-borde first:border-t-0">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 py-3 hover:bg-hundido/60 [&::-webkit-details-marker]:hidden">
+              <Pildora consecuencia={consecuencia} />
+              <span className="min-w-0 flex-1 text-15 text-texto-suave">{cuantos(cuenta(consecuencia), "trabajador", "trabajadores")}</span>
+              <span className="text-15 text-texto-suave group-open/grupo:hidden">Ver</span>
+              <span className="hidden text-15 text-texto-suave group-open/grupo:inline">Ocultar</span>
+              <ChevronDown aria-hidden size={18} strokeWidth={1.75} className="shrink-0 text-texto-tenue transition-transform duration-150 group-open/grupo:rotate-180" />
+            </summary>
+            <ul className="border-t border-borde">
+              {visibles
+                .filter((persona) => persona.consecuencia === consecuencia)
+                .map((persona) => (
+                  <Fila key={persona.id} persona={persona} rol={rol} />
+                ))}
+            </ul>
+          </details>
+        ))}
       </section>
     </>
   );

@@ -54,6 +54,7 @@ export async function cargarGente(ver: Alcance) {
         creadoEn: true,
         leidoEn: true,
         paraEmpresaId: true,
+        obraId: true,
         asignacionId: true,
         asignacion: { select: { trabajador: { select: { nombre: true } } } },
       },
@@ -115,7 +116,7 @@ export function Contratos({
           const suya = gente.filter(({ contratoMarcoId }) => contratoMarcoId === contrato.id);
           const cuenta = contarPor(suya);
           const sinEntrar = cuenta("no_entra") + cuenta("falta");
-          const enviados = avisos.filter(({ paraEmpresaId }) => paraEmpresaId === contrato.contratistaId).length;
+          const enviados = avisos.filter(({ paraEmpresaId, obraId }) => paraEmpresaId === contrato.contratistaId && obraId === contrato.obraId).length;
           const confirmadas = contrato.reglasConfirmadasPorMandanteEn && contrato.reglasConfirmadasPorContratistaEn;
           const leyendo = contrato.documentos[0] && !contrato.documentos[0].leidoEn;
           return (
@@ -154,7 +155,9 @@ export function Contratos({
               </p>
               </div>
               <p role="cell">
-                {leyendo ? (
+                {contrato.documentos.length === 0 ? (
+                  <Estado punto="bg-ojo">Falta el contrato marco</Estado>
+                ) : leyendo ? (
                   <Estado punto="border-[1.5px] border-texto-tenue border-r-transparent" className="text-texto-suave">
                     El agente lo está leyendo
                   </Estado>

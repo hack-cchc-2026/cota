@@ -159,7 +159,19 @@ export function alertasDe(gente: Persona[], contratos: Contrato[], dia: EstadoDe
     }
   }
 
-  for (const contrato of contratos.filter(({ documentos }) => documentos.length === 0)) {
+  const sinMarco = contratos.filter(({ documentos }) => documentos.length === 0);
+  if (sinMarco.length > 1 && !esContratista) {
+    const cuales = sinMarco.map(({ contratista, obra }) => `${contratista.razonSocial} en ${obra.nombre}`);
+    alertas.push({
+      clave: "marcos",
+      punto: "bg-ojo",
+      titulo: `Faltan ${sinMarco.length} contratos marco.`,
+      detalle: `${enumerar(cuales, cuales.length)}. Sin ellos, el agente no tiene reglas contra las que revisar a los trabajadores.`,
+      accion: rol === "administrador_obra" ? { nombre: "Subir contratos", href: "/administrador/obra", principal: sanciones === 0 } : undefined,
+    });
+    return alertas;
+  }
+  for (const contrato of sinMarco) {
     alertas.push({
       clave: `marco-${contrato.id}`,
       punto: "bg-ojo",

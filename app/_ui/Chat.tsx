@@ -8,6 +8,7 @@ import { enviarMensaje, marcarCumplida, subirCarpetaAlChat } from "@/app/chat/ac
 import type { ChatDeLaObra, ClaseDeMensaje, MensajeDelChat } from "@/lib/chat";
 import type { Color } from "@/lib/semaforo";
 import { Dictar } from "./Dictar";
+import { CHAT } from "./chat-y-menu";
 import { boton, cx, enlace } from "./estilos";
 import { TextoConFormato } from "./TextoConFormato";
 import { momentoCorto } from "./formato";
@@ -47,15 +48,27 @@ const PREGUNTAS = [
 ];
 
 /**
- * El chat de la obra, siempre a la vista: una conversación por contratista y obra, donde escriben
+ * El chat de la obra, a un clic en toda pantalla: una conversación por contratista y obra, donde escriben
  * la constructora y ese contratista, y donde quedan los avisos del agente. «Todas» las junta para
- * leer. En pantalla ancha va fijo a la derecha; en teléfono se abre con un botón. Cuando llega
- * algo y nadie lo está mirando, la pestaña dice cuántos hay.
+ * leer. Se abre desde el menú (en el teléfono, desde la barra de arriba): en pantalla ancha queda fijo a la derecha hasta que se cierra, y cada
+ * quien lo encuentra como lo dejó. Cuando llega algo y nadie lo está mirando, el botón y la pestaña
+ * dicen cuántos hay.
  */
-export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esContratista: boolean }) {
+export function Chat({
+  inicial,
+  esContratista,
+  fijoAlEntrar,
+}: {
+  inicial: ChatDeLaObra;
+  esContratista: boolean;
+  /** Si en pantalla ancha se dejó abierto la última vez. */
+  fijoAlEntrar: boolean;
+}) {
   const ruta = usePathname();
   const [{ conversaciones, mensajes, agenteEncendido }, setChat] = useState(inicial);
+  // Dos estados: en pantalla ancha el panel queda fijo al lado; en las demás se abre encima.
   const [abierto, setAbierto] = useState(false);
+  const [fijo, setFijo] = useState(fijoAlEntrar);
   const [elegida, setElegida] = useState(TODAS);
   const [sinVer, setSinVer] = useState<string[]>([]);
   const [colores, setColores] = useState<Record<string, Color>>({});
@@ -100,10 +113,19 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
     })
     .sort((a, b) => (a.color ? RIESGO[a.color] : 3) - (b.color ? RIESGO[b.color] : 3) || a.nombre.localeCompare(b.nombre, "es"));
 
-  const ahora = useRef({ abierto, elegida: actual, porId });
+  const ahora = useRef({ abierto, fijo, elegida: actual, porId });
   useEffect(() => {
-    ahora.current = { abierto, elegida: actual, porId };
+    ahora.current = { abierto, fijo, elegida: actual, porId };
   });
+  const panelALaVista = () => !document.hidden && (window.matchMedia(ANCHO).matches ? ahora.current.fijo : ahora.current.abierto);
+
+  function mostrar(si: boolean) {
+    if (window.matchMedia(ANCHO).matches) {
+      setFijo(si);
+      document.cookie = `chat=${si ? "abierto" : "cerrado"}; path=/; max-age=31536000; samesite=lax`;
+    } else setAbierto(si);
+    if (si) marcarVistos(actual);
+  }
 
   // En la página de un contrato marco el chat se abre en la conversación de ese contratista.
   useEffect(() => {
@@ -118,9 +140,9 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
 
   /** Pone el chat al día y cuenta como nuevo lo que llegó sin que nadie lo estuviera mirando. */
   function ponerAlDia(recibido: ChatDeLaObra) {
-    const panelALaVista = !document.hidden && (window.matchMedia(ANCHO).matches || ahora.current.abierto);
+    const seVe = panelALaVista();
     const enPantalla = (m: MensajeDelChat) =>
-      m.esMio || (panelALaVista && (ahora.current.elegida === TODAS || m.contratoMarcoId === ahora.current.elegida));
+      m.esMio || (seVe && (ahora.current.elegida === TODAS || m.contratoMarcoId === ahora.current.elegida));
     const llegaron = recibido.mensajes.filter((m) => !conocidos.current.has(m.id));
     llegaron.forEach((m) => conocidos.current.add(m.id));
     setChat(recibido);
@@ -138,7 +160,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
       }
     }
     const alVolver = () => {
-      if (!document.hidden && (window.matchMedia(ANCHO).matches || ahora.current.abierto)) marcarVistos(ahora.current.elegida);
+      if (panelALaVista()) marcarVistos(ahora.current.elegida);
     };
     async function pedirColores() {
       try {
@@ -162,8 +184,20 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
     };
   }, []);
 
+  // El botón vive en el menú: pide abrir o cerrar, y desde aquí se le dice cuántos hay sin ver.
+  const alternar = useRef(() => {});
+  useEffect(() => {
+    alternar.current = () => mostrar(!(window.matchMedia(ANCHO).matches ? fijo : abierto));
+  });
+  useEffect(() => {
+    const pedido = () => alternar.current();
+    window.addEventListener(CHAT.alternar, pedido);
+    return () => window.removeEventListener(CHAT.alternar, pedido);
+  }, []);
+
   useEffect(() => {
     const nuevos = sinVer.length;
+    window.dispatchEvent(new CustomEvent(CHAT.nuevos, { detail: nuevos }));
     if (nuevos > 0) {
       if (!titulo.current) titulo.current = document.title;
       document.title = `(${nuevos}) ${nuevos === 1 ? "Mensaje nuevo" : "Mensajes nuevos"} · ${titulo.current}`;
@@ -175,7 +209,7 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
 
   useEffect(() => {
     fin.current?.scrollIntoView({ block: "end" });
-  }, [mensajes.length, abierto, actual]);
+  }, [mensajes.length, abierto, fijo, actual]);
 
   // En el teléfono el teclado tapa la parte de abajo de la pantalla: el panel se ajusta a lo que
   // queda a la vista, para que el campo de escribir quede siempre sobre el teclado.
@@ -286,8 +320,9 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
         ref={panel}
         aria-label="Chat de la obra"
         className={cx(
-          "fixed inset-y-0 right-0 z-30 w-full print:hidden! md:w-(--ancho-chat) md:max-w-[90vw] xl:sticky xl:top-0 xl:z-auto xl:flex xl:h-dvh xl:max-w-[50vw] xl:shrink-0 xl:py-2 xl:pr-2",
+          "fixed inset-y-0 right-0 z-30 w-full print:hidden! md:w-(--ancho-chat) md:max-w-[90vw] xl:sticky xl:top-0 xl:z-auto xl:h-dvh xl:max-w-[50vw] xl:shrink-0 xl:py-2 xl:pr-2",
           abierto ? "flex" : "hidden",
+          fijo ? "xl:flex" : "xl:hidden",
         )}
         style={{ "--ancho-chat": `${ancho}px` } as React.CSSProperties}
       >
@@ -343,9 +378,10 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
               </div>
               <button
                 type="button"
-                onClick={() => setAbierto(false)}
+                onClick={() => mostrar(false)}
                 aria-label="Cerrar el chat"
-                className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-texto-suave hover:bg-hundido xl:hidden"
+                title="Cerrar el chat"
+                className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-texto-suave hover:bg-hundido xl:size-9"
               >
                 <X size={20} strokeWidth={1.75} aria-hidden />
               </button>
@@ -682,27 +718,23 @@ export function Chat({ inicial, esContratista }: { inicial: ChatDeLaObra; esCont
         </div>
       </aside>
 
+      {/* Solo en el teléfono, en la barra de arriba. En lo demás se abre desde el menú: flotando tapaba acciones. */}
       {!abierto && (
         <button
           type="button"
-          onClick={() => {
-            setAbierto(true);
-            marcarVistos(actual);
-          }}
+          onClick={() => mostrar(true)}
           className={cx(
-            boton("principal"),
-            // En el teléfono va en la barra de arriba: abajo tapaba el final de la página y las barras de acción.
-            // Ahí va en suave, para no competir con la acción principal de cada pantalla.
-            "max-md:bg-primario-suave max-md:text-primario max-md:hover:bg-primario-suave",
-            "fixed right-4 bottom-4 z-20 shadow-flota max-md:top-1.5 max-md:right-3 max-md:bottom-auto max-md:shadow-none print:hidden xl:hidden",
+            // Va en suave, para no competir con la acción principal de cada pantalla.
+            boton("secundario"),
+            "fixed top-1.5 right-3 z-20 border-transparent! bg-primario-suave text-primario! hover:bg-primario-suave md:hidden print:hidden",
           )}
         >
           <MessageSquare size={18} strokeWidth={1.75} aria-hidden />
           <span>
-            Chat<span className="max-md:sr-only"> de la obra</span>
+            Chat<span className="sr-only"> de la obra</span>
           </span>
           {sinVer.length > 0 && (
-            <span className="rounded-full bg-sobre-primario px-1.5 text-13 text-primario tabular-nums max-md:bg-primario max-md:text-sobre-primario">{sinVer.length}</span>
+            <span className="rounded-full bg-primario px-1.5 text-13 text-sobre-primario tabular-nums">{sinVer.length}</span>
           )}
         </button>
       )}

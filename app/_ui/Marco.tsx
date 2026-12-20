@@ -12,52 +12,46 @@ import { NOMBRE_DE_ROL } from "./formato";
 import { Marca } from "./Marca";
 import { Menu, type Destino } from "./Menu";
 
-// Solo las pantallas que existen. Una sección nueva se agrega aquí cuando ya tiene su página.
+// Solo las pantallas que existen. Una sección nueva se agrega aquí cuando ya tiene su página, en
+// el grupo que le toca: arriba, sin título, lo de todos los días.
+const DE_LA_CONSTRUCTORA: Destino[] = [
+  { href: "/obras", nombre: "Todas las obras", icono: "obras" },
+  { href: "/casos", nombre: "Casos", icono: "casos" },
+  { href: "/propuestas", nombre: "Sanciones", icono: "sancion" },
+  { href: "/alertas", nombre: "Alertas", icono: "alerta" },
+  { href: "/trabajadores", nombre: "Trabajadores", icono: "gente", tambien: ["/legajo", "/expediente"], grupo: "Gente" },
+  { href: "/asistencia", nombre: "Asistencia", icono: "dia", tambien: ["/puerta"], grupo: "Gente" },
+  { href: "/porteria", nombre: "Portería", icono: "porteria", grupo: "Gente" },
+  { href: "/cierre", nombre: "Cierre de mes", icono: "mes", grupo: "Mes" },
+  { href: "/reporte", nombre: "Reporte del mes", icono: "contrato", grupo: "Mes" },
+  { href: "/fiscalizacion", nombre: "Fiscalización", icono: "fiscalizacion", grupo: "Mes" },
+  { href: "/agente", nombre: "Agente", icono: "agente", tambien: ["/criterios"], grupo: "Lo que hace el agente" },
+  { href: "/semana", nombre: "La semana del agente", icono: "semana", grupo: "Lo que hace el agente" },
+];
+
 const DESTINOS: Record<Rol, Destino[]> = {
   administrador_obra: [
     { href: "/administrador", nombre: "Inicio", icono: "inicio" },
-    { href: "/obras", nombre: "Todas las obras", icono: "obras" },
-    { href: "/casos", nombre: "Casos", icono: "casos" },
-    { href: "/trabajadores", nombre: "Trabajadores", icono: "gente", tambien: ["/legajo", "/expediente"] },
-    { href: "/cierre", nombre: "Cierre de mes", icono: "mes" },
-    { href: "/propuestas", nombre: "Sanciones", icono: "sancion" },
-    { href: "/asistencia", nombre: "Asistencia", icono: "dia" },
-    { href: "/porteria", nombre: "Portería", icono: "porteria" },
-    { href: "/fiscalizacion", nombre: "Fiscalización", icono: "fiscalizacion" },
-    { href: "/reporte", nombre: "Reporte del mes", icono: "contrato" },
-    { href: "/alertas", nombre: "Alertas", icono: "alerta" },
-    { href: "/agente", nombre: "Agente", icono: "agente", tambien: ["/criterios"], accesorio: true },
-    { href: "/semana", nombre: "La semana del agente", icono: "semana", accesorio: true },
+    ...DE_LA_CONSTRUCTORA,
   ],
   administrativo_obra: [
     { href: "/administrativo", nombre: "Inicio", icono: "inicio" },
-    { href: "/obras", nombre: "Todas las obras", icono: "obras" },
-    { href: "/casos", nombre: "Casos", icono: "casos" },
-    { href: "/trabajadores", nombre: "Trabajadores", icono: "gente", tambien: ["/legajo", "/expediente"] },
-    { href: "/cierre", nombre: "Cierre de mes", icono: "mes" },
-    { href: "/propuestas", nombre: "Sanciones", icono: "sancion" },
-    { href: "/asistencia", nombre: "Asistencia", icono: "dia" },
-    { href: "/porteria", nombre: "Portería", icono: "porteria" },
-    { href: "/fiscalizacion", nombre: "Fiscalización", icono: "fiscalizacion" },
-    { href: "/reporte", nombre: "Reporte del mes", icono: "contrato" },
-    { href: "/alertas", nombre: "Alertas", icono: "alerta" },
-    { href: "/agente", nombre: "Agente", icono: "agente", tambien: ["/criterios"], accesorio: true },
-    { href: "/semana", nombre: "La semana del agente", icono: "semana", accesorio: true },
+    ...DE_LA_CONSTRUCTORA,
   ],
   contratista: [
     { href: "/contratista", nombre: "Inicio", icono: "inicio" },
     { href: "/obras", nombre: "Mi semáforo", icono: "obras" },
     { href: "/casos", nombre: "Casos", icono: "casos" },
-    { href: "/trabajadores", nombre: "Mi gente", icono: "gente", tambien: ["/legajo"] },
-    { href: "/contratista/ficha", nombre: "Ficha del día", icono: "dia" },
-    { href: "/contratista/ausencias", nombre: "Permisos y faltas", icono: "ausencia" },
-    { href: "/contratista/cierre", nombre: "Cierre de mes", icono: "mes" },
-    { href: "/propuestas", nombre: "Sanciones", icono: "sancion" },
-    { href: "/contratista/contratos", nombre: "Mis contratos", icono: "contrato", tambien: ["/contrato-marco"] },
-    { href: "/contratista/cargar", nombre: "Cargar trabajador", icono: "cargar", tambien: ["/contratista/carpeta"] },
     { href: "/alertas", nombre: "Avisos", icono: "alerta" },
-    { href: "/contratista/metas", nombre: "Metas", icono: "meta", accesorio: true },
-    { href: "/semana", nombre: "La semana del agente", icono: "semana", accesorio: true },
+    { href: "/trabajadores", nombre: "Mi gente", icono: "gente", tambien: ["/legajo"], grupo: "Gente" },
+    { href: "/contratista/cargar", nombre: "Cargar trabajador", icono: "cargar", tambien: ["/contratista/carpeta"], grupo: "Gente" },
+    { href: "/contratista/ficha", nombre: "Ficha del día", icono: "dia", grupo: "Gente" },
+    { href: "/contratista/ausencias", nombre: "Permisos y faltas", icono: "ausencia", grupo: "Gente" },
+    { href: "/contratista/metas", nombre: "Metas", icono: "meta", grupo: "Gente" },
+    { href: "/contratista/cierre", nombre: "Cierre de mes", icono: "mes", grupo: "Mes y contrato" },
+    { href: "/propuestas", nombre: "Sanciones", icono: "sancion", grupo: "Mes y contrato" },
+    { href: "/contratista/contratos", nombre: "Mis contratos", icono: "contrato", tambien: ["/contrato-marco"], grupo: "Mes y contrato" },
+    { href: "/semana", nombre: "La semana del agente", icono: "semana", grupo: "Lo que hace el agente" },
   ],
   portero: [{ href: "/porteria", nombre: "Portería", icono: "porteria" }],
 };
@@ -102,6 +96,7 @@ export async function Marco({
     conChat ? chatDe(sesion.quien) : null,
   ]);
   const plegado = almacen.get("menu")?.value === "plegado";
+  const chatAbierto = almacen.get("chat")?.value === "abierto";
   const destinos = DESTINOS[rol].map((destino) =>
     destino.href === "/alertas" && porLeer > 0 ? { ...destino, nombre: `${destino.nombre} (${porLeer})` } : destino,
   );
@@ -120,6 +115,7 @@ export async function Marco({
         rol={NOMBRE_DE_ROL[rol]}
         empresa={"empresa" in sesion ? sesion.empresa : ""}
         plegadoAlEntrar={plegado}
+        conChat={conChat}
         salir={salir}
       />
       <div className="min-w-0 flex-1 md:py-2 md:pr-2">
@@ -131,14 +127,12 @@ export async function Marco({
             lienzo
               ? "px-4 py-6 md:px-5 md:py-6"
               : "bg-superficie px-5 py-7 md:rounded-grande md:border md:border-borde md:px-10 md:py-9",
-            // El botón del chat flota abajo en pantallas medianas: se le deja su espacio al final.
-            conChat && "md:max-xl:pb-20",
           )}
         >
           {children}
         </main>
       </div>
-      {chat && <Chat inicial={chat} esContratista={rol === "contratista"} />}
+      {chat && <Chat inicial={chat} esContratista={rol === "contratista"} fijoAlEntrar={chatAbierto} />}
     </div>
   );
 }

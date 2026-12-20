@@ -396,7 +396,7 @@ export function UltimoDelAgente({ hechos, className }: { hechos: Hecho[]; classN
         </div>
         {suyos.length === 0 ? (
           <p className="mt-1.5 max-w-[72ch] text-15 text-texto-suave">
-            Todavía no revisa nada en esta obra. Nadie tiene que pedírselo: empieza solo cuando llega un documento.
+            Aquí aparece cada cosa que hace. Nadie tiene que pedírselo: empieza solo cuando llega un documento.
           </p>
         ) : (
           <ul className="mt-2 space-y-1.5">

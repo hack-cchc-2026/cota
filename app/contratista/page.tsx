@@ -1,4 +1,4 @@
-import { Building2, CalendarCheck, ListChecks, Mail, ReceiptText, TriangleAlert, UserCheck, Users } from "lucide-react";
+import { Building2, ListChecks, Mail, Users } from "lucide-react";
 import Link from "next/link";
 import { BarraConLeyenda } from "@/app/_ui/Barra";
 import { CONSECUENCIA, ORDEN, type Consecuencia } from "@/app/_ui/consecuencia";
@@ -11,7 +11,8 @@ import { CuentaDeCasos } from "@/app/_ui/CuentaDeCasos";
 import { Marco } from "@/app/_ui/Marco";
 import { Encabezado, enumerar, Vacio } from "@/app/_ui/Pagina";
 import { alertasDe } from "@/app/_ui/Tablero";
-import { Indicador, Iniciales, Pildora, Tarjeta } from "@/app/_ui/Tarjeta";
+import { Plegable } from "@/app/_ui/Plegable";
+import { Indicador, Indicadores, Iniciales, Pildora, Tarjeta } from "@/app/_ui/Tarjeta";
 import { Estado } from "@/app/_ui/Veredicto";
 import { db } from "@/lib/db";
 import { estadoDelDiaPorContrato } from "@/lib/dia";
@@ -140,50 +141,26 @@ export default async function InicioDeContratista() {
 
       <CuentaDeCasos quien={sesion.quien} className="mt-6" />
 
-      <div className="mt-4 grid gap-4 @lg:grid-cols-2 @6xl:grid-cols-4">
-        <Indicador rotulo="Pueden entrar hoy" icono={UserCheck} valor={String(cuenta("en_obra"))} sufijo={`de ${cuantos(gente.length, "trabajador", "trabajadores")}`}>
+      <Indicadores className="mt-4">
+        <Indicador rotulo="Pueden entrar hoy" valor={String(cuenta("en_obra"))} sufijo={`de ${cuantos(gente.length, "trabajador", "trabajadores")}`}>
           <BarraConLeyenda cuenta={cuenta} />
         </Indicador>
-        <Indicador rotulo="Con algo por corregir" icono={TriangleAlert} valor={String(porCorregir)} sufijo={porCorregir === 1 ? "trabajador" : "trabajadores"}>
-          {porCorregir === 0 ? "Nadie tiene pendientes." : `${conMayuscula(enumerar(desglose))}.`}
-        </Indicador>
+        <Indicador rotulo="Con algo por corregir" valor={String(porCorregir)} sufijo={porCorregir === 1 ? "trabajador" : "trabajadores"} href="/trabajadores" />
         <Indicador
           rotulo="Ficha de hoy"
-          icono={CalendarCheck}
           valor={esperadas.length === 0 ? "No hace falta" : fichaLista ? "Cerrada" : "Sin cerrar"}
+          href="/contratista/ficha"
         >
-          {esperadas.length === 0 ? (
-            dia.some(({ seTrabaja }) => seTrabaja) ? (
-              "Hoy nadie tiene el ingreso aprobado."
-            ) : (
-              "Según el contrato marco, la obra no abre hoy."
-            )
-          ) : fichaLista ? (
-            <Link href="/contratista/ficha" className={enlace}>
-              Ver el cruce con la asistencia
-            </Link>
-          ) : (
-            <>
-              Se cierra antes de las 10:00.{" "}
-              <Link href="/contratista/ficha" className={enlace}>
-                Marcar quién vino
-              </Link>
-            </>
-          )}
+          {esperadas.length === 0
+            ? dia.some(({ seTrabaja }) => seTrabaja)
+              ? "Hoy nadie tiene el ingreso aprobado."
+              : "Según el contrato marco, la obra no abre hoy."
+            : !fichaLista && "Se cierra antes de las 10:00."}
         </Indicador>
-        <Indicador rotulo="Retención aprobada" icono={ReceiptText} valor={pesos(retenido)}>
-          {retenciones.length === 0 ? (
-            "No tienes retenciones del estado de pago."
-          ) : (
-            <>
-              {cuantos(retenciones.length, "retención", "retenciones")} del estado de pago.{" "}
-              <Link href="/propuestas" className={enlace}>
-                Ver el fundamento
-              </Link>
-            </>
-          )}
+        <Indicador rotulo="Retención aprobada" valor={pesos(retenido)} href="/propuestas">
+          {retenciones.length > 0 && `${cuantos(retenciones.length, "retención", "retenciones")} del estado de pago.`}
         </Indicador>
-      </div>
+      </Indicadores>
 
       <div className="mt-4 grid items-start gap-4 @5xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 gap-4">
@@ -213,16 +190,11 @@ export default async function InicioDeContratista() {
             )}
           </Tarjeta>
 
-          <Tarjeta
-            id="gente"
+          <Plegable
             titulo="Mi gente"
             icono={Users}
             cuenta={gente.length}
-            accion={
-              <Link href="/trabajadores" className={cx(enlace, "text-15")}>
-                Ver todos
-              </Link>
-            }
+            resumen={desglose.length === 0 ? "Nadie tiene pendientes." : `${conMayuscula(enumerar(desglose))}.`}
           >
             <div className={cx("hidden gap-x-4 border-b border-borde pb-2 text-13 text-texto-tenue @xl:grid", GENTE)}>
               <span>Trabajador</span>
@@ -254,12 +226,13 @@ export default async function InicioDeContratista() {
                 </li>
               ))}
             </ul>
-            {gente.length > FILAS_DE_GENTE && (
-              <p className="border-t border-borde py-2.5 text-13 text-texto-suave">
-                Se muestran {FILAS_DE_GENTE} de {gente.length}, primero los que tienen algo por corregir.
-              </p>
-            )}
-          </Tarjeta>
+            <p className="flex min-h-11 flex-wrap items-center gap-x-3 border-t border-borde py-2 text-13 text-texto-suave">
+              {gente.length > FILAS_DE_GENTE && `Se muestran ${FILAS_DE_GENTE} de ${gente.length}, primero los que tienen algo por corregir.`}
+              <Link href="/trabajadores" className={enlace}>
+                Ver todos
+              </Link>
+            </p>
+          </Plegable>
         </div>
 
         <div className="grid min-w-0 gap-4">

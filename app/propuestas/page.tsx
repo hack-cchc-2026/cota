@@ -4,7 +4,7 @@ import { Dialogo } from "@/app/_ui/Dialogo";
 import { areaDeTexto, boton, campo, cx, enlace, rotulo } from "@/app/_ui/estilos";
 import { cuantos, momentoCorto } from "@/app/_ui/formato";
 import { Marco } from "@/app/_ui/Marco";
-import { Aviso, Encabezado } from "@/app/_ui/Pagina";
+import { Aviso, Encabezado, enumerar } from "@/app/_ui/Pagina";
 import { Tarjeta } from "@/app/_ui/Tarjeta";
 import { Estado } from "@/app/_ui/Veredicto";
 import { db } from "@/lib/db";
@@ -69,13 +69,14 @@ export default async function Sanciones({ searchParams }: PageProps<"/propuestas
         evento: { select: { datos: true } },
       },
     }),
-    db.contratoMarco.findMany({ where: ver.contratosMarco, orderBy: { creadoEn: "asc" }, include: { contratista: true } }),
+    db.contratoMarco.findMany({ where: ver.contratosMarco, orderBy: { creadoEn: "asc" }, include: { contratista: true, obra: { select: { nombre: true } } } }),
     db.aviso.findMany({
       where: ver.avisos,
       orderBy: { creadoEn: "desc" },
       select: {
         id: true,
         paraEmpresaId: true,
+        obraId: true,
         asunto: true,
         texto: true,
         creadoEn: true,
@@ -380,40 +381,45 @@ export default async function Sanciones({ searchParams }: PageProps<"/propuestas
             titulo="Por contratista"
             detalle="Lo que acumula cada uno, de menos a más grave. Sirve para decidir; la plataforma no aplica ningún paso sola."
           >
-          <div role="table">
-            {contratos.map((contrato) => {
-              const suyas = propuestas.filter((p) => p.contratoMarcoId === contrato.id && p.estado !== "rechazada");
-              const enviados = avisos.filter(({ paraEmpresaId }) => paraEmpresaId === contrato.contratistaId).length;
-              return (
-                <div
-                  key={contrato.id}
-                  role="row"
-                  className="grid gap-x-6 gap-y-1 border-b border-borde py-3.5 last:border-b-0 @3xl:grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(0,1fr))]"
-                >
-                  <span role="cell" className="font-medium">
+          <ul>
+            {contratos
+              .map((contrato) => {
+                const suyas = propuestas.filter((p) => p.contratoMarcoId === contrato.id && p.estado !== "rechazada");
+                const enviados = avisos.filter(({ paraEmpresaId, obraId }) => paraEmpresaId === contrato.contratistaId && obraId === contrato.obraId).length;
+                // Solo lo que hay; lo que no hay se dice junto, al final.
+                const tiene = [enviados > 0 && cuantos(enviados, "aviso del agente", "avisos del agente")];
+                const noTiene = [enviados === 0 && "avisos"];
+                for (const tipo of SANCIONES) {
+                  const deEste = suyas.filter((p) => p.tipo === tipo);
+                  const varias = TIPO[tipo].varias.toLowerCase();
+                  if (deEste.length === 0) {
+                    noTiene.push(varias);
+                    continue;
+                  }
+                  const porDecidir = deEste.filter((p) => p.estado === "pendiente").length;
+                  const monto = deEste.reduce((suma, p) => suma + (p.estado === "aprobada" ? (p.monto ?? 0) : 0), 0);
+                  tiene.push(
+                    `${cuantos(deEste.length, tipo === "retencion" ? "retención" : TIPO[tipo].nombre.toLowerCase(), varias)}${
+                      monto > 0 ? ` por ${pesos(monto)}` : ""
+                    }${porDecidir > 0 ? ` (${porDecidir === deEste.length ? "por decidir" : `${porDecidir} por decidir`})` : ""}`,
+                  );
+                }
+                return { contrato, tiene: tiene.filter(Boolean) as string[], noTiene: noTiene.filter(Boolean) as string[] };
+              })
+              .toSorted((a, b) => b.tiene.length - a.tiene.length)
+              .map(({ contrato, tiene, noTiene }) => (
+                <li key={contrato.id} className="flex flex-wrap items-baseline gap-x-6 gap-y-0.5 border-b border-borde py-3 last:border-b-0">
+                  <span className="basis-64 font-medium">
                     {contrato.contratista.razonSocial}
+                    <span className="font-normal text-texto-suave">, {contrato.obra.nombre}</span>
                   </span>
-                  <span role="cell" className="text-15 text-texto-suave">
-                    {enviados === 0 ? "Sin avisos" : cuantos(enviados, "aviso del agente", "avisos del agente")}
+                  <span className="min-w-0 flex-1 basis-72 text-15">
+                    {tiene.length > 0 && `${enumerar(tiene, tiene.length)}. `}
+                    {noTiene.length > 0 && <span className="text-texto-tenue">Sin {noTiene.join(", ").replace(/, ([^,]*)$/, " ni $1")}.</span>}
                   </span>
-                  {SANCIONES.map((tipo) => {
-                    const deEste = suyas.filter((p) => p.tipo === tipo);
-                    const porDecidir = deEste.filter((p) => p.estado === "pendiente").length;
-                    const monto = deEste.reduce((suma, p) => suma + (p.estado === "aprobada" ? (p.monto ?? 0) : 0), 0);
-                    return (
-                      <span key={tipo} role="cell" className={cx("text-15", deEste.length === 0 ? "text-texto-tenue" : "text-texto")}>
-                        {deEste.length === 0
-                          ? `Sin ${TIPO[tipo].varias.toLowerCase()}`
-                          : `${cuantos(deEste.length, tipo === "retencion" ? "retención" : TIPO[tipo].nombre.toLowerCase(), TIPO[tipo].varias.toLowerCase())}${
-                              monto > 0 ? `, ${pesos(monto)}` : ""
-                            }${porDecidir > 0 ? `, ${porDecidir === deEste.length ? "por decidir" : `${porDecidir} por decidir`}` : ""}`}
-                      </span>
-                    );
-                  })}
-                </div>
-              );
-            })}
-          </div>
+                </li>
+              ))}
+          </ul>
           </Tarjeta>
         </div>
       )}

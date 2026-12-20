@@ -2,20 +2,21 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import { Tooltip } from "@base-ui/react/tooltip";
-import { Bell, Building2, CalendarCheck, CalendarOff, CalendarRange, DoorOpen, FileText, LoaderCircle, FileCheck2, Flag, FolderOpen, LayoutDashboard, ReceiptText, Scale, LogOut, Menu as IconoMenu, PanelLeftClose, PanelLeftOpen, ScanSearch, UserPlus, Users, X } from "lucide-react";
+import { Bell, Building2, CalendarCheck, CalendarOff, CalendarRange, DoorOpen, FileText, LoaderCircle, FileCheck2, Flag, FolderOpen, LayoutDashboard, ReceiptText, Scale, LogOut, Menu as IconoMenu, MessageSquare, PanelLeftClose, PanelLeftOpen, ScanSearch, UserPlus, Users, X } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { CHAT } from "./chat-y-menu";
 import { cx } from "./estilos";
 import { Marca } from "./Marca";
 
 const ICONOS = { inicio: LayoutDashboard, casos: FolderOpen, gente: Users, dia: CalendarCheck, ausencia: CalendarOff, mes: ReceiptText, sancion: Scale, agente: ScanSearch, cargar: UserPlus, contrato: FileText, alerta: Bell, semana: CalendarRange, meta: Flag, porteria: DoorOpen, obras: Building2, fiscalizacion: FileCheck2 } as const;
 
 /**
- * `tambien`: otras direcciones que cuentan como estar en este destino. `accesorio`: va abajo,
- * separado de lo que sirve al trabajo de todos los días.
+ * `tambien`: otras direcciones que cuentan como estar en este destino. `grupo`: el título bajo el
+ * que va; los que no tienen son los de todos los días y van arriba.
  */
-export type Destino = { href: string; nombre: string; icono: keyof typeof ICONOS; tambien?: string[]; accesorio?: boolean };
+export type Destino = { href: string; nombre: string; icono: keyof typeof ICONOS; tambien?: string[]; grupo?: string };
 
 type Props = {
   destinos: Destino[];
@@ -23,6 +24,8 @@ type Props = {
   rol: string;
   empresa: string;
   plegadoAlEntrar: boolean;
+  /** La portería no tiene chat. */
+  conChat: boolean;
   salir: () => Promise<void>;
 };
 
@@ -43,11 +46,17 @@ function activoEn(destinos: Destino[], ruta: string) {
   return (mejor && largo(mejor) > 0 ? mejor : destinos[0])?.href;
 }
 
-export function Menu({ destinos, nombre, rol, empresa, plegadoAlEntrar, salir }: Props) {
+export function Menu({ destinos, nombre, rol, empresa, plegadoAlEntrar, conChat, salir }: Props) {
   const ruta = usePathname();
   const activo = activoEn(destinos, ruta);
   const [plegado, setPlegado] = useState(plegadoAlEntrar);
   const [cajon, setCajon] = useState(false);
+  const [nuevos, setNuevos] = useState(0);
+  useEffect(() => {
+    const contar = (evento: Event) => setNuevos((evento as CustomEvent<number>).detail);
+    window.addEventListener(CHAT.nuevos, contar);
+    return () => window.removeEventListener(CHAT.nuevos, contar);
+  }, []);
 
   function plegar() {
     const nuevo = !plegado;
@@ -59,7 +68,7 @@ export function Menu({ destinos, nombre, rol, empresa, plegadoAlEntrar, salir }:
     <nav aria-label="Secciones">
       <ul className="space-y-0.5">
         {destinos.map((destino, indice) => {
-          const primeroAccesorio = destino.accesorio && !destinos[indice - 1]?.accesorio && indice > 0;
+          const abreGrupo = indice > 0 && destino.grupo !== destinos[indice - 1]?.grupo;
           const esActivo = destino.href === activo;
           const enlace = (
             <Link
@@ -68,13 +77,11 @@ export function Menu({ destinos, nombre, rol, empresa, plegadoAlEntrar, salir }:
               aria-current={esActivo ? "page" : undefined}
               aria-label={angosto ? destino.nombre : undefined}
               className={cx(
-                "flex h-10 items-center gap-3 rounded-fila text-15 transition-colors duration-150 focus-visible:-outline-offset-2 max-md:h-11",
+                "flex h-9 items-center gap-3 rounded-fila text-15 transition-colors duration-150 focus-visible:-outline-offset-2 max-md:h-11",
                 angosto ? "w-10 justify-center" : "px-3",
                 esActivo
                   ? "bg-primario-suave font-medium text-primario"
-                  : destino.accesorio
-                    ? "text-texto-tenue hover:bg-hundido hover:text-texto"
-                    : "text-texto-suave hover:bg-hundido hover:text-texto",
+                  : "text-texto-suave hover:bg-hundido hover:text-texto",
               )}
             >
               <IconoDeDestino icono={destino.icono} />
@@ -82,7 +89,8 @@ export function Menu({ destinos, nombre, rol, empresa, plegadoAlEntrar, salir }:
             </Link>
           );
           return (
-            <li key={destino.href} className={cx(primeroAccesorio && "mt-3 border-t border-borde pt-3")}>
+            <li key={destino.href} className={cx(abreGrupo && (angosto ? "mt-2 border-t border-borde pt-2" : "pt-4"))}>
+              {abreGrupo && !angosto && <p className="mb-1 px-3 text-13 text-texto-tenue">{destino.grupo}</p>}
               {angosto ? (
                 <Tooltip.Root>
                   <Tooltip.Trigger render={enlace} />
@@ -161,6 +169,24 @@ export function Menu({ destinos, nombre, rol, empresa, plegadoAlEntrar, salir }:
           {lista(plegado)}
         </div>
 
+        {conChat && (
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event(CHAT.alternar))}
+            aria-label={nuevos > 0 ? `Chat de la obra, ${nuevos} sin ver` : "Chat de la obra"}
+            title={plegado ? "Chat de la obra" : undefined}
+            className={cx(
+              "relative mb-3 flex h-10 shrink-0 cursor-pointer items-center gap-3 rounded-fila border border-borde-fuerte bg-superficie text-15 transition-colors duration-150 hover:bg-hundido",
+              plegado ? "w-10 justify-center" : "px-3",
+            )}
+          >
+            <MessageSquare size={20} strokeWidth={TRAZO} aria-hidden className="shrink-0" />
+            {!plegado && "Chat de la obra"}
+            {nuevos > 0 && (
+              <span className={cx("rounded-full bg-primario px-1.5 text-13 text-sobre-primario tabular-nums", plegado ? "absolute -top-1.5 -right-1.5" : "ml-auto")}>{nuevos}</span>
+            )}
+          </button>
+        )}
         <div className={cx("border-t border-borde pt-3", !plegado && "pl-3")}>{cuenta(plegado)}</div>
       </aside>
 

@@ -1,9 +1,10 @@
 import type { LucideIcon } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { CONSECUENCIA, type Consecuencia } from "./consecuencia";
 import { cx } from "./estilos";
 
-const TARJETA = "rounded-bloque border border-borde bg-superficie";
+export const TARJETA = "rounded-bloque border border-borde bg-superficie";
 
 /** Un bloque del tablero: su título con ícono, una acción a la derecha y el contenido. */
 export function Tarjeta({
@@ -48,31 +49,53 @@ export function Tarjeta({
   );
 }
 
-/** Una cifra del día: qué es, cuánto es y, debajo, lo que la explica o lo que se puede hacer. */
+/**
+ * Las cifras del día en una sola tarjeta: la que manda primero, con su barra, y las demás al lado.
+ * Solo cuánto es y, si hace falta, una frase corta: lo que hay que hacer lo dice la lista de abajo.
+ */
+export function Indicadores({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={cx(TARJETA, "@container", className)}>
+      <div className="grid grid-cols-2 gap-x-8 gap-y-4 px-5 py-4 *:first:col-span-2 @md:grid-cols-3 @md:*:first:col-span-3 @4xl:grid-cols-[minmax(0,2.6fr)_repeat(3,minmax(0,1fr))] @4xl:*:first:col-span-1">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Una cifra del día. Con `href`, la cifra entera lleva a su lista. */
 export function Indicador({
   rotulo,
-  icono: Icono,
   valor,
   sufijo,
+  href,
   children,
 }: {
   rotulo: string;
-  icono: LucideIcon;
   valor: string;
   sufijo?: string;
+  href?: string;
   children?: ReactNode;
 }) {
-  return (
-    <div className={cx(TARJETA, "flex min-w-0 flex-col p-5")}>
-      <p className="flex items-center gap-2 text-15 text-texto-suave">
-        <Icono aria-hidden className="size-4 text-texto-tenue" strokeWidth={1.75} />
-        {rotulo}
-      </p>
-      <p className="mt-2 flex flex-wrap items-baseline gap-x-2">
-        <span className="text-28 font-medium tabular-nums">{valor}</span>
+  const cifra = (
+    <>
+      <span className="block text-15 text-texto-suave">{rotulo}</span>
+      <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
+        <span className="text-22 font-medium tabular-nums">{valor}</span>
         {sufijo && <span className="text-15 text-texto-suave">{sufijo}</span>}
-      </p>
-      {children && <div className="mt-auto pt-3 text-13 text-texto-suave">{children}</div>}
+      </span>
+    </>
+  );
+  return (
+    <div className="min-w-0">
+      {href ? (
+        <Link href={href} className="-mx-2 -my-1 block rounded-fila px-2 py-1 hover:bg-hundido">
+          {cifra}
+        </Link>
+      ) : (
+        cifra
+      )}
+      {children && <div className="mt-2 text-13 text-texto-suave">{children}</div>}
     </div>
   );
 }
