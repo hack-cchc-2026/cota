@@ -1,6 +1,6 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cx } from "@/app/_ui/estilos";
 import type { BusquedaDeCasos } from "@/lib/fuentes";
@@ -83,7 +83,7 @@ export function Tribunales({
                 : `Juicios recientes de subcontratación por ${deQueTipo(caso)}, buscados hoy en el Poder Judicial. Falta que el abogado los revise.`}
       </p>
 
-      <ul className="mt-5 grid gap-3 @3xl:grid-cols-2">
+      <ul className="mt-4 border-y border-borde">
         {encontrados.map((c) => (
           <Caso key={`${c.tribunal} ${c.rol}`} caso={c} como="Encontrado por el agente, sin revisar" />
         ))}
@@ -92,8 +92,8 @@ export function Tribunales({
         ))}
       </ul>
 
-      <h3 className="mt-7 text-16 font-medium">Cómo deciden los tribunales si se pagan costas</h3>
-      <p className="mt-1 max-w-[72ch] text-15 text-texto-suave">Son los gastos del juicio y del abogado de la otra parte.</p>
+      <Plegado titulo="Cómo deciden los tribunales si se pagan costas" liviano>
+      <p className="max-w-[72ch] text-15 text-texto-suave">Son los gastos del juicio y del abogado de la otra parte.</p>
       <dl className="mt-3 grid gap-3 @3xl:grid-cols-3">
         {CRITERIOS.map(({ pregunta, respuesta }) => (
           <div key={pregunta} className="rounded-fila bg-hundido px-4 py-3">
@@ -106,6 +106,7 @@ export function Tribunales({
         En los juicios por despido hubo condena en costas en {JUICIOS.condenaEnCostas} de cada 100 sentencias. Cuando la hubo, casi siempre pagó la
         empresa: {Math.round(JUICIOS.costasContraLaEmpresa)} de cada 100 veces, y lo habitual fueron {aproximado(JUICIOS.costasDelDemandado)}.
       </p>
+      </Plegado>
       <Plegado titulo="Ver la ley y de dónde salen los datos" liviano>
         <div className="grid gap-2">
           {normas.map((fuente) => (
@@ -123,20 +124,25 @@ export function Tribunales({
 function Caso({ caso: c, como }: { caso: CasoParecido; como: string }) {
   const { nombre, sello } = COSTAS[c.costas];
   return (
-    <li className="rounded-fila border border-borde px-4 py-3">
-      <span className={cx("inline-flex min-h-6 items-center rounded-full px-2.5 text-13 font-medium", sello)}>{nombre}</span>
-      {c.motivos.length > 0 && <span className="ml-2 text-13 text-texto-suave">{c.motivos.map((m) => MOTIVO[m]).join(". ")}.</span>}
-      <p className="mt-2">
-        <Enlace href={c.enlace}>
-          {c.tribunal}, rol {c.rol}
-        </Enlace>
-      </p>
-      <p className="mt-1 text-15">{c.que}</p>
-      {c.criterio && <blockquote className="mt-2 border-l-2 border-borde-fuerte pl-3 text-15 text-texto-suave">&quot;{c.criterio}&quot;</blockquote>}
-      <p className="mt-2 text-13 text-texto-suave">
-        {c.fecha && `Del ${dia(c.fecha)}. `}
-        {como}.
-      </p>
+    <li className="border-b border-borde last:border-b-0">
+      <details className="group/caso">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-4 rounded-fila py-2 hover:bg-realce [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0 flex-1 font-medium">
+            {c.tribunal}, rol {c.rol}
+          </span>
+          <span className={cx("inline-flex min-h-6 shrink-0 items-center rounded-full px-2.5 text-13 font-medium", sello)}>{nombre}</span>
+          <ChevronDown size={18} strokeWidth={1.75} aria-hidden className="shrink-0 text-texto-tenue transition-transform duration-150 group-open/caso:rotate-180" />
+        </summary>
+        <div className="max-w-[76ch] pb-5">
+          <p>{c.que}</p>
+          {c.motivos.length > 0 && <p className="mt-1 text-15 text-texto-suave">{c.motivos.map((m) => MOTIVO[m]).join(". ")}.</p>}
+          {c.criterio && <blockquote className="mt-2 border-l-2 border-borde-fuerte pl-3 text-15 text-texto-suave">&quot;{c.criterio}&quot;</blockquote>}
+          <p className="mt-2 text-13 text-texto-suave">
+            {c.fecha && `Del ${dia(c.fecha)}. `}
+            {como}. <Enlace href={c.enlace}>Ver la fuente</Enlace>
+          </p>
+        </div>
+      </details>
     </li>
   );
 }
