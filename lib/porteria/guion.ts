@@ -18,6 +18,8 @@ export const claveDeAudio = (texto: string) =>
 // Sergio Valdés no entra porque a su contrato le falta su firma; Pinturas Soto sube el firmado
 // (docs/demo/porteria/), el administrativo aprueba el ingreso y entra.
 const SERGIO = { nombre: "Sergio Valdés Orellana", contratista: "Pinturas Soto" };
+// Mario Rojas no entra porque su contrato es de otra obra; firma el anexo, se aprueba y entra.
+const MARIO = { nombre: "Mario Rojas Catalán", contratista: "Pinturas Soto" };
 const HERNAN = { nombre: "Hernán Poblete Garrido", contratista: "Pinturas Soto" };
 // El agente encuentra que Hernán trabajó sin contrato vigente, la constructora aprueba suspender
 // su ingreso y control se lo dice al portero; después se levanta. El porqué es la primera
@@ -32,6 +34,8 @@ export function frasesDelGuion(): string[] {
   return [
     RECIBIDO,
     ...motivos.map((motivo) => responder.noAutorizado(SERGIO.nombre, SERGIO.contratista, motivo)),
+    ...motivos.map((motivo) => responder.noAutorizado(MARIO.nombre, MARIO.contratista, motivo)),
+    responder.autorizado(MARIO.nombre, MARIO.contratista, "9:02"),
     responder.autorizado(SERGIO.nombre, SERGIO.contratista, "9:02"),
     responder.autorizado(HERNAN.nombre, HERNAN.contratista, "9:02"),
     responder.noEncontrado(),

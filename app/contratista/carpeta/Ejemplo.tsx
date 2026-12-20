@@ -1,13 +1,13 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { boton, cx } from "@/app/_ui/estilos";
 import { Iniciales } from "@/app/_ui/Tarjeta";
 import { Veredicto } from "@/app/_ui/Veredicto";
 import { ARCHIVOS, TRABAJADORES, type ArchivoLeido, type TrabajadorLeido } from "./carpetaDeEjemplo";
-import { BARRA, COLOR, TARJETA } from "./estilo";
+import { BARRA, TARJETA } from "./estilo";
 
 const POR_ARCHIVO = 520;
 const SELECTOR =
@@ -15,6 +15,15 @@ const SELECTOR =
 
 const una = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}` : `${n} ${varios}`);
 const primerNombre = (trabajador: TrabajadorLeido) => trabajador.nombre.split(" ").slice(0, 2).join(" ");
+
+// Primero lo que hay que resolver.
+const GRUPOS = [
+  { veredicto: "no_apto", nombre: "No pueden entrar" },
+  { veredicto: "observado", nombre: "Con observaciones" },
+  { veredicto: "apto", nombre: "Pueden entrar" },
+] as const;
+const FONDO = { apto: "bg-bien-suave", observado: "bg-ojo-suave", no_apto: "bg-mal-suave" } as const;
+const PUNTO = { apto: "bg-bien", observado: "bg-ojo", no_apto: "bg-mal" } as const;
 
 type Etapa = "leyendo" | "listo";
 
@@ -88,24 +97,43 @@ export function Ejemplo() {
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-hundido" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={leidos}>
           <div className="h-full rounded-full bg-primario transition-[width] duration-300 ease-out" style={{ width: `${(leidos / total) * 100}%` }} />
         </div>
-        <ol aria-live="polite" className="mt-4 font-mono text-13">
-          {enCurso && (
-            <li className="flex items-center gap-2.5 border-b border-borde py-2">
-              <span aria-hidden className="size-3 shrink-0 animate-spin rounded-full border-[1.5px] border-primario border-r-transparent" />
-              <span>Leyendo {enCurso.nombre}…</span>
-            </li>
+        <p aria-live="polite" className="mt-3 flex min-h-6 items-center gap-2.5 text-15">
+          {enCurso ? (
+            <>
+              <span aria-hidden className="size-3 shrink-0 animate-spin rounded-full border-[1.5px] border-primario border-r-transparent motion-reduce:animate-none" />
+              <span className="min-w-0 truncate">
+                <span className="font-mono text-13 text-texto-suave">{enCurso.nombre}</span> {enCurso.leido}
+              </span>
+            </>
+          ) : (
+            <span className="text-texto-suave">Ordeno lo que encontré…</span>
           )}
-          {ARCHIVOS.slice(0, leidos)
-            .reverse()
-            .map((archivo) => (
-              <li key={archivo.nombre} className="flex gap-2.5 border-b border-borde py-2 last:border-b-0">
-                <Check aria-hidden size={14} strokeWidth={2.25} className={cx("mt-0.5 shrink-0", archivo.de ? "text-bien" : "text-ojo")} />
-                <span className="min-w-0">
-                  <span className="text-texto-suave">{archivo.nombre}</span> <span className="font-sans text-15 text-texto">{archivo.leido}</span>
+        </p>
+        <ul className="mt-4 border-t border-borde">
+          {TRABAJADORES.map((trabajador) => {
+            const suyos = ARCHIVOS.filter(({ de }) => de === trabajador.id);
+            const van = ARCHIVOS.slice(0, leidos).filter(({ de }) => de === trabajador.id).length;
+            const terminado = van === suyos.length;
+            return (
+              <li
+                key={trabajador.id}
+                className={cx(
+                  "flex min-h-16 items-center gap-3 border-b border-borde py-3 transition-opacity duration-300 last:border-b-0 last:pb-0",
+                  van === 0 && "opacity-45",
+                )}
+              >
+                <Iniciales nombre={trabajador.nombre} />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">{trabajador.nombre}</span>
+                  <span className="block truncate text-13 text-texto-suave">
+                    {terminado ? trabajador.resumen[0] : van === 0 ? "En espera" : `${van} de ${suyos.length} archivos leídos`}
+                  </span>
                 </span>
+                {terminado ? <Veredicto estado={trabajador.veredicto} enRevision={false} className="text-15" /> : null}
               </li>
-            ))}
-        </ol>
+            );
+          })}
+        </ul>
       </section>
     );
   }
@@ -113,26 +141,26 @@ export function Ejemplo() {
   const enLista = TRABAJADORES.filter(({ id, enLista: ya }) => ya || agregados.includes(id));
   const nuevos = TRABAJADORES.filter(({ id, enLista: ya }) => !ya && !agregados.includes(id));
   const sinDueno = archivos.filter(({ de }) => de === null);
-  const con = (veredicto: TrabajadorLeido["veredicto"]) => enLista.filter((uno) => uno.veredicto === veredicto).length;
+  const con = (veredicto: TrabajadorLeido["veredicto"]) => TRABAJADORES.filter((uno) => uno.veredicto === veredicto).length;
 
   const tarjeta = (trabajador: TrabajadorLeido) => {
     const suyos = archivos.filter(({ de }) => de === trabajador.id);
     const esNuevo = !trabajador.enLista && !agregados.includes(trabajador.id);
     return (
-      <article key={trabajador.id} className={cx(TARJETA, BARRA, esNuevo ? "before:bg-borde-fuerte" : COLOR[trabajador.veredicto], "px-5 py-4")}>
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-          <div className="flex min-w-0 items-center gap-3">
+      <li key={trabajador.id} className="border-t border-borde">
+        <details className="group">
+          <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-5 py-3 hover:bg-realce focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
             <Iniciales nombre={trabajador.nombre} />
-            <div className="min-w-0">
-              <h3 className="font-medium text-pretty">{trabajador.nombre}</h3>
-              <p className="text-13 text-texto-suave tabular-nums">{trabajador.rut}</p>
-            </div>
-          </div>
-          <Veredicto estado={trabajador.veredicto} enRevision={revisando.includes(trabajador.id)} className="text-15" />
-        </div>
-        <p className="mt-3 text-15 text-pretty">
-          {trabajador.resumen[0]} <span className="text-texto-suave">{trabajador.resumen[1]}</span>
-        </p>
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">{trabajador.nombre}</span>
+              <span className="block text-15 text-pretty text-texto-suave">{trabajador.resumen[0]}</span>
+            </span>
+            <Veredicto estado={trabajador.veredicto} enRevision={revisando.includes(trabajador.id)} className="text-15 max-sm:hidden" />
+            <ChevronDown aria-hidden size={18} strokeWidth={1.75} className="shrink-0 text-texto-suave transition-transform duration-150 group-open:rotate-180" />
+          </summary>
+          <div className="px-5 pb-4 sm:pl-[4.25rem]">
+        <p className="text-13 text-texto-suave tabular-nums">RUT {trabajador.rut}</p>
+        <p className="mt-1 text-15 text-pretty">{trabajador.resumen[1]}</p>
         {revisando.includes(trabajador.id) && (
           <p className="mt-1 text-13 text-texto-suave">Cambiaste uno de sus archivos: lo vuelvo a revisar con ese cambio.</p>
         )}
@@ -161,6 +189,11 @@ export function Ejemplo() {
           ))}
         </ul>
 
+        {trabajador.ficha && (
+          <Link href={trabajador.ficha} className={cx(boton("principal"), "mt-4")}>
+            Ver su ficha y el anexo
+          </Link>
+        )}
         {esNuevo && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <p className="text-13 text-texto-suave">No estaba en tu lista de trabajadores.</p>
@@ -169,7 +202,9 @@ export function Ejemplo() {
             </button>
           </div>
         )}
-      </article>
+          </div>
+        </details>
+      </li>
     );
   };
 
@@ -181,13 +216,18 @@ export function Ejemplo() {
             <h2 id="entendi" className="text-19 font-medium">
               Esto fue lo que entendí
             </h2>
-            <p className="mt-1 max-w-[72ch] text-16 text-pretty">
-              Leí {una(archivos.length, "archivo", "archivos")}. De tu gente, {una(con("apto"), "persona queda apta", "personas quedan aptas")},{" "}
-              {una(con("observado"), "observada", "observadas")} y {una(con("no_apto"), "no apta", "no aptas")} para ingresar a la obra.
-              {nuevos.length > 0 && ` ${una(nuevos.length, "persona no estaba", "personas no estaban")} en tu lista.`}
-              {sinDueno.length > 0 && ` De ${una(sinDueno.length, "archivo", "archivos")} no supe de quién ${sinDueno.length === 1 ? "es" : "son"}.`}
+            <p className="mt-1 text-15 text-texto-suave">
+              Leí {una(archivos.length, "archivo", "archivos")} de {una(TRABAJADORES.length, "persona", "personas")}.
             </p>
-            <p className="mt-1 text-13 text-texto-suave">Si asigné mal un archivo, cámbialo ahí mismo. El ingreso lo aprueba la constructora.</p>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {GRUPOS.map(({ veredicto, nombre }) => (
+                <li key={veredicto} className={cx("flex items-center gap-2 rounded-full px-3 py-1.5 text-15", FONDO[veredicto])}>
+                  <span aria-hidden className={cx("size-2 rounded-full", PUNTO[veredicto])} />
+                  <span className="font-medium tabular-nums">{con(veredicto)}</span> {nombre.toLowerCase()}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-13 text-texto-suave">Si asigné mal un archivo, cámbialo ahí mismo. El ingreso lo aprueba la constructora.</p>
           </div>
           <Link href="/contratista/carpeta" className={boton("secundario", "chico")}>
             Cargar una carpeta mía
@@ -202,13 +242,25 @@ export function Ejemplo() {
         </p>
       )}
 
-      <div className="mt-4 grid items-start gap-4 @4xl:grid-cols-2">{enLista.map(tarjeta)}</div>
+      {GRUPOS.map(({ veredicto, nombre }) => {
+        const suyos = enLista.filter((uno) => uno.veredicto === veredicto);
+        if (suyos.length === 0) return null;
+        return (
+          <section key={veredicto} aria-labelledby={`grupo-${veredicto}`} className={cx(TARJETA, "mt-4 overflow-hidden")}>
+            <h2 id={`grupo-${veredicto}`} className="flex items-center gap-2.5 px-5 py-3 text-15 font-medium">
+              <span aria-hidden className={cx("size-2 rounded-full", PUNTO[veredicto])} />
+              {nombre} <span className="font-normal text-texto-tenue tabular-nums">{suyos.length}</span>
+            </h2>
+            <ul>{suyos.map(tarjeta)}</ul>
+          </section>
+        );
+      })}
 
       {nuevos.length > 0 && (
         <>
           <h2 className="mt-8 text-16 font-medium">No estaban en tu lista</h2>
           <p className="text-15 text-texto-suave">Encontré sus papeles en la carpeta. Si trabajan contigo en esta obra, agrégalos.</p>
-          <div className="mt-3 grid items-start gap-4 @4xl:grid-cols-2">{nuevos.map(tarjeta)}</div>
+          <ul className={cx(TARJETA, "mt-3 overflow-hidden")}>{nuevos.map(tarjeta)}</ul>
         </>
       )}
 

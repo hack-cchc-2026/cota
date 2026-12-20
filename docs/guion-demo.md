@@ -25,6 +25,25 @@ obra y con lo que pasa cada día, y avisa con evidencia.
 | 4:20 | **Examen.** Los 10 casos y cuántos acierta | — | «No le pedimos que nos crean: estos son los 10 casos y este es el puntaje.» |
 | 4:40 | **Límites.** Lo que el agente nunca hace | — | «No aprueba ingresos, no retiene, no opina de despidos. Lee, cruza, avisa y deja el arreglo hecho.» |
 
+## El recorrido de una sola historia
+
+Mario Rojas Catalán llega a Torre B con un contrato de otra obra. Se sigue su caso de principio a fin.
+Los datos ya están cargados; lo único que se hace en vivo es enviar el anexo, firmarlo y aprobar.
+
+| Paso | Quién y dónde | Qué se ve | Qué se dice |
+|---|---|---|---|
+| 1 | Rodrigo, «Inicio» y «Todas las obras» | Sus contratistas en verde, amarillo o rojo | «Sé con quién tengo un problema antes de leer un papel.» |
+| 2 | Luis Soto, «Cargar trabajador», «Ver un ejemplo» | El agente lee la carpeta y cada persona queda en verde, con observaciones o sin poder entrar. Es una lectura simulada y lo dice | «Sube todo junto. El agente separa de quién es cada papel.» |
+| 3 | Luis Soto, abre a Mario y toca «Ver su ficha y el anexo» | Su contrato es de otra obra y el anexo ya está escrito. «Enviar a firma» | «No solo dice qué falta: trae el arreglo hecho.» |
+| 4 | Mario, en el teléfono, con su enlace personal | Lee el anexo, acepta firmar desde el teléfono y firma. La firma es simulada | «Un documento, dos toques.» |
+| 5 | Luis Soto, la ficha de Mario | «El anexo quedó firmado»: listo para entrar, falta que lo apruebe una persona | «El agente lo volvió a revisar solo.» |
+| 6 | Marcela, la ficha de Mario, «Aprobar ingreso» | Puede entrar | «El agente propone; aprueba una persona.» |
+| 7 | Rodrigo, «Cierre de mes» de noviembre | Falta el F30-1 y Hernán Poblete trabajó 11 días que no se cotizaron. Propone retener, con el monto estimado y su respaldo | «Mario entra, pero el mes no cierra. Antes de pagar, el agente avisa.» |
+| 8 | Segundo, «Portería» | «¿Puede entrar Mario Rojas, de Pinturas Soto?» y la respuesta es que sí | «El mismo que estaba en rojo ahora pasa.» |
+
+El enlace personal de Mario está en su ficha, abajo, y lo ve Luis Soto. Si se quiere mostrar el rojo en la
+portería, se pregunta por él antes del paso 3. La historia se puede hacer una vez por cada carga de datos.
+
 ## Cuatro momentos del chat
 
 El chat es primero donde el agente avisa; además responde cuando le preguntan. Se

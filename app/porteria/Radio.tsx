@@ -440,7 +440,7 @@ export function Radio({
                 <p className="mt-3 font-sans text-[22px] leading-snug font-semibold">{oido ? `«${oido}»` : "Habla ahora…"}</p>
               ) : (
                 <p className="mt-3 font-sans text-[18px] leading-snug">
-                  Mantén apretado y pregunta: «Portería a control, ¿puede entrar Sergio Valdés, de Pinturas Soto?»
+                  Mantén apretado y pregunta: «Portería a control, ¿puede entrar Mario Rojas, de Pinturas Soto?»
                 </p>
               )}
               {oido && estado !== "escuchando" && <p className="mt-2 font-sans text-[15px] opacity-75">Se escuchó: «{oido}»</p>}

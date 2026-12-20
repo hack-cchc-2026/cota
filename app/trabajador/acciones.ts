@@ -85,9 +85,9 @@ async function suAsignacion(trabajadorId: string) {
  * El trabajador acepta una cosa: firmar desde el teléfono o el uso de sus datos. Cada una es
  * una fila aparte, con la versión del texto que leyó.
  */
-export async function aceptar(tipo: TipoConsentimiento) {
+export async function aceptar(tipo: TipoConsentimiento, desde: "bienvenida" | "firmar" = "bienvenida") {
   const { quien } = await exigirTrabajador();
-  await conRechazo("/trabajador/bienvenida", async () => {
+  await conRechazo(desde === "firmar" ? "/trabajador/firmar" : "/trabajador/bienvenida", async () => {
     if (!TIPOS_DE_CONSENTIMIENTO.includes(tipo)) throw new RechazoDeLaCarpeta("no_existe");
     const { trabajadorId } = quien;
     const asignacion = await suAsignacion(trabajadorId);

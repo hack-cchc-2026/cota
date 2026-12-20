@@ -13,6 +13,8 @@ export type TrabajadorLeido = {
   /** Dos líneas: cómo quedó y qué hace falta. */
   resumen: [string, string];
   faltan: string[];
+  /** Su ficha en la plataforma, si la persona de ejemplo también está en la obra de la demo. */
+  ficha?: string;
 };
 
 export type ArchivoLeido = {
@@ -48,17 +50,18 @@ export const TRABAJADORES: TrabajadorLeido[] = [
     rut: "16.873.942-7",
     enLista: true,
     veredicto: "observado",
-    resumen: ["Su contrato está en orden.", "Le faltan dos papeles de ingreso; con eso queda apta."],
+    resumen: ["Le faltan dos papeles de ingreso.", "Su contrato está en orden: con esos papeles queda apta."],
     faltan: ["Entrega de elementos de protección personal", "Entrega del reglamento interno"],
   },
   {
-    id: "jorge",
-    nombre: "Jorge Pino Araya",
-    rut: "17.456.120-6",
+    id: "mario",
+    nombre: "Mario Rojas Catalán",
+    rut: "19.457.632-3",
     enLista: true,
     veredicto: "no_apto",
-    resumen: ["Su contrato no tiene la firma del trabajador.", "Sin el contrato firmado por los dos no puede entrar."],
-    faltan: ["Entrega del reglamento interno"],
+    resumen: ["Su contrato es de otra obra: Condominio Los Aromos.", "Necesita un anexo de traslado a Torre B. Ya lo dejé escrito en su ficha."],
+    faltan: [],
+    ficha: "/legajo/asignacion-09",
   },
   {
     id: "elena",
@@ -67,8 +70,8 @@ export const TRABAJADORES: TrabajadorLeido[] = [
     enLista: true,
     veredicto: "observado",
     resumen: [
-      "Su contrato calza y tiene los papeles de ingreso.",
-      "Su examen de altura física venció el 30 de noviembre y su contrato dice pintura de fachada.",
+      "Su examen de altura física venció el 30 de noviembre.",
+      "Su contrato dice pintura de fachada, así que lo necesita al día. Lo demás está en orden.",
     ],
     faltan: [],
   },
@@ -78,7 +81,7 @@ export const TRABAJADORES: TrabajadorLeido[] = [
     rut: "19.045.812-1",
     enLista: false,
     veredicto: "observado",
-    resumen: ["Encontré su contrato y un papel de ingreso, pero no estaba en tu lista.", "Le faltan dos papeles de ingreso."],
+    resumen: ["Le faltan dos papeles de ingreso.", "Encontré su contrato y un papel de ingreso, pero no estaba en tu lista."],
     faltan: ["Entrega de elementos de protección personal", "Entrega del reglamento interno"],
   },
 ];
@@ -93,12 +96,13 @@ export const ARCHIVOS: ArchivoLeido[] = [
   {
     nombre: "scan_0051.pdf",
     papel: "Contrato de trabajo",
-    leido: "es el contrato de Jorge Pino; no veo la firma del trabajador",
-    de: "jorge",
-    problema: "Sin la firma del trabajador",
+    leido: "es el contrato de Mario Rojas; dice que trabaja en otra obra",
+    de: "mario",
+    problema: "Es de Condominio Los Aromos, no de Torre B",
   },
-  { nombre: "scan_0052.pdf", papel: "Derecho a saber", leido: "es el derecho a saber de Jorge Pino", de: "jorge" },
-  { nombre: "scan_0053.pdf", papel: "Entrega de elementos de protección personal", leido: "es la entrega de protección personal de Jorge Pino", de: "jorge" },
+  { nombre: "scan_0052.pdf", papel: "Derecho a saber", leido: "es el derecho a saber de Mario Rojas", de: "mario" },
+  { nombre: "scan_0053.pdf", papel: "Entrega de elementos de protección personal", leido: "es la entrega de protección personal de Mario Rojas", de: "mario" },
+  { nombre: "scan_0054.pdf", papel: "Entrega del reglamento interno", leido: "es el reglamento interno firmado por Mario Rojas", de: "mario" },
   { nombre: "contrato_tapia.pdf", papel: "Contrato de trabajo", leido: "es el contrato de Elena Tapia", de: "elena" },
   { nombre: "papeles_tapia.pdf", papel: "Los tres papeles de ingreso", leido: "son los tres papeles de ingreso de Elena Tapia, en un solo archivo", de: "elena" },
   {

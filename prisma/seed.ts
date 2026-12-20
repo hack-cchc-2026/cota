@@ -7,6 +7,8 @@ import { citaExiste, estadoSegun, formatearRut } from "@/lib/reglas";
 import { codigoDeEnlace as enlace } from "@/lib/sesion/firma";
 import { cargarAmonestacion } from "./amonestacion";
 import { cargarNomina } from "./carpeta";
+import { completarAnexo } from "./anexo";
+import { completarCierre } from "./cierre";
 import { cargarPortero } from "./porteria";
 import { cargarAromos } from "./aromos";
 import { cargarCotizacionesPendientes, cargarPorVencer } from "./casos";
@@ -602,6 +604,8 @@ async function cargar() {
 
   await cargarNoviembre(db);
   await cargarAmonestacion(db);
+  await completarAnexo(db);
+  await completarCierre(db);
   await cargarPorVencer(db);
   await cargarCotizacionesPendientes(db);
   await cargarNomina(db);
