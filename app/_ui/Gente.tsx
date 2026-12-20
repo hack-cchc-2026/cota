@@ -36,7 +36,7 @@ export async function cargarGente(ver: Alcance) {
           orderBy: { creadaEn: "asc" },
           include: {
             trabajador: true,
-            documentos: { where: { AND: [ver.documentos, { origen: "subido" }] }, select: { creadoEn: true } },
+            documentos: { where: { AND: [ver.documentos, { origen: "subido" }] }, select: { id: true, nombre: true, creadoEn: true } },
             hallazgos: { where: { AND: [ver.hallazgos, { estado: "abierto" }] }, orderBy: { creadoEn: "asc" } },
             avisos: { where: ver.avisos, orderBy: { creadoEn: "desc" }, take: 1, select: { creadoEn: true } },
           },

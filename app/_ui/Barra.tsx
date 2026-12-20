@@ -41,22 +41,29 @@ const CORTO: Record<Consecuencia, string> = {
   sin_documentos: "Sin papeles",
 };
 
-/** La barra con su leyenda: cada color con su nombre y cuántos son, y un toque lleva a esa gente. */
+/** Cada color con su nombre y cuántos son; un toque lleva a esa gente. */
+export function Leyenda({ cuenta }: { cuenta: Cuenta }) {
+  return (
+    <ul className="flex flex-wrap gap-x-3.5">
+      {EN_LA_BARRA.filter((consecuencia) => cuenta(consecuencia) > 0).map((consecuencia) => (
+        <li key={consecuencia}>
+          <Link href={`/trabajadores?ver=${consecuencia}`} className={"inline-flex min-h-6 items-center gap-1.5 whitespace-nowrap hover:text-texto hover:underline max-md:min-h-9"}>
+            <span aria-hidden className={cx("size-2 shrink-0 rounded-full", CONSECUENCIA[consecuencia].barra)} />
+            {CORTO[consecuencia]}
+            <b className="font-medium text-texto tabular-nums">{cuenta(consecuencia)}</b>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** La barra con su leyenda debajo. */
 export function BarraConLeyenda({ cuenta }: { cuenta: Cuenta }) {
   return (
     <>
-      <Barra cuenta={cuenta} className="h-2" />
-      <ul className="mt-2 flex flex-wrap gap-x-3.5">
-        {EN_LA_BARRA.filter((consecuencia) => cuenta(consecuencia) > 0).map((consecuencia) => (
-          <li key={consecuencia}>
-            <Link href={`/trabajadores?ver=${consecuencia}`} className={"inline-flex min-h-6 items-center gap-1.5 whitespace-nowrap hover:text-texto hover:underline max-md:min-h-9"}>
-              <span aria-hidden className={cx("size-2 shrink-0 rounded-full", CONSECUENCIA[consecuencia].barra)} />
-              {CORTO[consecuencia]}
-              <b className="font-medium text-texto tabular-nums">{cuenta(consecuencia)}</b>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <Barra cuenta={cuenta} className="mb-2 h-2" />
+      <Leyenda cuenta={cuenta} />
     </>
   );
 }

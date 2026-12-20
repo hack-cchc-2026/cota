@@ -2,13 +2,13 @@ import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { resumenDeFiscalizacion } from "@/lib/fiscalizacion";
-import { cierreDelMes, periodoPedido } from "@/lib/mes";
+import { periodoPedido } from "@/lib/mes";
 import { alcance, puede } from "@/lib/permisos";
-import { fechaLarga, nombreDelMes, pesos } from "@/lib/reglas";
+import { nombreDelMes, pesos } from "@/lib/reglas";
 import type { Quien } from "@/lib/permisos";
 import { boton, cx } from "./estilos";
-import { estadoDePago } from "./estadoDePago";
 import type { Persona } from "./Gente";
+import { pagosDelMes } from "./pagosDelMes";
 import { Tarjeta } from "./Tarjeta";
 
 type Fila = { clave: string; punto: string; titulo: string; detalle: string; accion?: { nombre: string; href: string; principal?: boolean } };
@@ -35,8 +35,8 @@ export async function EnRiesgo({
   const periodo = periodoPedido(undefined);
   const mes = nombreDelMes(periodo);
   const obras = [...new Set(contratos.map(({ obra }) => obra.id))];
-  const [cierres, retenciones, fiscalizacion] = await Promise.all([
-    Promise.all(contratos.map((contrato) => cierreDelMes(ver, periodo, contrato.id))),
+  const [pagos, retenciones, fiscalizacion] = await Promise.all([
+    pagosDelMes(ver, contratos, periodo),
     db.propuesta.findMany({
       where: { AND: [ver.propuestas, { tipo: "retencion", OR: [{ estado: "pendiente" }, { estado: "aprobada", liberadaEn: null }] }] },
       select: { estado: true, monto: true },
@@ -50,21 +50,6 @@ export async function EnRiesgo({
   const sinPapeles = [...new Set(carpetas.flatMap(({ contratistasSinPapelesDelMes }) => contratistasSinPapelesDelMes))];
   const lista = carpetas.length > 0 && carpetas.every(({ lista }) => lista);
 
-  const pagos = cierres.flatMap((cierre) => {
-    if (!cierre) return [];
-    const estado = estadoDePago({
-      mes,
-      contratista: cierre.marco.contratista.razonSocial,
-      faltan: cierre.faltan,
-      personas: cierre.personas.length,
-      sinCotizar: cierre.personas.filter((p) => p.diasCotizados != null && p.diasCotizados < p.diasTrabajados).length,
-      enRevision: cierre.enRevision,
-      vencido: cierre.vencido,
-      limite: fechaLarga(cierre.limite),
-      retenciones: cierre.retenciones,
-    });
-    return [{ estado, contratista: cierre.marco.contratista.razonSocial, href: `/cierre?${new URLSearchParams({ contrato: cierre.marco.id, periodo })}` }];
-  });
   const noSeCursan = pagos.filter(({ estado }) => estado.tono === "mal");
   const primero = noSeCursan[0];
 
