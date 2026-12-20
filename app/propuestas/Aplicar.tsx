@@ -7,26 +7,29 @@ import { areaDeTexto, boton, campo, cx, rotulo } from "@/app/_ui/estilos";
 const pesos = (monto: number) => `$${monto.toLocaleString("es-CL")}`;
 
 /**
- * El monto que se va a aplicar. Parte en lo que tiene respaldo y no deja pasar de ahí; si se baja,
- * pide por qué. El servidor vuelve a revisar lo mismo.
+ * El monto que se va a aplicar. Parte en lo que tiene respaldo y, si no hay, en lo que calculó el
+ * agente. Lo que pasa de lo respaldado se advierte; más allá de lo calculado no deja. El servidor vuelve a revisar lo mismo.
  */
 export function Aplicar({
   aprobar,
   volver,
   tope,
+  limite,
   propuesto,
   la,
 }: {
   aprobar: (datos: FormData) => Promise<void>;
   volver: string;
-  tope: number;
+  tope: number | null;
+  limite: number;
   propuesto: number;
   la: string;
 }) {
-  const [escrito, setEscrito] = useState(tope.toLocaleString("es-CL"));
+  const [escrito, setEscrito] = useState((tope ?? limite).toLocaleString("es-CL"));
   const monto = Number(escrito.replace(/[.$\s]/g, ""));
   const valido = Number.isInteger(monto) && monto > 0;
-  const pasado = valido && monto > tope;
+  const pasado = valido && monto > limite;
+  const estimado = valido && !pasado && monto > (tope ?? 0);
   const cambio = valido && !pasado && monto !== tope && monto !== propuesto;
   return (
     <form action={aprobar} className="max-w-md space-y-3">
@@ -48,9 +51,19 @@ export function Aplicar({
         {!valido
           ? "Escribe un monto en pesos, mayor que cero."
           : pasado
-            ? `No se puede: lo respaldado llega hasta ${pesos(tope)}.`
-            : `Máximo con respaldo: ${pesos(tope)}.`}
+            ? `No se puede: el cálculo del agente llega hasta ${pesos(limite)}.`
+            : tope === null
+              ? "Ningún papel muestra este monto todavía."
+              : `Con respaldo, hasta ${pesos(tope)}.`}
       </p>
+      {estimado && (
+        <p role="alert" className="rounded-fila bg-ojo-suave px-4 py-3 text-15">
+          <span className="font-medium">
+            {tope === null ? "Es una estimación, sin un papel que la respalde." : `${pesos(monto - tope)} son una estimación, sin un papel que los respalde.`}
+          </span>{" "}
+          Si la apruebas y se debía menos, el contratista puede reclamar la diferencia.
+        </p>
+      )}
       {cambio && (
         <label className={rotulo}>
           Por qué lo cambias
@@ -58,7 +71,7 @@ export function Aplicar({
         </label>
       )}
       <BotonDeEnvio disabled={!valido || pasado} className={boton("principal")}>
-        Aprobar {la}
+        {estimado ? `Aprobar ${la} igual` : `Aprobar ${la}`}
       </BotonDeEnvio>
     </form>
   );

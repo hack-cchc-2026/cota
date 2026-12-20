@@ -76,6 +76,7 @@ async function guardar(
   const revision = esLiberacion ? undefined : (await revisarMontos([propuesta], alcance(quien))).get(propuesta.id);
   const llevaMonto = propuesta.tipo === "multa" || propuesta.tipo === "retencion";
   if (decision === "aprobada" && llevaMonto && (!revision || !sePuedeAplicar(revision, monto))) return "sin_respaldo";
+  // Aprobar una estimación se permite: la advertencia queda en la bitácora con la revisión.
   // Bajar a lo que sí tiene respaldo no pide motivo: ya lo dice la revisión.
   if (cambioElMonto && monto !== revision?.tope && motivo.length < MOTIVO_MINIMO) return "falta_motivo_del_monto";
 

@@ -21,6 +21,11 @@ export type RevisionDelMonto = {
   que: string
   /** Lo más que se puede aplicar con respaldo. null si no hay con qué fijarlo. */
   tope: number | null
+  /**
+   * Lo más que se deja aprobar. Puede pasar del tope hasta lo que calculó el agente: esa parte es una
+   * estimación, se advierte y la decide una persona. null si no hay motivo legal o no hay cálculo.
+   */
+  limite: number | null
   puntos: Punto[]
 }
 
@@ -90,6 +95,7 @@ export function revisarMonto(
           ? `El resto hasta ${pesos(propuesto)} es una estimación: no está en un papel.`
           : analisis.que,
       tope,
+      limite: analisis.criterios.some((c) => c.estado === 'no_cumple') ? null : Math.max(tope ?? 0, propuesto ?? 0) || null,
       puntos: [
         ...analisis.criterios.map(({ clave, nombre, estado, dato, analisis: detalle }): Punto => {
           // Sin un monto escrito en un papel no hay qué retener: no queda a criterio de quien mira.
@@ -116,6 +122,7 @@ export function revisarMonto(
       titulo: aviso.estado === 'cumple' ? 'Se puede amonestar' : 'Falta un aviso previo',
       que: 'No lleva monto: queda como antecedente del contratista.',
       tope: null,
+      limite: null,
       puntos: [contrato, aviso],
     }
   }
@@ -125,6 +132,7 @@ export function revisarMonto(
     titulo: 'Esta multa todavía no se puede aplicar',
     que: 'El contrato fija las multas en UF por día. Falta con qué calcularla.',
     tope: null,
+    limite: null,
     puntos: [
       { estado: 'brecha', texto: 'No consta qué días y qué personas se multan, ni el valor de la UF de esos días.', fuentes: [DE_LAS_MEDIDAS] },
       delAviso(avisosPrevios, 'brecha'),
@@ -139,6 +147,6 @@ export function revisarMonto(
 }
 
 /** Si ese monto se puede aprobar. Una amonestación no lleva monto y no se frena por esto. */
-export function sePuedeAplicar({ tope }: RevisionDelMonto, monto: number | null): boolean {
-  return tope !== null && monto !== null && monto > 0 && monto <= tope
+export function sePuedeAplicar({ limite }: RevisionDelMonto, monto: number | null): boolean {
+  return limite !== null && monto !== null && monto > 0 && monto <= limite
 }

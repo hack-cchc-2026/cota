@@ -41,28 +41,30 @@ test('una deuda escrita en el certificado se puede retener hasta ese monto', () 
   assert.equal(sePuedeAplicar(r, 0), false)
 })
 
-test('lo que pasa de la deuda escrita es una estimación y no se puede retener', () => {
+test('lo que pasa de la deuda escrita es una estimación: se advierte y se puede aprobar', () => {
   const r = revisar(deuda(50_000, 80_000), ['declara_deuda', 'sin_cotizar'])
   assert.deepEqual([r.estado, r.tope], ['con_brechas', 50_000])
   assert.match(r.que, /\$80\.000 es una estimación/)
-  assert.equal(sePuedeAplicar(r, 80_000), false)
+  assert.equal(sePuedeAplicar(r, 80_000), true)
+  assert.equal(sePuedeAplicar(r, 80_001), false)
 })
 
-test('una estimación sola no alcanza, aunque el certificado no haya llegado', () => {
+test('una estimación sola queda sin respaldo, pero se puede aprobar hasta lo calculado', () => {
   const r = revisar(ESTIMADO, ['falta_f30_1', 'sin_cotizar'])
   assert.deepEqual([r.estado, r.tope], ['sin_respaldo', null])
   assert.match(r.titulo, /No pagues todavía/)
   assert.ok(brechas(r) > 0)
-  assert.equal(sePuedeAplicar(r, 80_000), false)
-  assert.equal(sePuedeAplicar(r, 1), false)
+  assert.equal(sePuedeAplicar(r, 80_000), true)
+  assert.equal(sePuedeAplicar(r, 80_001), false)
 })
 
 test('sin un motivo legal no hay respaldo', () => {
   // Nada abierto; y un certificado que sirve aunque la planilla no calce.
-  for (const reglas of [[], ['dias_sin_cotizar']] as ReglaDelMes[][]) assert.equal(revisar(ESTIMADO, reglas).tope, null)
+  for (const reglas of [[], ['dias_sin_cotizar']] as ReglaDelMes[][]) assert.equal(sePuedeAplicar(revisar(ESTIMADO, reglas), 80_000), false)
   // Todavía no vence el plazo para acreditar.
   const antes = revisar(ESTIMADO, ['falta_f30_1'], {}, '2026-12-05')
   assert.deepEqual([antes.estado, antes.tope], ['sin_respaldo', null])
+  assert.equal(sePuedeAplicar(antes, 80_000), false)
 })
 
 test('una multa sin días ni UF no se puede aplicar', () => {

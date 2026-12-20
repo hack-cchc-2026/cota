@@ -62,12 +62,12 @@ function acumulado(contrato: Contrato, propuestas: Propuesta[], avisos: AvisoEnv
 
 function Decidir({ p, aQuien, volver, revision }: { p: Propuesta; aQuien: string; volver: string; revision?: RevisionConOrigen }) {
   const { la } = TIPO[p.tipo as Sancion];
-  const conMonto = p.tipo !== "amonestacion" && revision?.tope != null;
+  const conMonto = p.tipo !== "amonestacion" && revision?.limite != null;
   const frenada = p.tipo !== "amonestacion" && !conMonto;
   const aprobar = decidirSancion.bind(null, p.id, "aprobada");
   return (
     <div className="space-y-3 border-t border-borde px-5 pt-4">
-      {conMonto && <Aplicar aprobar={aprobar} volver={volver} tope={revision.tope!} propuesto={p.monto ?? 0} la={la} />}
+      {conMonto && <Aplicar aprobar={aprobar} volver={volver} tope={revision.tope} limite={revision.limite!} propuesto={p.monto ?? 0} la={la} />}
       {frenada && <p className="max-w-[72ch] font-medium">No se puede aprobar mientras no se corrija lo que falta.</p>}
       <div className="flex flex-wrap items-center gap-2">
         {!conMonto && !frenada && (
