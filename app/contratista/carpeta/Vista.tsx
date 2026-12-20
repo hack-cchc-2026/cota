@@ -82,6 +82,16 @@ function citados(evidencias: unknown): string[] {
   );
 }
 
+/** A quiénes revisa un evento: su lista de documentos trae la asignación de cada uno. */
+function asignacionesDelEvento(datos: unknown): string[] {
+  if (!datos || typeof datos !== "object" || !("documentos" in datos) || !Array.isArray(datos.documentos)) return [];
+  return (datos.documentos as unknown[]).flatMap((documento) =>
+    documento && typeof documento === "object" && "asignacionId" in documento && typeof documento.asignacionId === "string"
+      ? [documento.asignacionId]
+      : [],
+  );
+}
+
 function NoPude() {
   return (
     <section aria-labelledby="leyendo" className={cx(TARJETA, BARRA, "mt-6 px-5 py-5 before:bg-mal")}>
@@ -126,6 +136,19 @@ export async function EnVivo({ carpeta, quien }: { carpeta: CarpetaVista; quien:
     }),
     criteriosDeLaObra(ver),
   ]);
+  // El agente sigue trabajando con alguien después de su veredicto: redacta el anexo y manda el
+  // aviso. Su evento lo dice; mientras no termine, la tarjeta espera el arreglo en vez de darlo por
+  // faltante. Diez minutos de tope, por si un evento queda colgado.
+  const enCurso = await db.evento.findMany({
+    where: {
+      obraId: carpeta.obraId,
+      tipo: "documentos_recibidos",
+      estado: { in: ["pendiente", "en_proceso"] },
+      creadoEn: { gte: new Date(Date.now() - 10 * 60_000) },
+    },
+    select: { datos: true },
+  });
+  const trabajando = new Set(enCurso.flatMap(({ datos }) => asignacionesDelEvento(datos)));
   const resultado = ResultadoDeCarpeta.safeParse(carpeta.resultado).data;
   const vencidos = new Map(resultado?.trabajadores.flatMap(({ vencidos }) => vencidos.map(({ documentoId, hasta }) => [documentoId, hasta])));
   const archivos = carpeta.documentos.map((archivo) => ({ archivo, ...leer(archivo), vencio: vencidos.get(archivo.id) ?? null }));
@@ -206,6 +229,8 @@ export async function EnVivo({ carpeta, quien }: { carpeta: CarpetaVista; quien:
       inicio,
       urgencia: porArreglar ? urgenciaDe(inicio, hoy) : null,
       anexo: asignacion.hallazgos.find(({ arregloTipo, arregloDocumentoId }) => arregloTipo === "anexo" && arregloDocumentoId) ?? null,
+      pideAnexo: asignacion.hallazgos.some(({ arregloTipo }) => arregloTipo === "anexo"),
+      trabajando: trabajando.has(asignacion.id),
       firma: asignacion.hallazgos.some(({ arregloTipo }) => arregloTipo === "pedir_firma"),
     };
   });
@@ -320,7 +345,7 @@ export async function EnVivo({ carpeta, quien }: { carpeta: CarpetaVista; quien:
 
   return (
     <div className="mt-6">
-      {(leyendo || revisando > 0) && <Refrescar cada={2000} />}
+      {(leyendo || revisando > 0 || listos.some(({ trabajando }) => trabajando)) && <Refrescar cada={2000} />}
       <section aria-labelledby="carpeta-en-vivo" className={cx(TARJETA, BARRA, "px-5 py-4 before:bg-primario")}>
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <div className="min-w-0 flex-1 basis-80">
@@ -521,6 +546,8 @@ type Listo = {
   inicio: string | null;
   urgencia: Urgencia | null;
   anexo: { arregloDocumentoId: string | null } | null;
+  pideAnexo: boolean;
+  trabajando: boolean;
   firma: boolean;
 };
 
@@ -549,6 +576,8 @@ function Resultado({ persona, hoy }: { persona: Listo; hoy: string }) {
         ? "Lo arreglas tú: sube lo que falta."
         : "Lo arreglas tú: corrige el contrato y súbelo de nuevo.";
   const grave = persona.veredicto === "no_apto";
+  // Mientras el agente sigue con esta persona, el arreglo viene en camino: no se pide corregir a mano.
+  const redactando = persona.trabajando && !persona.anexo;
   return (
     <div className={cx(LLEGA, "mt-3 rounded-fila px-4 py-3", grave ? "bg-mal-suave" : "bg-ojo-suave")}>
       {urgencia && <p className={cx("text-15 text-pretty", urgencia.urgente && "font-medium")}>{urgencia.texto}</p>}
@@ -572,10 +601,19 @@ function Resultado({ persona, hoy }: { persona: Listo; hoy: string }) {
           </li>
         ))}
       </ul>
-      <p className="mt-2.5 text-15 text-texto-suave text-pretty">{quien}</p>
-      <Link href={`/legajo/${asignacion.id}`} className={cx(boton(persona.anexo ? "principal" : "secundario", "chico"), "mt-3")}>
-        {persona.anexo ? "Completar el anexo" : "Ver su carpeta"}
-      </Link>
+      {redactando ? (
+        <p className={cx(LLEGA, "mt-2.5 flex items-center gap-2 text-15 text-texto-suave")}>
+          <span aria-hidden className={GIRA} />
+          {persona.pideAnexo ? "Estoy redactando el anexo que lo arregla." : "Estoy preparando cómo se arregla."}
+        </p>
+      ) : (
+        <>
+          <p className={cx(LLEGA, "mt-2.5 text-15 text-texto-suave text-pretty")}>{quien}</p>
+          <Link href={`/legajo/${asignacion.id}`} className={cx(boton(persona.anexo ? "principal" : "secundario", "chico"), LLEGA, "mt-3")}>
+            {persona.anexo ? "Completar el anexo" : "Ver su carpeta"}
+          </Link>
+        </>
+      )}
     </div>
   );
 }
